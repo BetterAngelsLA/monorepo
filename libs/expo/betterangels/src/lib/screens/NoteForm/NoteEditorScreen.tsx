@@ -28,6 +28,7 @@ import { useUserTeamPreference } from '../../state';
 import { CreateNoteDocument } from '../../ui-components/CreateClientInteraction';
 import { InteractionsDocument } from '../../ui-components/InteractionList';
 import NoteForm from './NoteForm';
+import { reportPersistedTasks } from './reportPersistedTasks';
 import {
   NOTE_FORM_EMPTY_STATE,
   NoteFormSchema,
@@ -164,16 +165,27 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
   const [isSaving, setIsSaving] = useState(false);
   const savingRef = useRef(false);
 
+  const reportedTaskFlowIds = useRef(new Set<string>());
+
   async function saveNote(isSubmitted?: boolean) {
     if (savingRef.current) return;
 
     savingRef.current = true;
     setIsSaving(true);
 
-    const dirty = isCreateMode ? undefined : formState.dirtyFields;
-    const payload = buildNotePayload(getValues(), isSubmitted, dirty);
-
     try {
+      /**
+       * One snapshot for both the mutation and the analytics.
+       *
+       * Nothing stops the fields changing while the request is in flight, so
+       * reading `getValues()` again after the await would report a task the
+       * worker added meanwhile. That task is not in the payload that was sent,
+       * so this save did not persist it.
+       */
+      const formValues = getValues();
+      const dirty = isCreateMode ? undefined : formState.dirtyFields;
+      const payload = buildNotePayload(formValues, isSubmitted, dirty);
+
       if (isCreateMode) {
         // No active org to anchor the create to (none remembered / none to
         // join).  Throw rather than return: the catch below surfaces it, while
@@ -212,6 +224,11 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
           });
         }
 
+        // Tasks added inside the interaction form become durable when the
+        // interaction is saved. The update branch below reports them the
+        // same way, since an edit persists them too.
+        reportPersistedTasks(formValues.tasks, reportedTaskFlowIds.current);
+
         await apolloClient.refetchQueries({
           include: [InteractionsDocument],
         });
@@ -235,6 +252,12 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
         captureAnalytics(AnalyticsEvent.InteractionUpdated, {
           submitted: Boolean(isSubmitted),
         });
+
+        // The update persisted the tasks the form added along with it, so they
+        // are reported only once the save is known to have succeeded. This is
+        // the edit path's counterpart to the create branch above: without it a
+        // task added while editing shows as started and never completed.
+        reportPersistedTasks(formValues.tasks, reportedTaskFlowIds.current);
       }
 
       if (isSubmitted) {

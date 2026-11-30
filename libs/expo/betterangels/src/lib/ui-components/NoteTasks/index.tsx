@@ -9,6 +9,14 @@ import {
 import { RefObject } from 'react';
 import { ScrollView, View } from 'react-native';
 import { TaskStatusEnum, UpdateTaskInput } from '../../apollo';
+import {
+  AnalyticsEvent,
+  FormMode,
+  TaskCreationSource,
+  TaskPersistence,
+  captureAnalytics,
+} from '../../analytics';
+import { createFlowId } from '../../analytics/flowId';
 import { useActiveOrgId, useSnackbar } from '../../hooks';
 import { useModalScreen } from '../../providers';
 import { DraftTask as LocalDraftTask } from '../../screens/NotesHmis/NoteFormHmis/formSchema';
@@ -17,6 +25,8 @@ import { DeleteTaskDocument } from '../TaskForm/__generated__/deleteTask.generat
 import { deleteTaskMeta } from '../TaskForm/__generated__/deleteTask_meta.generated';
 import { UpdateTaskDocument } from '../TaskForm/__generated__/updateTask.generated';
 import NoteTasksModal from './NoteTasksModal';
+
+type DraftTaskWithFlow = LocalDraftTask & { analyticsFlowId?: string };
 
 // Define the Form Data Interface Locally if not exported elsewhere
 export interface TaskFormData {
@@ -95,10 +105,14 @@ export default function NoteTasks(props: INoteTasksProps) {
   });
 
   // --- DRAFT HANDLERS ---
-  const handleDraftSave = (data: TaskFormData, existingId?: string) => {
+  const handleDraftSave = (
+    data: TaskFormData,
+    existingId?: string,
+    flowId?: string,
+  ) => {
     if (!onDraftTasksChange) return;
 
-    const newTask: LocalDraftTask = {
+    const newTask: DraftTaskWithFlow = {
       // eslint-disable-next-line react-hooks/purity -- Date.now() is called in event handler, not render
       id: existingId || `temp-${Date.now()}`,
       summary: data.summary,
@@ -107,10 +121,13 @@ export default function NoteTasks(props: INoteTasksProps) {
       // `||`, not `??`: a cleared select reports '' and must land as null.
       teamId: data.teamId || teamId || null,
       assigneeId: data.assigneeId || null,
+      // Carried until the interaction submit succeeds; the task is not durable
+      // before that, so completion waits for `NoteEditorScreen`.
+      analyticsFlowId: flowId,
     };
 
     if (existingId) {
-      const updatedList = (tasks as LocalDraftTask[]).map((t) =>
+      const updatedList = (tasks as DraftTaskWithFlow[]).map((t) =>
         t.id === existingId ? newTask : t,
       );
       onDraftTasksChange(updatedList);
@@ -126,7 +143,11 @@ export default function NoteTasks(props: INoteTasksProps) {
   };
 
   // --- LIVE HANDLERS ---
-  const handleLiveSave = async (data: TaskFormData, existingId?: string) => {
+  const handleLiveSave = async (
+    data: TaskFormData,
+    existingId?: string,
+    flowId?: string,
+  ) => {
     try {
       const cleanStatus = data.status || undefined;
       const cleanTeamId = !data.teamId ? null : data.teamId;
@@ -162,6 +183,14 @@ export default function NoteTasks(props: INoteTasksProps) {
             },
           },
         });
+
+        if (flowId) {
+          captureAnalytics(AnalyticsEvent.TaskCreated, {
+            source: TaskCreationSource.InteractionForm,
+            flow_id: flowId,
+            persistence: TaskPersistence.Live,
+          });
+        }
       }
       refetch?.();
     } catch (err) {
@@ -198,15 +227,29 @@ export default function NoteTasks(props: INoteTasksProps) {
     }
   };
 
-  const onSave = (data: TaskFormData, existingId?: string) => {
+  const onSave = (data: TaskFormData, existingId?: string, flowId?: string) => {
     if (isDraftMode) {
-      return handleDraftSave(data, existingId);
+      return handleDraftSave(data, existingId, flowId);
     }
 
-    return handleLiveSave(data, existingId);
+    return handleLiveSave(data, existingId, flowId);
   };
 
   const openModal = (taskToEdit?: UpdateTaskInput | LocalDraftTask) => {
+    const existingFlowId = (taskToEdit as DraftTaskWithFlow | undefined)
+      ?.analyticsFlowId;
+    const flowId = taskToEdit ? existingFlowId : createFlowId();
+
+    // Editing an existing task is not a creation, and counting it as one would
+    // inflate the note-form path with work that started somewhere else.
+    if (!taskToEdit) {
+      captureAnalytics(AnalyticsEvent.TaskFormOpened, {
+        source: TaskCreationSource.InteractionForm,
+        mode: FormMode.Create,
+        flow_id: flowId,
+      });
+    }
+
     const taskProp = taskToEdit
       ? ({
           id: taskToEdit.id,
@@ -235,7 +278,7 @@ export default function NoteTasks(props: INoteTasksProps) {
           refetch={refetch || (async () => undefined)}
           closeModal={close}
           // Unified Submit Handler
-          onSubmit={(data) => onSave(data, taskToEdit?.id)}
+          onSubmit={(data) => onSave(data, taskToEdit?.id, flowId)}
           // Unified Delete Handler (Show button if ID exists, regardless of mode)
           onDelete={
             taskToEdit?.id

@@ -2,6 +2,11 @@ import { useApolloClient, useMutation } from '@apollo/client/react';
 import { Colors } from '@monorepo/expo/shared/static';
 import { useEffect, useState } from 'react';
 import { TaskStatusEnum, TaskType } from '../../apollo';
+import {
+  AnalyticsEvent,
+  TaskStatusUpdateSource,
+  captureAnalytics,
+} from '../../analytics';
 import { useSnackbar } from '../../hooks';
 import { enumDisplayTaskStatus } from '../../static';
 import SelectStatus from '../SelectStatus';
@@ -31,10 +36,12 @@ const OPTIONS = [
 type TaskStatusBtnProps = {
   id: TaskType['id'];
   status: TaskType['status'];
+  /** Which surface owns the control, so an update can be attributed. */
+  source: TaskStatusUpdateSource;
 };
 
 export function TaskStatusBtn(props: TaskStatusBtnProps) {
-  const { id, status } = props;
+  const { id, status, source } = props;
 
   const [updateTaskMutation] = useMutation(UpdateTaskStatusDocument);
   const [disabled, setDisabled] = useState(false);
@@ -55,6 +62,10 @@ export function TaskStatusBtn(props: TaskStatusBtnProps) {
   }, [id, status]);
 
   const onUpdateTask = async (newStatus: TaskStatusEnum) => {
+    // Re-selecting the current status is not an update: skip both the mutation
+    // and the event.
+    if (newStatus === value) return;
+
     try {
       setDisabled(true);
 
@@ -95,6 +106,15 @@ export function TaskStatusBtn(props: TaskStatusBtnProps) {
 
       if (!updatedTask) {
         throw new Error('mutation failed');
+      }
+
+      // `OperationInfo` is a refusal, not a status change.
+      if (updatedTask.__typename === 'TaskType') {
+        captureAnalytics(AnalyticsEvent.TaskStatusUpdated, {
+          from: value,
+          to: newStatus,
+          source,
+        });
       }
     } catch (error) {
       console.error('Task status update error:', error);

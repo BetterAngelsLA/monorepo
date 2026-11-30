@@ -2,6 +2,7 @@ import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { TextBold } from '@monorepo/expo/shared/ui-components';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { TaskType } from '../../apollo';
+import { TaskStatusUpdateSource } from '../../analytics';
 import { formatMemberName } from '../../util/formatMemberName';
 import TaskStatusBtn from '../TaskStatusBtn';
 import TaskCardAssignee from './TaskCardAssignee';
@@ -64,7 +65,11 @@ export function TaskCard(props: TaskCardProps) {
           createdBy={formatMemberName(task.createdBy)}
         />
       </Pressable>
-      <TaskStatusBtn id={task.id} status={task.status} />
+      <TaskStatusBtn
+        id={task.id}
+        status={task.status}
+        source={TaskStatusUpdateSource.TaskCard}
+      />
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { TaskStatusEnum } from '../apollo';
 import { ClientViewTabEnum } from '../screens/Client/clientViewTab';
 import { ClientHmisTabEnum } from '../screens/ClientHmis/clientHmisTab';
 import {
@@ -5,6 +6,11 @@ import {
   InteractionAccessSource,
   InteractionCreationSource,
   InteractionOriginScreen,
+  FormMode,
+  TaskAccessSource,
+  TaskCreationSource,
+  TaskPersistence,
+  TaskStatusUpdateSource,
   isInteractionCreationSource,
   isInteractionOriginScreen,
   toAnalyticsValue,
@@ -42,6 +48,11 @@ it('drops every attribute value to snake_case', () => {
     ...Object.values(InteractionOriginScreen),
     ...Object.values(ClientViewTabEnum).map((tab) => toAnalyticsValue(tab)),
     ...Object.values(ClientHmisTabEnum).map((tab) => toAnalyticsValue(tab)),
+    ...Object.values(TaskAccessSource),
+    ...Object.values(TaskCreationSource),
+    ...Object.values(TaskPersistence),
+    ...Object.values(TaskStatusUpdateSource),
+    ...Object.values(TaskStatusEnum).map((status) => toAnalyticsValue(status)),
   ];
 
   for (const value of values) {
@@ -58,11 +69,36 @@ it('covers every interaction-creation entry point', () => {
   ]);
 });
 
-it('distinguishes the surfaces an interaction can be opened from', () => {
+it('covers both task-creation entry points', () => {
+  expect(Object.values(TaskCreationSource).sort()).toEqual([
+    'client_profile_tasks_tab',
+    'interaction_form',
+  ]);
+});
+
+it('distinguishes the surfaces a record can be opened from', () => {
   expect(Object.values(InteractionAccessSource).sort()).toEqual([
     'client_profile_interactions_tab',
     'client_profile_locations_tab',
     'interactions_screen',
+  ]);
+  expect(Object.values(TaskAccessSource).sort()).toEqual([
+    'client_profile_tasks_tab',
+    'tasks_screen',
+  ]);
+});
+
+it('records both task persistence outcomes', () => {
+  expect(Object.values(TaskPersistence).sort()).toEqual([
+    'interaction_save',
+    'live',
+  ]);
+});
+
+it('attributes task status updates to the surface that changed them', () => {
+  expect(Object.values(TaskStatusUpdateSource).sort()).toEqual([
+    'task_card',
+    'task_detail',
   ]);
 });
 

@@ -2,6 +2,7 @@ import { useMutation } from '@apollo/client/react';
 import { EditButton, TextRegular } from '@monorepo/expo/shared/ui-components';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { AnalyticsEvent, FormMode, captureAnalytics } from '../../analytics';
 import { TaskStatusEnum } from '../../apollo';
 import { useSnackbar } from '../../hooks';
 import { useModalScreen } from '../../providers';
@@ -157,6 +158,10 @@ export default function TaskHeader(props: TTaskHeaderProps) {
   };
 
   function openTaskForm() {
+    captureAnalytics(AnalyticsEvent.TaskFormOpened, {
+      mode: FormMode.Edit,
+    });
+
     showModalScreen({
       presentation: 'fullScreenModal',
       renderContent: ({ close }) => (

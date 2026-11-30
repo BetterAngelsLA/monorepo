@@ -1,4 +1,5 @@
 import { ShelterSearchEvent } from '@monorepo/shared/shelter-handoff';
+import type { TaskStatusEnum } from '../apollo';
 import type { ClientViewTabEnum } from '../screens/Client/clientViewTab';
 import type { ClientHmisTabEnum } from '../screens/ClientHmis/clientHmisTab';
 
@@ -95,10 +96,26 @@ export const AnalyticsEvent = {
    */
   InteractionFormDiscarded: 'interaction_form_discarded',
 
-  /* Viewing an existing interaction ---------------------------------------- */
+  /* Viewing an existing record -------------------------------------------- */
 
   /** An existing interaction was viewed from `source`. */
   InteractionViewed: 'interaction_viewed',
+  /** An existing task was viewed from `source`. */
+  TaskViewed: 'task_viewed',
+
+  /* The task form and its outcome ------------------------------------------ */
+
+  /**
+   * The task form was opened from `source`.
+   *
+   * `mode` separates adding from editing: the same component serves both, and
+   * the edit form has no creation journey to join.
+   */
+  TaskFormOpened: 'task_form_opened',
+  /** The task was successfully persisted. */
+  TaskCreated: 'task_created',
+  /** A task's status changed through the status control. */
+  TaskStatusUpdated: 'task_status_updated',
 
   /* Shelter search (shared with shelter-web) ------------------------------- */
 
@@ -179,6 +196,39 @@ export const InteractionOriginScreen = {
 export type InteractionOriginScreen =
   (typeof InteractionOriginScreen)[keyof typeof InteractionOriginScreen];
 
+/** Where a task can be started. */
+export const TaskCreationSource = {
+  InteractionForm: 'interaction_form',
+  ClientProfileTasksTab: 'client_profile_tasks_tab',
+} as const;
+
+export type TaskCreationSource =
+  (typeof TaskCreationSource)[keyof typeof TaskCreationSource];
+
+/**
+ * When the task became durable.
+ *
+ * Tasks added inside the interaction form are only persisted when that
+ * interaction is saved, so their completion is reported then, not when the task
+ * modal closes. "Save for later" persists them too, in a draft interaction.
+ */
+export const TaskPersistence = {
+  Live: 'live',
+  InteractionSave: 'interaction_save',
+} as const;
+
+export type TaskPersistence =
+  (typeof TaskPersistence)[keyof typeof TaskPersistence];
+
+/** Which status control the worker used. */
+export const TaskStatusUpdateSource = {
+  TaskCard: 'task_card',
+  TaskDetail: 'task_detail',
+} as const;
+
+export type TaskStatusUpdateSource =
+  (typeof TaskStatusUpdateSource)[keyof typeof TaskStatusUpdateSource];
+
 /** Where an existing interaction was opened from. */
 export const InteractionAccessSource = {
   InteractionsScreen: 'interactions_screen',
@@ -189,6 +239,15 @@ export const InteractionAccessSource = {
 
 export type InteractionAccessSource =
   (typeof InteractionAccessSource)[keyof typeof InteractionAccessSource];
+
+/** Where an existing task was opened from. */
+export const TaskAccessSource = {
+  TasksScreen: 'tasks_screen',
+  ClientProfileTasksTab: 'client_profile_tasks_tab',
+} as const;
+
+export type TaskAccessSource =
+  (typeof TaskAccessSource)[keyof typeof TaskAccessSource];
 
 /**
  * Route params are untrusted: a hand-edited URL could otherwise put an
@@ -261,6 +320,27 @@ export type AnalyticsEventProperties = {
 
   [AnalyticsEvent.InteractionViewed]: {
     source: InteractionAccessSource;
+  };
+  [AnalyticsEvent.TaskViewed]: {
+    source: TaskAccessSource;
+  };
+
+  [AnalyticsEvent.TaskFormOpened]: {
+    /** The creation entry point; absent for the edit form. */
+    source?: TaskCreationSource;
+    mode: FormMode;
+    /** Present for a creation journey; the edit form has none. */
+    flow_id?: string;
+  };
+  [AnalyticsEvent.TaskCreated]: {
+    source: TaskCreationSource;
+    flow_id: string;
+    persistence: TaskPersistence;
+  };
+  [AnalyticsEvent.TaskStatusUpdated]: {
+    from: TaskStatusEnum;
+    to: TaskStatusEnum;
+    source: TaskStatusUpdateSource;
   };
 
   [AnalyticsEvent.ShelterSearchOpened]: {
