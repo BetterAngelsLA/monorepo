@@ -3,6 +3,11 @@ import { SearchBar, TextMedium } from '@monorepo/expo/shared/ui-components';
 import { ElementType, useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { NoteType, toNoteFilter } from '../../apollo';
+import {
+  AnalyticsEvent,
+  InteractionAccessSource,
+  captureAnalytics,
+} from '../../analytics';
 import { TUser, useUser } from '../../providers/user/UserProvider';
 import {
   Header,
@@ -60,7 +65,15 @@ export default function Interactions({ Logo }: { Logo: ElementType }) {
 
   const renderInteractionItem = useCallback(
     (interaction: NoteType) => (
-      <NoteCard note={interaction} variant="interactions" />
+      <NoteCard
+        note={interaction}
+        variant="interactions"
+        onPress={() =>
+          captureAnalytics(AnalyticsEvent.InteractionOpened, {
+            source: InteractionAccessSource.InteractionsScreen,
+          })
+        }
+      />
     ),
     [],
   );
