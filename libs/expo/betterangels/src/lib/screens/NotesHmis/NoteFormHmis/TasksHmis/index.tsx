@@ -11,6 +11,7 @@ import { useFormContext } from 'react-hook-form';
 
 import { DraftTask } from '../formSchema';
 import TaskModalHmis from './TaskModalHmis';
+import { ModalName } from '../../../../analytics';
 
 type TasksHmisProps = {
   tasks: DraftTask[];
@@ -35,6 +36,7 @@ export default function TasksHmis(props: TasksHmisProps) {
       : undefined;
 
     showModalScreen({
+      name: ModalName.TaskForm,
       presentation: 'fullScreenModal',
       title: 'Follow-Up Task',
       renderContent: ({ close }) => (

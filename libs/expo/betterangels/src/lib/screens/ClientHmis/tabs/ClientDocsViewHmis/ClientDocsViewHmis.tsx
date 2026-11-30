@@ -18,6 +18,7 @@ import { useModalScreen } from '../../../../providers';
 import DocumentsHmis from './DocumentsHmis';
 import UploadModalHmis from './UploadModalHmis';
 import { groupFilesByCategory } from './groupFilesByCategory';
+import { ModalName } from '../../../../analytics';
 
 export function ClientDocsViewHmis({
   client,
@@ -68,6 +69,7 @@ export function ClientDocsViewHmis({
         <IconButton
           onPress={() =>
             showModalScreen({
+              name: ModalName.UploadFiles,
               // not using 'modal' presentation as iOS 26 changes the 'modal' layout
               // to extend beyond bottom of screen
               presentation: 'fullScreenModal',

@@ -17,6 +17,7 @@ import {
 import { useModalScreen } from '../../providers';
 import { useUserDefaultNoteLocation } from '../../state';
 import { LocationMapModal, TLocationData } from '../../ui-components';
+import { ModalName } from '../../analytics';
 
 const FIELD_KEY = 'Location';
 
@@ -231,6 +232,7 @@ export default function LocationComponent(props: ILocationProps) {
         setExpanded(isLocation ? undefined : FIELD_KEY);
 
         showModalScreen({
+          name: ModalName.Location,
           presentation: 'modal',
           title: 'Type or Pin Location',
           onClose: () => {

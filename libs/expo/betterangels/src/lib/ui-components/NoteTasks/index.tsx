@@ -8,6 +8,7 @@ import {
 import { RefObject } from 'react';
 import { ScrollView, View } from 'react-native';
 import { TaskStatusEnum, UpdateTaskInput } from '../../apollo';
+import { ModalName } from '../../analytics';
 import { useActiveOrgId, useSnackbar } from '../../hooks';
 import { useModalScreen } from '../../providers';
 import { DraftTask as LocalDraftTask } from '../../screens/NotesHmis/NoteFormHmis/formSchema';
@@ -203,6 +204,7 @@ export default function NoteTasks(props: INoteTasksProps) {
       : undefined;
 
     showModalScreen({
+      name: ModalName.TaskForm,
       presentation: 'fullScreenModal',
       title: 'Follow-Up Task',
       renderContent: ({ close }) => (

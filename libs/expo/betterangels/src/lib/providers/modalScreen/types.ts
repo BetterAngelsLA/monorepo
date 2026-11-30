@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import type { ModalName } from '../../analytics/events';
 import { THeaderMode, THeaderVariant } from '../../navigation/types';
 
 export type noOpFn = () => void;
@@ -39,6 +40,11 @@ export type TModalHeaderConfig = {
 };
 
 export type TShowModalScreenProps = {
+  /**
+   * Which sheet this is, for analytics. Required: the route is shared by every
+   * sheet, so without it the screen metric records one opaque `modal`.
+   */
+  name: ModalName;
   renderContent: (api: TRenderContentApi) => ReactNode;
   presentation?: TModalPresentationType;
   title?: string;

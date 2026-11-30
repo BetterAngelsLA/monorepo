@@ -12,12 +12,14 @@ import { AnalyticsEvent, ScreenName } from './events';
 
 const state = vi.hoisted(() => ({
   pathname: '/',
+  name: undefined as string | undefined,
 }));
 
 const captureAnalytics = vi.hoisted(() => vi.fn());
 
 vi.mock('expo-router', () => ({
   usePathname: () => state.pathname,
+  useGlobalSearchParams: () => ({ name: state.name }),
 }));
 
 vi.mock('./track', () => ({ captureAnalytics }));
@@ -25,6 +27,7 @@ vi.mock('./track', () => ({ captureAnalytics }));
 beforeEach(() => {
   captureAnalytics.mockReset();
   state.pathname = '/';
+  state.name = undefined;
 });
 
 describe('AnalyticsScreenViews', () => {
@@ -148,6 +151,52 @@ describe('AnalyticsScreenViews', () => {
         $screen_name: ScreenName.ClientProfile,
       },
     );
+  });
+
+  it('names the sheet it records', async () => {
+    state.pathname = '/client/client-1';
+    const view = await render(<AnalyticsScreenViews />);
+
+    state.pathname = '/modal-screen';
+    state.name = 'filters_teams';
+    await view.rerender(<AnalyticsScreenViews />);
+
+    expect(captureAnalytics).toHaveBeenNthCalledWith(
+      2,
+      AnalyticsEvent.ScreenViewed,
+      {
+        screen: ScreenName.Modal,
+        $screen_name: 'modal/filters_teams',
+        modal_name: 'filters_teams',
+      },
+    );
+  });
+
+  it('falls back to the bare screen for an unknown sheet name', async () => {
+    state.pathname = '/client/client-1';
+    const view = await render(<AnalyticsScreenViews />);
+
+    // A hand-edited URL must not put a free-form string on the event.
+    state.pathname = '/modal-screen';
+    state.name = 'Some Sheet Title';
+    await view.rerender(<AnalyticsScreenViews />);
+
+    expect(captureAnalytics).toHaveBeenNthCalledWith(
+      2,
+      AnalyticsEvent.ScreenViewed,
+      { screen: ScreenName.Modal, $screen_name: ScreenName.Modal },
+    );
+  });
+
+  it('ignores a sheet name on a route that is not a modal', async () => {
+    state.pathname = '/interactions';
+    state.name = 'filters';
+    await render(<AnalyticsScreenViews />);
+
+    expect(captureAnalytics).toHaveBeenCalledWith(AnalyticsEvent.ScreenViewed, {
+      screen: ScreenName.Interactions,
+      $screen_name: ScreenName.Interactions,
+    });
   });
 
   it('counts a later visit to a screen a modal was closed back to', async () => {

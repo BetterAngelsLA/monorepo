@@ -1,6 +1,6 @@
-import { usePathname } from 'expo-router';
+import { useGlobalSearchParams, usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { AnalyticsEvent, ScreenName } from './events';
+import { AnalyticsEvent, ScreenName, isModalName } from './events';
 import { screenForSegments } from './screenNames';
 import { captureAnalytics } from './track';
 
@@ -17,15 +17,17 @@ import { captureAnalytics } from './track';
  * key; the event carries the mapped, id-free screen name.
  *
  * A modal (`/modal`, `/modal-screen`) is a route of its own, so opening one is a
- * visit and is recorded as the `modal` screen. Closing it is not: the sheet was
- * drawn over a screen that has already been counted, and the pop back to that
- * path would otherwise count it again. Only the return to the exact path the
- * sheet was opened over is suppressed — a modal that leads on to a different
- * screen (`ClientSummary` replacing itself with the client profile, say) is a
- * real visit.
+ * visit. It is recorded as `modal/<name>`, taken from the route param the sheet
+ * pushed: one shared route would otherwise report every sheet as an opaque
+ * `modal`. Closing it is not a visit — the sheet was drawn over a screen that
+ * has already been counted, and the pop back to that path would otherwise count
+ * it again. Only the return to the exact path the sheet was opened over is
+ * suppressed; a modal that leads on to a different screen (`ClientSummary`
+ * replacing itself with the client profile, say) is a real visit.
  */
 export function AnalyticsScreenViews() {
   const pathname = usePathname();
+  const { name } = useGlobalSearchParams<{ name?: string }>();
   /** The path the open modal was drawn over, or null when none is open. */
   const pathnameUnderModal = useRef<string | null>(null);
   const previousPathname = useRef<string | null>(null);
@@ -50,13 +52,23 @@ export function AnalyticsScreenViews() {
       pathnameUnderModal.current = null;
     }
 
+    /**
+     * A sheet's name arrives as a route param. It is read only on the modal
+     * route — another screen could carry a param of the same name — and the
+     * guard keeps an edited URL from putting a free-form string on the event.
+     * An unnamed sheet still reports `modal`, which is what it looks like.
+     */
+    const modalName =
+      screen === ScreenName.Modal && isModalName(name) ? name : undefined;
+
     captureAnalytics(AnalyticsEvent.ScreenViewed, {
       // Keep our own property for dashboards, and set PostHog's reserved one so
       // the event table's URL / SCREEN column is populated on native.
       screen,
-      $screen_name: screen,
+      $screen_name: modalName ? `modal/${modalName}` : screen,
+      ...(modalName ? { modal_name: modalName } : {}),
     });
-  }, [pathname]);
+  }, [pathname, name]);
 
   return null;
 }

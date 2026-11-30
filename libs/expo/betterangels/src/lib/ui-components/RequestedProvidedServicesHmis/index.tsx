@@ -7,6 +7,7 @@ import { useModalScreen } from '../../providers';
 import { ServicesDraft } from '../../screens/NotesHmis/NoteFormHmis';
 import { enumDisplayServiceType } from '../../static';
 import ServicesModal from './ServicesModal';
+import { ModalName } from '../../analytics';
 
 type ProvidedServiceRequests = NonNullable<
   ServicesDraft[ServiceRequestTypeEnum.Provided]
@@ -71,6 +72,7 @@ export default function HmisRequestedProvidedServices(
       title={`${enumDisplayServiceType[type]} Services`}
       setExpanded={() =>
         showModalScreen({
+          name: ModalName.Services,
           presentation: 'modal',
           title: `${enumDisplayServiceType[type]} Services`,
           renderContent: ({ close }) => (

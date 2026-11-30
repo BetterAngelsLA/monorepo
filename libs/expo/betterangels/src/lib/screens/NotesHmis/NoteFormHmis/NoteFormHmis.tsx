@@ -20,6 +20,7 @@ import { TNoteFormInputsHmis, noteFormEmptyStateHmis } from './formSchema';
 import { FieldCardHmisNote } from './shared/FieldCardHmisNote';
 import { renderValue } from './shared/renderValue';
 import { TFormKeys } from './types';
+import { ModalName } from '../../../analytics';
 
 type TProps = {
   clientId: string;
@@ -122,6 +123,7 @@ export function NoteFormHmis(props: TProps) {
       return;
     }
     showModalScreen({
+      name: ModalName.HmisNote,
       presentation: 'card',
       title: 'Note',
       renderContent: ({ close }) => (

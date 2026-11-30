@@ -10,6 +10,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { TaskStatusEnum, TaskType, toTaskFilter } from '../../../apollo';
+import { ModalName } from '../../../analytics';
 import { useActiveOrgId, useSnackbar } from '../../../hooks';
 import { useModalScreen } from '../../../providers';
 import { useUserTeamPreference } from '../../../state';
@@ -150,6 +151,7 @@ export function TasksTab(props: TProps) {
 
   function openTaskForm() {
     showModalScreen({
+      name: ModalName.TaskForm,
       presentation: 'fullScreenModal',
       renderContent: ({ close }) => (
         <TaskForm

@@ -2,8 +2,10 @@ export { analyticsConfig } from './config';
 export { getAnalyticsClient } from './client';
 export {
   AnalyticsEvent,
+  ModalName,
   ScreenName,
   ShelterSearchSource,
+  isModalName,
   type AnalyticsEventName,
   type AnalyticsEventProperties,
 } from './events';

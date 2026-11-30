@@ -13,6 +13,7 @@ import {
 import { useModalScreen } from '../../../providers';
 import { LocationMapModal, TLocationData } from '../../../ui-components';
 import { LocationDraft } from '../NoteFormHmis';
+import { ModalName } from '../../../analytics';
 
 const FIELD_KEY = 'location';
 
@@ -72,6 +73,7 @@ export default function LocationComponentHmis(props: ILocationProps) {
         setExpanded(isLocation ? null : FIELD_KEY);
 
         showModalScreen({
+          name: ModalName.Location,
           presentation: 'modal',
           title: 'Type or Pin Location',
           renderContent: ({ close }) => (

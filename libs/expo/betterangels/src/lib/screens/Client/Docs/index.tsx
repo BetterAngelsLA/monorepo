@@ -10,6 +10,7 @@ import Documents from './Documents';
 import EmptyState from './EmptyState';
 import { DOC_FOLDER_TITLES } from './folders';
 import UploadModal from './UploadModal';
+import { ModalName } from '../../../analytics';
 
 export default function Docs({
   client,
@@ -53,6 +54,7 @@ export default function Docs({
           testID="open-client-docs-upload-screen-btn"
           onPress={() =>
             showModalScreen({
+              name: ModalName.UploadFiles,
               presentation: 'fullScreenModal',
               title: 'Upload Files',
               header: {

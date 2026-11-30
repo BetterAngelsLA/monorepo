@@ -13,6 +13,7 @@ import { ClientProfilesQuery } from '../ClientProfileList/__generated__/ClientPr
 import { ClientSummary } from '../ClientSummary';
 import { CardMenuBtn } from './CardMenuBtn';
 import { ClientCardBase } from './ClientCardBase';
+import { ModalName } from '../../analytics';
 
 type TClientProfile = ClientProfilesQuery['clientProfiles']['results'][number];
 
@@ -56,6 +57,7 @@ function ClientCardRaw(props: IClientCardProps) {
             onPress ??
             (() =>
               showModalScreen({
+                name: ModalName.ProfileSummary,
                 presentation: 'modal',
                 title: 'Profile Summary',
                 renderContent: () => (

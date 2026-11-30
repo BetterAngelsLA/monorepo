@@ -17,6 +17,7 @@ import { useModalScreen } from '../../../providers';
 import { useUserDefaultNoteLocation } from '../../../state';
 import { MainScrollContainer } from '../../../ui-components';
 import { LocationDraft } from '../../NotesHmis/NoteFormHmis';
+import { ModalName } from '../../../analytics';
 
 export function DefaultLocation() {
   const [defaultLocation, setDefaultLocation] = useUserDefaultNoteLocation();
@@ -78,6 +79,7 @@ export function DefaultLocation() {
         mb="xs"
         setExpanded={() => {
           showModalScreen({
+            name: ModalName.Location,
             presentation: 'modal',
             title: 'Type or Pin Location',
             renderContent: ({ close }) => (

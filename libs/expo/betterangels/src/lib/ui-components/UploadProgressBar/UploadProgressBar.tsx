@@ -12,6 +12,7 @@ import {
   uploadSessionsAtom,
   uploadStageVisibleAtom,
 } from '../../providers/uploadProgress';
+import { ModalName } from '../../analytics';
 
 /**
  * In-flow upload progress bar (WhatsApp-style): a slim strip rendered by
@@ -58,6 +59,7 @@ function UploadProgressBarContent({
 
   const openUploadStage = () => {
     showModalScreen({
+      name: ModalName.Uploads,
       presentation: 'fullScreenModal',
       title: 'Uploads',
       renderContent: ({ close }) => (

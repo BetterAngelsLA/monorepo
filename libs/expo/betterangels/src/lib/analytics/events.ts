@@ -88,11 +88,53 @@ export const ScreenName = {
 
 export type ScreenName = (typeof ScreenName)[keyof typeof ScreenName];
 
+/**
+ * The in-app sheets.
+ *
+ * Every sheet is the same route, so the screen name alone cannot tell them
+ * apart — one opaque `modal` bucket. This is the property that does, and it is
+ * an enum so no free-form title can reach an event: the titles are display
+ * strings the copy can change.
+ */
+export const ModalName = {
+  FiltersAssignees: 'filters_assignees',
+  FiltersAuthors: 'filters_authors',
+  FiltersClients: 'filters_clients',
+  FiltersHmisClients: 'filters_hmis_clients',
+  FiltersOrganizations: 'filters_organizations',
+  FiltersTaskStatus: 'filters_task_status',
+  FiltersTeams: 'filters_teams',
+  HmisNote: 'hmis_note',
+  Location: 'location',
+  ProfileSummary: 'profile_summary',
+  PublicNote: 'public_note',
+  Referral: 'referral',
+  Services: 'services',
+  TaskForm: 'task_form',
+  UploadFiles: 'upload_files',
+  Uploads: 'uploads',
+} as const;
+
+export type ModalName = (typeof ModalName)[keyof typeof ModalName];
+
+/** Route params are untrusted, so a sheet name is validated like any other. */
+export function isModalName(value: unknown): value is ModalName {
+  return (
+    typeof value === 'string' &&
+    (Object.values(ModalName) as string[]).includes(value)
+  );
+}
+
 export type AnalyticsEventProperties = {
   [AnalyticsEvent.ScreenViewed]: {
     screen: ScreenName;
-    /** PostHog's reserved property for the URL / SCREEN column. */
-    $screen_name: ScreenName;
+    /**
+     * PostHog's reserved property for the URL / SCREEN column. A named sheet
+     * carries it as `modal/<name>`, like a client-profile tab carries its tab.
+     */
+    $screen_name: ScreenName | `modal/${ModalName}`;
+    /** Which sheet, when `screen` is `modal`. */
+    modal_name?: ModalName;
   };
   [AnalyticsEvent.ClientProfileTabViewed]: {
     tab: ClientViewTabEnum;

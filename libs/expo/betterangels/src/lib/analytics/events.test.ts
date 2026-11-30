@@ -1,4 +1,4 @@
-import { AnalyticsEvent, ScreenName } from './events';
+import { AnalyticsEvent, ModalName, ScreenName, isModalName } from './events';
 
 const eventNames = Object.values(AnalyticsEvent);
 
@@ -20,11 +20,32 @@ it('names every event in snake_case', () => {
 });
 
 it('drops every attribute value to snake_case', () => {
-  const values = [...Object.values(ScreenName)];
+  const values = [...Object.values(ModalName), ...Object.values(ScreenName)];
 
   for (const value of values) {
     expect(value).toMatch(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/);
   }
+});
+
+it('names every in-app sheet', () => {
+  expect(Object.values(ModalName).sort()).toEqual([
+    'filters_assignees',
+    'filters_authors',
+    'filters_clients',
+    'filters_hmis_clients',
+    'filters_organizations',
+    'filters_task_status',
+    'filters_teams',
+    'hmis_note',
+    'location',
+    'profile_summary',
+    'public_note',
+    'referral',
+    'services',
+    'task_form',
+    'upload_files',
+    'uploads',
+  ]);
 });
 
 it('has a stable screen name for the main surfaces', () => {
@@ -33,5 +54,13 @@ it('has a stable screen name for the main surfaces', () => {
     Interactions: 'interactions',
     Tasks: 'tasks',
     ClientProfile: 'client_profile',
+  });
+});
+
+describe('route-param guards', () => {
+  it('accepts only known sheet names', () => {
+    expect(isModalName(ModalName.FiltersTeams)).toBe(true);
+    expect(isModalName('Some Sheet Title')).toBe(false);
+    expect(isModalName(undefined)).toBe(false);
   });
 });

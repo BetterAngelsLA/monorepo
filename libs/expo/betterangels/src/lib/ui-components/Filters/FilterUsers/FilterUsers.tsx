@@ -3,8 +3,11 @@ import { useState } from 'react';
 import { StyleProp, ViewStyle } from 'react-native';
 import { useModalScreen } from '../../../providers';
 import { FilterUserOptions } from './FilterUserOptions';
+import { ModalName } from '../../../analytics';
 
 type TProps = {
+  /** Which filter this sheet is, for analytics. */
+  modalName: ModalName;
   buttonLabel: string;
   currentUserId?: string;
   currentUserLabel?: string;
@@ -19,6 +22,7 @@ type TProps = {
 
 export function FilterUsers(props: TProps) {
   const {
+    modalName,
     buttonLabel,
     currentUserId,
     currentUserLabel = 'Me',
@@ -35,6 +39,7 @@ export function FilterUsers(props: TProps) {
 
   function showOptionsScreen() {
     showModalScreen({
+      name: modalName,
       presentation: 'modal',
       renderContent: ({ close }) => (
         <FilterUserOptions
