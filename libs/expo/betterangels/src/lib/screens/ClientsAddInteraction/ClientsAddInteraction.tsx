@@ -3,6 +3,11 @@ import { SearchBar, TextBold } from '@monorepo/expo/shared/ui-components';
 import { ElementType, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
+  InteractionCreationSource,
+  InteractionOriginScreen,
+  isFlowId,
+} from '../../analytics';
+import {
   ClientCard,
   ClientProfileList,
   CreateClientInteractionBtn,
@@ -10,8 +15,22 @@ import {
   HorizontalContainer,
 } from '../../ui-components';
 
-export function ClientsAddInteraction({ Logo }: { Logo: ElementType }) {
+type TProps = {
+  Logo: ElementType;
+  /** Carried from the blue-plus row; absent on a direct link. */
+  interactionFlowId?: string;
+  interactionOriginScreen?: InteractionOriginScreen;
+};
+
+export function ClientsAddInteraction({
+  Logo,
+  interactionFlowId,
+  interactionOriginScreen,
+}: TProps) {
   const [search, setSearch] = useState('');
+
+  // A hand-edited URL must not turn an arbitrary string into an event property.
+  const flowId = isFlowId(interactionFlowId) ? interactionFlowId : undefined;
 
   return (
     <View style={styles.container}>
@@ -41,7 +60,15 @@ export function ClientsAddInteraction({ Logo }: { Logo: ElementType }) {
             search,
           }}
           renderItem={(client) => (
-            <CreateClientInteractionBtn clientProfileId={client.id}>
+            <CreateClientInteractionBtn
+              clientProfileId={client.id}
+              source={InteractionCreationSource.BluePlus}
+              flowId={flowId}
+              originScreen={
+                interactionOriginScreen ?? InteractionOriginScreen.Clients
+              }
+              stage={flowId ? 'client_selected' : 'start'}
+            >
               <ClientCard type="card" client={client} />
             </CreateClientInteractionBtn>
           )}

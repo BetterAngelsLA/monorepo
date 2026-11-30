@@ -1,0 +1,143 @@
+/**
+ * The client-profile interactions tab's "add" control, plus the blue-plus
+ * picker's second step.
+ *
+ * The source and stage are the only things distinguishing these entry points,
+ * so they have to travel with the button rather than be guessed at the
+ * destination.
+ */
+import { fireEvent, render } from '@testing-library/react-native';
+import { ReactNode } from 'react';
+import { Text } from 'react-native';
+import {
+  AnalyticsEvent,
+  InteractionCreationSource,
+  InteractionOriginScreen,
+} from '../../analytics';
+import { CreateClientInteractionBtn } from './CreateClientInteractionBtn';
+
+const mocks = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  captureAnalytics: vi.fn(),
+  teamPreference: undefined as string | undefined,
+}));
+
+vi.mock('expo-router', () => ({
+  useRouter: () => ({ navigate: mocks.navigate }),
+}));
+
+vi.mock('../../state', () => ({
+  useUserTeamPreference: () => [mocks.teamPreference],
+}));
+
+vi.mock('../../analytics/flowId', () => ({
+  createFlowId: () => '018f4c0e-0000-7000-8000-000000000001',
+}));
+
+vi.mock('@monorepo/expo/shared/icons', () => ({ PlusIcon: () => null }));
+
+// The real barrel pulls in the PDF viewer's native module; this component only
+// reaches `IconButton`, so stub the barrel rather than the whole dependency.
+vi.mock('@monorepo/expo/shared/ui-components', () => ({
+  IconButton: ({
+    children,
+    onPress,
+  }: {
+    children: ReactNode;
+    onPress: () => void;
+  }) => <Text onPress={onPress}>{children}</Text>,
+}));
+
+vi.mock('../../analytics', async () => {
+  const actual =
+    await vi.importActual<typeof import('../../analytics')>('../../analytics');
+
+  return { ...actual, captureAnalytics: mocks.captureAnalytics };
+});
+
+beforeEach(() => {
+  mocks.navigate.mockReset();
+  mocks.captureAnalytics.mockReset();
+  mocks.teamPreference = undefined;
+});
+
+it('records the creation start and carries the flow to the form', async () => {
+  const { getByText } = await render(
+    <CreateClientInteractionBtn
+      clientProfileId="client-1"
+      source={InteractionCreationSource.ClientProfileInteractionsTab}
+    >
+      <Text>start interaction</Text>
+    </CreateClientInteractionBtn>,
+  );
+
+  await fireEvent.press(getByText('start interaction'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionCreationStarted,
+    {
+      source: InteractionCreationSource.ClientProfileInteractionsTab,
+      flow_id: '018f4c0e-0000-7000-8000-000000000001',
+    },
+  );
+  expect(mocks.navigate).toHaveBeenCalledWith({
+    pathname: '/note/create',
+    params: {
+      clientProfileId: 'client-1',
+      interactionFlowId: '018f4c0e-0000-7000-8000-000000000001',
+      interactionSource: InteractionCreationSource.ClientProfileInteractionsTab,
+    },
+  });
+});
+
+it('records the blue-plus client selection as a step, not a new start', async () => {
+  const flowId = '018f4c0e-0000-7000-8000-000000000002';
+
+  const { getByText } = await render(
+    <CreateClientInteractionBtn
+      clientProfileId="client-1"
+      source={InteractionCreationSource.BluePlus}
+      flowId={flowId}
+      originScreen={InteractionOriginScreen.Interactions}
+      stage="client_selected"
+    >
+      <Text>select client</Text>
+    </CreateClientInteractionBtn>,
+  );
+
+  await fireEvent.press(getByText('select client'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionClientSelected,
+    {
+      source: InteractionCreationSource.BluePlus,
+      flow_id: flowId,
+      origin_screen: InteractionOriginScreen.Interactions,
+    },
+  );
+  expect(mocks.navigate).toHaveBeenCalledWith({
+    pathname: '/note/create',
+    params: {
+      clientProfileId: 'client-1',
+      interactionFlowId: flowId,
+      interactionSource: InteractionCreationSource.BluePlus,
+      interactionOriginScreen: InteractionOriginScreen.Interactions,
+    },
+  });
+});
+
+it('does not instrument a control without a source', async () => {
+  const { getByText } = await render(
+    <CreateClientInteractionBtn clientProfileId="client-1">
+      <Text>uninstrumented</Text>
+    </CreateClientInteractionBtn>,
+  );
+
+  await fireEvent.press(getByText('uninstrumented'));
+
+  expect(mocks.captureAnalytics).not.toHaveBeenCalled();
+  expect(mocks.navigate).toHaveBeenCalledWith({
+    pathname: '/note/create',
+    params: { clientProfileId: 'client-1' },
+  });
+});

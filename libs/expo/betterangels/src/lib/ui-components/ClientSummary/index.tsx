@@ -4,6 +4,12 @@ import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  AnalyticsEvent,
+  InteractionCreationSource,
+  captureAnalytics,
+} from '../../analytics';
+import { createFlowId } from '../../analytics/flowId';
 import { useUserTeamPreference } from '../../state';
 import { ClientProfilesQuery } from '../ClientProfileList/__generated__/ClientProfiles.generated';
 import MainScrollContainer from '../MainScrollContainer';
@@ -35,8 +41,17 @@ export function ClientSummary(props: IClientSummaryProps) {
   );
 
   const handleNavigateToNewNote = useCallback(() => {
+    const flowId = createFlowId();
+
+    captureAnalytics(AnalyticsEvent.InteractionCreationStarted, {
+      source: InteractionCreationSource.ClientSummary,
+      flow_id: flowId,
+    });
+
     const params: Record<string, string> = {
       clientProfileId: client.id,
+      interactionFlowId: flowId,
+      interactionSource: InteractionCreationSource.ClientSummary,
     };
     if (teamPreference) {
       params.teamId = teamPreference;

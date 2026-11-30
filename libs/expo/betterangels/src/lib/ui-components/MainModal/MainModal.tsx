@@ -24,7 +24,21 @@ export type TMainModalAction = {
   Icon: ElementType;
   route?: string;
   params?: Record<string, string>;
+  /**
+   * Params resolved at press time, after `onSelect` has run.
+   *
+   * A value chosen in `onSelect` would otherwise come from a static `params`
+   * object built before the press.
+   */
+  getParams?: () => Record<string, string> | undefined;
   testId?: string;
+  /**
+   * Side effect for choosing this row, run before the sheet closes.
+   *
+   * `onPress` replaces the navigation a `route` would have performed, so it
+   * cannot observe a selection that navigates. This can, and runs either way.
+   */
+  onSelect?: () => void;
   onPress?: () => void;
 };
 
@@ -154,8 +168,16 @@ export function MainModal({
             return <Fragment key={idx}>{action}</Fragment>;
           }
 
-          const { title, route, params, testId, Icon, onPress } =
-            action as TMainModalAction;
+          const {
+            title,
+            route,
+            params,
+            getParams,
+            testId,
+            Icon,
+            onPress,
+            onSelect,
+          } = action as TMainModalAction;
 
           return (
             <MainModalActionBtn
@@ -164,10 +186,14 @@ export function MainModal({
               testId={testId}
               Icon={Icon}
               onPress={() => {
+                // Before the branch: a selection is worth recording whether it
+                // navigates, runs its own handler, or only closes the sheet.
+                onSelect?.();
+
                 if (onPress) return onPress();
 
                 if (route) {
-                  closeAndGo(route, params);
+                  closeAndGo(route, getParams?.() ?? params);
                   return;
                 }
 

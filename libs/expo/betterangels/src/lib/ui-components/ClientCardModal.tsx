@@ -1,5 +1,6 @@
 import { FilePlusIcon, UploadIcon } from '@monorepo/expo/shared/icons';
 import { useMemo } from 'react';
+import { InteractionCreationSource } from '../analytics';
 import { ClientProfilesQuery } from './ClientProfileList/__generated__/ClientProfiles.generated';
 import { CreateClientInteractionBtn } from './CreateClientInteraction';
 import { MainModal, MainModalActionBtnBody } from './MainModal';
@@ -18,6 +19,7 @@ export default function ClientCardModal(props: IMainPlusModalProps) {
       return (
         <CreateClientInteractionBtn
           clientProfileId={clientProfile.id}
+          source={InteractionCreationSource.ClientCardMenu}
           style={{ width: '100%' }}
         >
           <MainModalActionBtnBody title="Add Interaction" Icon={FilePlusIcon} />

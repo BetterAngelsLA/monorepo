@@ -1,6 +1,7 @@
 import {
   ConsentModal,
   FeatureFlags,
+  InteractionOriginScreen,
   MainPlusModal,
   useUser,
 } from '@monorepo/expo/betterangels';
@@ -13,7 +14,7 @@ import {
 import { Colors } from '@monorepo/expo/shared/static';
 import { Loading, TextRegular } from '@monorepo/expo/shared/ui-components';
 import { useFeatureFlagActive } from '@monorepo/react/shared';
-import { Redirect, Tabs, useRouter } from 'expo-router';
+import { Redirect, Tabs, useRouter, useSegments } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ColorValue, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,6 +52,7 @@ export default function TabLayout() {
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [tosModalIsOpen, setTosModalIsOpen] = useState(false);
   const router = useRouter();
+  const segments = useSegments();
   const { user, isLoading } = useUser();
   // Same gate as `useHmisProdSessionWatch`: the HMIS shell and its screens
   // only make sense for sessions authenticated via HMIS — the flag alone can
@@ -58,6 +60,12 @@ export default function TabLayout() {
   const hmisProdDemoEnabled =
     useFeatureFlagActive(FeatureFlags.HMIS_PROD_DEMO) &&
     user?.isHmisUser === true;
+
+  const interactionOriginScreen = segments.some(
+    (segment) => segment === 'interactions',
+  )
+    ? InteractionOriginScreen.Interactions
+    : InteractionOriginScreen.Clients;
 
   useEffect(() => {
     if (!user) return;
@@ -191,6 +199,7 @@ export default function TabLayout() {
       <MainPlusModal
         closeModal={() => setIsModalVisible(false)}
         isModalVisible={isModalVisible}
+        originScreen={interactionOriginScreen}
       />
       <ConsentModal
         user={user}

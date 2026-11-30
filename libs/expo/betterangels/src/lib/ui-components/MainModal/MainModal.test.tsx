@@ -150,3 +150,41 @@ it('does not navigate after the sheet is gone', async () => {
   });
   expect(router.navigate).not.toHaveBeenCalled();
 });
+
+it('reports the selected row before it closes or navigates', async () => {
+  let flowId: string | undefined;
+
+  await render(
+    <MainModal
+      isModalVisible
+      closeModal={closeModal}
+      actions={[
+        {
+          title: 'Add interaction',
+          testId: 'add-interaction-btn',
+          Icon: () => <View />,
+          route: '/',
+          onSelect: () => {
+            flowId = 'flow-1';
+          },
+          // Resolved after `onSelect`, so the value it creates is the one that
+          // reaches the destination rather than the stale one from render.
+          getParams: () => ({ interactionFlowId: flowId ?? 'missing' }),
+        },
+      ]}
+    />,
+  );
+
+  await fireEvent.press(screen.getByTestId('add-interaction-btn'));
+
+  // Navigation is deferred until the close finishes, but the selection is
+  // already known and must not be lost with the dismissed sheet.
+  expect(closeModal).toHaveBeenCalled();
+  expect(router.navigate).not.toHaveBeenCalled();
+
+  await finishClose();
+  expect(router.navigate).toHaveBeenCalledWith({
+    pathname: '/',
+    params: { interactionFlowId: 'flow-1' },
+  });
+});

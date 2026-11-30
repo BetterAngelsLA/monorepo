@@ -16,7 +16,12 @@ import type { ClientViewTabEnum } from '../screens/Client/clientViewTab';
  * (`client_profile/<tab>`): a free-form string is how a client's name ends up
  * in a funnel.
  *
+ * A creation journey is joined by `flow_id`: it is generated when the worker
+ * starts one (`interaction_add_pressed`) and carried through the form to
+ * `interaction_created`.
+ *
  * PostHog attaches `$session_id` and the distinct id to every event on its own.
+ * `flow_id` is narrower: one session can contain many creation journeys.
  */
 export const AnalyticsEvent = {
   /* Navigation ------------------------------------------------------------- */
@@ -54,6 +59,20 @@ export const AnalyticsEvent = {
    * choose. `*_viewed` is the family for a surface being displayed.
    */
   ClientSummaryViewed: 'client_summary_viewed',
+
+  /* Creation entry points and completion ----------------------------------- */
+
+  /** The worker began an interaction from `source`. */
+  InteractionCreationStarted: 'interaction_creation_started',
+  /** The blue-plus picker: the worker chose the client for that flow. */
+  InteractionClientSelected: 'interaction_client_selected',
+  /** The interaction was created on the server. Draft saves count too. */
+  InteractionCreated: 'interaction_created',
+
+  /* Opening an existing record -------------------------------------------- */
+
+  /** An existing interaction was opened from `source`. */
+  InteractionOpened: 'interaction_opened',
 
   /* Shelter search (shared with shelter-web) ------------------------------- */
 
@@ -93,6 +112,65 @@ export function toAnalyticsValue<T extends string>(value: T): Lowercase<T> {
 /** `ClientViewTabEnum` as it appears on an event — see `toAnalyticsValue`. */
 export type ClientProfileTabValue = Lowercase<ClientViewTabEnum>;
 
+/**
+ * Where an interaction can be started.
+ *
+ * The blue-plus journey is one source, not two: the second event
+ * (`interaction_client_selected`) is a step inside it.
+ */
+export const InteractionCreationSource = {
+  ClientSummary: 'client_summary',
+  ClientProfileInteractionsTab: 'client_profile_interactions_tab',
+  /** The client card's overflow menu, on the Clients list. */
+  ClientCardMenu: 'client_card_menu',
+  BluePlus: 'blue_plus',
+} as const;
+
+export type InteractionCreationSource =
+  (typeof InteractionCreationSource)[keyof typeof InteractionCreationSource];
+
+/** Which tab the global blue plus was pressed from. */
+export const InteractionOriginScreen = {
+  Clients: 'clients',
+  Interactions: 'interactions',
+} as const;
+
+export type InteractionOriginScreen =
+  (typeof InteractionOriginScreen)[keyof typeof InteractionOriginScreen];
+
+/** Where an existing interaction was opened from. */
+export const InteractionAccessSource = {
+  InteractionsScreen: 'interactions_screen',
+  ClientProfileInteractionsTab: 'client_profile_interactions_tab',
+  /** The client profile's Locations tab, whose map sheet lists interactions. */
+  ClientProfileLocationsTab: 'client_profile_locations_tab',
+} as const;
+
+export type InteractionAccessSource =
+  (typeof InteractionAccessSource)[keyof typeof InteractionAccessSource];
+
+/**
+ * Route params are untrusted: a hand-edited URL could otherwise put an
+ * arbitrary string on an event. These guards make the boundary fail closed.
+ */
+export function isInteractionCreationSource(
+  value: unknown,
+): value is InteractionCreationSource {
+  return (
+    typeof value === 'string' &&
+    (Object.values(InteractionCreationSource) as string[]).includes(value)
+  );
+}
+
+export function isInteractionOriginScreen(
+  value: unknown,
+): value is InteractionOriginScreen {
+  return (
+    typeof value === 'string' &&
+    (Object.values(InteractionOriginScreen) as string[]).includes(value)
+  );
+}
+
 export type AnalyticsEventProperties = {
   [AnalyticsEvent.ScreenViewed]: {
     /** The route pattern, e.g. `task/[id]`; never a pathname with an id. */
@@ -107,6 +185,31 @@ export type AnalyticsEventProperties = {
     tab: ClientProfileTabValue;
     /** Populates PostHog's URL / SCREEN column, including the tab. */
     $screen_name: string;
+  };
+
+  [AnalyticsEvent.InteractionCreationStarted]: {
+    source: InteractionCreationSource;
+    flow_id: string;
+    /** Only present for the blue-plus journey. */
+    origin_screen?: InteractionOriginScreen;
+  };
+  [AnalyticsEvent.InteractionClientSelected]: {
+    source: InteractionCreationSource;
+    flow_id: string;
+    origin_screen?: InteractionOriginScreen;
+  };
+  [AnalyticsEvent.InteractionCreated]: {
+    source: InteractionCreationSource;
+    flow_id: string;
+    /**
+     * False when the worker chose "Save for later": the interaction exists, but
+     * it is a draft rather than a submitted record.
+     */
+    submitted: boolean;
+  };
+
+  [AnalyticsEvent.InteractionOpened]: {
+    source: InteractionAccessSource;
   };
 
   [AnalyticsEvent.ShelterSearchOpened]: {
