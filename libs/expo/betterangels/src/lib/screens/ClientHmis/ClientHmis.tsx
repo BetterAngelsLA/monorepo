@@ -9,10 +9,14 @@ import {
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { hasGqlCombinedApiError } from '../../apollo';
+import { useClientProfileTabView } from '../../analytics';
 import { useSnackbar } from '../../hooks';
 import { ClientProfileSectionEnum } from '../../screenRouting';
 import { MainContainer } from '../../ui-components';
-import { ClientViewTabEnum } from '../Client/clientViewTab';
+import {
+  ClientViewTabEnum,
+  isClientViewTabEnum,
+} from '../Client/clientViewTab';
 import { ClientProfileHeaderHmis } from './ClientProfileHeaderHmis';
 import { ClientProfileHmisDocument } from './__generated__/getClientHmis.generated';
 import { renderTabComponent } from './tabs/utils/renderTabComponent';
@@ -51,10 +55,14 @@ export function ClientHmis(props: TProps) {
   const [currentTab, setCurrentTab] = useState(ClientViewTabEnum.Profile);
 
   useEffect(() => {
-    if (activeTab) {
+    if (isClientViewTabEnum(activeTab)) {
       setCurrentTab(activeTab);
     }
   }, [activeTab]);
+
+  // As on the BetterAngels client screen, the initial landing is the screen
+  // visit; only tabs the worker subsequently chooses are recorded.
+  useClientProfileTabView(currentTab);
 
   const { data, loading, error } = useQuery(ClientProfileHmisDocument, {
     variables: { id },

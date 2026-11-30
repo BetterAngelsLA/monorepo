@@ -16,6 +16,7 @@ import {
   useState,
 } from 'react';
 import { Pressable, View } from 'react-native';
+import { useClientProfileTabView } from '../../analytics';
 import { ClientProfileSectionEnum } from '../../screenRouting';
 import { HeaderSlot } from '../../navigation';
 import { FeatureFlags } from '../../static';
@@ -108,6 +109,16 @@ export default function Client({
     if (requestedTab) setTab(requestedTab);
   }, [newTab, canViewReferrals]);
 
+  // A stale or deep-linked Referrals tab must not render the referral screen
+  // once either gate closes (flag or the active org's capability); derive the
+  // active tab so no frame shows it.
+  const activeTab =
+    resolveClientTab(tab, canViewReferrals) ?? ClientViewTabEnum.Profile;
+
+  // The initial landing is the profile screen visit, not a tab the worker
+  // picked. Only subsequent tab changes are recorded.
+  useClientProfileTabView(activeTab);
+
   if (loading) {
     return (
       <View
@@ -127,12 +138,6 @@ export default function Client({
   if (error) {
     throw new Error(`Something went wrong. Please try again. ${error}`);
   }
-
-  // A stale or deep-linked Referrals tab must not render the referral screen
-  // once either gate closes (flag or the active org's capability); derive the
-  // active tab so no frame shows it.
-  const activeTab =
-    resolveClientTab(tab, canViewReferrals) ?? ClientViewTabEnum.Profile;
 
   // Referral work changed the header/navbar layout; keep the pre-referral look
   // while the flag is off so production users see no change. With the flag, the
