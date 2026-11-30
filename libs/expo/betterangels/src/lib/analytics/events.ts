@@ -1,12 +1,31 @@
 import { ShelterSearchEvent } from '@monorepo/shared/shelter-handoff';
+import type { ClientViewTabEnum } from '../screens/Client/clientViewTab';
 
 /**
  * This app's event names and properties.
  *
- * Nothing here may carry client data — no names, notes, dates of birth or client
- * ids. Events describe what a worker did, never who they did it for.
+ * Nothing here may carry client data — no names, notes, dates of birth, file
+ * names, URLs or client ids. Events describe what a worker did, never who they
+ * did it for. Every property below is therefore an enum, a boolean or a number:
+ * a free-form string is how a client's name ends up in a funnel.
+ *
+ * PostHog attaches `$session_id` and the distinct id to every event on its own.
  */
 export const AnalyticsEvent = {
+  /* Screens ---------------------------------------------------------------- */
+
+  /** A route became the active screen. One event per visit, no ids. */
+  ScreenViewed: 'screen_viewed',
+  /**
+   * A tab inside a client profile was selected.
+   *
+   * Separate from `screen_viewed` because changing tabs does not change the
+   * route: folding it in would count one client visit as several screens.
+   */
+  ClientProfileTabViewed: 'client_profile_tab_viewed',
+
+  /* Shelter search (shared with shelter-web) ------------------------------- */
+
   ShelterSearchOpened: ShelterSearchEvent.Opened,
   ShelterSearchFailed: ShelterSearchEvent.Failed,
 } as const;
@@ -23,14 +42,64 @@ export type ShelterSearchSource =
   (typeof ShelterSearchSource)[keyof typeof ShelterSearchSource];
 
 /**
- * Whether a person and their session left with the link.
+ * The route a visit landed on.
  *
- * One flag, not two: the app only hands over a session id together with a
- * distinct id, because shelter-web drops a session-only handoff. The receiver
- * still reports `handoff`/`handoff_person` separately, since a URL from any
- * client can carry either.
+ * Route parameters are deliberately absent: `/client/<uuid>` reports
+ * `client_profile`, never the id. `Other` is the fail-closed answer for a route
+ * this list does not know, so a screen added later is under-counted rather than
+ * shipping whatever happened to be in the path.
  */
+export const ScreenName = {
+  Clients: 'clients',
+  Interactions: 'interactions',
+  Tasks: 'tasks',
+  ClientProfile: 'client_profile',
+  ClientCreate: 'client_create',
+  ClientEdit: 'client_edit',
+  ClientRelations: 'client_relations',
+  ClientRelationCreate: 'client_relation_create',
+  ClientRelationEdit: 'client_relation_edit',
+  InteractionCreate: 'interaction_create',
+  InteractionDetail: 'interaction_detail',
+  InteractionEdit: 'interaction_edit',
+  TaskDetail: 'task_detail',
+  ClientDocument: 'client_document',
+  FindShelter: 'find_shelter',
+  Profile: 'profile',
+  PublicNote: 'public_note',
+  Settings: 'settings',
+  SettingsAbout: 'settings_about',
+  SettingsLocation: 'settings_location',
+  SettingsTeam: 'settings_team',
+  UserProfileEdit: 'user_profile_edit',
+  Welcome: 'welcome',
+  SignIn: 'sign_in',
+  Auth: 'auth',
+  HmisNotes: 'hmis_notes',
+  HmisNoteCreate: 'hmis_note_create',
+  HmisNoteDetail: 'hmis_note_detail',
+  HmisNoteEdit: 'hmis_note_edit',
+  HmisDocument: 'hmis_document',
+  HmisProdClient: 'hmis_prod_client',
+  Modal: 'modal',
+  NotFound: 'not_found',
+  Other: 'other',
+} as const;
+
+export type ScreenName = (typeof ScreenName)[keyof typeof ScreenName];
+
 export type AnalyticsEventProperties = {
+  [AnalyticsEvent.ScreenViewed]: {
+    screen: ScreenName;
+    /** PostHog's reserved property for the URL / SCREEN column. */
+    $screen_name: ScreenName;
+  };
+  [AnalyticsEvent.ClientProfileTabViewed]: {
+    tab: ClientViewTabEnum;
+    /** Populates PostHog's URL / SCREEN column, including the tab. */
+    $screen_name: string;
+  };
+
   [AnalyticsEvent.ShelterSearchOpened]: {
     source: ShelterSearchSource;
     handoff: boolean;
