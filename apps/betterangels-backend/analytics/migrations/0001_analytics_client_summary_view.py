@@ -32,16 +32,19 @@ Service requests are deliberately not counted here. An SR reaches a client throu
 *note*; its own ``client_profile`` is usually null, so counting on that FK undercounts by
 an order of magnitude. The service-link views in ``0002`` are the service-request source.
 
-**It lives in a schema of its own.** ``analytics`` rather than ``public``, because the
-grant that follows is ``USAGE`` on that one schema instead of ``USAGE ON SCHEMA public``,
-which every PHI table shares. The schema is the qualifier, so the view is named
-``client_summary`` rather than ``analytics_client_summary``: repeating the schema inside
-the name only stutters. The migration creates the schema, so the reverse drops both — and
-the view is dropped first, so ``DROP SCHEMA`` never needs ``CASCADE``: if a second object
-has been put in there, the reverse fails rather than deleting it. The one thing that pair
-cannot tell apart is a schema that already existed before this migration ran
-(``CREATE SCHEMA IF NOT EXISTS`` / ``DROP SCHEMA IF EXISTS``), which the reverse drops
-along with the view.
+**It lives in a schema of its own.** ``analytics`` rather than ``public``, because
+``CREATE SCHEMA`` grants nothing to ``PUBLIC``: a view in it is unreadable until it is
+granted, and a stray ``GRANT SELECT`` there is inert until ``USAGE`` follows, where in
+``public`` it takes effect at once — every role already holds ``USAGE`` there. So what
+protects the PHI tables is the absent ``SELECT``, not the absent ``USAGE``; the schema's
+job is to keep the next view closed by default. It is also the qualifier, so the view is
+named ``client_summary`` rather than ``analytics_client_summary``: repeating the schema
+inside the name only stutters. The migration creates the schema, so the reverse drops both,
+taking every grant on them with it — and the view is dropped first, so ``DROP SCHEMA``
+never needs ``CASCADE``: if a second object has been put in there, the reverse fails rather
+than deleting it. The one thing that pair cannot tell apart is a schema that already
+existed before this migration ran (``CREATE SCHEMA IF NOT EXISTS`` /
+``DROP SCHEMA IF EXISTS``), which the reverse drops along with the view.
 """
 
 from django.db import migrations

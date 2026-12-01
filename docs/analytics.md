@@ -72,10 +72,16 @@ Two consequences worth carrying into review and into how answers are read:
 
 Eight read-only SQL views, created by `RunSQL` migrations (Django has no view primitive;
 `regions/0004`, `common/0003`, `referrals/0002` and `accounts/0007` are the house
-precedent). They live in a schema of their own, `analytics`, so a reporting consumer's
-grant is `USAGE` on that one schema rather than on `public`, which every PHI table shares.
-Nothing is copied, refreshed, or scheduled — each is a live view, so "updates at least
-daily" is the database's job, not a pipeline we operate.
+precedent). They live in a schema of their own, `analytics`, rather than in `public`.
+`CREATE SCHEMA` grants nothing to `PUBLIC`, whereas `public`'s default ACL grants every role
+`USAGE`, so nothing in `analytics` is readable until it is granted, and a mistaken
+`GRANT SELECT` there is inert until `USAGE` follows. That is the schema's contribution, not
+the PHI barrier: what protects the PHI tables is that no role is ever granted `SELECT` on
+them — the reader holds `USAGE` on `public` like every role does, and still cannot read it.
+The barrier is a missing grant, not a boundary; the schema is what keeps the _next_ view
+closed by default, so it does not have to be re-argued per view. Nothing is copied,
+refreshed, or scheduled — each is a live view, so "updates at least daily" is the database's
+job, not a pipeline we operate.
 
 | View                     | Grain                                 | Stable key                                        |
 | ------------------------ | ------------------------------------- | ------------------------------------------------- |
@@ -222,6 +228,14 @@ PYTEST_ADDOPTS="-k analytics" yarn nx run betterangels-backend:test
 Deleting the cache alone is not enough: `pytest --reuse-db` will happily reuse the existing
 database, and the cache manifest only compares applied migration _names_ against the ones on
 disk, never view definitions.
+
+A re-apply does not re-grant anything either. The grants live in an ops script rather than
+these migrations, because a `RunSQL` grant fails wherever the role is absent. `migrate
+analytics 0001` only reverses `0002`, so the schema survives with its default privileges;
+`analytics zero` drops the schema, and takes every grant on it — and the schema's
+`pg_default_acl` rows, which are what auto-grant future views — with it. Views created
+afterwards are unreadable until the script is re-run against that database. Dev databases
+are where this bites; prod would need the same re-run if the reverse is ever used there.
 
 ---
 
