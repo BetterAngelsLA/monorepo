@@ -223,10 +223,10 @@ export default function NoteTasks(props: INoteTasksProps) {
             taskToEdit?.id
               ? () => {
                   if (isDraftMode) {
-                    handleDraftDelete(taskToEdit.id as string);
-                  } else {
-                    handleLiveDelete(taskToEdit.id as string);
+                    return handleDraftDelete(taskToEdit.id as string);
                   }
+
+                  return handleLiveDelete(taskToEdit.id as string);
                 }
               : undefined
           }

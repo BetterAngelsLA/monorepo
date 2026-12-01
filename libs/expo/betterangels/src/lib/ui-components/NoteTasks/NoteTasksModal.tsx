@@ -19,7 +19,7 @@ interface INoteTasksModalProps {
   teamId?: string | null;
   task?: UpdateTaskInput;
   onSubmit?: (data: TaskFormData, existingId?: string) => void;
-  onDelete?: (id: string) => void;
+  onDelete?: (id: string) => Promise<void> | void;
   closeModal: () => void;
 }
 
@@ -164,7 +164,9 @@ export default function NoteTasksModal(props: INoteTasksModalProps) {
     }
 
     if (onDelete) {
-      onDelete(task.id);
+      // Await first: closing here used to unmount this screen (and its
+      // confirmation modal) while the delete was still in flight.
+      await onDelete(task.id);
       closeModal();
 
       return;
