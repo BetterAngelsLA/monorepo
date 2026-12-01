@@ -1,5 +1,9 @@
 import { ClientViewTabEnum } from '../screens/Client/clientViewTab';
-import { AnalyticsEvent, toAnalyticsValue } from './events';
+import {
+  AnalyticsEvent,
+  ClientSummarySource,
+  toAnalyticsValue,
+} from './events';
 
 const eventNames = Object.values(AnalyticsEvent);
 
@@ -34,4 +38,8 @@ it('drops every attribute value to snake_case', () => {
   for (const value of values) {
     expect(value).toMatch(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/);
   }
+});
+
+it('names every surface a client summary can be viewed from', () => {
+  expect(Object.values(ClientSummarySource).sort()).toEqual(['clients_list']);
 });

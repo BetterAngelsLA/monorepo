@@ -1,11 +1,18 @@
 import { fireEvent, render, within } from '@testing-library/react-native';
+import { AnalyticsEvent, ClientSummarySource } from '../../analytics';
 import { Text } from 'react-native';
 import { ClientCard, type IClientCardProps } from './ClientCard';
 
 const mocks = vi.hoisted(() => ({
   showModalScreen: vi.fn(),
+  captureAnalytics: vi.fn(),
   onMenuPress: vi.fn(),
   onPress: vi.fn(),
+}));
+
+vi.mock('../../analytics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../analytics')>()),
+  captureAnalytics: mocks.captureAnalytics,
 }));
 
 vi.mock('../../providers', () => ({
@@ -101,6 +108,29 @@ describe('ClientCard', () => {
     await fireEvent.press(getByTestId('client-card-test'));
 
     expect(mocks.onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('records the press that opens the profile summary', async () => {
+    const { getByTestId } = await render(<ClientCard client={client} />);
+
+    await fireEvent.press(getByTestId('client-card-test'));
+
+    expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+      AnalyticsEvent.ClientSummaryViewed,
+      { source: ClientSummarySource.ClientsList },
+    );
+    expect(mocks.showModalScreen).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not report a summary when the caller handles the press', async () => {
+    const { getByTestId } = await render(
+      <ClientCard client={client} onPress={mocks.onPress} />,
+    );
+
+    await fireEvent.press(getByTestId('client-card-test'));
+
+    // A caller-owned press may not open the summary at all.
+    expect(mocks.captureAnalytics).not.toHaveBeenCalled();
   });
 
   it('fires onMenuPress with the client when the menu is tapped', async () => {

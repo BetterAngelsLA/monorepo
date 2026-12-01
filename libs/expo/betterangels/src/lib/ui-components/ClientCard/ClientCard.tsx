@@ -8,6 +8,11 @@ import {
 import { toTestId } from '@monorepo/expo/shared/utils';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import {
+  AnalyticsEvent,
+  ClientSummarySource,
+  captureAnalytics,
+} from '../../analytics';
 import { useModalScreen } from '../../providers';
 import { ClientProfilesQuery } from '../ClientProfileList/__generated__/ClientProfiles.generated';
 import { ClientSummary } from '../ClientSummary';
@@ -54,14 +59,19 @@ function ClientCardRaw(props: IClientCardProps) {
           testID={toTestId(['client-card', client.firstName])}
           onPress={
             onPress ??
-            (() =>
+            (() => {
+              captureAnalytics(AnalyticsEvent.ClientSummaryViewed, {
+                source: ClientSummarySource.ClientsList,
+              });
+
               showModalScreen({
                 presentation: 'modal',
                 title: 'Profile Summary',
                 renderContent: () => (
                   <ClientSummary arrivedFrom={arrivedFrom} client={client} />
                 ),
-              }))
+              });
+            })
           }
           style={({ pressed }) => [
             styles.pressableArea,
