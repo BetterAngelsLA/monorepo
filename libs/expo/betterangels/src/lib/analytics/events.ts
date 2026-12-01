@@ -4,19 +4,33 @@ import type { ClientViewTabEnum } from '../screens/Client/clientViewTab';
 /**
  * This app's event names and properties.
  *
- * Screen views are not tracked. A worker's path is reconstructed from the
- * actions they took — a press says which surface it came from — so a screen
- * added later is measured by the controls on it, not by a route table.
+ * Two kinds of event: what a worker did (a press, a save) and what they were
+ * shown (a screen, a tab). Screens are recorded by the router as route
+ * patterns — `task/[id]`, never a pathname with an id — so a screen added
+ * later is measured without anyone instrumenting it.
  *
  * Nothing here may carry client data — no names, notes, dates of birth, file
  * names, URLs or client ids. Events describe what a worker did, never who they
  * did it for. Every property below is therefore an enum, a boolean, a number,
- * or a name composed from two enums (`client_profile/<tab>`): a free-form
- * string is how a client's name ends up in a funnel.
+ * a route pattern derived from the router, or a name composed from two enums
+ * (`client_profile/<tab>`): a free-form string is how a client's name ends up
+ * in a funnel.
  *
  * PostHog attaches `$session_id` and the distinct id to every event on its own.
  */
 export const AnalyticsEvent = {
+  /* Navigation ------------------------------------------------------------- */
+
+  /**
+   * A route became the active screen.
+   *
+   * Keyed on the pathname, so moving from one client to another counts, but
+   * the event carries the pattern — no ids. The sheet route is skipped: one
+   * route renders every sheet, so it would be a single opaque bucket; a sheet
+   * is identified by the event its opener emits.
+   */
+  ScreenViewed: 'screen_viewed',
+
   /* Client profile --------------------------------------------------------- */
 
   /**
@@ -24,9 +38,9 @@ export const AnalyticsEvent = {
    * lands on by default.
    *
    * The profile is a destination workers read rather than a control they
-   * press, so its tab is the one screen-level signal kept: it says someone was
-   * on the profile and which part they opened. It is not a `screen_viewed` —
-   * there is no such event.
+   * press, so its tab is the screen-level signal that says which part of the
+   * profile someone opened. `screen_viewed` says they were there; this says
+   * where inside it.
    */
   ClientProfileTabViewed: 'client_profile_tab_viewed',
 
@@ -88,6 +102,13 @@ export function toAnalyticsValue<T extends string>(value: T): Lowercase<T> {
 export type ClientProfileTabValue = Lowercase<ClientViewTabEnum>;
 
 export type AnalyticsEventProperties = {
+  [AnalyticsEvent.ScreenViewed]: {
+    /** The route pattern, e.g. `task/[id]`; never a pathname with an id. */
+    to: string;
+    /** Populates PostHog's URL / SCREEN column with the same pattern. */
+    $screen_name: string;
+  };
+
   [AnalyticsEvent.ClientSummaryViewed]: {
     source: ClientSummarySource;
   };
