@@ -68,3 +68,56 @@ it('swallows a client that cannot even be constructed', () => {
     }),
   ).not.toThrow();
 });
+
+it('logs the event and a reason, never the thrown payload', () => {
+  const leaked = Object.assign(new Error('queue full'), {
+    payload: { screen: ScreenName.Clients },
+  });
+  mockedGetClient.mockReturnValue({
+    capture: () => {
+      throw leaked;
+    },
+  } as never);
+  const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+  captureAnalytics(AnalyticsEvent.ScreenViewed, {
+    screen: ScreenName.Clients,
+    $screen_name: ScreenName.Clients,
+  });
+
+  // An SDK error can carry the request it failed on, and the request is the
+  // payload — device logs and crash reports are a wider surface than the client.
+  expect(spy).toHaveBeenCalledWith(
+    '[analytics] capture failed',
+    AnalyticsEvent.ScreenViewed,
+    'Error: queue full',
+  );
+  expect(spy.mock.calls[0]).not.toContain(leaked);
+
+  spy.mockRestore();
+});
+
+it('logs a placeholder when what was thrown is not an Error', () => {
+  mockedGetClient.mockReturnValue({
+    capture: () => {
+      // A non-Error thrown value is a real SDK failure mode: the catch must not
+      // assume it has a message to print.
+      // eslint-disable-next-line no-throw-literal
+      throw 'refused';
+    },
+  } as never);
+  const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+  captureAnalytics(AnalyticsEvent.ScreenViewed, {
+    screen: ScreenName.Clients,
+    $screen_name: ScreenName.Clients,
+  });
+
+  expect(spy).toHaveBeenCalledWith(
+    '[analytics] capture failed',
+    AnalyticsEvent.ScreenViewed,
+    'non-error thrown',
+  );
+
+  spy.mockRestore();
+});

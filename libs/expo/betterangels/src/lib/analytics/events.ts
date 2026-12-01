@@ -70,6 +70,8 @@ export const ScreenName = {
   PublicNote: 'public_note',
   Settings: 'settings',
   SettingsAbout: 'settings_about',
+  /** Dev-only screen; mapped so it is not counted as an unknown route. */
+  SettingsHmisRest: 'settings_hmis_rest',
   SettingsLocation: 'settings_location',
   SettingsTeam: 'settings_team',
   UserProfileEdit: 'user_profile_edit',

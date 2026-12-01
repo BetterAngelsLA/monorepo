@@ -44,6 +44,12 @@ const SCREEN_ROUTES: ReadonlyArray<{
   { pattern: ['public-note'], screen: ScreenName.PublicNote },
   { pattern: ['settings'], screen: ScreenName.Settings },
   { pattern: ['settings', 'about'], screen: ScreenName.SettingsAbout },
+  {
+    // `__DEV__`-only in the app (the settings row is gated), but it is a real
+    // route: mapping it keeps `other` meaning "a route we do not know".
+    pattern: ['settings', 'hmis-rest'],
+    screen: ScreenName.SettingsHmisRest,
+  },
   { pattern: ['settings', 'location'], screen: ScreenName.SettingsLocation },
   { pattern: ['settings', 'team'], screen: ScreenName.SettingsTeam },
   { pattern: ['user-profile', 'edit'], screen: ScreenName.UserProfileEdit },

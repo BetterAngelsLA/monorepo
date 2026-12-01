@@ -58,6 +58,17 @@ describe('screenForSegments', () => {
     ).toBe(ScreenName.ClientRelations);
   });
 
+  it('names the settings sub-screens, including the dev-only one', () => {
+    expect(screenForSegments(['(private-screens)', 'settings', 'about'])).toBe(
+      ScreenName.SettingsAbout,
+    );
+    // `__DEV__`-only in the app, but it is a route: without an entry it would
+    // be counted as an unknown screen rather than as itself.
+    expect(
+      screenForSegments(['(private-screens)', 'settings', 'hmis-rest']),
+    ).toBe(ScreenName.SettingsHmisRest);
+  });
+
   it('fails closed for a route this list does not know', () => {
     expect(screenForSegments(['some', 'new', 'route'])).toBe(ScreenName.Other);
     // An identifier must never become the screen name.

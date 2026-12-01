@@ -23,7 +23,15 @@ export const captureAnalytics: Capture = (event, properties) => {
      * Swallowed on purpose: instrumentation must never break the action it is
      * measuring. A bad key, a missing native module or a full queue is an
      * analytics problem, not a reason for a navigation or a save to fail.
+     *
+     * Only the event name and a reason are logged. An SDK error can carry the
+     * request it failed on, and the request is the payload — device logs and
+     * crash reports are a wider surface than the analytics client itself.
      */
-    console.error('[analytics] capture failed', event, err);
+    console.error(
+      '[analytics] capture failed',
+      event,
+      err instanceof Error ? `${err.name}: ${err.message}` : 'non-error thrown',
+    );
   }
 };
