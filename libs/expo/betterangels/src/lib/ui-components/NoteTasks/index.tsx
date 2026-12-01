@@ -25,8 +25,6 @@ import { deleteTaskMeta } from '../TaskForm/__generated__/deleteTask_meta.genera
 import { UpdateTaskDocument } from '../TaskForm/__generated__/updateTask.generated';
 import NoteTasksModal from './NoteTasksModal';
 
-type DraftTaskWithFlow = LocalDraftTask & { analyticsFlowId?: string };
-
 // Define the Form Data Interface Locally if not exported elsewhere
 export interface TaskFormData {
   id?: string;
@@ -111,7 +109,7 @@ export default function NoteTasks(props: INoteTasksProps) {
   ) => {
     if (!onDraftTasksChange) return;
 
-    const newTask: DraftTaskWithFlow = {
+    const newTask: LocalDraftTask = {
       // eslint-disable-next-line react-hooks/purity -- Date.now() is called in event handler, not render
       id: existingId || `temp-${Date.now()}`,
       summary: data.summary,
@@ -126,7 +124,7 @@ export default function NoteTasks(props: INoteTasksProps) {
     };
 
     if (existingId) {
-      const updatedList = (tasks as DraftTaskWithFlow[]).map((t) =>
+      const updatedList = (tasks as LocalDraftTask[]).map((t) =>
         t.id === existingId ? newTask : t,
       );
       onDraftTasksChange(updatedList);
@@ -223,13 +221,20 @@ export default function NoteTasks(props: INoteTasksProps) {
   };
 
   const openModal = (taskToEdit?: UpdateTaskInput | LocalDraftTask) => {
-    const existingFlowId = (taskToEdit as DraftTaskWithFlow | undefined)
-      ?.analyticsFlowId;
-    const flowId = taskToEdit ? existingFlowId : createFlowId();
+    // A draft being edited already carries its id; a task loaded from the
+    // server carries none, and re-reporting it would count work that started
+    // somewhere else.
+    const existingFlowId =
+      taskToEdit && 'analyticsFlowId' in taskToEdit
+        ? taskToEdit.analyticsFlowId
+        : undefined;
 
-    // Editing an existing task is not a creation, and counting it as one would
-    // inflate the note-form path with work that started somewhere else.
+    let flowId = existingFlowId;
+
+    // Adding a task starts a journey; editing one does not.
     if (!taskToEdit) {
+      flowId = createFlowId();
+
       captureAnalytics(AnalyticsEvent.TaskFormOpened, {
         source: TaskCreationSource.InteractionForm,
         mode: FormMode.Create,

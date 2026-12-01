@@ -229,6 +229,9 @@ export const TaskStatusUpdateSource = {
 export type TaskStatusUpdateSource =
   (typeof TaskStatusUpdateSource)[keyof typeof TaskStatusUpdateSource];
 
+/** `TaskStatusEnum` as it appears on an event — see `toAnalyticsValue`. */
+export type TaskStatusValue = Lowercase<TaskStatusEnum>;
+
 /** Where an existing interaction was opened from. */
 export const InteractionAccessSource = {
   InteractionsScreen: 'interactions_screen',
@@ -338,8 +341,8 @@ export type AnalyticsEventProperties = {
     persistence: TaskPersistence;
   };
   [AnalyticsEvent.TaskStatusUpdated]: {
-    from: TaskStatusEnum;
-    to: TaskStatusEnum;
+    from: TaskStatusValue;
+    to: TaskStatusValue;
     source: TaskStatusUpdateSource;
   };
 

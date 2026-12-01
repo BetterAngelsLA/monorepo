@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   showSnackbar: vi.fn(),
   onChange: undefined as ((status: string) => void) | undefined,
+  value: undefined as string | undefined,
   captureAnalytics: vi.fn(),
 }));
 
@@ -33,8 +34,12 @@ vi.mock('../../hooks', () => ({
 
 vi.mock('../SelectStatus', () => ({
   __esModule: true,
-  default: (props: { onChange: (status: string) => void }) => {
+  default: (props: {
+    onChange: (status: string) => void;
+    value: string;
+  }) => {
     mocks.onChange = props.onChange;
+    mocks.value = props.value;
 
     return <Text>status control</Text>;
   },
@@ -52,6 +57,7 @@ beforeEach(() => {
   mocks.showSnackbar.mockReset();
   mocks.captureAnalytics.mockReset();
   mocks.onChange = undefined;
+  mocks.value = undefined;
 });
 
 async function changeStatus(next = TaskStatusEnum.Completed) {
@@ -85,11 +91,59 @@ it('records the transition when the mutation succeeds', async () => {
   expect(mocks.captureAnalytics).toHaveBeenCalledWith(
     AnalyticsEvent.TaskStatusUpdated,
     {
-      from: TaskStatusEnum.ToDo,
-      to: TaskStatusEnum.Completed,
+      // The domain enum is lowered, so `from`/`to` read like every other value.
+      from: 'to_do',
+      to: 'completed',
       source: TaskStatusUpdateSource.TaskCard,
     },
   );
+  expect(mocks.value).toBe(TaskStatusEnum.Completed);
+});
+
+it('reports the status the server persisted, not the one requested', async () => {
+  mocks.mutate.mockResolvedValue({
+    data: {
+      updateTask: {
+        __typename: 'TaskType',
+        id: 'task-1',
+        // The server answered with a different status than the one asked for.
+        status: TaskStatusEnum.InProgress,
+        updatedAt: '2026-11-30T12:00:00.000Z',
+      },
+    },
+  });
+
+  await changeStatus(TaskStatusEnum.Completed);
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.TaskStatusUpdated,
+    {
+      from: 'to_do',
+      to: 'in_progress',
+      source: TaskStatusUpdateSource.TaskCard,
+    },
+  );
+  expect(mocks.value).toBe(TaskStatusEnum.InProgress);
+});
+
+it('records nothing when the server returns no status', async () => {
+  mocks.mutate.mockResolvedValue({
+    data: {
+      updateTask: {
+        __typename: 'TaskType',
+        id: 'task-1',
+        status: null,
+        updatedAt: '2026-11-30T12:00:00.000Z',
+      },
+    },
+  });
+
+  await changeStatus();
+
+  // A moved status the server did not confirm is not a transition: the control
+  // keeps what it had and nothing is reported.
+  expect(mocks.captureAnalytics).not.toHaveBeenCalled();
+  expect(mocks.value).toBe(TaskStatusEnum.ToDo);
 });
 
 it('does not record a refused update', async () => {

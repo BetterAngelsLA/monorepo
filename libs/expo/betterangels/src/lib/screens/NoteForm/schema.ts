@@ -9,6 +9,21 @@ const ServiceInputSchema = z.custom<NoteFormServiceItem>();
 
 const LocationSchema = z.custom<LocationInput>().nullable();
 
+/**
+ * A follow-up task held in the interaction form.
+ *
+ * `analyticsFlowId` is minted when the worker opens the task modal for a task
+ * that does not exist yet, and it is what pairs that start with the
+ * `task_created` reported once an interaction save persists the task. It is part
+ * of the form schema — rather than a widened cast at each place that reads it —
+ * so a draft task cannot lose it between the form and the save that reports it.
+ * A task loaded from the server carries none, which is what keeps it from being
+ * counted as newly created.
+ */
+const NoteTaskSchema = TaskFormSchema.extend({
+  analyticsFlowId: z.string().optional(),
+});
+
 export const NoteFormSchema = z.object({
   purpose: z.string().nullable().optional(),
   interactedAt: z.string().nullable().optional(),
@@ -16,7 +31,7 @@ export const NoteFormSchema = z.object({
   location: LocationSchema,
   providedServices: z.array(ServiceInputSchema),
   requestedServices: z.array(ServiceInputSchema),
-  tasks: z.array(TaskFormSchema),
+  tasks: z.array(NoteTaskSchema),
   publicNote: z.string(),
 });
 

@@ -6,6 +6,7 @@ import {
   AnalyticsEvent,
   TaskStatusUpdateSource,
   captureAnalytics,
+  toAnalyticsValue,
 } from '../../analytics';
 import { useSnackbar } from '../../hooks';
 import { enumDisplayTaskStatus } from '../../static';
@@ -108,11 +109,23 @@ export function TaskStatusBtn(props: TaskStatusBtnProps) {
         throw new Error('mutation failed');
       }
 
-      // `OperationInfo` is a refusal, not a status change.
-      if (updatedTask.__typename === 'TaskType') {
+      /**
+       * `OperationInfo` is a refusal, not a status change — and the server
+       * decides what the status became. `status` is nullable in the payload, so
+       * a `TaskType` without one is not a confirmed move either: the control
+       * keeps the value it had and nothing is reported.
+       */
+      if (updatedTask.__typename === 'TaskType' && updatedTask.status) {
+        const persisted = updatedTask.status;
+
+        // Only a persisted status may move the control. Setting the requested
+        // one here (or in `finally`, as this used to) shows the worker a status
+        // the server rejected.
+        setValue(persisted);
+
         captureAnalytics(AnalyticsEvent.TaskStatusUpdated, {
-          from: value,
-          to: newStatus,
+          from: toAnalyticsValue(value),
+          to: toAnalyticsValue(persisted),
           source,
         });
       }
@@ -134,7 +147,6 @@ export function TaskStatusBtn(props: TaskStatusBtnProps) {
         },
       });
     } finally {
-      setValue(newStatus);
       setDisabled(false);
     }
   };

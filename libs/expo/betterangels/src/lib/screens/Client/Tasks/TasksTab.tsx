@@ -105,9 +105,25 @@ export function TasksTab(props: TProps) {
       const createdTask = result.data?.createTask;
 
       if (createdTask?.__typename === 'OperationInfo') {
-        console.log(createdTask.messages);
-      } else if (createdTask?.__typename === 'TaskType') {
-        // The positive check: an absent payload is not a created task.
+        /**
+         * A refusal is not a created task, and it is not the worker's fault:
+         * keep the form open with what they typed, and surface the only reason
+         * the server gave. Closing it here used to discard the task silently.
+         */
+        const reason = createdTask.messages
+          ?.map((message) => message.message)
+          .join('; ');
+
+        showSnackbar({
+          message: reason || 'Could not create the task. Please try again.',
+          type: 'error',
+        });
+
+        return;
+      }
+
+      // The positive check: an absent payload is not a created task.
+      if (createdTask?.__typename === 'TaskType') {
         captureAnalytics(AnalyticsEvent.TaskCreated, {
           source: TaskCreationSource.ClientProfileTasksTab,
           flow_id: flowId,

@@ -5,7 +5,18 @@ import { ServiceRequestTypeEnum, TaskStatusEnum } from '../../../apollo';
 // ----------------------------------------------------------------------
 // 1. Local Draft Task Type
 // ----------------------------------------------------------------------
-export type DraftTask = z.infer<typeof TaskFormSchema>;
+/**
+ * A task held in the form before the interaction that owns it is saved.
+ *
+ * `analyticsFlowId` links the creation the worker started to the `task_created`
+ * reported once an interaction save persists it: a task added here is not
+ * durable until then, so its completion is reported from the save, not from the
+ * modal. A task the form loaded from the server carries none — it became
+ * durable at an earlier save and must not be counted again.
+ */
+export type DraftTask = z.infer<typeof TaskFormSchema> & {
+  analyticsFlowId?: string;
+};
 
 const TaskFormSchema = z.object({
   id: z.string().optional(),
