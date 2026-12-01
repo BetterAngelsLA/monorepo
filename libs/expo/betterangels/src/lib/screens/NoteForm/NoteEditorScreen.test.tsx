@@ -9,8 +9,13 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Text } from 'react-native';
-import { InteractionCreationSource } from '../../analytics';
-import { AnalyticsEvent } from '../../analytics';
+import {
+  AnalyticsEvent,
+  InteractionCreationSource,
+  TaskCreationSource,
+  TaskPersistence,
+} from '../../analytics';
+import { TaskStatusEnum } from '../../apollo';
 import NoteEditorScreen from './NoteEditorScreen';
 
 const mocks = vi.hoisted(() => ({
@@ -22,6 +27,9 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   setOptions: vi.fn(),
   submit: undefined as (() => void) | undefined,
+  formSetValue: undefined as
+    | ((name: string, value: unknown, options?: unknown) => void)
+    | undefined,
   noteData: undefined as { note: unknown } | undefined,
 }));
 
@@ -71,12 +79,15 @@ vi.mock('./NoteForm', () => ({
     onSaveDraft,
     onSubmit,
     onCancel,
+    setValue,
   }: {
     onSaveDraft: () => void;
     onSubmit: () => void;
     onCancel: () => void;
+    setValue: (name: string, value: unknown, options?: unknown) => void;
   }) => {
     mocks.submit = onSubmit;
+    mocks.formSetValue = setValue;
 
     return (
       <>
@@ -107,6 +118,16 @@ const noteFixture = {
   clientProfile: { id: 'client-1' },
 };
 
+const draftTask = (summary: string, taskFlowId?: string) => ({
+  id: `temp-${summary}`,
+  summary,
+  description: '',
+  status: TaskStatusEnum.ToDo,
+  teamId: null,
+  assigneeId: null,
+  analyticsFlowId: taskFlowId,
+});
+
 function renderScreen(props: { interactionFlowId?: string } = {}) {
   return render(
     <NoteEditorScreen
@@ -118,6 +139,12 @@ function renderScreen(props: { interactionFlowId?: string } = {}) {
   );
 }
 
+async function seedTasks(tasks: unknown[]) {
+  await act(async () => {
+    mocks.formSetValue?.('tasks', tasks, { shouldDirty: true });
+  });
+}
+
 beforeEach(() => {
   mocks.createNote.mockReset();
   mocks.refetchQueries.mockReset();
@@ -125,6 +152,7 @@ beforeEach(() => {
   mocks.showSnackbar.mockReset();
   mocks.setOptions.mockReset();
   mocks.noteData = undefined;
+  mocks.formSetValue = undefined;
   mocks.createNote.mockResolvedValue(created);
 });
 
@@ -321,4 +349,67 @@ it('can save again after a failed save', async () => {
 
   // The guard must be released on failure, or the form is unsaveable.
   expect(mocks.createNote).toHaveBeenCalledTimes(2);
+});
+
+it('reports the tasks an edit persisted, and only the new ones', async () => {
+  mocks.noteData = { note: noteFixture };
+  mocks.createNote.mockResolvedValue({
+    data: { updateNote: { id: 'note-1' } },
+  });
+  const view = await render(<NoteEditorScreen mode="edit" noteId="note-1" />);
+
+  // One added here, one the note already had.
+  await seedTasks([
+    draftTask('Call the client', 'task-flow-1'),
+    draftTask('Existing'),
+  ]);
+
+  await fireEvent.press(view.getByText('submit'));
+
+  // The edit also reports `interaction_updated`, so count only task reports.
+  const taskCalls = mocks.captureAnalytics.mock.calls.filter(
+    ([event]) => event === AnalyticsEvent.TaskCreated,
+  );
+
+  expect(taskCalls).toHaveLength(1);
+  expect(taskCalls[0]).toEqual([
+    AnalyticsEvent.TaskCreated,
+    {
+      source: TaskCreationSource.InteractionForm,
+      flow_id: 'task-flow-1',
+      persistence: TaskPersistence.InteractionSave,
+    },
+  ]);
+});
+
+it('reports a task added while creating the interaction', async () => {
+  const view = await renderScreen();
+
+  await seedTasks([draftTask('Call the client', 'task-flow-1')]);
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.TaskCreated,
+    {
+      source: TaskCreationSource.InteractionForm,
+      flow_id: 'task-flow-1',
+      persistence: TaskPersistence.InteractionSave,
+    },
+  );
+});
+
+it('reports nothing when the edit is refused', async () => {
+  mocks.noteData = { note: noteFixture };
+  mocks.createNote.mockResolvedValue({
+    data: { updateNote: { __typename: 'OperationInfo', messages: [] } },
+  });
+  const view = await render(<NoteEditorScreen mode="edit" noteId="note-1" />);
+
+  await seedTasks([draftTask('Call the client', 'task-flow-1')]);
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.captureAnalytics).not.toHaveBeenCalled();
+  expect(mocks.showSnackbar).toHaveBeenCalled();
 });

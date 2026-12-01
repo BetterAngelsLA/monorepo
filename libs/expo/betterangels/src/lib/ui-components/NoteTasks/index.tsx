@@ -13,7 +13,6 @@ import {
   AnalyticsEvent,
   FormMode,
   TaskCreationSource,
-  TaskPersistence,
   captureAnalytics,
 } from '../../analytics';
 import { createFlowId } from '../../analytics/flowId';
@@ -143,11 +142,7 @@ export default function NoteTasks(props: INoteTasksProps) {
   };
 
   // --- LIVE HANDLERS ---
-  const handleLiveSave = async (
-    data: TaskFormData,
-    existingId?: string,
-    flowId?: string,
-  ) => {
+  const handleLiveSave = async (data: TaskFormData, existingId?: string) => {
     try {
       const cleanStatus = data.status || undefined;
       const cleanTeamId = !data.teamId ? null : data.teamId;
@@ -183,14 +178,6 @@ export default function NoteTasks(props: INoteTasksProps) {
             },
           },
         });
-
-        if (flowId) {
-          captureAnalytics(AnalyticsEvent.TaskCreated, {
-            source: TaskCreationSource.InteractionForm,
-            flow_id: flowId,
-            persistence: TaskPersistence.Live,
-          });
-        }
       }
       refetch?.();
     } catch (err) {
@@ -232,7 +219,7 @@ export default function NoteTasks(props: INoteTasksProps) {
       return handleDraftSave(data, existingId, flowId);
     }
 
-    return handleLiveSave(data, existingId, flowId);
+    return handleLiveSave(data, existingId);
   };
 
   const openModal = (taskToEdit?: UpdateTaskInput | LocalDraftTask) => {

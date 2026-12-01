@@ -102,9 +102,12 @@ export function TasksTab(props: TProps) {
         awaitRefetchQueries: true,
       });
 
-      if (result.data?.createTask.__typename === 'OperationInfo') {
-        console.log(result.data.createTask.messages);
-      } else {
+      const createdTask = result.data?.createTask;
+
+      if (createdTask?.__typename === 'OperationInfo') {
+        console.log(createdTask.messages);
+      } else if (createdTask?.__typename === 'TaskType') {
+        // The positive check: an absent payload is not a created task.
         captureAnalytics(AnalyticsEvent.TaskCreated, {
           source: TaskCreationSource.ClientProfileTasksTab,
           flow_id: flowId,
