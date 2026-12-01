@@ -19,6 +19,7 @@ interface INoteTasksModalProps {
   teamId?: string | null;
   task?: UpdateTaskInput;
   onSubmit?: (data: TaskFormData, existingId?: string) => void;
+  /** Deletes the task. Awaited, so this screen closes once it settles. */
   onDelete?: (id: string) => Promise<void> | void;
   closeModal: () => void;
 }
