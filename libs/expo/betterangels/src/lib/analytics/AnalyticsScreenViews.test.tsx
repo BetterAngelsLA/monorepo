@@ -199,6 +199,37 @@ describe('AnalyticsScreenViews', () => {
     });
   });
 
+  it('records a sheet again when it is reopened', async () => {
+    state.pathname = '/client/client-1';
+    const view = await render(<AnalyticsScreenViews />);
+
+    state.pathname = '/modal-screen';
+    state.name = 'filters_teams';
+    await view.rerender(<AnalyticsScreenViews />);
+
+    // Closed and reopened: the dedupe must cover the screen beneath the sheet,
+    // not swallow the second sheet visit.
+    state.pathname = '/client/client-1';
+    state.name = undefined;
+    await view.rerender(<AnalyticsScreenViews />);
+
+    state.pathname = '/modal-screen';
+    state.name = 'filters_teams';
+    await view.rerender(<AnalyticsScreenViews />);
+
+    // client_profile, the first sheet, the second sheet
+    expect(captureAnalytics).toHaveBeenCalledTimes(3);
+    expect(captureAnalytics).toHaveBeenNthCalledWith(
+      3,
+      AnalyticsEvent.ScreenViewed,
+      {
+        screen: ScreenName.Modal,
+        $screen_name: 'modal/filters_teams',
+        modal_name: 'filters_teams',
+      },
+    );
+  });
+
   it('counts a later visit to a screen a modal was closed back to', async () => {
     state.pathname = '/client/client-1';
     const view = await render(<AnalyticsScreenViews />);

@@ -6,8 +6,9 @@ import type { ClientViewTabEnum } from '../screens/Client/clientViewTab';
  *
  * Nothing here may carry client data — no names, notes, dates of birth, file
  * names, URLs or client ids. Events describe what a worker did, never who they
- * did it for. Every property below is therefore an enum, a boolean or a number:
- * a free-form string is how a client's name ends up in a funnel.
+ * did it for. Every property below is therefore an enum, a boolean, a number, or
+ * a name composed from two enums (`modal/<name>`, `client_profile/<tab>`): a
+ * free-form string is how a client's name ends up in a funnel.
  *
  * PostHog attaches `$session_id` and the distinct id to every event on its own.
  */
