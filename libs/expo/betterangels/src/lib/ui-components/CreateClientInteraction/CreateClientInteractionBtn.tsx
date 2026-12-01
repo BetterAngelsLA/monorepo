@@ -24,10 +24,11 @@ type TProps = {
   /**
    * The surface offering the control.
    *
-   * Pass one at every entry point: it is what reaches `interaction_created`, so
-   * a control without it creates an interaction no funnel can see.
+   * Required, not optional: it is what reaches `interaction_created`, so a
+   * control without it creates an interaction no funnel can see. A required
+   * prop puts that on the compiler rather than on review.
    */
-  source?: InteractionCreationSource;
+  source: InteractionCreationSource;
   /** Already started by an earlier step, e.g. the blue-plus add sheet. */
   flowId?: string;
   /** Only for the blue-plus journey. */
@@ -37,6 +38,16 @@ type TProps = {
    * second step and must not look like a second start.
    */
   stage?: 'start' | 'client_selected';
+  /**
+   * Runs after the selection is recorded and before the form opens.
+   *
+   * The blue-plus picker uses it to retire the id it was opened with, so a
+   * second pick starts a journey of its own instead of reusing one that already
+   * completed. It must run before the navigation: `router.setParams` targets
+   * the focused route, and after the push that is the interaction form, where
+   * the id is still needed.
+   */
+  onSelect?: () => void;
 };
 
 export function CreateClientInteractionBtn(props: TProps) {
@@ -51,6 +62,7 @@ export function CreateClientInteractionBtn(props: TProps) {
     flowId,
     originScreen,
     stage = 'start',
+    onSelect,
   } = props;
 
   const router = useRouter();
@@ -65,28 +77,28 @@ export function CreateClientInteractionBtn(props: TProps) {
       params.teamId = teamPreference;
     }
 
-    if (source) {
-      // A route param can be hand-edited on web; only ever send an id this app
-      // generated. The blue-plus path supplies one, the direct paths create it.
-      const resolvedFlowId = isFlowId(flowId) ? flowId : createFlowId();
+    // A route param can be hand-edited on web; only ever send an id this app
+    // generated. The blue-plus path supplies one, the direct paths create it.
+    const resolvedFlowId = isFlowId(flowId) ? flowId : createFlowId();
 
-      captureAnalytics(
-        stage === 'client_selected'
-          ? AnalyticsEvent.InteractionClientSelected
-          : AnalyticsEvent.InteractionCreationStarted,
-        {
-          source,
-          flow_id: resolvedFlowId,
-          ...(originScreen ? { origin_screen: originScreen } : {}),
-        },
-      );
+    captureAnalytics(
+      stage === 'client_selected'
+        ? AnalyticsEvent.InteractionClientSelected
+        : AnalyticsEvent.InteractionCreationStarted,
+      {
+        source,
+        flow_id: resolvedFlowId,
+        ...(originScreen ? { origin_screen: originScreen } : {}),
+      },
+    );
 
-      params.interactionFlowId = resolvedFlowId;
-      params.interactionSource = source;
-      if (originScreen) {
-        params.interactionOriginScreen = originScreen;
-      }
+    params.interactionFlowId = resolvedFlowId;
+    params.interactionSource = source;
+    if (originScreen) {
+      params.interactionOriginScreen = originScreen;
     }
+
+    onSelect?.();
 
     router.navigate({
       pathname: '/note/create',
@@ -100,6 +112,7 @@ export function CreateClientInteractionBtn(props: TProps) {
     flowId,
     originScreen,
     stage,
+    onSelect,
   ]);
 
   const isDisabled = !!disabled;

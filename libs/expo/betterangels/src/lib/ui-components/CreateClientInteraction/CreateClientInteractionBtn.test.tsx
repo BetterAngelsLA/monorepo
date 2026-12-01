@@ -92,6 +92,7 @@ it('records the creation start and carries the flow to the form', async () => {
 
 it('records the blue-plus client selection as a step, not a new start', async () => {
   const flowId = '018f4c0e-0000-7000-8000-000000000002';
+  const onSelect = vi.fn();
 
   const { getByText } = await render(
     <CreateClientInteractionBtn
@@ -100,6 +101,7 @@ it('records the blue-plus client selection as a step, not a new start', async ()
       flowId={flowId}
       originScreen={InteractionOriginScreen.Interactions}
       stage="client_selected"
+      onSelect={onSelect}
     >
       <Text>select client</Text>
     </CreateClientInteractionBtn>,
@@ -124,20 +126,36 @@ it('records the blue-plus client selection as a step, not a new start', async ()
       interactionOriginScreen: InteractionOriginScreen.Interactions,
     },
   });
+
+  // The picker retires its id through this hook, and `router.setParams` acts on
+  // the focused route — so it has to run before the push, or the id is stripped
+  // from the interaction form that still needs it.
+  expect(onSelect).toHaveBeenCalledTimes(1);
+  expect(onSelect.mock.invocationCallOrder[0]).toBeLessThan(
+    mocks.navigate.mock.invocationCallOrder[0],
+  );
 });
 
-it('does not instrument a control without a source', async () => {
+it('navigates without an onSelect hook', async () => {
   const { getByText } = await render(
-    <CreateClientInteractionBtn clientProfileId="client-1">
-      <Text>uninstrumented</Text>
+    <CreateClientInteractionBtn
+      clientProfileId="client-1"
+      source={InteractionCreationSource.ClientProfileInteractionsTab}
+    >
+      <Text>start interaction</Text>
     </CreateClientInteractionBtn>,
   );
 
-  await fireEvent.press(getByText('uninstrumented'));
+  // A control whose caller has nothing to retire must still work: `onSelect` is
+  // optional, the surface it reports on is not.
+  await fireEvent.press(getByText('start interaction'));
 
-  expect(mocks.captureAnalytics).not.toHaveBeenCalled();
   expect(mocks.navigate).toHaveBeenCalledWith({
     pathname: '/note/create',
-    params: { clientProfileId: 'client-1' },
+    params: {
+      clientProfileId: 'client-1',
+      interactionFlowId: '018f4c0e-0000-7000-8000-000000000001',
+      interactionSource: InteractionCreationSource.ClientProfileInteractionsTab,
+    },
   });
 });

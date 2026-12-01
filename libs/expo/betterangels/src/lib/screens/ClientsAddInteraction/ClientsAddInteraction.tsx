@@ -1,6 +1,7 @@
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import { SearchBar, TextBold } from '@monorepo/expo/shared/ui-components';
-import { ElementType, useState } from 'react';
+import { router } from 'expo-router';
+import { ElementType, useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   InteractionCreationSource,
@@ -31,6 +32,20 @@ export function ClientsAddInteraction({
 
   // A hand-edited URL must not turn an arbitrary string into an event property.
   const flowId = isFlowId(interactionFlowId) ? interactionFlowId : undefined;
+
+  /**
+   * The picker owns the id it was opened with.
+   *
+   * Retiring it when a client is chosen — rather than on mount — is what stops
+   * a second pick from reusing a journey that already completed, while keeping
+   * the sheet's *first* pick modelled as `client_selected`. Clearing on mount
+   * would turn that pick into a second `interaction_creation_started` and orphan
+   * the one the add sheet sent. A re-pick has no id, so it opens a journey of
+   * its own, which is the honest reading: the sheet's journey ended.
+   */
+  const consumeInteractionFlowId = useCallback(() => {
+    router.setParams({ interactionFlowId: undefined });
+  }, []);
 
   return (
     <View style={styles.container}>
@@ -68,6 +83,7 @@ export function ClientsAddInteraction({
                 interactionOriginScreen ?? InteractionOriginScreen.Clients
               }
               stage={flowId ? 'client_selected' : 'start'}
+              onSelect={flowId ? consumeInteractionFlowId : undefined}
             >
               <ClientCard type="card" client={client} />
             </CreateClientInteractionBtn>
