@@ -52,7 +52,9 @@ export function ClientHmis(props: TProps) {
   const { activeTab } = useLocalSearchParams<{
     activeTab?: ClientViewTabEnum;
   }>();
-  const [currentTab, setCurrentTab] = useState(ClientViewTabEnum.Profile);
+  const [currentTab, setCurrentTab] = useState<ClientViewTabEnum>(() =>
+    isClientViewTabEnum(activeTab) ? activeTab : ClientViewTabEnum.Profile,
+  );
 
   useEffect(() => {
     if (isClientViewTabEnum(activeTab)) {
@@ -60,9 +62,7 @@ export function ClientHmis(props: TProps) {
     }
   }, [activeTab]);
 
-  // As on the BetterAngels client screen, the initial landing is the screen
-  // visit; only tabs the worker subsequently chooses are recorded.
-  useClientProfileTabView(currentTab);
+  useClientProfileTabView(currentTab, id);
 
   const { data, loading, error } = useQuery(ClientProfileHmisDocument, {
     variables: { id },

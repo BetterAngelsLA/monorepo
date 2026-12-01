@@ -95,14 +95,20 @@ export default function Client({
     },
   );
 
-  const [tab, setTab] = useState<ClientViewTabEnum>(ClientViewTabEnum.Profile);
-
   const router = useRouter();
   const { newTab } = useLocalSearchParams<{ newTab?: ClientViewTabEnum }>();
   const referralsEnabled = useFeatureFlagActive(FeatureFlags.REFERRALS);
   const { hasPermission } = useActiveOrg();
   const canViewReferrals =
     referralsEnabled && hasPermission(ReferralPermissions.View);
+
+  // Resolve the landing tab before the first render, so the tab event reports
+  // the tab a deep link asked for rather than landing on Profile and changing
+  // in an effect.
+  const [tab, setTab] = useState<ClientViewTabEnum>(
+    () =>
+      resolveClientTab(newTab, canViewReferrals) ?? ClientViewTabEnum.Profile,
+  );
 
   useEffect(() => {
     const requestedTab = resolveClientTab(newTab, canViewReferrals);
@@ -115,9 +121,7 @@ export default function Client({
   const activeTab =
     resolveClientTab(tab, canViewReferrals) ?? ClientViewTabEnum.Profile;
 
-  // The initial landing is the profile screen visit, not a tab the worker
-  // picked. Only subsequent tab changes are recorded.
-  useClientProfileTabView(activeTab);
+  useClientProfileTabView(activeTab, clientProfileId);
 
   if (loading) {
     return (

@@ -7,8 +7,14 @@ const captureAnalytics = vi.hoisted(() => vi.fn());
 
 vi.mock('./track', () => ({ captureAnalytics }));
 
-function Probe({ tab }: { tab: ClientViewTabEnum }) {
-  useClientProfileTabView(tab);
+function Probe({
+  tab,
+  clientProfileId = 'client-1',
+}: {
+  tab: ClientViewTabEnum;
+  clientProfileId?: string;
+}) {
+  useClientProfileTabView(tab, clientProfileId);
 
   return null;
 }
@@ -17,33 +23,21 @@ beforeEach(() => {
   captureAnalytics.mockReset();
 });
 
-it('does not record the initial landing as a tab view', async () => {
+it('records the tab the profile lands on', async () => {
   await render(<Probe tab={ClientViewTabEnum.Profile} />);
 
-  expect(captureAnalytics).not.toHaveBeenCalled();
-});
-
-it('records a tab the worker moves to', async () => {
-  const view = await render(<Probe tab={ClientViewTabEnum.Profile} />);
-
-  await view.rerender(<Probe tab={ClientViewTabEnum.Interactions} />);
-
+  expect(captureAnalytics).toHaveBeenCalledTimes(1);
   expect(captureAnalytics).toHaveBeenCalledWith(
     AnalyticsEvent.ClientProfileTabViewed,
     {
-      // The domain enum is lowered, so `tab` and `$screen_name` agree.
-      tab: 'interactions',
-      $screen_name: 'client_profile/interactions',
+      tab: 'profile',
+      $screen_name: 'client_profile/profile',
     },
   );
 });
 
-it('records only the resolved tab of a deep link', async () => {
-  // The first render is the landing state; the effect then resolves the
-  // requested tab. Only the requested tab is a tab view.
-  const view = await render(<Probe tab={ClientViewTabEnum.Profile} />);
-
-  await view.rerender(<Probe tab={ClientViewTabEnum.Docs} />);
+it('records the tab a deep link resolved to, once', async () => {
+  await render(<Probe tab={ClientViewTabEnum.Docs} />);
 
   expect(captureAnalytics).toHaveBeenCalledTimes(1);
   expect(captureAnalytics).toHaveBeenCalledWith(
@@ -55,10 +49,29 @@ it('records only the resolved tab of a deep link', async () => {
   );
 });
 
+it('records each tab the worker moves to', async () => {
+  const view = await render(<Probe tab={ClientViewTabEnum.Profile} />);
+
+  await view.rerender(<Probe tab={ClientViewTabEnum.Interactions} />);
+  await view.rerender(<Probe tab={ClientViewTabEnum.Docs} />);
+
+  expect(captureAnalytics).toHaveBeenCalledTimes(3);
+});
+
 it('does not record again when the tab does not change', async () => {
   const view = await render(<Probe tab={ClientViewTabEnum.Profile} />);
 
   await view.rerender(<Probe tab={ClientViewTabEnum.Profile} />);
 
-  expect(captureAnalytics).not.toHaveBeenCalled();
+  expect(captureAnalytics).toHaveBeenCalledTimes(1);
+});
+
+it('counts a profile the worker moves to as a new view', async () => {
+  const view = await render(<Probe tab={ClientViewTabEnum.Profile} />);
+
+  await view.rerender(
+    <Probe clientProfileId="client-2" tab={ClientViewTabEnum.Profile} />,
+  );
+
+  expect(captureAnalytics).toHaveBeenCalledTimes(2);
 });

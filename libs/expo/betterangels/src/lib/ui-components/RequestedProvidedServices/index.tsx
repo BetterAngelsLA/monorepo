@@ -8,7 +8,6 @@ import { useModalScreen } from '../../providers';
 import { NoteFormServiceItem } from '../../screens/NoteForm/schema';
 import { enumDisplayServiceType } from '../../static';
 import ServicesModal from './ServicesModal';
-import { ModalName } from '../../analytics';
 
 interface IRequestedServicesProps {
   noteId?: string;
@@ -117,7 +116,6 @@ export default function RequestedProvidedServices(
       title={`${enumDisplayServiceType[type]} Services`}
       setExpanded={() =>
         showModalScreen({
-          name: ModalName.Services,
           presentation: 'modal',
           title: `${enumDisplayServiceType[type]} Services`,
           renderContent: ({ close }) => (

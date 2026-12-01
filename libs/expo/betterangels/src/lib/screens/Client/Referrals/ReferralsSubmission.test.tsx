@@ -40,7 +40,6 @@ import {
   SheltersDocument,
   type SheltersQuery,
 } from './__generated__/Shelters.generated';
-import { ModalName } from '../../../analytics';
 vi.mock('expo-crypto', async () => ({
   randomUUID: (await import('node:crypto')).randomUUID,
 }));
@@ -271,10 +270,7 @@ async function setup(
           testID="open-other-modal"
           accessibilityRole="button"
           onPress={() =>
-            setModal({
-              name: ModalName.Referral,
-              renderContent: () => <Text>Another screen</Text>,
-            })
+            setModal({ renderContent: () => <Text>Another screen</Text> })
           }
         >
           <Text>Open another screen</Text>

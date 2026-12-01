@@ -56,7 +56,6 @@ import {
   ClientReferralsQuery,
   ClientReferralsQueryVariables,
 } from './__generated__/Referrals.generated';
-import { ModalName } from '../../../analytics';
 
 // Client needs now come from the intake form, in the shelter's own vocabulary —
 // see clientNeeds.ts. The picker reads the in-progress draft; a saved referral
@@ -233,7 +232,6 @@ function ReferralsContent({
     const session = Symbol();
     modalSession.current = session;
     showModalScreen({
-      name: ModalName.Referral,
       onClose: () => {
         if (modalSession.current === session) modalSession.current = null;
       },

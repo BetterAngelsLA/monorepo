@@ -1,30 +1,36 @@
 import { useEffect, useRef } from 'react';
 import type { ClientViewTabEnum } from '../screens/Client/clientViewTab';
 import { AnalyticsEvent, toAnalyticsValue } from './events';
-import { clientProfileTabScreenName } from './screenNames';
 import { captureAnalytics } from './track';
 
 /**
- * Records a client-profile tab only when the worker changes tabs.
+ * Records a client-profile tab, including the tab the screen lands on.
  *
- * The initial landing is already a `screen_viewed`; emitting a tab event for
- * it would double count the screen and, on a deep link, report the default
- * Profile tab before the requested tab. The first render visits the tab the
- * screen chose for the worker, not a tab they picked.
+ * There is no `screen_viewed`, so this is what says a worker was on a profile
+ * and which part of it they opened. The landing tab is resolved before the
+ * first render, so a deep link reports the tab it asked for rather than the
+ * default followed by a change. The key includes the client, so moving to
+ * another profile counts as a new visit; re-rendering the same profile does
+ * not.
  */
-export function useClientProfileTabView(tab: ClientViewTabEnum): void {
-  const skippedInitial = useRef(false);
+export function useClientProfileTabView(
+  tab: ClientViewTabEnum,
+  clientProfileId: string,
+): void {
+  const lastKey = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!skippedInitial.current) {
-      skippedInitial.current = true;
+    const key = `${clientProfileId}:${tab}`;
 
+    if (lastKey.current === key) {
       return;
     }
 
+    lastKey.current = key;
+
     captureAnalytics(AnalyticsEvent.ClientProfileTabViewed, {
       tab: toAnalyticsValue(tab),
-      $screen_name: clientProfileTabScreenName(tab),
+      $screen_name: `client_profile/${toAnalyticsValue(tab)}`,
     });
-  }, [tab]);
+  }, [clientProfileId, tab]);
 }

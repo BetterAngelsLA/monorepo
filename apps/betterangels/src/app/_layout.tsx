@@ -8,7 +8,6 @@ import { Platform } from 'react-native';
 import { EnvironmentSwitcherProvider } from '@monorepo/ba-platform';
 import {
   AnalyticsIdentity,
-  AnalyticsScreenViews,
   AppUpdatePrompt,
   ErrorCrashView,
   useAnalyticsInit,
@@ -72,7 +71,6 @@ export default function RootLayout() {
           <BaDataProviders>
             <AppUpdatePrompt />
             <AnalyticsIdentity />
-            <AnalyticsScreenViews />
             <StatusBar style={Platform.OS === 'ios' ? 'light' : 'auto'} />
             <AppRoutesStack />
           </BaDataProviders>

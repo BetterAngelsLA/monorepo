@@ -1,7 +1,6 @@
 import { Filters, TFilterOption } from '@monorepo/expo/shared/ui-components';
 import { useMemo } from 'react';
 import { ViewStyle } from 'react-native';
-import { ModalName } from '../../../analytics';
 import { useUser } from '../../../hooks';
 import { FilterClients } from '../FilterClients';
 import { FilterClientsHmis } from '../FilterClientsHmis';
@@ -80,7 +79,6 @@ export function ModelFilters(props: TProps) {
           return (
             <FilterTeams
               key="teamIds"
-              modalName={ModalName.FiltersTeams}
               title={headerTitle}
               buttonLabel={buttonLabel}
               onChange={(next) => onFilterChange('teamIds', next)}
@@ -94,7 +92,6 @@ export function ModelFilters(props: TProps) {
           return (
             <FilterStatic
               key="taskStatus"
-              modalName={ModalName.FiltersTaskStatus}
               title={headerTitle}
               buttonLabel={buttonLabel}
               withSelectAll
@@ -109,7 +106,6 @@ export function ModelFilters(props: TProps) {
           return (
             <FilterUsers
               key="authors"
-              modalName={ModalName.FiltersAuthors}
               title={headerTitle}
               buttonLabel={buttonLabel}
               currentUserId={user?.id}
@@ -125,7 +121,6 @@ export function ModelFilters(props: TProps) {
           return (
             <FilterUsers
               key="assignees"
-              modalName={ModalName.FiltersAssignees}
               title={headerTitle}
               buttonLabel={buttonLabel}
               currentUserId={user?.id}
@@ -142,7 +137,6 @@ export function ModelFilters(props: TProps) {
           return (
             <FilterOrganizations
               key="organizations"
-              modalName={ModalName.FiltersOrganizations}
               title={headerTitle}
               buttonLabel={buttonLabel}
               onChange={(next) => onFilterChange('organizations', next)}
@@ -156,7 +150,6 @@ export function ModelFilters(props: TProps) {
           return (
             <FilterClients
               key="clients"
-              modalName={ModalName.FiltersClients}
               title={headerTitle}
               buttonLabel={buttonLabel}
               onChange={(next) => onFilterChange('clientProfiles', next)}
@@ -170,7 +163,6 @@ export function ModelFilters(props: TProps) {
           return (
             <FilterClientsHmis
               key="hmisClients"
-              modalName={ModalName.FiltersHmisClients}
               title={headerTitle}
               buttonLabel={buttonLabel}
               onChange={(next) => onFilterChange('hmisClientProfiles', next)}

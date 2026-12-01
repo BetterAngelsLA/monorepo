@@ -3,11 +3,8 @@ import { useState } from 'react';
 import { StyleProp, ViewStyle } from 'react-native';
 import { useModalScreen } from '../../../providers';
 import { FilterClientOptionsHmis } from './FilterClientOptionsHmis';
-import { ModalName } from '../../../analytics';
 
 type TProps = {
-  /** Which filter this sheet is, for analytics. */
-  modalName: ModalName;
   buttonLabel: string;
   onChange: (filters: TFilterOption[]) => void;
   initialSelected?: TFilterOption[];
@@ -18,7 +15,6 @@ type TProps = {
 
 export function FilterClientsHmis(props: TProps) {
   const {
-    modalName,
     buttonLabel,
     onChange,
     initialSelected = [],
@@ -32,7 +28,6 @@ export function FilterClientsHmis(props: TProps) {
 
   function showOptionsScreen() {
     showModalScreen({
-      name: modalName,
       presentation: 'modal',
       renderContent: ({ close }) => (
         <FilterClientOptionsHmis

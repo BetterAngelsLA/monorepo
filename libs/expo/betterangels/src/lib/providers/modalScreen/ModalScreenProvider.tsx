@@ -71,8 +71,7 @@ export const ModalScreenProvider = ({ children }: { children: ReactNode }) => {
 
   const showModalScreen = useCallback(
     (props: TShowModalScreenProps) => {
-      const { name, renderContent, presentation, title, onClose, header } =
-        props;
+      const { renderContent, presentation, title, onClose, header } = props;
 
       setModal({
         renderContent,
@@ -89,9 +88,7 @@ export const ModalScreenProvider = ({ children }: { children: ReactNode }) => {
 
       isOpeningOrOpenRef.current = true;
 
-      // The name rides on the route so the screen tracker can attribute the
-      // visit; it is an enum, so the URL stays a non-identifying string.
-      router.push({ pathname: SCREEN_PATH_NAME, params: { name } });
+      router.push(SCREEN_PATH_NAME);
     },
     [router],
   );

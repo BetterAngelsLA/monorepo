@@ -13,7 +13,6 @@ import {
 import { DeleteTaskDocument } from '../../ui-components/TaskForm/__generated__/deleteTask.generated';
 import { UpdateTaskDocument } from '../../ui-components/TaskForm/__generated__/updateTask.generated';
 import { TaskQuery } from './__generated__/Task.generated';
-import { ModalName } from '../../analytics';
 
 type TTaskHeaderProps = {
   task: TaskQuery['task'];
@@ -159,7 +158,6 @@ export default function TaskHeader(props: TTaskHeaderProps) {
 
   function openTaskForm() {
     showModalScreen({
-      name: ModalName.TaskForm,
       presentation: 'fullScreenModal',
       renderContent: ({ close }) => (
         <TaskForm

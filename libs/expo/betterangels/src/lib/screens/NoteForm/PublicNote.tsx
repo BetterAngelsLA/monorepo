@@ -16,7 +16,6 @@ import { ViewNoteQuery } from '../../apollo';
 import { generatePublicNote } from '../../helpers';
 import { useModalScreen } from '../../providers';
 import { MainScrollContainer } from '../../ui-components';
-import { ModalName } from '../../analytics';
 
 interface IPublicNoteProps {
   note: string;
@@ -41,7 +40,6 @@ export default function PublicNote(props: IPublicNoteProps) {
 
   const openModal = () => {
     showModalScreen({
-      name: ModalName.PublicNote,
       presentation: 'modal',
       title: 'Write Note',
       renderContent: ({ close }) => (

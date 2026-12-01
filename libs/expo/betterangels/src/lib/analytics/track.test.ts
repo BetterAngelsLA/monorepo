@@ -1,5 +1,5 @@
 import { getAnalyticsClient } from './client';
-import { AnalyticsEvent, ScreenName } from './events';
+import { AnalyticsEvent } from './events';
 import { captureAnalytics } from './track';
 
 vi.mock('./client', () => ({ getAnalyticsClient: vi.fn() }));
@@ -16,10 +16,7 @@ it('does nothing, and throws nothing, when analytics is not configured', () => {
   // A build with no key, a Node render and a device before init all land here;
   // the screen that called this must still render.
   expect(() =>
-    captureAnalytics(AnalyticsEvent.ScreenViewed, {
-      screen: ScreenName.Clients,
-      $screen_name: ScreenName.Clients,
-    }),
+    captureAnalytics(AnalyticsEvent.ClientProfileTabViewed, { tab: 'profile', $screen_name: 'client_profile/profile' }),
   ).not.toThrow();
 });
 
@@ -27,15 +24,9 @@ it('forwards the event name and properties to the client', () => {
   const capture = vi.fn();
   mockedGetClient.mockReturnValue({ capture } as never);
 
-  captureAnalytics(AnalyticsEvent.ScreenViewed, {
-    screen: ScreenName.Interactions,
-    $screen_name: ScreenName.Interactions,
-  });
+  captureAnalytics(AnalyticsEvent.ClientProfileTabViewed, { tab: 'profile', $screen_name: 'client_profile/profile' });
 
-  expect(capture).toHaveBeenCalledWith(AnalyticsEvent.ScreenViewed, {
-    screen: ScreenName.Interactions,
-    $screen_name: ScreenName.Interactions,
-  });
+  expect(capture).toHaveBeenCalledWith(AnalyticsEvent.ClientProfileTabViewed, { tab: 'profile', $screen_name: 'client_profile/profile' });
 });
 
 // Call sites capture from inside the handler that navigates or saves, so a
@@ -47,10 +38,7 @@ it('swallows a failing client so the action still completes', () => {
   mockedGetClient.mockReturnValue({ capture } as never);
 
   expect(() =>
-    captureAnalytics(AnalyticsEvent.ScreenViewed, {
-      screen: ScreenName.Tasks,
-      $screen_name: ScreenName.Tasks,
-    }),
+    captureAnalytics(AnalyticsEvent.ClientProfileTabViewed, { tab: 'profile', $screen_name: 'client_profile/profile' }),
   ).not.toThrow();
 });
 
@@ -62,16 +50,13 @@ it('swallows a client that cannot even be constructed', () => {
   });
 
   expect(() =>
-    captureAnalytics(AnalyticsEvent.ScreenViewed, {
-      screen: ScreenName.Tasks,
-      $screen_name: ScreenName.Tasks,
-    }),
+    captureAnalytics(AnalyticsEvent.ClientProfileTabViewed, { tab: 'profile', $screen_name: 'client_profile/profile' }),
   ).not.toThrow();
 });
 
 it('logs the event and a reason, never the thrown payload', () => {
   const leaked = Object.assign(new Error('queue full'), {
-    payload: { screen: ScreenName.Clients },
+    payload: { tab: 'profile' },
   });
   mockedGetClient.mockReturnValue({
     capture: () => {
@@ -80,16 +65,13 @@ it('logs the event and a reason, never the thrown payload', () => {
   } as never);
   const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-  captureAnalytics(AnalyticsEvent.ScreenViewed, {
-    screen: ScreenName.Clients,
-    $screen_name: ScreenName.Clients,
-  });
+  captureAnalytics(AnalyticsEvent.ClientProfileTabViewed, { tab: 'profile', $screen_name: 'client_profile/profile' });
 
   // An SDK error can carry the request it failed on, and the request is the
   // payload — device logs and crash reports are a wider surface than the client.
   expect(spy).toHaveBeenCalledWith(
     '[analytics] capture failed',
-    AnalyticsEvent.ScreenViewed,
+    AnalyticsEvent.ClientProfileTabViewed,
     'Error: queue full',
   );
   expect(spy.mock.calls[0]).not.toContain(leaked);
@@ -108,14 +90,11 @@ it('logs a placeholder when what was thrown is not an Error', () => {
   } as never);
   const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-  captureAnalytics(AnalyticsEvent.ScreenViewed, {
-    screen: ScreenName.Clients,
-    $screen_name: ScreenName.Clients,
-  });
+  captureAnalytics(AnalyticsEvent.ClientProfileTabViewed, { tab: 'profile', $screen_name: 'client_profile/profile' });
 
   expect(spy).toHaveBeenCalledWith(
     '[analytics] capture failed',
-    AnalyticsEvent.ScreenViewed,
+    AnalyticsEvent.ClientProfileTabViewed,
     'non-error thrown',
   );
 

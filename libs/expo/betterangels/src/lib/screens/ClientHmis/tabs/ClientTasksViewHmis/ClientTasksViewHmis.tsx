@@ -32,7 +32,6 @@ import {
 import { TaskFormData } from '../../../../ui-components/NoteTasks';
 import { CreateTaskDocument } from '../../../../ui-components/TaskForm/__generated__/createTask.generated';
 import { TasksDocument } from '../../../../ui-components/TaskList/__generated__/Tasks.generated';
-import { ModalName } from '../../../../analytics';
 
 function getInitialTaskFilters(): TModelFilters {
   return {
@@ -147,7 +146,6 @@ export function ClientTasksViewHmis(props: TProps) {
 
   function openTaskForm() {
     showModalScreen({
-      name: ModalName.TaskForm,
       presentation: 'fullScreenModal',
       renderContent: ({ close }) => (
         <TaskForm onCancel={close} onSubmit={(task) => onSubmit(task, close)} />
