@@ -1,4 +1,11 @@
-import { AnalyticsEvent, ModalName, ScreenName, isModalName } from './events';
+import { ClientViewTabEnum } from '../screens/Client/clientViewTab';
+import {
+  AnalyticsEvent,
+  ModalName,
+  ScreenName,
+  isModalName,
+  toAnalyticsValue,
+} from './events';
 
 const eventNames = Object.values(AnalyticsEvent);
 
@@ -19,8 +26,18 @@ it('names every event in snake_case', () => {
   }
 });
 
+/**
+ * The sweep covers the analytics-owned enums *and* the domain enums that reach
+ * a property. Those are not snake_case in the domain (`Interactions`,
+ * `TO_DO`), so they are dropped through `toAnalyticsValue` first — the same
+ * function the capture sites use, so the test cannot disagree with the app.
+ */
 it('drops every attribute value to snake_case', () => {
-  const values = [...Object.values(ModalName), ...Object.values(ScreenName)];
+  const values = [
+    ...Object.values(ModalName),
+    ...Object.values(ScreenName),
+    ...Object.values(ClientViewTabEnum).map((tab) => toAnalyticsValue(tab)),
+  ];
 
   for (const value of values) {
     expect(value).toMatch(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/);

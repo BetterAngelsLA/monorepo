@@ -31,7 +31,8 @@ it('records a tab the worker moves to', async () => {
   expect(captureAnalytics).toHaveBeenCalledWith(
     AnalyticsEvent.ClientProfileTabViewed,
     {
-      tab: ClientViewTabEnum.Interactions,
+      // The domain enum is lowered, so `tab` and `$screen_name` agree.
+      tab: 'interactions',
       $screen_name: 'client_profile/interactions',
     },
   );
@@ -48,7 +49,7 @@ it('records only the resolved tab of a deep link', async () => {
   expect(captureAnalytics).toHaveBeenCalledWith(
     AnalyticsEvent.ClientProfileTabViewed,
     {
-      tab: ClientViewTabEnum.Docs,
+      tab: 'docs',
       $screen_name: 'client_profile/docs',
     },
   );

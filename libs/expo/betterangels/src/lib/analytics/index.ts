@@ -6,8 +6,10 @@ export {
   ScreenName,
   ShelterSearchSource,
   isModalName,
+  toAnalyticsValue,
   type AnalyticsEventName,
   type AnalyticsEventProperties,
+  type ClientProfileTabValue,
 } from './events';
 export { ANALYTICS_FLUSH_TIMEOUT_MS, flushAnalytics } from './flush';
 export { getHandoffIdentity } from './handoffIdentity';

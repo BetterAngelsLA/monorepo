@@ -65,6 +65,15 @@ describe('screenForSegments', () => {
       'a-real-client-id',
     );
   });
+
+  it('reports the not-found route as other, not as a screen of its own', () => {
+    // expo-router reports the not-found route as `+not-found` segments but
+    // leaves the pathname as the URL that was tried, so the tracker's lookup
+    // never sees the `+not-found` pattern. An unmatched URL is `other` — the
+    // documented fail-closed answer — which is why the screen name was removed
+    // rather than mapped.
+    expect(screenForSegments(['+not-found'])).toBe(ScreenName.Other);
+  });
 });
 
 describe('clientProfileTabScreenName', () => {

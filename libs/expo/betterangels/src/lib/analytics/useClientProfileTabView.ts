@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { ClientViewTabEnum } from '../screens/Client/clientViewTab';
-import { AnalyticsEvent } from './events';
+import { AnalyticsEvent, toAnalyticsValue } from './events';
 import { clientProfileTabScreenName } from './screenNames';
 import { captureAnalytics } from './track';
 
@@ -23,7 +23,7 @@ export function useClientProfileTabView(tab: ClientViewTabEnum): void {
     }
 
     captureAnalytics(AnalyticsEvent.ClientProfileTabViewed, {
-      tab,
+      tab: toAnalyticsValue(tab),
       $screen_name: clientProfileTabScreenName(tab),
     });
   }, [tab]);

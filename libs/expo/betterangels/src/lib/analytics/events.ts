@@ -83,7 +83,6 @@ export const ScreenName = {
   HmisDocument: 'hmis_document',
   HmisProdClient: 'hmis_prod_client',
   Modal: 'modal',
-  NotFound: 'not_found',
   Other: 'other',
 } as const;
 
@@ -126,6 +125,27 @@ export function isModalName(value: unknown): value is ModalName {
   );
 }
 
+/**
+ * The spelling a domain enum takes on an event.
+ *
+ * The analytics-owned enums above are snake_case already, but the domain enums
+ * this catalogue reuses are not: `ClientViewTabEnum` is PascalCase and
+ * `TaskStatusEnum` is SCREAMING_SNAKE. Lowering them here, rather than at each
+ * capture site, keeps `tab` spelled the same way as the tab part of
+ * `$screen_name`, so a dashboard filters on one convention instead of two.
+ *
+ * The sweep test drops every enum through this function, which is what makes
+ * "every attribute value is snake_case" true rather than aspirational.
+ */
+export function toAnalyticsValue<T extends string>(value: T): Lowercase<T> {
+  // `toLowerCase` is typed `string`; the cast is the mapping this function
+  // exists to state in exactly one place.
+  return value.toLowerCase() as Lowercase<T>;
+}
+
+/** `ClientViewTabEnum` as it appears on an event — see `toAnalyticsValue`. */
+export type ClientProfileTabValue = Lowercase<ClientViewTabEnum>;
+
 export type AnalyticsEventProperties = {
   [AnalyticsEvent.ScreenViewed]: {
     screen: ScreenName;
@@ -138,7 +158,7 @@ export type AnalyticsEventProperties = {
     modal_name?: ModalName;
   };
   [AnalyticsEvent.ClientProfileTabViewed]: {
-    tab: ClientViewTabEnum;
+    tab: ClientProfileTabValue;
     /** Populates PostHog's URL / SCREEN column, including the tab. */
     $screen_name: string;
   };

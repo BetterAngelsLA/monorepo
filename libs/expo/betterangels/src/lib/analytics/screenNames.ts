@@ -1,5 +1,5 @@
 import type { ClientViewTabEnum } from '../screens/Client/clientViewTab';
-import { ScreenName } from './events';
+import { ScreenName, toAnalyticsValue } from './events';
 
 /**
  * Route shapes to screen names.
@@ -60,7 +60,6 @@ const SCREEN_ROUTES: ReadonlyArray<{
 
   { pattern: ['modal'], screen: ScreenName.Modal },
   { pattern: ['modal-screen'], screen: ScreenName.Modal },
-  { pattern: ['+not-found'], screen: ScreenName.NotFound },
 ];
 
 /**
@@ -96,5 +95,5 @@ export function screenForSegments(segments: readonly string[]): ScreenName {
  * is still the bare `client_profile` from `screen_viewed`.
  */
 export function clientProfileTabScreenName(tab: ClientViewTabEnum): string {
-  return `${ScreenName.ClientProfile}/${tab.toLowerCase()}`;
+  return `${ScreenName.ClientProfile}/${toAnalyticsValue(tab)}`;
 }
