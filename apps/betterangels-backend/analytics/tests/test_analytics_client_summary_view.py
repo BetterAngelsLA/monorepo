@@ -1,4 +1,4 @@
-"""Tests for the ``analytics_client_summary`` reporting view.
+"""Tests for the ``client_summary`` reporting view.
 
 These pin the two properties the PostHog spike depends on, not the numbers in it:
 
@@ -63,7 +63,7 @@ def view_columns() -> set[str]:
             """
             SELECT column_name
             FROM information_schema.columns
-            WHERE table_schema = 'analytics' AND table_name = 'analytics_client_summary'
+            WHERE table_schema = 'analytics' AND table_name = 'client_summary'
             """
         )
         return {row[0] for row in cursor.fetchall()}
@@ -72,7 +72,7 @@ def view_columns() -> set[str]:
 def summary_row(client: ClientProfile) -> dict[str, object] | None:
     with connection.cursor() as cursor:
         cursor.execute(
-            "SELECT * FROM analytics.analytics_client_summary WHERE client_id = %s",
+            "SELECT * FROM analytics.client_summary WHERE client_id = %s",
             [client.pk],
         )
         column_names = [column[0] for column in cursor.description or ()]

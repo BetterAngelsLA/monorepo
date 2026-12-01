@@ -8,7 +8,7 @@ Two properties per view, matching the spike's invariants:
   expects.
 
 The per-entity views are the ones worth testing with data: a wrong join direction in
-``analytics_note_provided_service`` still produces rows, just the wrong number of them.
+``note_provided_service`` still produces rows, just the wrong number of them.
 """
 
 import pytest
@@ -25,7 +25,7 @@ from referrals.models import Referral
 from tasks.models import Task
 
 VIEW_COLUMNS: dict[str, frozenset[str]] = {
-    "analytics_client_interaction": frozenset(
+    "client_interaction": frozenset(
         {
             "client_id",
             "note_id",
@@ -45,7 +45,7 @@ VIEW_COLUMNS: dict[str, frozenset[str]] = {
             "note_document_count",
         }
     ),
-    "analytics_note_provided_service": frozenset(
+    "note_provided_service": frozenset(
         {
             "note_service_link_id",
             "note_service_direction",
@@ -59,7 +59,7 @@ VIEW_COLUMNS: dict[str, frozenset[str]] = {
             "note_interacted_at",
         }
     ),
-    "analytics_note_requested_service": frozenset(
+    "note_requested_service": frozenset(
         {
             "note_service_link_id",
             "note_service_direction",
@@ -73,7 +73,7 @@ VIEW_COLUMNS: dict[str, frozenset[str]] = {
             "note_interacted_at",
         }
     ),
-    "analytics_service_rollup": frozenset(
+    "service_rollup": frozenset(
         {
             "note_organization_id",
             "service_category",
@@ -85,7 +85,7 @@ VIEW_COLUMNS: dict[str, frozenset[str]] = {
             "last_used_at",
         }
     ),
-    "analytics_client_task": frozenset(
+    "client_task": frozenset(
         {
             "client_id",
             "task_id",
@@ -101,7 +101,7 @@ VIEW_COLUMNS: dict[str, frozenset[str]] = {
             "task_updated_at",
         }
     ),
-    "analytics_client_document": frozenset(
+    "client_document": frozenset(
         {
             "client_id",
             "attachment_id",
@@ -115,7 +115,7 @@ VIEW_COLUMNS: dict[str, frozenset[str]] = {
             "document_updated_at",
         }
     ),
-    "analytics_client_referral": frozenset(
+    "client_referral": frozenset(
         {
             "client_id",
             "referral_id",
@@ -171,16 +171,16 @@ def test_service_link_views_record_both_directions_separately() -> None:
 
     assert [
         (row["note_service_direction"], row["service_id"], row["service_label"])
-        for row in rows_of("analytics_note_provided_service")
+        for row in rows_of("note_provided_service")
     ] == [("provided", catalogue.pk, "Tarp")]
     assert [
         (row["note_service_direction"], row["service_id"], row["service_label"])
-        for row in rows_of("analytics_note_requested_service")
+        for row in rows_of("note_requested_service")
     ] == [("requested", catalogue.pk, "Tarp")]
 
     rollup = {
         (row["note_service_direction"], row["service_label"], row["service_use_count"], row["distinct_client_count"])
-        for row in rows_of("analytics_service_rollup")
+        for row in rows_of("service_rollup")
     }
     assert rollup == {("provided", "Tarp", 1, 1), ("requested", "Tarp", 1, 1)}
 
@@ -192,8 +192,8 @@ def test_status_enums_export_as_labels() -> None:
     baker.make(Task, client_profile=client, summary="Follow up", status=Task.Status.COMPLETED)
     baker.make(Referral, client_profile=client, status=Referral.Status.ACCEPTED)
 
-    (task,) = rows_of("analytics_client_task")
-    (referral,) = rows_of("analytics_client_referral")
+    (task,) = rows_of("client_task")
+    (referral,) = rows_of("client_referral")
 
     assert task["task_status"] == "completed"
     assert referral["referral_status"] == "accepted"
@@ -214,12 +214,12 @@ def test_removing_a_link_drops_it_from_the_views() -> None:
     note = baker.make(Note, client_profile=client, organization=org)
     note.provided_services.add(provided)
 
-    assert len(rows_of("analytics_note_provided_service")) == 1
+    assert len(rows_of("note_provided_service")) == 1
 
     note.provided_services.remove(provided)
 
-    assert rows_of("analytics_note_provided_service") == []
-    assert rows_of("analytics_service_rollup") == []
+    assert rows_of("note_provided_service") == []
+    assert rows_of("service_rollup") == []
 
 
 @pytest.mark.django_db
@@ -228,8 +228,8 @@ def test_service_views_skip_notes_without_a_client() -> None:
     unassigned = baker.make(Note, client_profile=None, organization=org)
     unassigned.provided_services.add(baker.make(ServiceRequest, client_profile=None))
 
-    assert rows_of("analytics_note_provided_service") == []
-    assert rows_of("analytics_client_interaction") == []
+    assert rows_of("note_provided_service") == []
+    assert rows_of("client_interaction") == []
 
 
 @pytest.mark.django_db
@@ -237,7 +237,7 @@ def test_task_presence_flags_do_not_expose_the_text() -> None:
     client = baker.make(ClientProfile, first_name="Dale")
     baker.make(Task, client_profile=client, summary="Follow up", description=None)
 
-    (row,) = rows_of("analytics_client_task")
+    (row,) = rows_of("client_task")
 
     # `summary` is required, so its flag is always true — kept for a uniform surface.
     assert row["has_summary"] is True
@@ -257,7 +257,7 @@ def test_task_origin_covers_every_parent_kind() -> None:
     baker.make(Task, client_profile=client, summary="From an HMIS note", hmis_note=hmis_note)
     baker.make(Task, client_profile=client, summary="No parent")
 
-    origins = sorted(str(row["task_origin"]) for row in rows_of("analytics_client_task"))
+    origins = sorted(str(row["task_origin"]) for row in rows_of("client_task"))
 
     assert origins == ["hmis_note", "note", "standalone"]
 
@@ -282,7 +282,7 @@ def test_attachment_count_only_counts_note_attachments() -> None:
         mime_type="application/pdf",
     )
 
-    (interaction,) = rows_of("analytics_client_interaction")
+    (interaction,) = rows_of("client_interaction")
 
     assert interaction["note_document_count"] == 1
-    assert len(rows_of("analytics_client_document")) == 1
+    assert len(rows_of("client_document")) == 1

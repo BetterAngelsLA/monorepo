@@ -1,4 +1,4 @@
-"""Create ``analytics_client_summary``, the privacy-safe surface for the PostHog spike.
+"""Create ``client_summary``, the privacy-safe surface for the PostHog spike.
 
 One row per active (unmerged) client, carrying only presence flags, counts, and
 timestamps — no name, contact detail, ID number, address, or free text. That is what
@@ -34,15 +34,20 @@ an order of magnitude. The service-link views in ``0002`` are the service-reques
 
 **It lives in a schema of its own.** ``analytics`` rather than ``public``, because the
 grant that follows is ``USAGE`` on that one schema instead of ``USAGE ON SCHEMA public``,
-which every PHI table shares. The migration creates the schema, so the reverse drops
-both — and the view is dropped first, so ``DROP SCHEMA`` never needs ``CASCADE``: if
-something else has been put in there, the reverse should fail rather than delete it.
+which every PHI table shares. The schema is the qualifier, so the view is named
+``client_summary`` rather than ``analytics_client_summary``: repeating the schema inside
+the name only stutters. The migration creates the schema, so the reverse drops both — and
+the view is dropped first, so ``DROP SCHEMA`` never needs ``CASCADE``: if a second object
+has been put in there, the reverse fails rather than deleting it. The one thing that pair
+cannot tell apart is a schema that already existed before this migration ran
+(``CREATE SCHEMA IF NOT EXISTS`` / ``DROP SCHEMA IF EXISTS``), which the reverse drops
+along with the view.
 """
 
 from django.db import migrations
 
 SCHEMA = "analytics"
-SUMMARY_VIEW = f"{SCHEMA}.analytics_client_summary"
+SUMMARY_VIEW = f"{SCHEMA}.client_summary"
 
 # `CREATE OR REPLACE` so a later field-list change is a one-line edit that keeps the
 # name, rather than a drop-and-recreate that breaks anything pointed at it.

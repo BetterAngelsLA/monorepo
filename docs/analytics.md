@@ -77,16 +77,16 @@ grant is `USAGE` on that one schema rather than on `public`, which every PHI tab
 Nothing is copied, refreshed, or scheduled — each is a live view, so "updates at least
 daily" is the database's job, not a pipeline we operate.
 
-| View                               | Grain                                 | Stable key                                        |
-| ---------------------------------- | ------------------------------------- | ------------------------------------------------- |
-| `analytics_client_summary`         | one row per active (unmerged) client  | `client_id`                                       |
-| `analytics_client_interaction`     | one row per `Note` with a client      | `note_id`                                         |
-| `analytics_note_provided_service`  | one row per provided-service link     | `note_service_link_id` + `note_service_direction` |
-| `analytics_note_requested_service` | one row per requested-service link    | `note_service_link_id` + `note_service_direction` |
-| `analytics_client_task`            | one row per `Task` with a client      | `task_id`                                         |
-| `analytics_client_document`        | one row per client-owned `Attachment` | `attachment_id`                                   |
-| `analytics_client_referral`        | one row per `Referral` with a client  | `referral_id`                                     |
-| `analytics_service_rollup`         | org × category × service × direction  | none (aggregate)                                  |
+| View                     | Grain                                 | Stable key                                        |
+| ------------------------ | ------------------------------------- | ------------------------------------------------- |
+| `client_summary`         | one row per active (unmerged) client  | `client_id`                                       |
+| `client_interaction`     | one row per `Note` with a client      | `note_id`                                         |
+| `note_provided_service`  | one row per provided-service link     | `note_service_link_id` + `note_service_direction` |
+| `note_requested_service` | one row per requested-service link    | `note_service_link_id` + `note_service_direction` |
+| `client_task`            | one row per `Task` with a client      | `task_id`                                         |
+| `client_document`        | one row per client-owned `Attachment` | `attachment_id`                                   |
+| `client_referral`        | one row per `Referral` with a client  | `referral_id`                                     |
+| `service_rollup`         | org × category × service × direction  | none (aggregate)                                  |
 
 The two link views are split because `notes_note_provided_services` and
 `notes_note_requested_services` are separate tables with independent `id` sequences; one
@@ -145,10 +145,10 @@ should use. Both are exported: read the label, count the id.
 ### 5. One row per entity, not pre-aggregated columns
 
 New questions are time-series and sliced, which a count column cannot answer. Per-entity
-rows are the default; `analytics_client_summary` keeps its own counts for single-number
+rows are the default; `client_summary` keeps its own counts for single-number
 questions, and that duplication is deliberate.
 
-The one aggregate is `analytics_service_rollup`, which exists because it is
+The one aggregate is `service_rollup`, which exists because it is
 delete-correct: it aggregates from the through-tables, so a removed service stops being
 counted, at a size small enough to re-read in full.
 

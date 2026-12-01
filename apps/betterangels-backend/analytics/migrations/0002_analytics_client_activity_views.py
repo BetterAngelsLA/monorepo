@@ -1,25 +1,32 @@
 """Client activity views: interactions, their services, tasks, documents, referrals.
 
-Read-only projections over existing tables, keyed by ``client_id``. No view here joins
-``analytics_client_summary`` — membership is decided by ``client_profile_id IS NOT NULL``
-on the entity's own table — but they share that key with it, which is what makes it the
-client dimension a consumer joins them to. Nothing is copied, refreshed, or scheduled —
-each is a live view, so the daily-freshness requirement is met by the database rather
-than by a pipeline we operate.
+Read-only projections over existing tables. No view here joins ``client_summary``, but
+most share its ``client_id`` key, which is what makes that the client dimension a consumer
+joins them to. Membership is decided per view rather than by one rule: the client column
+of the entity's own table for notes, tasks and referrals; the *note's* client column for
+the two service-link views (the service request's own FK is the one we refuse to trust);
+the generic relation's content type for client documents; and no filter at all for
+``service_rollup``, which is an organization total and has no ``client_id`` column.
+Nothing is copied, refreshed, or scheduled — each is a live view, so the daily-freshness
+requirement is met by the database rather than by a pipeline we operate.
 
 **Grains.** One row per entity, not per client:
 
-* ``analytics_client_interaction`` — one row per ``Note`` with a client.
-* ``analytics_note_provided_service`` — one row per provided-service link on a note.
-* ``analytics_note_requested_service`` — one row per requested-service link on a note.
-* ``analytics_service_rollup`` — one row per (organisation × service × direction).
-* ``analytics_client_task`` — one row per ``Task`` with a client.
-* ``analytics_client_document`` — one row per client ``Attachment``.
-* ``analytics_client_referral`` — one row per ``Referral`` with a client.
+* ``client_interaction`` — one row per ``Note`` with a client.
+* ``note_provided_service`` — one row per provided-service link on a note with a client.
+* ``note_requested_service`` — one row per requested-service link on a note with a client.
+* ``service_rollup`` — one row per (organization × service × direction). ``service_label``
+  is unique within an organization by constraint, so that is one row per catalogue
+  service; the category is grouped too but adds no rows, because a service has exactly
+  one category. A link whose service request has no service has no label, so those links
+  collapse into one null-labelled row per organization and direction.
+* ``client_task`` — one row per ``Task`` with a client.
+* ``client_document`` — one row per client ``Attachment``.
+* ``client_referral`` — one row per ``Referral`` with a client.
 
 Per-entity rows rather than pre-aggregated columns because the questions that get asked
 next are time-series and sliced ("interactions per month", "tasks by status"), and a
-count column cannot answer those. ``analytics_client_summary`` keeps its own counts for
+count column cannot answer those. ``client_summary`` keeps its own counts for
 the single-number questions; the duplication is deliberate.
 
 **Service requests have no view of their own.** An SR reaches a client through a *note*;
@@ -54,7 +61,7 @@ already did this for its three-way parent kind). Same rule for anything added la
 value needs a legend to be read, the legend belongs in the value.
 
 **A stable id sits next to every free-text grouping key.** ``service_label`` is
-authored by each organisation, so it groups by spelling and changes retroactively when
+authored by each organization, so it groups by spelling and changes retroactively when
 someone renames the service; ``service_id`` is what a count or a join should use. The two
 are different questions — read the label, count the id — so both are exported.
 
@@ -67,7 +74,7 @@ name argues against. ``service_use_count`` in the rollup counts *links* — a se
 on a note — so one service request attached to three notes counts three times there.
 
 **Documents and attachments are two words for one table.** ``client_document_count`` and
-``analytics_client_document`` count ``common_attachment`` rows owned by the client;
+``client_document`` count ``common_attachment`` rows owned by the client;
 ``note_document_count`` counts the rows owned by a note. The split is the generic
 relation's content type, and the names now say which side of it a row is on — which is why
 the note-side count stopped being called ``note_attachment_count``.
@@ -80,19 +87,23 @@ is treated as free text however catalogue-like its values look. Note ``location_
 reduced to a flag: a service location plus a timestamp is close enough to an address to be
 worth avoiding. Uploaded filenames are reduced to a flag for the same reason.
 
-**Service labels are organisation-authored text**, not a fixed enum, so they are the one
+**Service labels are organization-authored text**, not a fixed enum, so they are the one
 field here whose content we do not fully control. They read like catalogue entries
-("Tarp", "Book") and carry no client information in practice, but an organisation could
+("Tarp", "Book") and carry no client information in practice, but an organization could
 type anything into one. Worth a look at the distinct values before the first export.
 
 Notes with no client, and tasks linked only to an HMIS profile, are excluded: there is no
-``client_id`` to key them by, so they cannot be joined to the rest.
+``client_id`` to key them by, so they cannot be joined to the rest. Client documents and
+referrals follow the same rule — an attachment whose content type is not a client profile,
+and a referral with a null client, are dropped too. ``service_rollup`` is the exception: it
+keeps those links so the organization totals are complete, which is why its counts run
+ahead of the two link views' row counts.
 
 **Every view exposes a stable key.** ``note_id``, ``task_id``, ``attachment_id`` and
 ``referral_id`` are their tables' own primary keys; ``client_summary`` uses ``client_id``;
 the two service-link views use ``note_service_link_id``. Postgres reports no primary key
 for a view, so a sync tool cannot dedupe or upsert on one unless a column exists that it
-can be told to trust. ``analytics_service_rollup`` is the exception: it has no key because
+can be told to trust. ``service_rollup`` is the exception: it has no key because
 it is an aggregate small enough to re-read in full.
 
 ``note_service_link_id`` is unique **within** each of the two link views, which is all a
@@ -110,11 +121,12 @@ says nothing about the other. One view per table gives each its own cursor.
 The cost of that is append-only semantics: a link's ``id`` increases when it is created,
 but removing a service deletes the row and leaves no higher id to sync, so a downstream
 copy keeps it and counts from these two views can only overstate. That is an accepted
-trade — re-reading ~600K rows daily is prohibitive — and ``analytics_service_rollup``
+trade — re-reading the full table daily is prohibitive — and ``service_rollup``
 exists to give counts that survive deletion: it aggregates from the through-tables, so it
 is always current, and it is small enough to refresh as often as you like. Track the drift
-by comparing ``count(*)`` here against the synced row count; if removals turn out to be
-negligible the trade costs nothing.
+by comparing ``count(*)`` on a link view against that view's synced row count, never
+against ``service_rollup``: the rollup keeps links on notes with no client, so the two
+differ by that population even with no deletions at all.
 """
 
 from django.db import migrations
@@ -123,7 +135,7 @@ from django.db import migrations
 SCHEMA = "analytics"
 
 CREATE_INTERACTION_VIEW = f"""
-CREATE OR REPLACE VIEW {SCHEMA}.analytics_client_interaction AS
+CREATE OR REPLACE VIEW {SCHEMA}.client_interaction AS
 SELECT
     n.client_profile_id AS client_id,
     n.id                AS note_id,
@@ -173,7 +185,7 @@ WHERE n.client_profile_id IS NOT NULL
 # are selected. Dropping it would move the "add the literal yourself" burden to every union site, where
 # forgetting it produces a plausible wrong number rather than an error.
 CREATE_PROVIDED_SERVICE_VIEW = f"""
-CREATE OR REPLACE VIEW {SCHEMA}.analytics_note_provided_service AS
+CREATE OR REPLACE VIEW {SCHEMA}.note_provided_service AS
 SELECT
     link.id             AS note_service_link_id,
     'provided'          AS note_service_direction,
@@ -193,7 +205,7 @@ WHERE n.client_profile_id IS NOT NULL
 """
 
 CREATE_REQUESTED_SERVICE_VIEW = f"""
-CREATE OR REPLACE VIEW {SCHEMA}.analytics_note_requested_service AS
+CREATE OR REPLACE VIEW {SCHEMA}.note_requested_service AS
 SELECT
     link.id             AS note_service_link_id,
     'requested'         AS note_service_direction,
@@ -214,9 +226,9 @@ WHERE n.client_profile_id IS NOT NULL
 
 # The delete-correct answer. Aggregates straight from the through-tables, so a removed
 # service stops being counted; the grain keeps it to hundreds of rows, and no client filter
-# keeps the organisation totals complete.
+# keeps the organization totals complete.
 CREATE_SERVICE_ROLLUP_VIEW = f"""
-CREATE OR REPLACE VIEW {SCHEMA}.analytics_service_rollup AS
+CREATE OR REPLACE VIEW {SCHEMA}.service_rollup AS
 SELECT
     x.organization_id AS note_organization_id,
     x.service_category,
@@ -261,7 +273,7 @@ GROUP BY x.organization_id, x.service_category, x.service_label, x.note_service_
 """
 
 CREATE_TASK_VIEW = f"""
-CREATE OR REPLACE VIEW {SCHEMA}.analytics_client_task AS
+CREATE OR REPLACE VIEW {SCHEMA}.client_task AS
 SELECT
     t.client_profile_id AS client_id,
     t.id                AS task_id,
@@ -293,7 +305,7 @@ WHERE t.client_profile_id IS NOT NULL
 """
 
 CREATE_DOCUMENT_VIEW = f"""
-CREATE OR REPLACE VIEW {SCHEMA}.analytics_client_document AS
+CREATE OR REPLACE VIEW {SCHEMA}.client_document AS
 SELECT
     a.object_id AS client_id,
     a.id        AS attachment_id,
@@ -311,7 +323,7 @@ WHERE ct.app_label = 'clients' AND ct.model = 'clientprofile'
 """
 
 CREATE_REFERRAL_VIEW = f"""
-CREATE OR REPLACE VIEW {SCHEMA}.analytics_client_referral AS
+CREATE OR REPLACE VIEW {SCHEMA}.client_referral AS
 SELECT
     r.client_profile_id AS client_id,
     r.id                AS referral_id,
@@ -348,12 +360,12 @@ class Migration(migrations.Migration):
             f"DROP VIEW IF EXISTS {SCHEMA}.{view};",
         )
         for view, statement in (
-            ("analytics_client_interaction", CREATE_INTERACTION_VIEW),
-            ("analytics_note_provided_service", CREATE_PROVIDED_SERVICE_VIEW),
-            ("analytics_note_requested_service", CREATE_REQUESTED_SERVICE_VIEW),
-            ("analytics_service_rollup", CREATE_SERVICE_ROLLUP_VIEW),
-            ("analytics_client_task", CREATE_TASK_VIEW),
-            ("analytics_client_document", CREATE_DOCUMENT_VIEW),
-            ("analytics_client_referral", CREATE_REFERRAL_VIEW),
+            ("client_interaction", CREATE_INTERACTION_VIEW),
+            ("note_provided_service", CREATE_PROVIDED_SERVICE_VIEW),
+            ("note_requested_service", CREATE_REQUESTED_SERVICE_VIEW),
+            ("service_rollup", CREATE_SERVICE_ROLLUP_VIEW),
+            ("client_task", CREATE_TASK_VIEW),
+            ("client_document", CREATE_DOCUMENT_VIEW),
+            ("client_referral", CREATE_REFERRAL_VIEW),
         )
     ]
