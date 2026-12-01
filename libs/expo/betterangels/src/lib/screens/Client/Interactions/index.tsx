@@ -30,7 +30,7 @@ export default function Interactions({
         note={note}
         variant="clientProfile"
         onPress={() =>
-          captureAnalytics(AnalyticsEvent.InteractionOpened, {
+          captureAnalytics(AnalyticsEvent.InteractionViewed, {
             source: InteractionAccessSource.ClientProfileInteractionsTab,
           })
         }

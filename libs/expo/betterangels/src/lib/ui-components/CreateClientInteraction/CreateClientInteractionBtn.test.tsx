@@ -12,6 +12,7 @@ import { Text } from 'react-native';
 import {
   AnalyticsEvent,
   InteractionCreationSource,
+  FormMode,
   InteractionOriginScreen,
 } from '../../analytics';
 import { CreateClientInteractionBtn } from './CreateClientInteractionBtn';
@@ -74,10 +75,11 @@ it('records the creation start and carries the flow to the form', async () => {
   await fireEvent.press(getByText('start interaction'));
 
   expect(mocks.captureAnalytics).toHaveBeenCalledWith(
-    AnalyticsEvent.InteractionCreationStarted,
+    AnalyticsEvent.InteractionFormOpened,
     {
       source: InteractionCreationSource.ClientProfileInteractionsTab,
       flow_id: '018f4c0e-0000-7000-8000-000000000001',
+      mode: FormMode.Create,
     },
   );
   expect(mocks.navigate).toHaveBeenCalledWith({
@@ -90,7 +92,7 @@ it('records the creation start and carries the flow to the form', async () => {
   });
 });
 
-it('records the blue-plus client selection as a step, not a new start', async () => {
+it('records the blue-plus pick as the form opening', async () => {
   const flowId = '018f4c0e-0000-7000-8000-000000000002';
   const onSelect = vi.fn();
 
@@ -100,7 +102,6 @@ it('records the blue-plus client selection as a step, not a new start', async ()
       source={InteractionCreationSource.BluePlus}
       flowId={flowId}
       originScreen={InteractionOriginScreen.Interactions}
-      stage="client_selected"
       onSelect={onSelect}
     >
       <Text>select client</Text>
@@ -110,10 +111,11 @@ it('records the blue-plus client selection as a step, not a new start', async ()
   await fireEvent.press(getByText('select client'));
 
   expect(mocks.captureAnalytics).toHaveBeenCalledWith(
-    AnalyticsEvent.InteractionClientSelected,
+    AnalyticsEvent.InteractionFormOpened,
     {
       source: InteractionCreationSource.BluePlus,
       flow_id: flowId,
+      mode: FormMode.Create,
       origin_screen: InteractionOriginScreen.Interactions,
     },
   );

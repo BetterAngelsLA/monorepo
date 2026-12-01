@@ -58,7 +58,7 @@ it('reports the locations tab as the source', async () => {
   await fireEvent.press(view.getByText('interaction card'));
 
   expect(mocks.captureAnalytics).toHaveBeenCalledWith(
-    AnalyticsEvent.InteractionOpened,
+    AnalyticsEvent.InteractionViewed,
     { source: InteractionAccessSource.ClientProfileLocationsTab },
   );
 });

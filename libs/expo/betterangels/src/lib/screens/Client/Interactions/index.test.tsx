@@ -53,7 +53,7 @@ it('reports the client profile interactions tab as the source', async () => {
   await fireEvent.press(view.getByText('interaction card'));
 
   expect(mocks.captureAnalytics).toHaveBeenCalledWith(
-    AnalyticsEvent.InteractionOpened,
+    AnalyticsEvent.InteractionViewed,
     { source: InteractionAccessSource.ClientProfileInteractionsTab },
   );
 });

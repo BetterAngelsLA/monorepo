@@ -4,6 +4,7 @@ export {
   AnalyticsEvent,
   InteractionAccessSource,
   InteractionCreationSource,
+  FormMode,
   InteractionOriginScreen,
   ShelterSearchSource,
   isInteractionCreationSource,

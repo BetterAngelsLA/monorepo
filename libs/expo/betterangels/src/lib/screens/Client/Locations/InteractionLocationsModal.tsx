@@ -73,7 +73,7 @@ export function InteractionLocationsModal() {
               variant={'clientProfile'}
               hasBorder
               onPress={() =>
-                captureAnalytics(AnalyticsEvent.InteractionOpened, {
+                captureAnalytics(AnalyticsEvent.InteractionViewed, {
                   source: InteractionAccessSource.ClientProfileLocationsTab,
                 })
               }

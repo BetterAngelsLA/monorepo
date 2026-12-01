@@ -69,7 +69,7 @@ export default function Interactions({ Logo }: { Logo: ElementType }) {
         note={interaction}
         variant="interactions"
         onPress={() =>
-          captureAnalytics(AnalyticsEvent.InteractionOpened, {
+          captureAnalytics(AnalyticsEvent.InteractionViewed, {
             source: InteractionAccessSource.InteractionsScreen,
           })
         }

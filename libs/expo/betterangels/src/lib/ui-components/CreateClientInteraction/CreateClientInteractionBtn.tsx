@@ -6,6 +6,7 @@ import { ReactNode, useCallback } from 'react';
 import { Pressable, StyleSheet, ViewStyle } from 'react-native';
 import {
   AnalyticsEvent,
+  FormMode,
   InteractionCreationSource,
   InteractionOriginScreen,
   captureAnalytics,
@@ -37,7 +38,6 @@ type TProps = {
    * `start` begins the journey; `client_selected` is the blue-plus picker's
    * second step and must not look like a second start.
    */
-  stage?: 'start' | 'client_selected';
   /**
    * Runs after the selection is recorded and before the form opens.
    *
@@ -61,7 +61,6 @@ export function CreateClientInteractionBtn(props: TProps) {
     source,
     flowId,
     originScreen,
-    stage = 'start',
     onSelect,
   } = props;
 
@@ -81,16 +80,12 @@ export function CreateClientInteractionBtn(props: TProps) {
     // generated. The blue-plus path supplies one, the direct paths create it.
     const resolvedFlowId = isFlowId(flowId) ? flowId : createFlowId();
 
-    captureAnalytics(
-      stage === 'client_selected'
-        ? AnalyticsEvent.InteractionClientSelected
-        : AnalyticsEvent.InteractionCreationStarted,
-      {
-        source,
-        flow_id: resolvedFlowId,
-        ...(originScreen ? { origin_screen: originScreen } : {}),
-      },
-    );
+    captureAnalytics(AnalyticsEvent.InteractionFormOpened, {
+      source,
+      flow_id: resolvedFlowId,
+      mode: FormMode.Create,
+      ...(originScreen ? { origin_screen: originScreen } : {}),
+    });
 
     params.interactionFlowId = resolvedFlowId;
     params.interactionSource = source;
@@ -111,7 +106,6 @@ export function CreateClientInteractionBtn(props: TProps) {
     source,
     flowId,
     originScreen,
-    stage,
     onSelect,
   ]);
 

@@ -39,7 +39,7 @@ export function ClientsAddInteraction({
    * Retiring it when a client is chosen — rather than on mount — is what stops
    * a second pick from reusing a journey that already completed, while keeping
    * the sheet's *first* pick modelled as `client_selected`. Clearing on mount
-   * would turn that pick into a second `interaction_creation_started` and orphan
+   * would turn that pick into a second `interaction_add_pressed` and orphan
    * the one the add sheet sent. A re-pick has no id, so it opens a journey of
    * its own, which is the honest reading: the sheet's journey ended.
    */
@@ -82,7 +82,6 @@ export function ClientsAddInteraction({
               originScreen={
                 interactionOriginScreen ?? InteractionOriginScreen.Clients
               }
-              stage={flowId ? 'client_selected' : 'start'}
               onSelect={flowId ? consumeInteractionFlowId : undefined}
             >
               <ClientCard type="card" client={client} />

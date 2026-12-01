@@ -6,6 +6,7 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AnalyticsEvent,
+  FormMode,
   InteractionCreationSource,
   captureAnalytics,
 } from '../../analytics';
@@ -43,9 +44,10 @@ export function ClientSummary(props: IClientSummaryProps) {
   const handleNavigateToNewNote = useCallback(() => {
     const flowId = createFlowId();
 
-    captureAnalytics(AnalyticsEvent.InteractionCreationStarted, {
+    captureAnalytics(AnalyticsEvent.InteractionFormOpened, {
       source: InteractionCreationSource.ClientSummary,
       flow_id: flowId,
+      mode: FormMode.Create,
     });
 
     const params: Record<string, string> = {

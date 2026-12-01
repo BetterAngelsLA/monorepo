@@ -56,23 +56,29 @@ export const AnalyticsEvent = {
    * Named after the view rather than the control. It carries no `source`
    * while the Clients list is the only place a card opens it; a second entry
    * point adds one, and the required property then forces every call site to
-   * choose. `*_viewed` is the family for a surface being displayed.
+   * choose. `*_viewed` is the family for a surface or a record being
+   * displayed; `*_form_opened` is for opening an editing surface.
    */
   ClientSummaryViewed: 'client_summary_viewed',
 
-  /* Creation entry points and completion ----------------------------------- */
+  /* Creating an interaction ------------------------------------------------ */
 
-  /** The worker began an interaction from `source`. */
-  InteractionCreationStarted: 'interaction_creation_started',
-  /** The blue-plus picker: the worker chose the client for that flow. */
-  InteractionClientSelected: 'interaction_client_selected',
+  /**
+   * The "Add Interaction" control was pressed, before a client is chosen.
+   *
+   * A press, not a view: the picker it opens is the clients route, so it has
+   * no screen of its own. `flow_id` starts here.
+   */
+  InteractionAddPressed: 'interaction_add_pressed',
+  /** The interaction form mounted: after the pick, or straight from `source`. */
+  InteractionFormOpened: 'interaction_form_opened',
   /** The interaction was created on the server. Draft saves count too. */
   InteractionCreated: 'interaction_created',
 
-  /* Opening an existing record -------------------------------------------- */
+  /* Viewing an existing interaction ---------------------------------------- */
 
-  /** An existing interaction was opened from `source`. */
-  InteractionOpened: 'interaction_opened',
+  /** An existing interaction was viewed from `source`. */
+  InteractionViewed: 'interaction_viewed',
 
   /* Shelter search (shared with shelter-web) ------------------------------- */
 
@@ -116,7 +122,7 @@ export type ClientProfileTabValue = Lowercase<ClientViewTabEnum>;
  * Where an interaction can be started.
  *
  * The blue-plus journey is one source, not two: the second event
- * (`interaction_client_selected`) is a step inside it.
+ * (`interaction_form_opened`) is a step inside it.
  */
 export const InteractionCreationSource = {
   ClientSummary: 'client_summary',
@@ -128,6 +134,14 @@ export const InteractionCreationSource = {
 
 export type InteractionCreationSource =
   (typeof InteractionCreationSource)[keyof typeof InteractionCreationSource];
+
+/** Whether a form is creating a record or editing one. */
+export const FormMode = {
+  Create: 'create',
+  Edit: 'edit',
+} as const;
+
+export type FormMode = (typeof FormMode)[keyof typeof FormMode];
 
 /** Which tab the global blue plus was pressed from. */
 export const InteractionOriginScreen = {
@@ -187,15 +201,16 @@ export type AnalyticsEventProperties = {
     $screen_name: string;
   };
 
-  [AnalyticsEvent.InteractionCreationStarted]: {
+  [AnalyticsEvent.InteractionAddPressed]: {
     source: InteractionCreationSource;
     flow_id: string;
     /** Only present for the blue-plus journey. */
     origin_screen?: InteractionOriginScreen;
   };
-  [AnalyticsEvent.InteractionClientSelected]: {
+  [AnalyticsEvent.InteractionFormOpened]: {
     source: InteractionCreationSource;
     flow_id: string;
+    mode: FormMode;
     origin_screen?: InteractionOriginScreen;
   };
   [AnalyticsEvent.InteractionCreated]: {
@@ -208,7 +223,7 @@ export type AnalyticsEventProperties = {
     submitted: boolean;
   };
 
-  [AnalyticsEvent.InteractionOpened]: {
+  [AnalyticsEvent.InteractionViewed]: {
     source: InteractionAccessSource;
   };
 

@@ -83,7 +83,7 @@ it('starts the blue-plus journey with a flow id and its origin tab', async () =>
   await act(async () => action?.onSelect?.());
 
   expect(mocks.captureAnalytics).toHaveBeenCalledWith(
-    AnalyticsEvent.InteractionCreationStarted,
+    AnalyticsEvent.InteractionAddPressed,
     {
       source: InteractionCreationSource.BluePlus,
       flow_id: '018f4c0e-0000-7000-8000-000000000010',

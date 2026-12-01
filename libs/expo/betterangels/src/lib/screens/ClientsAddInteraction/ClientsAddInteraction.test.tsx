@@ -8,9 +8,9 @@
  * journey.
  *
  * The button's own behaviour is covered by `CreateClientInteractionBtn.test`;
- * this asserts the contract between the two — which id it hands over, whether
- * the pick counts as the sheet's second step or as a journey of its own, and
- * that consuming the id leaves the origin tab alone.
+ * this asserts the contract between the two — which id it hands over, that a
+ * later pick starts a journey of its own, and that consuming the id leaves the
+ * origin tab alone.
  */
 import { render } from '@testing-library/react-native';
 import { ReactNode } from 'react';
@@ -23,7 +23,6 @@ type TButtonProps = {
   clientProfileId: string;
   flowId?: string;
   originScreen?: InteractionOriginScreen;
-  stage?: 'start' | 'client_selected';
   onSelect?: () => void;
 };
 
@@ -34,7 +33,6 @@ const mocks = vi.hoisted(() => ({
         clientProfileId: string;
         flowId?: string;
         originScreen?: InteractionOriginScreen;
-        stage?: 'start' | 'client_selected';
         onSelect?: () => void;
       }
     | undefined,
@@ -80,12 +78,11 @@ function renderPicker(flowId?: string) {
   );
 }
 
-it('hands the sheet journey to the first pick as its second step', async () => {
+it('hands the sheet journey id to the first pick', async () => {
   await renderPicker(FLOW_ID);
 
   expect(mocks.button?.clientProfileId).toBe('client-1');
   expect(mocks.button?.flowId).toBe(FLOW_ID);
-  expect(mocks.button?.stage).toBe('client_selected');
   // The origin tab rides on its own param and must survive the consume.
   expect(mocks.button?.originScreen).toBe(InteractionOriginScreen.Interactions);
 });
@@ -118,7 +115,6 @@ it('treats a later pick as a journey of its own', async () => {
   );
 
   expect(mocks.button?.flowId).toBeUndefined();
-  expect(mocks.button?.stage).toBe('start');
   // Nothing left to retire, so no second clear.
   expect(mocks.button?.onSelect).toBeUndefined();
   expect(mocks.button?.originScreen).toBe(InteractionOriginScreen.Interactions);
@@ -128,6 +124,5 @@ it('ignores an id a hand-edited URL put on the picker', async () => {
   await renderPicker('some-client-name');
 
   expect(mocks.button?.flowId).toBeUndefined();
-  expect(mocks.button?.stage).toBe('start');
   expect(mocks.button?.onSelect).toBeUndefined();
 });

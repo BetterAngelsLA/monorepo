@@ -82,7 +82,7 @@ export default function MainPlusModal(props: IMainPlusModalProps) {
       onSelect: isHmis
         ? undefined
         : () => {
-            captureAnalytics(AnalyticsEvent.InteractionCreationStarted, {
+            captureAnalytics(AnalyticsEvent.InteractionAddPressed, {
               source: InteractionCreationSource.BluePlus,
               flow_id: interactionFlowId,
               origin_screen: originScreen,
