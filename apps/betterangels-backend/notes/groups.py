@@ -65,8 +65,13 @@ CASEWORKER = TemplateConfig(
 # A Clarity (HMIS) user is provisioned from their Clarity login and owns
 # nothing on the BetterAngels side: the clients and notes they work on live in
 # Clarity, behind ``IsHmisAuthenticated``.  What remains here is the local
-# scaffolding the HMIS screens write through — tasks, service requests on an
-# HMIS note, and attachments.
+# scaffolding the HMIS screens write through — tasks and service requests on an
+# HMIS note.
+#
+# No Attachment permissions. Files are Clarity's, so ``common.view_attachment``
+# would buy an HMIS user nothing while opening BetterAngels' own attachments:
+# it is the only gate on ``clientDocuments``, so holding it leaked client
+# documents.
 #
 # Deliberately absent: NOTE_PERMS and CLIENT_FAMILY_PERMS.  Granting them is
 # what let an HMIS user call the BetterAngels notes and clients API, which
@@ -78,8 +83,6 @@ HMIS_MEMBER = TemplateConfig(
     permissions=[
         *TASK_PERMS,
         ServiceRequest.perms.ADD,
-        Attachment.perms.ADD,
-        Attachment.perms.VIEW,
         Team.perms.VIEW,
     ],
     invite_html="account/email/email_invite_organization.html",

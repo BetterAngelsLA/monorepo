@@ -17,7 +17,6 @@ from strawberry_django.auth.utils import get_current_user
 from strawberry_django.mutations import resolvers
 from strawberry_django.pagination import OffsetPaginated
 
-from accounts.selectors import resolve_permission_group
 from accounts.types import CurrentUserType
 from betterangels_backend import settings
 from common.constants import HMIS_SESSION_KEY_NAME
@@ -31,7 +30,6 @@ from common.permissions.utils import IsAuthenticated
 from hmis.models import HmisClientProfile, HmisNote, HmisUserLink
 from hmis.services import CannotProvisionHmisUser, ensure_hmis_user, fetch_clarity_identity
 from notes.enums import ServiceRequestStatusEnum, ServiceRequestTypeEnum
-from notes.groups import CASEWORKER
 from notes.models import ServiceRequest
 from notes.types import ServiceRequestType
 from notes.utils.note_utils import get_service_args
@@ -420,14 +418,21 @@ class Mutation:
     ) -> ServiceRequestType:
         with transaction.atomic():
             user = get_current_user(info)
-            permission_group = resolve_permission_group(user, template=CASEWORKER)
+
+            # The organization is only used to namespace a free-text "other"
+            # service; a standard service carries its own OrganizationService.
+            # Resolving the user's own org rather than their Caseworker group
+            # matters because an HMIS user holds no Caseworker role.
+            organization = user.organizations_organization.first()
+            if organization is None:
+                raise ValidationError("No organization to attach the service to")
 
             service_request_data = asdict(data)
             service_request_type = str(service_request_data.pop("service_request_type"))
             hmis_note_id = str(service_request_data.pop("hmis_note_id"))
             hmis_note = HmisNote.objects.get(pk=hmis_note_id)
 
-            service_args = get_service_args(service_request_data, permission_group.organization)
+            service_args = get_service_args(service_request_data, organization)
 
             service_request = resolvers.create(
                 info,
@@ -440,7 +445,6 @@ class Mutation:
                         if service_request_type == ServiceRequestTypeEnum.REQUESTED
                         else ServiceRequestStatusEnum.COMPLETED
                     ),
-                    "hmis_client_profile": hmis_note.hmis_client_profile,
                     "created_by": user,
                 },
             )

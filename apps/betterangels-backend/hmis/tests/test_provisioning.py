@@ -8,6 +8,7 @@ from accounts.services import (
     get_or_create_user_by_email,
 )
 from clients.models import ClientProfile
+from common.models import Attachment
 from hmis.models import HmisUserLink
 from hmis.services import (
     CannotProvisionHmisUser,
@@ -144,6 +145,10 @@ class EnsureHmisUserTestCase(TestCase):
         self.assertNotIn(Note.perms.VIEW, granted)
         self.assertNotIn(ClientProfile.perms.ADD, granted)
         self.assertNotIn(ClientProfile.perms.VIEW, granted)
+
+        # Attachment is Clarity's: holding ``view_attachment`` only opened
+        # BetterAngels' own documents, which the client list gates on it.
+        self.assertNotIn(Attachment.perms.VIEW, granted)
 
         # What the HMIS screens do write locally still works.
         self.assertIn(Task.perms.ADD, granted)
