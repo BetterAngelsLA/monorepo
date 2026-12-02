@@ -249,6 +249,56 @@ class ApiClient {
 
     return this.transport.mutate(path, payload);
   }
+
+  /**
+   * Update a client note.
+   *
+   * PUT /api1/clients/{id}/client-notes/{noteId}
+   */
+  updateNote(
+    clientId: string,
+    noteId: string,
+    payload: Record<string, unknown>,
+  ): Promise<HmisDirectRequestResult<unknown>> {
+    return this.transport.mutate(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-notes/${encodeURIComponent(noteId)}`,
+      payload,
+      'PUT',
+    );
+  }
+
+  /**
+   * Delete a client note.
+   *
+   * DELETE /api1/clients/{id}/client-notes/{noteId}
+   */
+  async deleteNote(clientId: string, noteId: string): Promise<void> {
+    await this.transport.mutate(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-notes/${encodeURIComponent(noteId)}`,
+      {},
+      'DELETE',
+    );
+  }
+
+  /**
+   * Update a client.
+   *
+   * PUT /api1/clients/{id}
+   */
+  updateClient(
+    clientId: string,
+    payload: Record<string, unknown>,
+  ): Promise<HmisDirectRequestResult<HmisDirectClientDetail>> {
+    return this.transport.mutate<HmisDirectClientDetail>(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(clientId)}`,
+      payload,
+      'PUT',
+    );
+  }
 }
 
 // Factory function to create ApiClient
