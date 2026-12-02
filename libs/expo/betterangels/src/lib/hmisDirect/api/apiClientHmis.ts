@@ -16,6 +16,7 @@ import type {
   GetClientHistoryResponseHmisDirect,
   GetClientPayloadHmisDirect,
   GetClientProgramsPayloadHmisDirect,
+  HmisDirectClientNoteItem,
   GetClientProgramsResponseHmisDirect,
   HmisDirectClientDetail,
   HmisDirectRequestResult,
@@ -248,6 +249,26 @@ class ApiClient {
       : `${clientPath}/client-notes`;
 
     return this.transport.mutate(path, payload);
+  }
+
+  /**
+   * Fetch one client note.
+   *
+   * GET /api1/clients/{id}/client-notes/{noteId}
+   *
+   * The edit screen needs the note's real content, which our table no longer
+   * holds.
+   */
+  async getClientNote(
+    clientId: string,
+    noteId: string,
+  ): Promise<HmisDirectRequestResult<HmisDirectClientNoteItem>> {
+    return this.get<HmisDirectClientNoteItem>(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-notes/${encodeURIComponent(noteId)}`,
+      {},
+    );
   }
 
   /**
