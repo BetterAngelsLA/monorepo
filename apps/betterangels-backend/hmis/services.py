@@ -176,6 +176,11 @@ def ensure_hmis_user(
             hmis_email=email,
         )
 
+    if not link.user.is_active:
+        # Membership syncing reactivates users it re-adds, so a deactivated
+        # account must be rejected before any of it runs.
+        raise CannotProvisionHmisUser
+
     ensure_agency_membership(user=link.user, agency_id=agency_id, agency_name=agency_name)
 
     if email and link.hmis_email != email:
