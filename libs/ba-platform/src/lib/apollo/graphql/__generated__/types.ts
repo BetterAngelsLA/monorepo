@@ -614,44 +614,8 @@ export type CreateClientProfileInput = {
 export type CreateClientProfilePayload = ClientProfileType | OperationInfo;
 
 export type CreateHmisClientProfileInput = {
-  adaAccommodation?: InputMaybe<Array<AdaAccommodationEnum>>;
-  additionalRaceEthnicityDetail?: InputMaybe<Scalars['String']['input']>;
-  address?: InputMaybe<Scalars['String']['input']>;
-  alias?: InputMaybe<Scalars['String']['input']>;
-  birthDate?: InputMaybe<Scalars['Date']['input']>;
-  californiaId?: InputMaybe<Scalars['String']['input']>;
-  dobQuality?: InputMaybe<HmisDobQualityEnum>;
-  email?: InputMaybe<Scalars['NonBlankString']['input']>;
-  eyeColor?: InputMaybe<EyeColorEnum>;
-  firstName: Scalars['NonBlankString']['input'];
-  gender?: InputMaybe<Array<HmisGenderEnum>>;
-  genderIdentityText?: InputMaybe<Scalars['String']['input']>;
-  hairColor?: InputMaybe<HairColorEnum>;
-  heightInInches?: InputMaybe<Scalars['Float']['input']>;
-  importantNotes?: InputMaybe<Scalars['String']['input']>;
-  lastName: Scalars['NonBlankString']['input'];
-  livingSituation?: InputMaybe<LivingSituationEnum>;
-  mailingAddress?: InputMaybe<Scalars['String']['input']>;
-  maritalStatus?: InputMaybe<MaritalStatusEnum>;
-  nameMiddle?: InputMaybe<Scalars['NonBlankString']['input']>;
-  nameQuality: HmisNameQualityEnum;
-  nameSuffix?: InputMaybe<HmisSuffixEnum>;
-  physicalDescription?: InputMaybe<Scalars['String']['input']>;
-  placeOfBirth?: InputMaybe<Scalars['String']['input']>;
-  preferredCommunication?: InputMaybe<Array<PreferredCommunicationEnum>>;
-  preferredLanguage?: InputMaybe<LanguageEnum>;
-  pronouns?: InputMaybe<PronounEnum>;
-  pronounsOther?: InputMaybe<Scalars['String']['input']>;
-  raceEthnicity?: InputMaybe<Array<HmisRaceEnum>>;
-  residenceAddress?: InputMaybe<Scalars['String']['input']>;
-  residenceGeolocation?: InputMaybe<Scalars['Point']['input']>;
-  spokenLanguages?: InputMaybe<Array<LanguageEnum>>;
-  ssn1?: InputMaybe<Scalars['String']['input']>;
-  ssn2?: InputMaybe<Scalars['String']['input']>;
-  ssn3?: InputMaybe<Scalars['String']['input']>;
-  ssnQuality?: InputMaybe<HmisSsnQualityEnum>;
-  unhousedStartDate?: InputMaybe<Scalars['Date']['input']>;
-  veteran?: InputMaybe<HmisVeteranStatusEnum>;
+  hmisId: Scalars['String']['input'];
+  uniqueIdentifier: Scalars['String']['input'];
 };
 
 export type CreateHmisClientProfilePayload = HmisClientProfileType | OperationInfo;
