@@ -77,7 +77,7 @@ export default function PrivateLayout() {
         }}
       />
       <Stack.Screen
-        name="hmis-prod-client/[id]"
+        name="hmis-direct-client/[id]"
         options={{
           title: 'Client',
           headerTitleAlign: 'center',

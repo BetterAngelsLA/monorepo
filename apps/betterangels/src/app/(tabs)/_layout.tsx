@@ -52,11 +52,11 @@ export default function TabLayout() {
   const [tosModalIsOpen, setTosModalIsOpen] = useState(false);
   const router = useRouter();
   const { user, isLoading } = useUser();
-  // Same gate as `useHmisProdSessionWatch`: the HMIS shell and its screens
+  // Same gate as `useHmisDirectSessionWatch`: the HMIS shell and its screens
   // only make sense for sessions authenticated via HMIS — the flag alone can
   // be active for a BA-credential login, which must keep the regular tabs.
-  const hmisProdDemoEnabled =
-    useFeatureFlagActive(FeatureFlags.HMIS_PROD_DEMO) &&
+  const hmisDirectDemoEnabled =
+    useFeatureFlagActive(FeatureFlags.HMIS_DIRECT_DEMO) &&
     user?.isHmisUser === true;
 
   useEffect(() => {
@@ -130,7 +130,7 @@ export default function TabLayout() {
                 color={color}
                 Icon={UsersSolidIcon}
                 InactiveIcon={UsersLineIcon}
-                label={hmisProdDemoEnabled ? 'HMIS Clients' : 'Clients'}
+                label={hmisDirectDemoEnabled ? 'HMIS Clients' : 'Clients'}
               />
             ),
           }}
@@ -139,7 +139,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="interactions"
           options={{
-            href: hmisProdDemoEnabled ? null : undefined,
+            href: hmisDirectDemoEnabled ? null : undefined,
             title: '',
             tabBarIcon: ({ color, focused }) => (
               <TabIcon
@@ -168,7 +168,7 @@ export default function TabLayout() {
         beside it: react-native-web polyfills `box-none` only in the atomic
         compiler, while the inline path drops the value and leaves it `auto`.
       */}
-      {!hmisProdDemoEnabled && (
+      {!hmisDirectDemoEnabled && (
         <View
           style={[styles.plusButtonOverlay, { bottom: insets.bottom + 24 }]}
         >
