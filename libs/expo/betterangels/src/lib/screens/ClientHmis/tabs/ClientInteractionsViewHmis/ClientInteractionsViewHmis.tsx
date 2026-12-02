@@ -63,10 +63,7 @@ export function ClientInteractionsViewHmis(props: TProps) {
                 return;
               }
 
-              const params = new URLSearchParams({
-                clientId: clientId as string,
-                clientHmisId,
-              });
+              const params = new URLSearchParams({ clientHmisId });
 
               if (clientUniqueIdentifier) {
                 params.set('clientUniqueIdentifier', clientUniqueIdentifier);
@@ -80,7 +77,7 @@ export function ClientInteractionsViewHmis(props: TProps) {
         </View>
       );
     },
-    [clientId, clientHmisId, clientUniqueIdentifier],
+    [clientHmisId, clientUniqueIdentifier],
   );
 
   if (!client) {

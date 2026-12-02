@@ -12,7 +12,6 @@ export { default as useScrollToScreenTop } from './scroll/useScrollToScreenTop';
 export { default as useSnackbar } from './snackbar/useSnackbar';
 export * from './taskCount';
 export { useClientHmis } from './useClientHmis';
-export * from './useClientProgramsHmis';
 // user
 export { useUser } from '../providers/user/UserProvider';
 export { useInitialLocation } from './useInitialLocation';

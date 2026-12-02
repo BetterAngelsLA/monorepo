@@ -45,16 +45,11 @@ type TProps = {
   /** The client's Clarity id — the backend links it on demand. */
   clientHmisId: string;
   clientUniqueIdentifier?: string;
-  /**
-   * The client's local link row, still needed by the program picker, which
-   * reads `hmisClientPrograms` from the backend. Goes away with that query.
-   */
-  clientId: string;
   arrivedFrom?: string;
 };
 
 export function NoteCreateHmis(props: TProps) {
-  const { clientId, clientHmisId, clientUniqueIdentifier } = props;
+  const { clientHmisId, clientUniqueIdentifier } = props;
 
   const router = useRouter();
   const { apiUrl } = useApiConfig();
@@ -293,7 +288,7 @@ export function NoteCreateHmis(props: TProps) {
           disabled: isSubmitting,
         }}
       >
-        <NoteFormHmis clientId={clientId} />
+        <NoteFormHmis clientHmisId={clientHmisId} />
       </Form.Page>
     </FormProvider>
   );

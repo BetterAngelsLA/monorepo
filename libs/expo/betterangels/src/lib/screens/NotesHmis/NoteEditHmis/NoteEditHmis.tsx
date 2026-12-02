@@ -329,6 +329,12 @@ export function NoteEditHmis(props: TProps) {
     return <LoadingView />;
   }
 
+  // The program picker reads Clarity, which keys a client by its Clarity id.
+  const noteClientHmisId =
+    noteData?.hmisNote?.__typename === 'HmisNoteType'
+      ? (noteData.hmisNote.hmisClientProfile?.hmisId ?? '')
+      : '';
+
   return (
     <FormProvider {...methods}>
       <Form.Page
@@ -340,7 +346,7 @@ export function NoteEditHmis(props: TProps) {
       >
         <NoteFormHmis
           editing={true}
-          clientId={clientId}
+          clientHmisId={noteClientHmisId}
           disabled={formDisabled}
         />
         <DeleteModal
