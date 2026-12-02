@@ -275,11 +275,15 @@ class RemoveHmisNoteServiceRequestInput:
 
 @strawberry_django.input(HmisNote)
 class CreateHmisNoteInput:
+    """Link a note the device already created in Clarity.
+
+    The note's content (title, body, date, program) lives in Clarity and is
+    never accepted here — this carries only the identifiers needed to attach
+    BetterAngels data (a location, tasks, service requests) to it.
+    """
+
     hmis_client_profile_id: str
-    title: auto
-    note: auto
-    date: datetime.date
-    ref_client_program: Optional[str]
+    hmis_id: str
 
 
 @strawberry.type

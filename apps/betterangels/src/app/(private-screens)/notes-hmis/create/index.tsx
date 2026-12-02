@@ -3,15 +3,23 @@ import { useLocalSearchParams } from 'expo-router';
 
 type TSearchParams = {
   clientId: string;
+  clientHmisId: string;
   arrivedFrom?: string;
 };
 
 export default function InteractionsCreateScreenHmis() {
-  const { clientId, arrivedFrom } = useLocalSearchParams<TSearchParams>();
+  const { clientId, clientHmisId, arrivedFrom } =
+    useLocalSearchParams<TSearchParams>();
 
-  if (!clientId) {
+  if (!clientId || !clientHmisId) {
     throw new Error('Something went wrong. Please try again.');
   }
 
-  return <NoteCreateHmis clientId={clientId} arrivedFrom={arrivedFrom} />;
+  return (
+    <NoteCreateHmis
+      clientId={clientId}
+      clientHmisId={clientHmisId}
+      arrivedFrom={arrivedFrom}
+    />
+  );
 }

@@ -18,20 +18,31 @@ type TClientProfileHmis =
 export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
   const [search, setSearch] = useState('');
 
-  const handleClientPress = useCallback((id: string) => {
-    router.navigate(`/notes-hmis/create?clientId=${id}`);
+  const handleClientPress = useCallback((id: string, hmisId?: string | null) => {
+    if (!hmisId) {
+      return;
+    }
+
+    router.navigate(
+      `/notes-hmis/create?clientId=${id}&clientHmisId=${encodeURIComponent(
+        hmisId,
+      )}`,
+    );
   }, []);
 
   const renderClientItemHmis = useCallback(
     (client: TClientProfileHmis) => {
-      const { id } = client;
+      const { id, hmisId } = client;
 
       if (!id) {
         return null;
       }
 
       return (
-        <ClientCardHmis client={client} onPress={() => handleClientPress(id)} />
+        <ClientCardHmis
+          client={client}
+          onPress={() => handleClientPress(id, hmisId)}
+        />
       );
     },
     [handleClientPress],
