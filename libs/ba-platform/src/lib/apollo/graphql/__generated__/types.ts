@@ -1696,7 +1696,7 @@ export type Mutation = {
   generateClientProfilePhotoUpload: GenerateClientProfilePhotoUploadPayload;
   generateNoteFileUploads: GenerateNoteFileUploadsPayload;
   generateShelterPhotoUploads: GenerateShelterPhotoUploadsPayload;
-  hmisLogin: HmisLoginSuccessHmisLoginError;
+  hmisSessionLink: HmisLoginSuccessHmisLoginError;
   importClientProfile: ImportClientProfilePayload;
   importNote: ImportNotePayload;
   login: AuthResponse;
@@ -1979,9 +1979,8 @@ export type MutationGenerateShelterPhotoUploadsArgs = {
 };
 
 
-export type MutationHmisLoginArgs = {
-  email: Scalars['String']['input'];
-  password: Scalars['String']['input'];
+export type MutationHmisSessionLinkArgs = {
+  cookies: Scalars['String']['input'];
 };
 
 
