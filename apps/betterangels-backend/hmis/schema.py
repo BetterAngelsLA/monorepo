@@ -1,4 +1,3 @@
-import logging
 from http.cookies import SimpleCookie
 from typing import Any, Dict, Iterable, cast
 
@@ -9,7 +8,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth import login as django_login
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from strawberry import ID, asdict
 from strawberry.permission import BasePermission
 from strawberry.schema_directive import Location as DirectiveLocation
@@ -31,6 +30,7 @@ from common.graphql.types import DeletedObjectType
 from common.models import Location, PhoneNumber
 from common.permissions.utils import IsAuthenticated
 from hmis.models import HmisClientProfile, HmisNote, HmisUserLink
+from hmis.services import provision_hmis_user
 from notes.enums import ServiceRequestStatusEnum, ServiceRequestTypeEnum
 from notes.groups import CASEWORKER
 from notes.models import ServiceRequest
@@ -69,8 +69,6 @@ HMIS_BROWSER_USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/131.0.0.0 Safari/537.36"
 )
-
-logger = logging.getLogger(__name__)
 
 
 # Custom schema directive to mark HMIS operations
@@ -194,9 +192,13 @@ class Mutation:
         """
         Exchange the Clarity session on the device for a Django session.
 
-        Only the session cookie crosses: the backend replays it against Clarity
-        and takes Clarity's word for who the caller is. An unlinked user is
-        rejected rather than auto-provisioned.
+        Only the session cookie crosses: the HMIS password never reaches this
+        server, and the backend replays the cookie against Clarity rather than
+        taking the client's word for who is calling.
+
+        Clarity is the identity provider: a Clarity user seen for the first time
+        is provisioned here (a link, a BetterAngels user keyed by Clarity's
+        email, and membership of the organization mirroring their agency).
         """
         request = info.context["request"]
         hmis_rest_url = getattr(settings, "HMIS_REST_URL", None)
@@ -215,7 +217,7 @@ class Mutation:
         try:
             response = requests.get(
                 f"{hmis_rest_url.rstrip('/')}/api1/current-user",
-                params={"fields": "id"},
+                params={"fields": "id,email,first_name,last_name,agency.id,agency.name"},
                 headers={
                     "Accept": "application/json, text/plain, */*",
                     "User-Agent": HMIS_BROWSER_USER_AGENT,
@@ -244,17 +246,32 @@ class Mutation:
         except ValueError, TypeError, AttributeError:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
-        link = (
-            HmisUserLink.objects.select_related("user").filter(hmis_user_id=hmis_user_id, user__is_active=True).first()
-        )
-        if not link:
-            # Clarity vouched for this person, so the id is the thing an admin
-            # needs to provision the link; the caller still gets the generic
-            # rejection.
-            logger.warning(
-                "HMIS session verified for Clarity user %s, but no BetterAngels link exists",
-                hmis_user_id,
-            )
+        link = HmisUserLink.objects.select_related("user").filter(hmis_user_id=hmis_user_id).first()
+
+        if link is None:
+            email = (payload.get("email") or "").strip()
+            if not email:
+                # Without an email there is nothing to identify the person by.
+                return HmisLoginError(message=INVALID_HMIS_SESSION)
+
+            agency = payload.get("agency") or {}
+
+            try:
+                link = provision_hmis_user(
+                    hmis_user_id=hmis_user_id,
+                    email=email,
+                    first_name=payload.get("first_name") or "",
+                    last_name=payload.get("last_name") or "",
+                    agency_id=agency.get("id"),
+                    agency_name=agency.get("name") or "Better Angels",
+                )
+            except IntegrityError:
+                # A concurrent first login won the race; use its link.
+                link = HmisUserLink.objects.select_related("user").filter(hmis_user_id=hmis_user_id).first()
+                if link is None:
+                    raise
+
+        if not link.user.is_active:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
         user = link.user
