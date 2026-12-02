@@ -9,6 +9,8 @@ import {
   HMIS_DIRECT_CLIENTS_PATH,
   HMIS_DIRECT_CURRENT_USER_PATH,
 } from './constants';
+import { ErrorHmisDirect } from './errors';
+import { HmisTransport } from './transportHmis';
 import type {
   GetClientHistoryPayloadHmisDirect,
   GetClientHistoryResponseHmisDirect,
@@ -20,8 +22,6 @@ import type {
   SearchClientsPayloadHmisDirect,
   SearchClientsResponseHmisDirect,
 } from './types';
-import { ErrorHmisDirect } from './errors';
-import { HmisTransport } from './transportHmis';
 
 /**
  * Direct HMIS ("prod") REST client — experimental, gated by

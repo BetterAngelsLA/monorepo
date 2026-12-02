@@ -271,3 +271,27 @@ export interface HmisDirectRequestResult<T> {
   data: T;
   debugInfo: HmisDirectRequestDebugInfo;
 }
+
+/**
+ * A client note as Clarity returns it.
+ *
+ * ``note`` is HTML (``<p>...</p>``), not plain text, and the author is only a
+ * ``ref_user`` id — the response carries no name. Verified against the
+ * sandbox.
+ */
+export interface HmisDirectClientNoteItem {
+  id: number | string;
+  title?: string | null;
+  date?: string | null;
+  note?: string | null;
+  ref_user?: number | string | null;
+  ref_client_program?: number | string | null;
+  added_date?: string | null;
+  last_updated?: string | null;
+}
+
+export interface GetClientNotesResponseHmisDirect {
+  items: HmisDirectClientNoteItem[];
+  _meta?: HmisDirectPaginationMeta;
+  _links?: Record<string, unknown>;
+}
