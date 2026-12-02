@@ -427,6 +427,13 @@ class Mutation:
         except HmisNote.DoesNotExist:
             raise ObjectDoesNotExist(f"Note matching ID {id} could not be found.")
 
+        # The edit screen still prefills from the local row, which no longer
+        # holds note content, so a blank body here means "unknown", not "clear
+        # it" — writing it would wipe the note in Clarity. Refuse until the
+        # edit screen reads its content from Clarity.
+        if data.note is not None and not data.note.strip():
+            raise ValidationError("Refusing to replace a note body with an empty one")
+
         hmis_api_bridge = HmisApiBridge(info=info)
 
         if not hmis_note.hmis_client_profile.hmis_id:
