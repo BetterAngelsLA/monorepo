@@ -1,11 +1,11 @@
 import { atom } from 'jotai';
 import { Region } from 'react-native-maps';
-import { InteractionListHmisQuery } from '../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
+import { InteractionMapPointsHmisQuery } from '../../hooks/interactions/__generated__/interactionMapPointsHmis.generated';
 
 export type TClientInteractionsMapStateHmis = {
   clientProfileId?: string | null;
   region: Region | null;
-  selectedInteractions: InteractionListHmisQuery['hmisNotes']['results'];
+  selectedInteractions: InteractionMapPointsHmisQuery['hmisNotes']['results'];
 };
 
 export const nullStateHmis: TClientInteractionsMapStateHmis = {

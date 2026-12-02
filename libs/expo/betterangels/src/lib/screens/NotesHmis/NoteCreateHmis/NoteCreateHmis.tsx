@@ -1,7 +1,8 @@
 import { CombinedGraphQLErrors } from '@apollo/client';
-import { useApolloClient, useMutation } from '@apollo/client/react';
+import { useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useApiConfig } from '@monorepo/ba-platform';
+import { useQueryClient } from '@tanstack/react-query';
 import { Form } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
@@ -53,7 +54,7 @@ export function NoteCreateHmis(props: TProps) {
 
   const router = useRouter();
   const { apiUrl } = useApiConfig();
-  const apolloClient = useApolloClient();
+  const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
   const [createHmisNote] = useMutation(CreateNoteHmisDocument);
   const [updateHmisNoteLocation] = useMutation(UpdateNoteLocationHmisDocument);
@@ -257,8 +258,10 @@ export function NoteCreateHmis(props: TProps) {
         }
       }
 
-      await apolloClient.refetchQueries({
-        include: [InteractionListHmisDocument],
+      // The Interactions tab reads Clarity through react-query, not Apollo,
+      // so the new note appears by invalidating that key.
+      queryClient.invalidateQueries({
+        queryKey: [HMIS_DIRECT_QUERY_KEY_ROOT, 'clientNotes'],
       });
 
       // 5. Success - Redirect. The Clarity screen, for the same reason the

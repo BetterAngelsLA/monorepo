@@ -32,9 +32,9 @@ import {
   InteractionsQueryVariables,
 } from '../../ui-components/InteractionList/__generated__/Interactions.generated';
 import {
-  InteractionListHmisQuery,
-  InteractionListHmisQueryVariables,
-} from '../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
+  InteractionMapPointsHmisQuery,
+  InteractionMapPointsHmisQueryVariables,
+} from '../../hooks/interactions/__generated__/interactionMapPointsHmis.generated';
 import {
   TasksQuery,
   TasksQueryVariables,
@@ -73,8 +73,8 @@ const policyFactoryList = [
     cacheKeyVariables: ['filters', 'ordering'] as const,
   }),
   getQueryPolicyFactory<
-    InteractionListHmisQuery,
-    InteractionListHmisQueryVariables
+    InteractionMapPointsHmisQuery,
+    InteractionMapPointsHmisQueryVariables
   >({
     key: 'hmisNotes',
     entityTypename: 'HmisNoteType',

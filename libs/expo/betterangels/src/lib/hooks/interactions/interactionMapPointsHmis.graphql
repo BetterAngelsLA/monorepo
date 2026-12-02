@@ -1,0 +1,21 @@
+query InteractionMapPointsHmis(
+  $filters: HmisNoteFilter
+  $pagination: OffsetPaginationInput
+  $ordering: [HmisNoteOrdering!]! = []
+) {
+  hmisNotes(filters: $filters, pagination: $pagination, ordering: $ordering) {
+    results {
+      id
+      date
+      location {
+        point
+        address {
+          street
+        }
+      }
+      hmisClientProfile {
+        id
+      }
+    }
+  }
+}

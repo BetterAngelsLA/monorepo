@@ -1,9 +1,9 @@
 import { useQuery } from '@apollo/client/react';
 import { HmisNoteOrdering, Ordering } from '../../apollo';
 import {
-  InteractionListHmisDocument,
-  InteractionListHmisQuery,
-} from '../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
+  InteractionMapPointsHmisDocument,
+  InteractionMapPointsHmisQuery,
+} from './__generated__/interactionMapPointsHmis.generated';
 
 const defaultSortOrder: HmisNoteOrdering = {
   date: Ordering.Desc,
@@ -17,7 +17,7 @@ type TProps = {
 
 export function useGetClientInteractionsWithLocationHmis(props: TProps) {
   const { id, ordering } = props;
-  const { data, error, loading } = useQuery(InteractionListHmisDocument, {
+  const { data, error, loading } = useQuery(InteractionMapPointsHmisDocument, {
     variables: {
       pagination: { limit: 1000, offset: 0 },
       ordering: ordering || defaultSortOrder,
@@ -30,7 +30,7 @@ export function useGetClientInteractionsWithLocationHmis(props: TProps) {
   });
 
   let interactions:
-    | InteractionListHmisQuery['hmisNotes']['results']
+    | InteractionMapPointsHmisQuery['hmisNotes']['results']
     | undefined = undefined;
 
   if (data) {

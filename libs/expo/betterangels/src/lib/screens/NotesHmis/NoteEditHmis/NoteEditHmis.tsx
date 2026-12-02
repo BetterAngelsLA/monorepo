@@ -16,7 +16,6 @@ import { extractExtensionFieldErrors } from '../../../apollo/graphql/response/ex
 import { applyManualFormErrors } from '../../../errors';
 import { normalizeService } from '../../../helpers';
 import { useSnackbar } from '../../../hooks';
-import { InteractionListHmisDocument } from '../../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
 import {
   DEFAULT_PAGINATION_LIMIT,
   DEFAULT_QUERY_ORDER,
@@ -61,18 +60,7 @@ export function NoteEditHmis(props: TProps) {
   const [updateHmisNoteLocation] = useMutation(UpdateNoteLocationHmisDocument);
   const [deleteService] = useMutation(RemoveServiceRequestHmisDocument);
   const [createServiceRequest] = useMutation(CreateServiceRequestHmisDocument);
-  const [deleteHmisNote] = useMutation(DeleteNoteHmisDocument, {
-    refetchQueries: [
-      {
-        query: InteractionListHmisDocument,
-        variables: {
-          filters: { hmisClientProfile: clientId },
-          pagination: { offset: 0, limit: DEFAULT_PAGINATION_LIMIT },
-          ordering: DEFAULT_QUERY_ORDER,
-        },
-      },
-    ],
-  });
+  const [deleteHmisNote] = useMutation(DeleteNoteHmisDocument);
   const { applyTasks } = useApplyTasks();
 
   async function deleteHmisNoteFunction() {
