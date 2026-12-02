@@ -53,7 +53,7 @@ export default function HomeScreen() {
 
   // HMIS Prod demo test: short-circuit all else
   if (hmisDirectDemoEnabled) {
-    return <ClientsScreenHmis Logo={Logo} />;
+    return <ClientsScreen Logo={Logo} />;
   }
 
   return <Clients Logo={Logo} />;
