@@ -198,3 +198,16 @@ it('records a discard with no journey id when the form was linked directly', asy
     { mode: 'create' },
   );
 });
+
+it('records a discarded edit', async () => {
+  await render(<NoteEditorScreen mode="edit" noteId="note-1" />);
+  const view = await renderDiscard();
+
+  await fireEvent.press(view.getByText('discard'));
+
+  // An edit has no journey to join; the mode is the only distinction.
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionFormDiscarded,
+    { mode: 'edit' },
+  );
+});
