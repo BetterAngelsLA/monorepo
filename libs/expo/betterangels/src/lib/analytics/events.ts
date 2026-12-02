@@ -74,6 +74,14 @@ export const AnalyticsEvent = {
   InteractionFormOpened: 'interaction_form_opened',
   /** The interaction was created on the server. Draft saves count too. */
   InteractionCreated: 'interaction_created',
+  /**
+   * The worker confirmed discarding the form.
+   *
+   * The intentional exit: without it, an abandoned journey is indistinguishable
+   * from one still open. `create` means the interaction was never persisted;
+   * `edit` means the changes were dropped.
+   */
+  InteractionFormDiscarded: 'interaction_form_discarded',
 
   /* Viewing an existing interaction ---------------------------------------- */
 
@@ -212,6 +220,11 @@ export type AnalyticsEventProperties = {
     flow_id: string;
     mode: FormMode;
     origin_screen?: InteractionOriginScreen;
+  };
+  [AnalyticsEvent.InteractionFormDiscarded]: {
+    mode: FormMode;
+    /** Present when the form was reached through a journey. */
+    flow_id?: string;
   };
   [AnalyticsEvent.InteractionCreated]: {
     source: InteractionCreationSource;

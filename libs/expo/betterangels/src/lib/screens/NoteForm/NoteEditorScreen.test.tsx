@@ -7,6 +7,7 @@
  * pinning down.
  */
 import { fireEvent, render } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
 import { Text } from 'react-native';
 import { InteractionCreationSource } from '../../analytics';
 import { AnalyticsEvent } from '../../analytics';
@@ -19,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   showSnackbar: vi.fn(),
   replace: vi.fn(),
   navigate: vi.fn(),
+  setOptions: vi.fn(),
 }));
 
 vi.mock('expo-router', () => ({
@@ -28,7 +30,7 @@ vi.mock('expo-router', () => ({
     back: vi.fn(),
     dismissTo: vi.fn(),
   }),
-  useNavigation: () => ({ setOptions: vi.fn() }),
+  useNavigation: () => ({ setOptions: mocks.setOptions }),
 }));
 
 vi.mock('@apollo/client/react', () => ({
@@ -56,7 +58,9 @@ vi.mock('../../navigation', () => ({
 }));
 
 vi.mock('@monorepo/expo/shared/ui-components', () => ({
-  DiscardModal: () => null,
+  DiscardModal: ({ onDiscard }: { onDiscard?: () => void }) => (
+    <Text onPress={onDiscard}>discard</Text>
+  ),
   TextButton: () => null,
 }));
 
@@ -93,6 +97,7 @@ beforeEach(() => {
   mocks.refetchQueries.mockReset();
   mocks.captureAnalytics.mockReset();
   mocks.showSnackbar.mockReset();
+  mocks.setOptions.mockReset();
   mocks.createNote.mockResolvedValue(created);
 });
 
@@ -152,4 +157,44 @@ it('stays quiet when the entry point supplied no flow id', async () => {
   await fireEvent.press(view.getByText('submit'));
 
   expect(mocks.captureAnalytics).not.toHaveBeenCalled();
+});
+
+/**
+ * The header's discard modal is built by `setOptions`, so the test renders the
+ * `headerLeft` the screen handed the navigator and presses the discard control
+ * the modal mock exposes.
+ */
+async function renderDiscard() {
+  const options = mocks.setOptions.mock.calls.at(-1)?.[0] as
+    | { headerLeft?: () => ReactElement }
+    | undefined;
+  const headerLeft = options?.headerLeft;
+
+  expect(headerLeft).toBeDefined();
+
+  return render(headerLeft!());
+}
+
+it('records an intentional discard of a creation journey', async () => {
+  await renderScreen();
+  const view = await renderDiscard();
+
+  await fireEvent.press(view.getByText('discard'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionFormDiscarded,
+    { mode: 'create', flow_id: 'flow-1' },
+  );
+});
+
+it('records a discard with no journey id when the form was linked directly', async () => {
+  await render(<NoteEditorScreen mode="create" clientProfileId="client-1" />);
+  const view = await renderDiscard();
+
+  await fireEvent.press(view.getByText('discard'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionFormDiscarded,
+    { mode: 'create' },
+  );
 });

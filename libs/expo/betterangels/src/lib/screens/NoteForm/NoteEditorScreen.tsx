@@ -7,6 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import {
   AnalyticsEvent,
+  FormMode,
   InteractionCreationSource,
   captureAnalytics,
 } from '../../analytics';
@@ -114,6 +115,15 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
     }
   }, [isCreateMode, arrivedFrom, router]);
 
+  const handleDiscard = useCallback(() => {
+    captureAnalytics(AnalyticsEvent.InteractionFormDiscarded, {
+      mode: isCreateMode ? FormMode.Create : FormMode.Edit,
+      ...(interactionFlowId ? { flow_id: interactionFlowId } : {}),
+    });
+
+    goBack();
+  }, [goBack, isCreateMode, interactionFlowId]);
+
   useLayoutEffect(() => {
     navigation.setOptions({
       title: isCreateMode ? 'Add Interaction' : 'Edit Interaction',
@@ -129,7 +139,7 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
                 ? 'All data in this interaction will be lost.'
                 : 'Any unsaved changes to this interaction will be lost.'
             }
-            onDiscard={goBack}
+            onDiscard={handleDiscard}
             button={
               <TextButton
                 regular
@@ -143,7 +153,7 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
         </HeaderSlot>
       ),
     });
-  }, [arrivedFrom, isCreateMode, navigation, router, goBack]);
+  }, [handleDiscard, isCreateMode, navigation]);
 
   async function saveNote(isSubmitted?: boolean) {
     const dirty = isCreateMode ? undefined : formState.dirtyFields;
