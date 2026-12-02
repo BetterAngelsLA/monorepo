@@ -152,10 +152,9 @@ def ensure_hmis_user(
 
     Idempotent, and safe to call on every login: an existing link keeps its
     user (a changed Clarity email must never re-point a link at a different
-    account) while the organization membership is re-asserted.
-
-    *email* is required for a first login: it is the only thing tying a Clarity
-    account to a BetterAngels one.
+    account) while the organization membership is re-asserted. The email is
+    only an input — used once, to find or create the user — and is not stored
+    on the link, which holds nothing but the two ids.
     """
     link = HmisUserLink.objects.select_related("user").filter(hmis_user_id=hmis_user_id).first()
 
@@ -170,11 +169,7 @@ def ensure_hmis_user(
         )
         ensure_agency_membership(user=user, agency_id=agency_id, agency_name=agency_name)
 
-        return HmisUserLink.objects.create(
-            user=user,
-            hmis_user_id=hmis_user_id,
-            hmis_email=email,
-        )
+        return HmisUserLink.objects.create(user=user, hmis_user_id=hmis_user_id)
 
     if not link.user.is_active:
         # Membership syncing reactivates users it re-adds, so a deactivated
@@ -182,9 +177,5 @@ def ensure_hmis_user(
         raise CannotProvisionHmisUser
 
     ensure_agency_membership(user=link.user, agency_id=agency_id, agency_name=agency_name)
-
-    if email and link.hmis_email != email:
-        link.hmis_email = email
-        link.save(update_fields=["hmis_email"])
 
     return link
