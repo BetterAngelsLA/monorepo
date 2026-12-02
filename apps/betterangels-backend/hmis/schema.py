@@ -30,7 +30,7 @@ from common.graphql.types import DeletedObjectType
 from common.models import Location, PhoneNumber
 from common.permissions.utils import IsAuthenticated
 from hmis.models import HmisClientProfile, HmisNote, HmisUserLink
-from hmis.services import provision_hmis_user
+from hmis.services import CannotProvisionHmisUser, ensure_hmis_user
 from notes.enums import ServiceRequestStatusEnum, ServiceRequestTypeEnum
 from notes.groups import CASEWORKER
 from notes.models import ServiceRequest
@@ -246,30 +246,26 @@ class Mutation:
         except ValueError, TypeError, AttributeError:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
-        link = HmisUserLink.objects.select_related("user").filter(hmis_user_id=hmis_user_id).first()
+        email = (payload.get("email") or "").strip()
+        agency = payload.get("agency") or {}
 
-        if link is None:
-            email = (payload.get("email") or "").strip()
-            if not email:
-                # Without an email there is nothing to identify the person by.
-                return HmisLoginError(message=INVALID_HMIS_SESSION)
-
-            agency = payload.get("agency") or {}
-
-            try:
-                link = provision_hmis_user(
-                    hmis_user_id=hmis_user_id,
-                    email=email,
-                    first_name=payload.get("first_name") or "",
-                    last_name=payload.get("last_name") or "",
-                    agency_id=agency.get("id"),
-                    agency_name=agency.get("name") or "Better Angels",
-                )
-            except IntegrityError:
-                # A concurrent first login won the race; use its link.
-                link = HmisUserLink.objects.select_related("user").filter(hmis_user_id=hmis_user_id).first()
-                if link is None:
-                    raise
+        try:
+            link = ensure_hmis_user(
+                hmis_user_id=hmis_user_id,
+                email=email,
+                first_name=payload.get("first_name") or "",
+                last_name=payload.get("last_name") or "",
+                agency_id=agency.get("id"),
+                agency_name=agency.get("name") or "Better Angels",
+            )
+        except CannotProvisionHmisUser:
+            return HmisLoginError(message=INVALID_HMIS_SESSION)
+        except IntegrityError:
+            # A concurrent login won the race to create this link or its
+            # organization; read back what it wrote.
+            link = HmisUserLink.objects.select_related("user").filter(hmis_user_id=hmis_user_id).first()
+            if link is None:
+                raise
 
         if not link.user.is_active:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
