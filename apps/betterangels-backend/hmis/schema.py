@@ -281,25 +281,25 @@ class Mutation:
 
     @strawberry_django.mutation
     def create_hmis_client_profile(self, info: Info, data: CreateHmisClientProfileInput) -> HmisClientProfileType:
-        hmis_api_bridge = HmisApiBridge(info=info)
+        """Link a client the device already created directly in Clarity.
 
-        client_data = hmis_api_bridge.create_client(data)
-        current_user = get_current_user(info)
+        No outbound call and no client values: the device owns the Clarity
+        write (and its program enrolment), and Clarity remains the only place
+        the client's details live. This stores the identifiers that let
+        BetterAngels data hang off the client.
+        """
+        if not data.hmis_id:
+            raise ValidationError("Missing Client hmis_id")
 
         hmis_client_profile = resolvers.create(
             info,
             HmisClientProfile,
             {
-                **client_data,
-                "alias": data.alias,
-                "created_by": current_user,
+                "hmis_id": data.hmis_id,
+                "unique_identifier": data.unique_identifier,
+                "created_by": get_current_user(info),
             },
         )
-
-        if not hmis_client_profile.hmis_id:
-            raise ValidationError("Missing Client hmis_id")
-
-        hmis_api_bridge.create_client_program(client_hmis_id=hmis_client_profile.hmis_id)
 
         return cast(HmisClientProfileType, hmis_client_profile)
 
