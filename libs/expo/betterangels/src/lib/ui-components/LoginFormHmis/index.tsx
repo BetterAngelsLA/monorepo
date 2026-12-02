@@ -1,17 +1,32 @@
 import { useMutation } from '@apollo/client/react';
+import { useApiConfig } from '@monorepo/ba-platform';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import {
   BasicInput,
   Button,
   Loading,
 } from '@monorepo/expo/shared/ui-components';
+import CookieManager from '@preeternal/react-native-cookie-manager';
 import { stripEnvironmentTag } from '@monorepo/react/shared';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useEmailEnvironment, useUser } from '../../hooks';
 import { useRememberedEmail } from '../../hooks/useRememberEmail/useRememberEmail';
-import { LoginHmisDocument } from './__generated__/LoginHmis.generated';
+import { loginHmisDirect } from '../../hmisDirect/api/loginHmisDirect';
+import { resolveHmisDirectBaseUrl } from '../../hmisDirect/api/resolveHmisDirectBaseUrl';
+import { HmisSessionLinkDocument } from './__generated__/HmisSessionLink.generated';
 
+/**
+ * HMIS sign-in.
+ *
+ * Two steps, and the HMIS password only takes part in the first:
+ *
+ * 1. The device authenticates against Clarity directly (`loginHmisDirect`), so
+ *    the password is never sent to the BetterAngels backend.
+ * 2. The resulting Clarity session cookie is exchanged for a Django session
+ *    (`hmisSessionLink`), which replays it against Clarity to confirm the
+ *    identity before logging anyone in.
+ */
 export default function LoginFormHmis() {
   const {
     email,
@@ -25,7 +40,8 @@ export default function LoginFormHmis() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const [hmisLogin] = useMutation(LoginHmisDocument);
+  const { apiUrl } = useApiConfig();
+  const [linkHmisSession] = useMutation(HmisSessionLinkDocument);
   const { refetchUser } = useUser();
 
   const { isValidEmail } = useEmailEnvironment(email);
@@ -38,44 +54,42 @@ export default function LoginFormHmis() {
     setErrorMsg('');
     setSubmitting(true);
     try {
-      const cleanedEmail = stripEnvironmentTag(
-        email.toLowerCase().trim(),
-      );
-      const { data, error } = await hmisLogin({
-        variables: { email: cleanedEmail, password },
-      }).catch((mutationError) => {
-        console.error(mutationError);
-        // Rejected mutations (today: a bad HMIS password arrives as a raw
-        // "An error occurred: [...]" GraphQL error) must show the same
-        // generic failure as every other path — never the server text.
-        throw new Error('Sorry, login failed.');
-      });
+      const cleanedEmail = stripEnvironmentTag(email.toLowerCase().trim());
+      const baseUrl = resolveHmisDirectBaseUrl(apiUrl);
 
-      const res = data?.hmisLogin;
-      if (!res) {
-        console.error('No response from server');
+      // 1. Sign in to Clarity from the device. The password goes only to HMIS.
+      await loginHmisDirect({ baseUrl, email: cleanedEmail, password });
+
+      // 2. Trade the Clarity session for a Django session. The backend takes
+      //    Clarity's word for who this is — never the client's.
+      const cookies = await CookieManager.getCookieHeader(baseUrl);
+      const { data, error } = await linkHmisSession({ variables: { cookies } });
+
+      const res = data?.hmisSessionLink;
+
+      if (error || res?.__typename !== 'HmisLoginSuccess') {
+        // Never surface server text: a bad password and an unlinked account
+        // must look the same to the person trying to sign in.
+        console.error('[hmisSessionLink]', error ?? res);
         throw new Error('Sorry, login failed.');
       }
-      if (error) {
-        console.error(error.message);
-        throw new Error('Sorry, login failed.');
-      }
-      if (res.__typename === 'HmisLoginError') {
-        console.error(res.message);
-        throw new Error('Sorry, login failed.');
-      }
-      if (res.__typename === 'HmisLoginSuccess') {
-        await refetchUser();
-        await persistOnSuccessfulSignIn(email);
-        return;
-      }
-      throw new Error();
+
+      await refetchUser();
+      await persistOnSuccessfulSignIn(email);
     } catch (e) {
+      console.error(e);
       setErrorMsg(e instanceof Error ? e.message : 'Login failed');
     } finally {
       setSubmitting(false);
     }
-  }, [email, password, hmisLogin, refetchUser, persistOnSuccessfulSignIn]);
+  }, [
+    email,
+    password,
+    apiUrl,
+    linkHmisSession,
+    refetchUser,
+    persistOnSuccessfulSignIn,
+  ]);
 
   return (
     <View style={styles.container}>
