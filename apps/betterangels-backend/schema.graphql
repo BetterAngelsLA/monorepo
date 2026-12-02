@@ -1963,6 +1963,7 @@ enum OrgRoleEnum {
 }
 
 enum OrgTypeEnum {
+  HMIS
   OUTREACH
   SHELTER
 }
@@ -2109,6 +2110,7 @@ input PermDefinition {
 
 enum PermissionTemplateEnum {
   CASEWORKER
+  HMIS_MEMBER
   SHELTER_OPERATOR
 }
 

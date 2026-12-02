@@ -426,6 +426,7 @@ class Grant(models.Model):
 class OrgTypeChoices(models.TextChoices):
     OUTREACH = "outreach", "Outreach"
     SHELTER = "shelter", "Shelter"
+    HMIS = "hmis", "HMIS"
 
 
 def validate_iana_time_zone(value: str) -> None:

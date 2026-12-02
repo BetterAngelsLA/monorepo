@@ -34,14 +34,17 @@ from accounts.services import (
     member_add,
 )
 from common.org_types import REGISTRY, OrgTypeConfig
+from common.permissions.config import TemplateConfig
 from hmis.models import HmisUserLink
 
 logger = logging.getLogger(__name__)
 
-#: Org type given to an organization auto-created for a Clarity agency. Clarity
-#: does not classify its agencies, so every auto-created organization is an
-#: outreach org; an admin can change it afterwards.
-DEFAULT_ORG_TYPE = "outreach"
+#: Org type given to an organization auto-created for a Clarity agency. It is
+#: the HMIS org type, whose member role is HMIS Member — a Clarity user is
+#: provisioned into the workflow they actually use, not BetterAngels' notes and
+#: clients one.  An admin moves an agency to another org type if it should have
+#: the full product.
+DEFAULT_ORG_TYPE = "hmis"
 
 # Clarity serves their own app only to a browser-like client; an unfamiliar
 # agent gets the login page instead of JSON. The verification request has to
@@ -104,6 +107,25 @@ def _create_organization_for_agency(
     return organization
 
 
+def _member_template_for(organization: Organization) -> TemplateConfig:
+    """The member-level role an organization's own org type defines.
+
+    Read from the organization rather than from :data:`DEFAULT_ORG_TYPE` on
+    purpose: an admin who maps an existing organization to a Clarity agency is
+    deciding which workflow that agency's users get.  An organization on the
+    HMIS org type grants HMIS Member; one deliberately left on outreach grants
+    Caseworker.
+    """
+    profile = getattr(organization, "profile", None)
+
+    for org_type_name in profile.org_types if profile else []:
+        config = REGISTRY.org_type(org_type_name)
+        if config is not None:
+            return config.member_template
+
+    return _org_type().member_template
+
+
 def ensure_agency_membership(
     *,
     user: User,
@@ -141,15 +163,13 @@ def ensure_agency_membership(
         # one by it; without one there is nobody to add.
         raise CannotProvisionHmisUser
 
-    org_type = _org_type()
-
     member_add(
         email=email,
         first_name=user.first_name or "",
         last_name=user.last_name or "",
         middle_name=user.middle_name,
         organization=organization,
-        permission_templates=(org_type.member_template,),
+        permission_templates=(_member_template_for(organization),),
     )
 
     return organization
