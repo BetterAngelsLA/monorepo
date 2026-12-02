@@ -5,13 +5,16 @@ there, and everything in this module happens as a consequence of that proof —
 nothing is provisioned ahead of time, so there is no onboarding step between
 "Clarity accepted these credentials" and "this person can use the app".
 
-Two records are created on a first login:
+On every login (not just the first) we guarantee two things:
 
-* a :class:`~hmis.models.HmisUserLink`, joining the Clarity user id to the
+* a :class:`~hmis.models.HmisUserLink` joining the Clarity user id to a
   BetterAngels user, and
-* an :class:`~organizations.models.Organization` mirroring the user's Clarity
-  agency, with the user as its owner and member — unless another user already
-  created it for that agency, in which case the user simply joins it.
+* membership of the organization mirroring the user's Clarity agency.
+
+The second is checked on every login on purpose. A user who was linked before
+organizations existed, or who was removed from their organization, or who moved
+to another agency in Clarity, must end up in the right organization rather than
+being let in without one.
 """
 
 import logging
@@ -38,8 +41,22 @@ logger = logging.getLogger(__name__)
 DEFAULT_ORG_TYPE = "outreach"
 
 
-def _organization_for_agency(agency_id: Optional[int]) -> Optional[Organization]:
-    """Return the organization already mirroring *agency_id*, if any."""
+class CannotProvisionHmisUser(Exception):
+    """Raised when a Clarity identity lacks what provisioning needs.
+
+    Carries no detail on purpose: callers turn it into one generic rejection so
+    the endpoint cannot be used to discover which Clarity accounts exist.
+    """
+
+
+def organization_for_agency(agency_id: Optional[int]) -> Optional[Organization]:
+    """Return the organization mapped to *agency_id*, if one is mapped.
+
+    The mapping is ``OrganizationProfile.hmis_agency_id``. It is populated by
+    hand for organizations that already existed (an admin points the
+    organization at its Clarity agency) and automatically for organizations
+    this module creates.
+    """
     if agency_id is None:
         return None
 
@@ -48,15 +65,21 @@ def _organization_for_agency(agency_id: Optional[int]) -> Optional[Organization]
     return profile.organization if profile else None
 
 
+def _org_type() -> object:
+    org_type = REGISTRY.org_type(DEFAULT_ORG_TYPE)
+    if org_type is None:  # pragma: no cover - misconfigured registry
+        raise RuntimeError(f"Org type {DEFAULT_ORG_TYPE!r} is not registered")
+
+    return org_type
+
+
 def _create_organization_for_agency(
     *,
     user: User,
     agency_id: int,
     agency_name: str,
 ) -> Organization:
-    org_type = REGISTRY.org_type(DEFAULT_ORG_TYPE)
-    if org_type is None:  # pragma: no cover - misconfigured registry
-        raise RuntimeError(f"Org type {DEFAULT_ORG_TYPE!r} is not registered")
+    org_type = _org_type()
 
     organization = create_organization_with_presets(
         name=agency_name,
@@ -70,37 +93,38 @@ def _create_organization_for_agency(
     return organization
 
 
-def _ensure_agency_membership(
+def ensure_agency_membership(
     *,
     user: User,
     agency_id: Optional[int],
     agency_name: str,
-) -> None:
-    """Join *user* to the organization mirroring their Clarity agency.
+) -> Optional[Organization]:
+    """Guarantee *user* belongs to the organization mapped to their agency.
 
-    Creates the organization when this is the first user seen from that
-    agency, with *user* as its owner, so the first person through the door is
-    not stranded without an organization.
+    Falls back to creating the organization when the first user from an agency
+    arrives, with that user as its owner, so nobody is left without one.
+    Returns the organization, or ``None`` when Clarity reported no agency.
     """
     if agency_id is None:
         logger.warning("Clarity did not report an agency id; skipping organization provisioning")
-        return
+        return None
 
-    organization = _organization_for_agency(agency_id)
+    organization = organization_for_agency(agency_id)
 
     if organization is None:
         try:
-            _create_organization_for_agency(user=user, agency_id=agency_id, agency_name=agency_name)
-            return
+            return _create_organization_for_agency(user=user, agency_id=agency_id, agency_name=agency_name)
         except IntegrityError:
-            # Another login created it between our lookup and our insert.
-            organization = _organization_for_agency(agency_id)
+            # Another login created the mapping between our lookup and our
+            # insert; join theirs.
+            organization = organization_for_agency(agency_id)
             if organization is None:
                 raise
 
-    org_type = REGISTRY.org_type(DEFAULT_ORG_TYPE)
-    if org_type is None:  # pragma: no cover - misconfigured registry
-        raise RuntimeError(f"Org type {DEFAULT_ORG_TYPE!r} is not registered")
+    if organization.users.filter(pk=user.pk).exists():
+        return organization
+
+    org_type = _org_type()
 
     member_add(
         email=user.email,
@@ -111,9 +135,11 @@ def _ensure_agency_membership(
         permission_templates=(org_type.member_template,),
     )
 
+    return organization
+
 
 @transaction.atomic
-def provision_hmis_user(
+def ensure_hmis_user(
     *,
     hmis_user_id: int,
     email: str,
@@ -122,20 +148,38 @@ def provision_hmis_user(
     agency_id: Optional[int],
     agency_name: str,
 ) -> HmisUserLink:
-    """Link a Clarity identity to a BetterAngels user, provisioning both.
+    """Link a Clarity identity to a BetterAngels user, and place them in their organization.
 
-    *email* is required: it is the only thing tying a Clarity account to a
-    BetterAngels one, so a Clarity identity without one cannot be provisioned.
+    Idempotent, and safe to call on every login: an existing link keeps its
+    user (a changed Clarity email must never re-point a link at a different
+    account) while the organization membership is re-asserted.
+
+    *email* is required for a first login: it is the only thing tying a Clarity
+    account to a BetterAngels one.
     """
-    user, _ = get_or_create_user_by_email(
-        email,
-        defaults={"first_name": first_name, "last_name": last_name},
-    )
+    link = HmisUserLink.objects.select_related("user").filter(hmis_user_id=hmis_user_id).first()
 
-    _ensure_agency_membership(user=user, agency_id=agency_id, agency_name=agency_name)
+    if link is None:
+        if not email:
+            # Nothing identifies this Clarity account as a person we can link.
+            raise CannotProvisionHmisUser
 
-    return HmisUserLink.objects.create(
-        user=user,
-        hmis_user_id=hmis_user_id,
-        hmis_email=email,
-    )
+        user, _ = get_or_create_user_by_email(
+            email,
+            defaults={"first_name": first_name, "last_name": last_name},
+        )
+        ensure_agency_membership(user=user, agency_id=agency_id, agency_name=agency_name)
+
+        return HmisUserLink.objects.create(
+            user=user,
+            hmis_user_id=hmis_user_id,
+            hmis_email=email,
+        )
+
+    ensure_agency_membership(user=link.user, agency_id=agency_id, agency_name=agency_name)
+
+    if email and link.hmis_email != email:
+        link.hmis_email = email
+        link.save(update_fields=["hmis_email"])
+
+    return link

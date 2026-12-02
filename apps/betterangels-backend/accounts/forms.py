@@ -59,8 +59,18 @@ class OrganizationProfileForm(forms.ModelForm):
 
     class Meta:
         model = OrganizationProfile
-        fields = ("org_types", "time_zone")
-        labels = {"time_zone": "Report time zone"}
+        fields = ("org_types", "time_zone", "hmis_agency_id")
+        labels = {
+            "time_zone": "Report time zone",
+            "hmis_agency_id": "HMIS agency id",
+        }
+        help_texts = {
+            "hmis_agency_id": (
+                "Clarity agency this organization mirrors. Users who sign in to "
+                "Clarity from that agency are added here automatically. Leave blank "
+                "for organizations that don't exist in Clarity."
+            ),
+        }
 
     def clean_org_types(self) -> list[OrgTypeChoices]:
         """Return enum members, matching what the services write."""
