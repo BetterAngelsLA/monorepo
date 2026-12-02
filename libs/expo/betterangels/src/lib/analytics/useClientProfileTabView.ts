@@ -8,10 +8,17 @@ import { captureAnalytics } from './track';
  *
  * There is no `screen_viewed`, so this is what says a worker was on a profile
  * and which part of it they opened. The landing tab is resolved before the
- * first render, so a deep link reports the tab it asked for rather than the
- * default followed by a change. The key includes the client, so moving to
- * another profile counts as a new visit; re-rendering the same profile does
- * not.
+ * first render, so a deep link normally reports the tab it asked for rather
+ * than the default followed by a change.
+ *
+ * The exception is a tab whose feature flag or permission has not resolved
+ * yet: the first render clamps to the default, so a cold-start link to a
+ * gated tab reports the default and then the gated tab. Nothing in the app
+ * produces such a link today (`newTab` is only ever Tasks, Docs or Profile),
+ * so this is accepted rather than gated on provider readiness.
+ *
+ * The key includes the client, so moving to another profile counts as a new
+ * visit; re-rendering the same profile does not.
  */
 export function useClientProfileTabView(
   tab: ClientViewTabEnum,
