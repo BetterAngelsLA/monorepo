@@ -28,6 +28,16 @@ class User(AbstractBaseUser, PermissionsMixin):
     username_validator = UnicodeUsernameValidator()
 
     email = models.EmailField(unique=True, null=True, blank=True)
+    # Clarity (HMIS) user this account is linked to. Provisioned out of band —
+    # never written by the client. Lets a device that already authenticated
+    # against Clarity obtain a Django session without the password ever
+    # reaching this server (see the `hmisSessionLink` mutation).
+    hmis_user_id = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        unique=True,
+        help_text="Clarity user id this account is linked to.",
+    )
     first_name = models.CharField(max_length=50, blank=True, null=True, db_index=True)
     last_name = models.CharField(max_length=50, blank=True, null=True, db_index=True)
     middle_name = models.CharField(max_length=50, blank=True, null=True)
