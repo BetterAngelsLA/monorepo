@@ -30,6 +30,14 @@ BACKEND_DIR=/workspace/apps/betterangels-backend
 ORIGINAL_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 FAILED=0
 
+# This checks out every branch in turn, so uncommitted work would be carried
+# across branches or discarded. Refuse rather than risk it.
+if [ -n "$(git status --porcelain)" ]; then
+  echo "Working tree is dirty — commit or stash before verifying a stack." >&2
+  git status --short >&2
+  exit 2
+fi
+
 # CI uses whatever `uv` resolves; locally the venv already exists.
 PYTEST="/workspace/.venv/bin/pytest"
 RUFF="/workspace/.venv/bin/ruff"
@@ -85,7 +93,11 @@ for branch in "${BRANCHES[@]}"; do
     problems+=("codegen-failed")
   elif [ -n "$(git status --porcelain)" ]; then
     problems+=("codegen-drift")
-    git checkout --quiet -- . 2>/dev/null || true
+    # Restore only the generated files, never anything else that may have
+    # appeared in the tree while this ran.
+    git diff --name-only | grep -E '__generated__|schema\.graphql$' | while read -r f; do
+      git checkout --quiet -- "$f" 2>/dev/null || true
+    done
   fi
 
   if ! (cd libs/expo/betterangels && npx tsc --noEmit -p tsconfig.lib.json >/dev/null 2>&1); then
