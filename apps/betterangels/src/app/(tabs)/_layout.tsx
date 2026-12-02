@@ -139,7 +139,10 @@ export default function TabLayout() {
         <Tabs.Screen
           name="interactions"
           options={{
-            href: hmisDirectDemoEnabled ? null : undefined,
+            // A cross-client note list cannot be read from Clarity, whose
+            // notes endpoint is per client, and our table no longer holds note
+            // content. HMIS users work from a client's own Interactions tab.
+            href: user?.isHmisUser ? null : undefined,
             title: '',
             tabBarIcon: ({ color, focused }) => (
               <TabIcon
