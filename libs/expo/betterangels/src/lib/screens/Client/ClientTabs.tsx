@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { FeatureFlags } from '../../static';
 import { useActiveReferralGates } from '../../hooks/referral/useReferralGates';
-import { ClientViewTabEnum } from './clientViewTab';
+import { ClientViewTabEnum, isClientViewTabEnum } from './clientViewTab';
 
 const orderedTabs: ClientViewTabEnum[] = [
   ClientViewTabEnum.Profile,
@@ -36,9 +36,10 @@ interface IClientTabsProps {
  * active-tab derivation clamps it to Profile.
  */
 export function resolveClientTab(
-  tab: ClientViewTabEnum | undefined,
+  tab: unknown,
   canViewReferrals: boolean,
 ): ClientViewTabEnum | undefined {
+  if (!isClientViewTabEnum(tab)) return undefined;
   if (tab !== ClientViewTabEnum.Referrals) return tab;
   return canViewReferrals ? tab : undefined;
 }
