@@ -21,7 +21,6 @@ export * from './Filters';
 export * from './GirpNoteForm';
 export { default as Header } from './Header';
 export * from './InteractionList';
-export * from './InteractionListHmis';
 export * from './Layout';
 export {
   LocationMapModal,
