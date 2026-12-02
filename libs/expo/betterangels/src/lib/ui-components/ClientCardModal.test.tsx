@@ -40,7 +40,6 @@ type TCreateInteractionProps = {
   source?: InteractionCreationSource;
   flowId?: string;
   originScreen?: string;
-  stage?: string;
 };
 
 beforeEach(() => {
@@ -61,15 +60,15 @@ it('starts the journey with a source of its own', async () => {
     | undefined;
 
   expect(addInteraction?.props.clientProfileId).toBe('client-1');
-  // Without a source the button passes no flow id, and the form never emits
-  // `interaction_created` — the interaction exists but no funnel sees it.
+  // The button mints a flow id, but it cannot invent the source: this is what
+  // reaches `interaction_created`, so an unset source means no funnel sees the
+  // completion.
   expect(addInteraction?.props.source).toBe(
     InteractionCreationSource.ClientCardMenu,
   );
-  // A journey of its own: no upstream flow id, and not the blue plus's second
-  // step, which would otherwise look like a client was chosen for it.
+  // A journey of its own: the card menu starts one, so it carries no upstream
+  // flow id.
   expect(addInteraction?.props.flowId).toBeUndefined();
-  expect(addInteraction?.props.stage).toBeUndefined();
   // `origin_screen` describes which tab the blue plus was pressed from.
   expect(addInteraction?.props.originScreen).toBeUndefined();
 });

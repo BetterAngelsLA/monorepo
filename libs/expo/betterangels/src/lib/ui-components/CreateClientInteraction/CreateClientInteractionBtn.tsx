@@ -35,10 +35,6 @@ type TProps = {
   /** Only for the blue-plus journey. */
   originScreen?: InteractionOriginScreen;
   /**
-   * `start` begins the journey; `client_selected` is the blue-plus picker's
-   * second step and must not look like a second start.
-   */
-  /**
    * Runs after the selection is recorded and before the form opens.
    *
    * The blue-plus picker uses it to retire the id it was opened with, so a

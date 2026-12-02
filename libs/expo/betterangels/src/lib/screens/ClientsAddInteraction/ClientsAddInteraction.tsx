@@ -37,11 +37,11 @@ export function ClientsAddInteraction({
    * The picker owns the id it was opened with.
    *
    * Retiring it when a client is chosen — rather than on mount — is what stops
-   * a second pick from reusing a journey that already completed, while keeping
-   * the sheet's *first* pick modelled as `client_selected`. Clearing on mount
-   * would turn that pick into a second `interaction_add_pressed` and orphan
-   * the one the add sheet sent. A re-pick has no id, so it opens a journey of
-   * its own, which is the honest reading: the sheet's journey ended.
+   * a second pick from reusing a journey that already completed. The pick is
+   * recorded as `interaction_form_opened` (source `blue_plus`), i.e. the step
+   * that follows the sheet's `interaction_add_pressed`; clearing on mount would
+   * let the first pick mint a fresh id and orphan that start. A re-pick has no
+   * id, so it starts a journey of its own — the sheet's journey already ended.
    */
   const consumeInteractionFlowId = useCallback(() => {
     router.setParams({ interactionFlowId: undefined });

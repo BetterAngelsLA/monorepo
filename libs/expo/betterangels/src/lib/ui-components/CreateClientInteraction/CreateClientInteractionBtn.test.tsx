@@ -1,10 +1,10 @@
 /**
- * The client-profile interactions tab's "add" control, plus the blue-plus
- * picker's second step.
+ * The client-profile interactions tab's "add" control, the card menu's, and the
+ * blue-plus picker's pick.
  *
- * The source and stage are the only things distinguishing these entry points,
- * so they have to travel with the button rather than be guessed at the
- * destination.
+ * `source` is what distinguishes these entry points, so it travels with the
+ * button rather than being guessed at the destination; the flow id rides along
+ * so the form can join its completion to the start.
  */
 import { fireEvent, render } from '@testing-library/react-native';
 import { ReactNode } from 'react';
