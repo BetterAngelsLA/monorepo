@@ -1,5 +1,4 @@
 import datetime
-import re
 from datetime import timezone
 from enum import Enum
 from http import HTTPMethod

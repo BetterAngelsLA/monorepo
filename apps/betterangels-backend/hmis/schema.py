@@ -37,10 +37,6 @@ from notes.types import ServiceRequestType
 from notes.utils.note_utils import get_service_args
 
 from .api_bridge import HmisApiBridge
-
-# One message for every rejection so the endpoint cannot report whether a
-# Clarity user is linked to a BetterAngels account.
-INVALID_HMIS_SESSION = "Invalid credentials or HMIS login failed"
 from .types import (
     CreateHmisClientProfileInput,
     CreateHmisNoteInput,
@@ -60,6 +56,10 @@ from .types import (
 )
 
 User = get_user_model()
+
+# One message for every rejection so the endpoint cannot report whether a
+# Clarity user is linked to a BetterAngels account.
+INVALID_HMIS_SESSION = "Invalid credentials or HMIS login failed"
 
 
 # Custom schema directive to mark HMIS operations
@@ -202,10 +202,7 @@ class Mutation:
         if not cookie_header:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
-        cookie_dict = {
-            key: morsel.value
-            for key, morsel in SimpleCookie(cookie_header).items()
-        }
+        cookie_dict = {key: morsel.value for key, morsel in SimpleCookie(cookie_header).items()}
         if not cookie_dict:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
@@ -228,13 +225,11 @@ class Mutation:
 
         try:
             hmis_user_id = int(response.json().get("id"))
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
         link = (
-            HmisUserLink.objects.select_related("user")
-            .filter(hmis_user_id=hmis_user_id, user__is_active=True)
-            .first()
+            HmisUserLink.objects.select_related("user").filter(hmis_user_id=hmis_user_id, user__is_active=True).first()
         )
         if not link:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
