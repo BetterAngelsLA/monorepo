@@ -166,10 +166,16 @@ class HmisClientProfileType(HmisClientProfileBaseType):
 
 
 @strawberry_django.input(HmisClientProfile, partial=True)
-class CreateHmisClientProfileInput(HmisClientProfileBaseType):
-    first_name: NonBlankString
-    last_name: NonBlankString
-    name_quality: HmisNameQualityEnum
+class CreateHmisClientProfileInput:
+    """Link a client the device already created in Clarity.
+
+    A client's values (name, date of birth, SSN, gender, ...) are Clarity's and
+    are never accepted here — this carries only the identifiers needed to
+    attach BetterAngels data (notes, tasks, service requests) to the client.
+    """
+
+    hmis_id: str
+    unique_identifier: str
 
 
 @strawberry_django.input(HmisClientProfile, partial=True)
