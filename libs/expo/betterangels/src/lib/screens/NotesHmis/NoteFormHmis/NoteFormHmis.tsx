@@ -85,6 +85,10 @@ export function NoteFormHmis(props: TProps) {
     if (editing) {
       return;
     }
+    if (programsLoading) {
+      // 0 programs is the initial value, not an answer, until the fetch lands.
+      return;
+    }
     if (programEnrollmentError) {
       setProgramsError('Sorry, something went wrong. Please try again.');
       return;
@@ -94,7 +98,7 @@ export function NoteFormHmis(props: TProps) {
       return;
     }
     setProgramsError(undefined);
-  }, [programEnrollmentError, totalPrograms, editing]);
+  }, [programEnrollmentError, totalPrograms, programsLoading, editing]);
 
   useEffect(() => {
     if (!refClientProgramValue || !clientPrograms?.length) {

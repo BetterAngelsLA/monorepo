@@ -39,7 +39,11 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
     [],
   );
 
-  const isEmpty = !isFetching && !isError && clients.length === 0;
+  // The search is disabled under two characters, so an empty result before
+  // then is not an answer — say nothing rather than "no clients found".
+  const hasSearched = isFetching || isSuccess || isError;
+  const isEmpty =
+    hasSearched && !isFetching && !isError && clients.length === 0;
 
   return (
     <View style={styles.container}>
@@ -66,6 +70,12 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
         >
+          {!hasSearched && (
+            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
+              Type at least 2 characters to search HMIS clients.
+            </TextRegular>
+          )}
+
           {isFetching && (
             <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
               Searching HMIS clients…
