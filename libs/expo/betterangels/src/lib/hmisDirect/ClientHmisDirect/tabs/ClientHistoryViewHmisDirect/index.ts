@@ -1,0 +1,1 @@
+export { ClientHistoryViewHmisDirect } from './ClientHistoryViewHmisDirect';

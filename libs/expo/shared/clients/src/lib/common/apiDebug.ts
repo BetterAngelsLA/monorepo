@@ -1,6 +1,6 @@
 /**
  * Verbose API logging to the dev console — GraphQL operations (via
- * `loggerLink`) and direct HMIS REST requests (`ApiClientHmisProd`).
+ * `loggerLink`) and direct HMIS REST requests (`ApiClientHmisDirect`).
  *
  * Opt in locally with `EXPO_PUBLIC_API_DEBUG=true` (e.g. in
  * `apps/betterangels/.env.local`); never enabled in production builds.

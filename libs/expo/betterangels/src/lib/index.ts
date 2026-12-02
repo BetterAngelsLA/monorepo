@@ -10,7 +10,7 @@ export * from './apollo';
 export * from './constants';
 export * from './errors';
 export * from './helpers';
-export * from './hmisProd';
+export * from './hmisDirect';
 export * from './hooks';
 export * from './navigation';
 export * from './providers';
