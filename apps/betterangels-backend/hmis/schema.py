@@ -174,34 +174,6 @@ class Mutation:
     """HMIS-scoped mutations. All operations require HMIS authentication."""
 
     @strawberry.mutation
-    def hmis_login(self, info: Info, email: str, password: str) -> HmisLoginResult:
-        """
-        Authenticate with HMIS and create Django session.
-        Cookies are automatically forwarded from HMIS via the API bridge.
-        """
-        request = info.context["request"]
-
-        # Verify user exists in our system before attempting HMIS login
-        try:
-            user = User.objects.get(email__iexact=email)
-        except User.DoesNotExist:
-            return HmisLoginError(message="Invalid credentials or HMIS login failed")
-
-        # Authenticate with HMIS (cookies are automatically set via bridge)
-        hmis_api_bridge = HmisApiBridge(info=info)
-        hmis_api_bridge.login(email, password)
-
-        # Create Django session
-        backend = settings.AUTHENTICATION_BACKENDS[0]
-        django_login(request, user, backend=backend)
-
-        # Mark session as HMIS authenticated so isHmisUser resolver returns True
-        request.session[HMIS_SESSION_KEY_NAME] = True
-        return HmisLoginSuccess(
-            user=cast(CurrentUserType, user),
-        )
-
-    @strawberry.mutation
     def hmis_session_link(self, info: Info, cookies: str) -> HmisLoginResult:
         """
         Exchange a Clarity session the device already holds for a Django session.

@@ -28,6 +28,4 @@ export class ErrorHmisDirect extends ErrorHmis {
  */
 export const isAuthErrorHmisDirect = (error: unknown): boolean =>
   error instanceof ErrorHmisDirect &&
-  (error.status === 401 ||
-    error.status === 403 ||
-    error.debugInfo.hasAuthToken === false);
+  (error.status === 401 || error.status === 403);

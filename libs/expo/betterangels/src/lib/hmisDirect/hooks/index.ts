@@ -4,3 +4,4 @@ export * from './useClientProgramsHmisDirect';
 export * from './useHmisDirectSessionWatch';
 export * from './useHmisDirectSignOut';
 export * from './useSearchClientsHmisDirect';
+export * from './useHmisDirectRelink';

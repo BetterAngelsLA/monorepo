@@ -17,6 +17,7 @@ import {
   HMIS_DIRECT_CURRENT_USER_PATH,
 } from './constants';
 import { ErrorHmisDirect } from './errors';
+import { CSRF_HEADER_NAME, readCsrfToken } from './csrfHmisDirect';
 import type {
   GetClientHistoryPayloadHmisDirect,
   GetClientHistoryResponseHmisDirect,
@@ -201,6 +202,90 @@ class ApiClientHmisDirect {
     );
   }
 
+  /**
+   * Create a client.
+   *
+   * POST /api1/clients
+   *
+   * The payload mirrors Clarity's own shape: `{ client: {...}, screenValues: {...} }`.
+   */
+  createClient(
+    payload: Record<string, unknown>,
+  ): Promise<HmisDirectRequestResult<HmisDirectClientDetail>> {
+    return this.mutate<HmisDirectClientDetail>(
+      HMIS_DIRECT_CLIENTS_PATH,
+      payload,
+    );
+  }
+
+  /**
+   * Enrol a client in a program.
+   *
+   * POST /api1/clients/{id}/client-programs/enroll
+   */
+  createClientProgram(
+    clientId: string,
+    payload: Record<string, unknown>,
+  ): Promise<HmisDirectRequestResult<unknown>> {
+    return this.mutate(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-programs/enroll`,
+      payload,
+    );
+  }
+
+  /**
+   * Create a client note.
+   *
+   * POST /api1/clients/{id}/client-notes
+   */
+  createNote(
+    clientId: string,
+    payload: Record<string, unknown>,
+  ): Promise<HmisDirectRequestResult<unknown>> {
+    return this.mutate(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-notes`,
+      payload,
+    );
+  }
+
+  /**
+   * POST carrying the Yii CSRF header, retrying once with a freshly seeded
+   * token when Clarity reports a mismatch (stale cookie, or a token seeded
+   * before the session existed).
+   */
+  private async mutate<T>(
+    path: string,
+    body: unknown,
+  ): Promise<HmisDirectRequestResult<T>> {
+    const send = (token: string | null) =>
+      this.request<T>(path, {
+        method: 'POST',
+        headers: {
+          [HEADER_NAMES.CONTENT_TYPE]: HEADER_VALUES.CONTENT_TYPE_JSON,
+          ...(token ? { [CSRF_HEADER_NAME]: token } : {}),
+        },
+        body: JSON.stringify(body),
+      });
+
+    try {
+      return await send(await readCsrfToken(this.baseUrl));
+    } catch (error) {
+      if (
+        error instanceof ErrorHmisDirect &&
+        error.status === 403 &&
+        CSRF_MISMATCH_PATTERN.test(error.debugInfo.response ?? '')
+      ) {
+        return send(await readCsrfToken(this.baseUrl));
+      }
+
+      throw error;
+    }
+  }
+
   private async request<T>(
     path: string,
     init: RequestInit = {},
@@ -221,21 +306,9 @@ class ApiClientHmisDirect {
       authDomain: await getHmisAuthDomainHost(),
     };
 
-    // Fail fast with an actionable message instead of letting Clarity reject
-    // the unauthenticated POST with its opaque CSRF error.
-    if (!requestContext.hasAuthToken) {
-      logHmisDirectError(url, 'No HMIS auth token found');
-
-      throw new ErrorHmisDirect(
-        'Not logged in to HMIS - please log in with your HMIS credentials',
-        401,
-        {
-          ...requestContext,
-          response: null,
-          requestError: 'No HMIS auth token found',
-        },
-      );
-    }
+    // No token fast-fail: Clarity 2.0 authenticates by cookie session, so the
+    // absence of a bearer token says nothing. A dead session is reported by
+    // the server as 401 and mapped to an auth error below.
 
     logHmisDirectRequest(init.method ?? 'GET', url, init.body);
 

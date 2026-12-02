@@ -14,7 +14,7 @@ import { useEmailEnvironment, useUser } from '../../hooks';
 import { useRememberedEmail } from '../../hooks/useRememberEmail/useRememberEmail';
 import { loginHmisDirect } from '../../hmisDirect/api/loginHmisDirect';
 import { resolveHmisDirectBaseUrl } from '../../hmisDirect/api/resolveHmisDirectBaseUrl';
-import { HmisSessionLinkDocument } from './__generated__/HmisSessionLink.generated';
+import { HmisSessionLinkDocument } from '../../hmisDirect/api/__generated__/HmisSessionLink.generated';
 
 /**
  * HMIS sign-in.

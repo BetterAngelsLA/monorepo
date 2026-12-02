@@ -10,6 +10,7 @@ import {
   AnalyticsIdentity,
   AppUpdatePrompt,
   ErrorCrashView,
+  HmisDirectRelink,
   useAnalyticsInit,
   useNewRelic,
 } from '@monorepo/expo/betterangels';
@@ -71,6 +72,7 @@ export default function RootLayout() {
           <BaDataProviders>
             <AppUpdatePrompt />
             <AnalyticsIdentity />
+            <HmisDirectRelink />
             <StatusBar style={Platform.OS === 'ios' ? 'light' : 'auto'} />
             <AppRoutesStack />
           </BaDataProviders>
