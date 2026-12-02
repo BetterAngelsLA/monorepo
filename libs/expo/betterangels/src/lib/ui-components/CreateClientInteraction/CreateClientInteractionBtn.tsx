@@ -1,19 +1,14 @@
 import { PlusIcon } from '@monorepo/expo/shared/icons';
 import { Colors } from '@monorepo/expo/shared/static';
 import { IconButton } from '@monorepo/expo/shared/ui-components';
-import { useRouter } from 'expo-router';
 import { ReactNode, useCallback } from 'react';
 import { Pressable, StyleSheet, ViewStyle } from 'react-native';
 import {
-  AnalyticsEvent,
-  FormMode,
   InteractionCreationSource,
   InteractionOriginScreen,
-  captureAnalytics,
-  createFlowId,
-  isFlowId,
 } from '../../analytics';
 import { useUserTeamPreference } from '../../state';
+import { openInteractionForm } from './openInteractionForm';
 
 type TProps = {
   clientProfileId: string;
@@ -60,50 +55,18 @@ export function CreateClientInteractionBtn(props: TProps) {
     onSelect,
   } = props;
 
-  const router = useRouter();
   const [teamPreference] = useUserTeamPreference();
 
   const handleNavigateToNewNote = useCallback(() => {
-    const params: Record<string, string> = {
+    openInteractionForm({
       clientProfileId,
-    };
-
-    if (teamPreference) {
-      params.teamId = teamPreference;
-    }
-
-    // A route param can be hand-edited on web; only ever send an id this app
-    // generated. The blue-plus path supplies one, the direct paths create it.
-    const resolvedFlowId = isFlowId(flowId) ? flowId : createFlowId();
-
-    captureAnalytics(AnalyticsEvent.InteractionFormOpened, {
       source,
-      flow_id: resolvedFlowId,
-      mode: FormMode.Create,
-      ...(originScreen ? { origin_screen: originScreen } : {}),
+      flowId,
+      originScreen,
+      teamId: teamPreference,
+      onSelect,
     });
-
-    params.interactionFlowId = resolvedFlowId;
-    params.interactionSource = source;
-    if (originScreen) {
-      params.interactionOriginScreen = originScreen;
-    }
-
-    onSelect?.();
-
-    router.navigate({
-      pathname: '/note/create',
-      params,
-    });
-  }, [
-    clientProfileId,
-    teamPreference,
-    router,
-    source,
-    flowId,
-    originScreen,
-    onSelect,
-  ]);
+  }, [clientProfileId, source, flowId, originScreen, teamPreference, onSelect]);
 
   const isDisabled = !!disabled;
 

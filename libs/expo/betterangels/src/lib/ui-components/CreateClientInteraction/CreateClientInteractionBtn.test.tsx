@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('expo-router', () => ({
-  useRouter: () => ({ navigate: mocks.navigate }),
+  router: { navigate: mocks.navigate },
 }));
 
 vi.mock('../../state', () => ({
