@@ -49,7 +49,7 @@ vi.mock('@monorepo/expo/shared/clients', () => ({
   MODERN_BROWSER_USER_AGENT: 'Mozilla/5.0 (test)',
 }));
 
-const BASE_URL = 'https://betterangels-sandbox.clarityhs.com';
+const BASE_URL = 'https://hmis.test.invalid';
 
 const responseWith = (status: number, body = '') => ({
   ok: status >= 200 && status < 300,
