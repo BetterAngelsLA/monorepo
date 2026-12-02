@@ -396,13 +396,9 @@ class ApiClientHmisDirect {
     path: string,
     body: unknown,
   ): Promise<HmisDirectRequestResult<T>> {
-    return this.request<T>(path, {
-      method: 'POST',
-      headers: {
-        [HEADER_NAMES.CONTENT_TYPE]: HEADER_VALUES.CONTENT_TYPE_JSON,
-      },
-      body: JSON.stringify(body),
-    });
+    // Every Clarity POST is CSRF-guarded — route it through `mutate` so reads
+    // like the client search carry the header too.
+    return this.mutate<T>(path, body);
   }
 
   private buildApiError(
