@@ -42,7 +42,6 @@ class EnsureHmisUserTestCase(TestCase):
         link = self._login(101, "first@example.com")
 
         self.assertEqual(link.hmis_user_id, 101)
-        self.assertEqual(link.hmis_email, "first@example.com")
         self.assertEqual(link.user.email, "first@example.com")
         self.assertEqual(link.user.first_name, "Test")
 
@@ -80,7 +79,7 @@ class EnsureHmisUserTestCase(TestCase):
     def test_a_returning_user_without_an_organization_gains_one(self) -> None:
         # A link that predates organization provisioning: user, no org.
         user, _ = get_or_create_user_by_email("old@example.com")
-        HmisUserLink.objects.create(user=user, hmis_user_id=101, hmis_email="old@example.com")
+        HmisUserLink.objects.create(user=user, hmis_user_id=101)
         self.assertFalse(user.organizations_organization.exists())
 
         link = self._login(101, "old@example.com")
@@ -94,8 +93,7 @@ class EnsureHmisUserTestCase(TestCase):
         again = self._login(101, "after@example.com")
 
         self.assertEqual(again.user_id, first.user_id)
-        # The audit snapshot follows Clarity; the account does not.
-        self.assertEqual(again.hmis_email, "after@example.com")
+        # The account follows the original email, not the new one.
         self.assertEqual(again.user.email, "before@example.com")
 
     def test_a_login_without_an_agency_still_links_the_user(self) -> None:
