@@ -2,17 +2,21 @@ from typing import Optional
 
 from django.test import TestCase
 
-from accounts.models import OrganizationProfile
+from accounts.models import OrganizationProfile, PermissionGroup
 from accounts.services import (
     create_organization_with_presets,
     get_or_create_user_by_email,
 )
+from clients.models import ClientProfile
 from hmis.models import HmisUserLink
 from hmis.services import (
     CannotProvisionHmisUser,
     ensure_hmis_user,
     organization_for_agency,
 )
+from notes.groups import HMIS_MEMBER
+from notes.models import Note
+from tasks.models import Task
 
 AGENCY_ID = 7
 AGENCY_NAME = "Agency Seven"
@@ -114,3 +118,32 @@ class EnsureHmisUserTestCase(TestCase):
 
         link.user.refresh_from_db()
         self.assertFalse(link.user.is_active)
+
+    def test_an_hmis_user_is_provisioned_with_the_hmis_member_role(self) -> None:
+        self._login(101, "owner@example.com")
+        second = self._login(102, "member@example.com")
+
+        organization = OrganizationProfile.objects.get(hmis_agency_id=AGENCY_ID).organization
+        granted = set(
+            PermissionGroup.objects.filter(organization=organization, user=second.user).values_list(
+                "template__name", flat=True
+            )
+        )
+
+        self.assertEqual(granted, {HMIS_MEMBER.name})
+
+    def test_the_hmis_member_role_cannot_touch_betterangels_notes_or_clients(self) -> None:
+        """The leak this role exists to close.
+
+        With the Caseworker template an HMIS user held these permissions and
+        could call the BetterAngels notes and clients API.
+        """
+        granted = set(HMIS_MEMBER.permissions)
+
+        self.assertNotIn(Note.perms.ADD, granted)
+        self.assertNotIn(Note.perms.VIEW, granted)
+        self.assertNotIn(ClientProfile.perms.ADD, granted)
+        self.assertNotIn(ClientProfile.perms.VIEW, granted)
+
+        # What the HMIS screens do write locally still works.
+        self.assertIn(Task.perms.ADD, granted)

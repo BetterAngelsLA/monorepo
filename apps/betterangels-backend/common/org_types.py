@@ -17,7 +17,7 @@ from django.core.exceptions import ObjectDoesNotExist
 
 from accounts.groups import ORG_ADMIN, ORG_SUPERUSER
 from common.permissions.config import TemplateConfig
-from notes.groups import CASEWORKER
+from notes.groups import CASEWORKER, HMIS_MEMBER
 from shelters.groups import GLOBAL_SHELTER_OPERATOR, SHELTER_OPERATOR
 
 if TYPE_CHECKING:
@@ -56,6 +56,7 @@ class Registry:
 
     outreach: OrgTypeConfig
     shelter: OrgTypeConfig
+    hmis: OrgTypeConfig
 
     unscoped: tuple[TemplateConfig, ...] = ()
     """Templates that belong to no org type.
@@ -74,7 +75,7 @@ class Registry:
         by_name: dict[str, OrgTypeConfig] = {}
         templates_by_name: dict[str, TemplateConfig] = {}
         invitable_templates_by_name: dict[str, TemplateConfig] = {}
-        for org_config in (self.outreach, self.shelter):
+        for org_config in (self.outreach, self.shelter, self.hmis):
             by_name[org_config.name] = org_config
             for template_config in org_config.templates:
                 templates_by_name[template_config.name] = template_config
@@ -181,6 +182,16 @@ REGISTRY = Registry(
         templates=(SHELTER_OPERATOR, ORG_ADMIN, ORG_SUPERUSER),
         member_template=SHELTER_OPERATOR,
         allow_public_signup=True,
+    ),
+    # The Clarity (HMIS) workflow.  Its member role is HMIS Member, not
+    # Caseworker, so provisioning a user from a Clarity login cannot hand them
+    # the BetterAngels notes and clients API.  Moving an agency onto the full
+    # BetterAngels product is a change of org type, not a forgotten grant.
+    hmis=OrgTypeConfig(
+        name="hmis",
+        label="HMIS",
+        templates=(HMIS_MEMBER, ORG_ADMIN, ORG_SUPERUSER),
+        member_template=HMIS_MEMBER,
     ),
     unscoped=(GLOBAL_SHELTER_OPERATOR,),
 )

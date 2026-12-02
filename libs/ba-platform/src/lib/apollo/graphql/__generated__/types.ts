@@ -2409,6 +2409,7 @@ export enum OrgRoleEnum {
 }
 
 export enum OrgTypeEnum {
+  Hmis = 'HMIS',
   Outreach = 'OUTREACH',
   Shelter = 'SHELTER'
 }
@@ -2557,6 +2558,7 @@ export type PermDefinition = {
 
 export enum PermissionTemplateEnum {
   Caseworker = 'CASEWORKER',
+  HmisMember = 'HMIS_MEMBER',
   ShelterOperator = 'SHELTER_OPERATOR'
 }
 
