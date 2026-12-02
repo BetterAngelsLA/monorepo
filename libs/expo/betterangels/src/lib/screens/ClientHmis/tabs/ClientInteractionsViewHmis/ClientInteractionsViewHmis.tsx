@@ -17,6 +17,7 @@ export function ClientInteractionsViewHmis(props: TProps) {
   const { client } = props;
 
   const clientId = client?.id;
+  const clientHmisId = client?.hmisId;
 
   const renderItemFn = useCallback(
     (item: HmisNoteType) => (
@@ -57,7 +58,15 @@ export function ClientInteractionsViewHmis(props: TProps) {
             accessibilityLabel="create an interaction"
             accessibilityHint="create new interaction"
             onPress={() => {
-              router.navigate(`/notes-hmis/create?clientId=${clientId}`);
+              if (!clientHmisId) {
+                return;
+              }
+
+              router.navigate(
+                `/notes-hmis/create?clientId=${clientId}&clientHmisId=${encodeURIComponent(
+                  clientHmisId,
+                )}`,
+              );
             }}
           >
             <PlusIcon />
@@ -65,7 +74,7 @@ export function ClientInteractionsViewHmis(props: TProps) {
         </View>
       );
     },
-    [clientId],
+    [clientId, clientHmisId],
   );
 
   if (!client) {
