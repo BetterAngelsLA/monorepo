@@ -463,6 +463,11 @@ class OrganizationProfile(BaseModel):
             "e.g. America/Los_Angeles. Blank falls back to the site's TIME_ZONE."
         ),
     )
+    # Clarity's agency id this organization mirrors, set when the organization is
+    # created from a Clarity login. Keyed on the id rather than the name because
+    # agencies get renamed. Unique so one agency maps to one organization; null
+    # for organizations that predate the integration or have no agency.
+    hmis_agency_id = models.PositiveIntegerField(unique=True, blank=True, null=True)
 
     objects = models.Manager()
 
