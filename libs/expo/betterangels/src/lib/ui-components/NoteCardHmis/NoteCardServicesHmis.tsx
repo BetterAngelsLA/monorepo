@@ -1,10 +1,10 @@
 import { Spacings } from '@monorepo/expo/shared/static';
 import { PillContainer } from '@monorepo/expo/shared/ui-components';
 import { View } from 'react-native';
-import { InteractionListHmisQuery } from '../InteractionListHmis/__generated__/interactionListHmis.generated';
+import { THmisNoteCard } from './types';
 
 interface INoteCardServicesHmisProps {
-  note: InteractionListHmisQuery['hmisNotes']['results'][number];
+  note: THmisNoteCard;
 }
 
 export default function NoteCardServicesHmis(
