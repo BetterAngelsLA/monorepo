@@ -631,10 +631,7 @@ union CreateHmisClientProgramPayload = ProgramEnrollmentType | OperationInfo
 
 input CreateHmisNoteInput {
   hmisClientProfileId: String!
-  title: String
-  note: String
-  date: Date!
-  refClientProgram: String
+  hmisId: String!
 }
 
 union CreateHmisNotePayload = HmisNoteType | OperationInfo

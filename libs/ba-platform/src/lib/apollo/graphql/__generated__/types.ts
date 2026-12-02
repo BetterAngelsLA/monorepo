@@ -623,11 +623,8 @@ export type CreateHmisClientProfilePayload = HmisClientProfileType | OperationIn
 export type CreateHmisClientProgramPayload = OperationInfo | ProgramEnrollmentType;
 
 export type CreateHmisNoteInput = {
-  date: Scalars['Date']['input'];
   hmisClientProfileId: Scalars['String']['input'];
-  note?: InputMaybe<Scalars['String']['input']>;
-  refClientProgram?: InputMaybe<Scalars['String']['input']>;
-  title?: InputMaybe<Scalars['String']['input']>;
+  hmisId: Scalars['String']['input'];
 };
 
 export type CreateHmisNotePayload = HmisNoteType | OperationInfo;
