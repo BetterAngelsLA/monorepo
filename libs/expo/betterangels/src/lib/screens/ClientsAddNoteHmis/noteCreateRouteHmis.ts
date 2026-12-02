@@ -7,13 +7,18 @@
  */
 export function noteCreateRouteHmis(
   clientId: string,
-  hmisId?: string | null
+  hmisId?: string | null,
+  uniqueIdentifier?: string | null
 ): string | null {
   if (!hmisId) {
     return null;
   }
 
-  return `/notes-hmis/create?clientId=${clientId}&clientHmisId=${encodeURIComponent(
-    hmisId
-  )}`;
+  const params = new URLSearchParams({ clientId, clientHmisId: hmisId });
+
+  if (uniqueIdentifier) {
+    params.set('clientUniqueIdentifier', uniqueIdentifier);
+  }
+
+  return `/notes-hmis/create?${params.toString()}`;
 }

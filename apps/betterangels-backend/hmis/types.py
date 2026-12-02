@@ -282,8 +282,13 @@ class CreateHmisNoteInput:
     BetterAngels data (a location, tasks, service requests) to it.
     """
 
-    hmis_client_profile_id: str
     hmis_id: str
+    # The client's Clarity id, not a local row: a client first seen through
+    # Clarity has no local row until someone works with them.
+    client_hmis_id: str
+    # Only used when the client has no local link row yet (see
+    # ``HmisClientProfile.unique_identifier``).
+    client_unique_identifier: Optional[str] = None
 
 
 @strawberry.type

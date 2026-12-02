@@ -630,8 +630,9 @@ union CreateHmisClientProfilePayload = HmisClientProfileType | OperationInfo
 union CreateHmisClientProgramPayload = ProgramEnrollmentType | OperationInfo
 
 input CreateHmisNoteInput {
-  hmisClientProfileId: String!
   hmisId: String!
+  clientHmisId: String!
+  clientUniqueIdentifier: String = null
 }
 
 union CreateHmisNotePayload = HmisNoteType | OperationInfo

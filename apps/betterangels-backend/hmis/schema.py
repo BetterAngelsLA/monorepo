@@ -363,17 +363,16 @@ class Mutation:
 
     @strawberry_django.mutation
     def create_hmis_note(self, info: Info, data: CreateHmisNoteInput) -> HmisNoteType:
-        """Mirror a note the device already created directly in Clarity.
+        """Link a note the device already created directly in Clarity.
 
         No outbound call: the device owns the Clarity write. This only stores
         the local record that tasks, service requests and a location attach to,
         keyed by the Clarity note id the create response returned.
-        """
-        try:
-            hmis_client_profile = HmisClientProfile.objects.get(pk=data.hmis_client_profile_id)
-        except HmisClientProfile.DoesNotExist:
-            raise ObjectDoesNotExist(f"Client Profile matching ID {data.hmis_client_profile_id} could not be found.")
 
+        The client is identified by its Clarity id and linked on demand — a
+        client first seen in Clarity has no local row until someone works with
+        them, and requiring one would mean refusing to note a real client.
+        """
         if not data.hmis_id:
             raise ValidationError("Missing Note hmis_id")
 
@@ -390,26 +389,34 @@ class Mutation:
 
             return cast(HmisNoteType, existing)
 
-        try:
-            # The savepoint matters: two concurrent retries both pass the
-            # lookup above, and catching the loser's IntegrityError without one
-            # would leave the surrounding transaction unusable.
-            with transaction.atomic():
-                hmis_note = resolvers.create(
-                    info,
-                    HmisNote,
-                    {
-                        "hmis_id": data.hmis_id,
-                        "hmis_client_profile": hmis_client_profile,
-                        "created_by": get_current_user(info),
-                    },
-                )
-        except IntegrityError:
-            raced = HmisNote.objects.filter(hmis_id=data.hmis_id).first()
-            if raced is None or raced.hmis_client_profile_id != hmis_client_profile.pk:
-                raise ValidationError("Note is linked to a different client")
+        if not data.client_hmis_id:
+            raise ValidationError("Missing Client hmis_id")
 
-            return cast(HmisNoteType, raced)
+        hmis_client_profile = HmisClientProfile.objects.filter(hmis_id=data.client_hmis_id).first()
+
+        if hmis_client_profile is None:
+            if not data.client_unique_identifier:
+                raise ValidationError("Client is not linked yet and no unique_identifier was provided")
+
+            hmis_client_profile = resolvers.create(
+                info,
+                HmisClientProfile,
+                {
+                    "hmis_id": data.client_hmis_id,
+                    "unique_identifier": data.client_unique_identifier,
+                    "created_by": get_current_user(info),
+                },
+            )
+
+        hmis_note = resolvers.create(
+            info,
+            HmisNote,
+            {
+                "hmis_id": data.hmis_id,
+                "hmis_client_profile": hmis_client_profile,
+                "created_by": get_current_user(info),
+            },
+        )
 
         return cast(HmisNoteType, hmis_note)
 

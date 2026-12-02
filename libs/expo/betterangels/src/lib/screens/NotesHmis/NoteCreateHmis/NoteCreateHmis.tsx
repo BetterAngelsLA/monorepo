@@ -1,5 +1,5 @@
 import { CombinedGraphQLErrors } from '@apollo/client';
-import { useMutation } from '@apollo/client/react';
+import { useApolloClient, useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useApiConfig } from '@monorepo/ba-platform';
 import { Form } from '@monorepo/expo/shared/ui-components';
@@ -16,11 +16,12 @@ import {
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
-import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
 import {
   buildCreateNoteBodyHmis,
   createdNoteIdHmis,
 } from './buildCreateNoteBodyHmis';
+import { InteractionListHmisDocument } from '../../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
+import { ClientViewTabEnum } from '../../Client/clientViewTab';
 import {
   NoteFormHmis,
   NoteFormSchemaHmis,
@@ -41,16 +42,23 @@ import {
 import { UpdateNoteLocationHmisDocument } from './__generated__/updateNoteLocationHmis.generated';
 
 type TProps = {
-  clientId: string;
+  /** The client's Clarity id — the backend links it on demand. */
   clientHmisId: string;
+  clientUniqueIdentifier?: string;
+  /**
+   * The client's local link row, still needed by the program picker, which
+   * reads `hmisClientPrograms` from the backend. Goes away with that query.
+   */
+  clientId: string;
   arrivedFrom?: string;
 };
 
 export function NoteCreateHmis(props: TProps) {
-  const { clientId, clientHmisId } = props;
+  const { clientId, clientHmisId, clientUniqueIdentifier } = props;
 
   const router = useRouter();
   const { apiUrl } = useApiConfig();
+  const apolloClient = useApolloClient();
   const { showSnackbar } = useSnackbar();
   const [createHmisNote] = useMutation(CreateNoteHmisDocument);
   const [updateHmisNoteLocation] = useMutation(UpdateNoteLocationHmisDocument);
@@ -184,8 +192,9 @@ export function NoteCreateHmis(props: TProps) {
       const createResponse = await createHmisNote({
         variables: {
           data: {
-            hmisClientProfileId: clientId,
             hmisId: createdHmisId,
+            clientHmisId,
+            clientUniqueIdentifier,
           },
         },
         errorPolicy: 'all',
@@ -235,7 +244,10 @@ export function NoteCreateHmis(props: TProps) {
       }
       // 4. Create Tasks (Link to the new Note)
 
-      await applyTasks(tasks, hmisNoteId, clientId);
+      // The mirror returns the client's local link row, which tasks attach to.
+      const localClientId = newNote.hmisClientProfile.id;
+
+      await applyTasks(tasks, hmisNoteId, localClientId);
 
       const draftServices = services ?? {};
 
@@ -250,11 +262,14 @@ export function NoteCreateHmis(props: TProps) {
         }
       }
 
-      // 5. Success - Redirect. The Clarity-backed screen, the same one the
-      //    client list opens: `/client/{id}` is the BetterAngels screen, which
-      //    reads through the backend bridge and cannot load without an HMIS
-      //    token stored server-side.
-      router.replace(clientDetailRouteHmis(clientHmisId));
+      await apolloClient.refetchQueries({
+        include: [InteractionListHmisDocument],
+      });
+
+      // 5. Success - Redirect
+      router.replace(
+        `/client/${localClientId}?activeTab=${ClientViewTabEnum.Interactions}`,
+      );
     } catch (error) {
       console.error('[HmisNoteCreate] error:', error);
       showSnackbar({
