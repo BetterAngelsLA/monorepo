@@ -2,7 +2,6 @@ export { analyticsConfig } from './config';
 export { getAnalyticsClient } from './client';
 export {
   AnalyticsEvent,
-  ClientSummarySource,
   ShelterSearchSource,
   toAnalyticsValue,
   type AnalyticsEventName,

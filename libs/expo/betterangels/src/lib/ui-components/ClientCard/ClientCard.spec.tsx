@@ -1,5 +1,5 @@
 import { fireEvent, render, within } from '@testing-library/react-native';
-import { AnalyticsEvent, ClientSummarySource } from '../../analytics';
+import { AnalyticsEvent } from '../../analytics';
 import { Text } from 'react-native';
 import { ClientCard, type IClientCardProps } from './ClientCard';
 
@@ -117,7 +117,6 @@ describe('ClientCard', () => {
 
     expect(mocks.captureAnalytics).toHaveBeenCalledWith(
       AnalyticsEvent.ClientSummaryViewed,
-      { source: ClientSummarySource.ClientsList },
     );
     expect(mocks.showModalScreen).toHaveBeenCalledTimes(1);
   });

@@ -48,11 +48,10 @@ export const AnalyticsEvent = {
   /**
    * A client summary was viewed after a press on a card.
    *
-   * Named after the view rather than the control: a card is one way into the
-   * summary, and a second entry point should extend `source`, not require a
-   * new event. `*_viewed` is the family for a surface being displayed, the
-   * same as `client_profile_tab_viewed` and `client_document_viewed`;
-   * `*_opened` is reserved for opening a record (`task_opened`).
+   * Named after the view rather than the control. It carries no `source`
+   * while the Clients list is the only place a card opens it; a second entry
+   * point adds one, and the required property then forces every call site to
+   * choose. `*_viewed` is the family for a surface being displayed.
    */
   ClientSummaryViewed: 'client_summary_viewed',
 
@@ -72,14 +71,6 @@ export const ShelterSearchSource = {
 
 export type ShelterSearchSource =
   (typeof ShelterSearchSource)[keyof typeof ShelterSearchSource];
-
-/** The surface a client summary was viewed from. */
-export const ClientSummarySource = {
-  ClientsList: 'clients_list',
-} as const;
-
-export type ClientSummarySource =
-  (typeof ClientSummarySource)[keyof typeof ClientSummarySource];
 
 /**
  * The spelling a domain enum takes on an event.
@@ -110,9 +101,7 @@ export type AnalyticsEventProperties = {
     $screen_name: string;
   };
 
-  [AnalyticsEvent.ClientSummaryViewed]: {
-    source: ClientSummarySource;
-  };
+  [AnalyticsEvent.ClientSummaryViewed]: Record<string, never>;
 
   [AnalyticsEvent.ClientProfileTabViewed]: {
     tab: ClientProfileTabValue;
