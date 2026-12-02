@@ -165,9 +165,10 @@ class HmisNote(BaseModel):
 class HmisUserLink(models.Model):
     """Links a BetterAngels user to their Clarity (HMIS) user id.
 
-    Integration state, not profile data: the id is the whole link, it can be
-    revoked without touching the user, and ids are only unique per Clarity
-    instance (sandbox and production share a numeric id space).
+    Integration state, not profile data: the id is the whole link, it is
+    created on the user's first Clarity login, and it can be revoked without
+    touching the user. Ids are only unique per Clarity instance (sandbox and
+    production share a numeric id space).
     """
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="hmis_links")
