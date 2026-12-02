@@ -1,4 +1,5 @@
 import { useMutation } from '@apollo/client/react';
+import { getOperationInfoAsString } from '@monorepo/ba-platform';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import {
   CTAButton,
@@ -13,6 +14,7 @@ import { useModalScreen } from '../../providers';
 import { DraftTask as LocalDraftTask } from '../../screens/NotesHmis/NoteFormHmis/formSchema';
 import { CreateTaskDocument } from '../TaskForm/__generated__/createTask.generated';
 import { DeleteTaskDocument } from '../TaskForm/__generated__/deleteTask.generated';
+import { deleteTaskMeta } from '../TaskForm/__generated__/deleteTask_meta.generated';
 import { UpdateTaskDocument } from '../TaskForm/__generated__/updateTask.generated';
 import NoteTasksModal from './NoteTasksModal';
 
@@ -167,15 +169,30 @@ export default function NoteTasks(props: INoteTasksProps) {
     }
   };
 
-  const handleLiveDelete = async (id: string) => {
+  const handleLiveDelete = async (id: string, onDeleted: () => void) => {
     try {
-      await deleteTask({
+      const response = await deleteTask({
         variables: { id },
       });
+
+      const result = response.data?.deleteTask;
+
+      // A refusal is returned as `OperationInfo` in `data`, not thrown, so
+      // without this the modal closed as if the delete had worked.
+      if (result?.__typename !== deleteTaskMeta.successTypename) {
+        const opInfo = getOperationInfoAsString(
+          response,
+          deleteTaskMeta.operationKey,
+        );
+
+        throw new Error(opInfo ?? 'Unexpected response from the server.');
+      }
+
       refetch?.();
       showSnackbar({ message: 'Task deleted', type: 'success' });
+      onDeleted();
     } catch (err) {
-      console.error(err);
+      console.error('Error deleting task:', err);
       showSnackbar({ message: 'Failed to delete task', type: 'error' });
     }
   };
@@ -223,10 +240,13 @@ export default function NoteTasks(props: INoteTasksProps) {
             taskToEdit?.id
               ? () => {
                   if (isDraftMode) {
-                    return handleDraftDelete(taskToEdit.id as string);
+                    handleDraftDelete(taskToEdit.id as string);
+                    close();
+
+                    return;
                   }
 
-                  return handleLiveDelete(taskToEdit.id as string);
+                  return handleLiveDelete(taskToEdit.id as string, close);
                 }
               : undefined
           }
