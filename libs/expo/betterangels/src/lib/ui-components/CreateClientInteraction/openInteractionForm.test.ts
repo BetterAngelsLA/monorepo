@@ -88,10 +88,7 @@ it('reuses a supplied journey id and records its origin', () => {
   );
   expect(mocks.navigate).toHaveBeenCalledWith({
     pathname: '/note/create',
-    params: expect.objectContaining({
-      interactionFlowId: flowId,
-      interactionOriginScreen: InteractionOriginScreen.Interactions,
-    }),
+    params: expect.objectContaining({ interactionFlowId: flowId }),
   });
 });
 

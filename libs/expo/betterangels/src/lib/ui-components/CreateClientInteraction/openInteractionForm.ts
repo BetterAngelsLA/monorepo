@@ -57,10 +57,6 @@ export function openInteractionForm(target: TOpenInteractionForm): void {
     params.arrivedFrom = target.arrivedFrom;
   }
 
-  if (target.originScreen) {
-    params.interactionOriginScreen = target.originScreen;
-  }
-
   target.onSelect?.();
 
   const href = { pathname: '/note/create', params } as const;

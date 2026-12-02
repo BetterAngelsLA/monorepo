@@ -81,12 +81,15 @@ vi.mock('./NoteForm', () => ({
 
 const created = { data: { createNote: { id: 'note-1' } } };
 
+/** A valid id, so the fixture is one the route guard would actually forward. */
+const FLOW_ID = '018f4c0e-0000-7000-8000-000000000001';
+
 function renderScreen(props: { interactionFlowId?: string } = {}) {
   return render(
     <NoteEditorScreen
       mode="create"
       clientProfileId="client-1"
-      interactionFlowId={props.interactionFlowId ?? 'flow-1'}
+      interactionFlowId={props.interactionFlowId ?? FLOW_ID}
       interactionSource={InteractionCreationSource.BluePlus}
     />,
   );
@@ -110,7 +113,7 @@ it('reports a submitted interaction once it exists', async () => {
     AnalyticsEvent.InteractionCreated,
     {
       source: InteractionCreationSource.BluePlus,
-      flow_id: 'flow-1',
+      flow_id: FLOW_ID,
       submitted: true,
     },
   );
@@ -125,7 +128,7 @@ it('reports "save for later" as not submitted', async () => {
     AnalyticsEvent.InteractionCreated,
     {
       source: InteractionCreationSource.BluePlus,
-      flow_id: 'flow-1',
+      flow_id: FLOW_ID,
       submitted: false,
     },
   );
@@ -183,7 +186,7 @@ it('records an intentional discard of a creation journey', async () => {
 
   expect(mocks.captureAnalytics).toHaveBeenCalledWith(
     AnalyticsEvent.InteractionFormDiscarded,
-    { mode: 'create', flow_id: 'flow-1' },
+    { mode: 'create', flow_id: FLOW_ID },
   );
 });
 

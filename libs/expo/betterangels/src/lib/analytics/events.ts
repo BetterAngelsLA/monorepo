@@ -70,7 +70,11 @@ export const AnalyticsEvent = {
    * no screen of its own. `flow_id` starts here.
    */
   InteractionAddPressed: 'interaction_add_pressed',
-  /** The interaction form mounted: after the pick, or straight from `source`. */
+  /**
+   * The form was opened, at the press — after the pick, or straight from
+   * `source`. Recorded before the navigation, so it proves the open, not that
+   * the form rendered.
+   */
   InteractionFormOpened: 'interaction_form_opened',
   /** The interaction was created on the server. Draft saves count too. */
   InteractionCreated: 'interaction_created',

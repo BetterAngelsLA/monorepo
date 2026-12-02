@@ -125,7 +125,6 @@ it('records the blue-plus pick as the form opening', async () => {
       clientProfileId: 'client-1',
       interactionFlowId: flowId,
       interactionSource: InteractionCreationSource.BluePlus,
-      interactionOriginScreen: InteractionOriginScreen.Interactions,
     },
   });
 
