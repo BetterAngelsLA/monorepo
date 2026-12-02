@@ -71,7 +71,8 @@ export function ClientCardHmis(props: IClientCardProps) {
             <UserOutlineIcon mr="xxs" size="sm" color={Colors.NEUTRAL_DARK} />
             {!!birthDate && (
               <TextRegular size="xs">
-                {formatScalarDate(birthDate, 'MM/dd/yyyy')} ({age})
+                {formatScalarDate(birthDate, 'MM/dd/yyyy')}
+                {typeof age === 'number' ? ` (${age})` : ''}
               </TextRegular>
             )}
             {!!birthDate && !!formattedHeight && (
