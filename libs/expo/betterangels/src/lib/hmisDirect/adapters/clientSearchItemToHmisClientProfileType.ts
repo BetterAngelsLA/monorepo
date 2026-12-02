@@ -11,6 +11,28 @@ import { HmisDirectClientSearchItem } from '../api';
  * card only consumes this subset. Replace with a dedicated card type when one
  * exists.
  */
+/**
+ * Clarity's search endpoint often omits `age` even when `birth_date` is
+ * present, which rendered as an empty pair of parentheses on the client card.
+ * Derive it from the date of birth instead of trusting the field.
+ */
+const deriveAge = (birthDate?: string | null): number | null => {
+  if (!birthDate) return null;
+
+  const dob = new Date(birthDate);
+  if (Number.isNaN(dob.getTime())) return null;
+
+  const now = new Date();
+  let years = now.getFullYear() - dob.getFullYear();
+  const beforeBirthday =
+    now.getMonth() < dob.getMonth() ||
+    (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate());
+
+  if (beforeBirthday) years -= 1;
+
+  return years >= 0 ? years : null;
+};
+
 export const clientSearchItemToHmisClientProfileType = (
   item: HmisDirectClientSearchItem,
 ): HmisClientProfileType =>
@@ -21,7 +43,7 @@ export const clientSearchItemToHmisClientProfileType = (
     lastName: item.last_name ?? null,
     alias: item.alias ?? null,
     birthDate: item.birth_date ?? null,
-    age: item.age ?? null,
+    age: item.age ?? deriveAge(item.birth_date),
     nameSuffix: item.name_suffix ?? null,
     uniqueIdentifier: item.unique_identifier ?? null,
   }) as unknown as HmisClientProfileType;

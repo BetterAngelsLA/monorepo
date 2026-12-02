@@ -113,3 +113,4 @@ class HmisDischargeEnum(models.IntegerChoices):
     DONT_KNOW = 8, "Client doesn't know"
     NO_ANSWER = 9, "Client prefers not to answer"
     NOT_COLLECTED = 99, "Data not collected"
+

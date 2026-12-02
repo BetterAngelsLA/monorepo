@@ -1,4 +1,5 @@
 import { ErrorHmis } from '@monorepo/expo/shared/clients';
+import { CSRF_MISMATCH_PATTERN } from './constants';
 import type { HmisDirectRequestDebugInfo } from './types';
 
 /**
@@ -26,8 +27,16 @@ export class ErrorHmisDirect extends ErrorHmis {
  * remedy is logging in to HMIS again. Covers server 401s, our no-token
  * fast-fail, and Clarity's CSRF-guard rejections (403).
  */
-export const isAuthErrorHmisDirect = (error: unknown): boolean =>
-  error instanceof ErrorHmisDirect &&
-  (error.status === 401 ||
-    error.status === 403 ||
-    error.debugInfo.hasAuthToken === false);
+export const isAuthErrorHmisDirect = (error: unknown): boolean => {
+  if (!(error instanceof ErrorHmisDirect)) return false;
+
+  // 401 always means the session is gone. 403 is only a session failure when
+  // it is Clarity's CSRF guard — an ordinary permission error, or a CSRF
+  // mismatch that survived one retry, must not sign the user out.
+  if (error.status === 401) return true;
+
+  return (
+    error.status === 403 &&
+    CSRF_MISMATCH_PATTERN.test(error.debugInfo.response ?? '')
+  );
+};

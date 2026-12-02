@@ -116,14 +116,15 @@ describe('ApiClientHmisDirect.checkSession (session probe)', () => {
     expect(isAuthErrorHmisDirect(error)).toBe(true);
   });
 
-  it('fails fast without a request when no HMIS token is stored', async () => {
+  it('does not fast-fail without a token — the cookie session is the auth', async () => {
     setStoredToken(null);
+    fetchMock.mockResolvedValueOnce(responseWith(401, '{"status":401}'));
 
     const client = createApiClientHmisDirect(BASE_URL);
 
     const error = await client.checkSession().catch((err) => err);
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(error).toBeInstanceOf(ErrorHmisDirect);
     expect(isAuthErrorHmisDirect(error)).toBe(true);
   });

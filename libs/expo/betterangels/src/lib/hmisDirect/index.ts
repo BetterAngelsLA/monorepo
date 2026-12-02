@@ -7,3 +7,4 @@
  */
 export { ClientHmisDirect } from './ClientHmisDirect';
 export { ClientsScreenHmisDirect } from './ClientsScreenHmisDirect';
+export { HmisDirectRelink } from './components/HmisDirectRelink';

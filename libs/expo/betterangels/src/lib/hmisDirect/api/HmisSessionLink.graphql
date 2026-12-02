@@ -1,12 +1,12 @@
-mutation LoginHmis($email: String!, $password: String!) {
-  hmisLogin(email: $email, password: $password) {
+mutation HmisSessionLink($cookies: String!) {
+  hmisSessionLink(cookies: $cookies) {
     ... on HmisLoginSuccess {
       user {
         id
+        isHmisUser
       }
     }
     ... on HmisLoginError {
-      field
       message
     }
   }
