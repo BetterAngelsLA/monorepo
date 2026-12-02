@@ -36,6 +36,9 @@ const CSRF_PARAM_PATTERN = /<meta name="csrf-param" content="([^"]+)"/;
 const CSRF_TOKEN_PATTERN = /<meta name="csrf-token" content="([^"]+)"/;
 
 const LOGIN_PATH = '/login';
+
+/** A re-rendered login page means Clarity rejected the credentials. */
+const LOGIN_FORM_PATTERN = /name="LoginForm\[password\]"/i;
 const CURRENT_USER_PATH = '/api1/current-user';
 
 export interface LoginHmisDirectParams {
@@ -214,10 +217,15 @@ export async function loginHmisDirect({
     );
   });
 
-  if (!response.ok) {
+  const body = await response.text();
+
+  // Clarity answers a rejected login with 200 and the login page again. Without
+  // this check `verifySession` would happily validate a Clarity session that
+  // was already on the device, signing the user in as the *previous* account.
+  if (!response.ok || LOGIN_FORM_PATTERN.test(body)) {
     throw new ErrorHmisDirect(
-      `HMIS login request failed (HTTP ${response.status})`,
-      response.status,
+      'Invalid HMIS email or password',
+      401,
       debugInfoFor(loginUrl, { status: response.status }),
     );
   }

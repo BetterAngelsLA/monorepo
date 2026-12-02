@@ -1,3 +1,4 @@
+from http.cookies import SimpleCookie
 from typing import Any, Dict, Iterable, cast
 
 import requests
@@ -28,7 +29,8 @@ from common.graphql.decorators import (
 from common.graphql.types import DeletedObjectType
 from common.models import Location, PhoneNumber
 from common.permissions.utils import IsAuthenticated
-from hmis.models import HmisClientProfile, HmisNote
+from hmis.enums import HmisInstance
+from hmis.models import HmisClientProfile, HmisNote, HmisUserLink
 from notes.enums import ServiceRequestStatusEnum, ServiceRequestTypeEnum
 from notes.groups import CASEWORKER
 from notes.models import ServiceRequest
@@ -36,6 +38,10 @@ from notes.types import ServiceRequestType
 from notes.utils.note_utils import get_service_args
 
 from .api_bridge import HmisApiBridge
+
+# One message for every rejection so the endpoint cannot report whether a
+# Clarity user is linked to a BetterAngels account.
+INVALID_HMIS_SESSION = "Invalid credentials or HMIS login failed"
 from .types import (
     CreateHmisClientProfileInput,
     CreateHmisNoteInput,
@@ -195,38 +201,64 @@ class Mutation:
 
         cookie_header = cookies.strip()
         if not cookie_header:
-            return HmisLoginError(message="Invalid credentials or HMIS login failed")
+            return HmisLoginError(message=INVALID_HMIS_SESSION)
+
+        cookie_dict = {
+            key: morsel.value
+            for key, morsel in SimpleCookie(cookie_header).items()
+        }
+        if not cookie_dict:
+            return HmisLoginError(message=INVALID_HMIS_SESSION)
 
         try:
             response = requests.get(
                 f"{hmis_rest_url.rstrip('/')}/api1/current-user",
                 params={"fields": "id"},
-                headers={
-                    "Accept": "application/json, text/plain, */*",
-                    "Cookie": cookie_header,
-                },
+                headers={"Accept": "application/json, text/plain, */*"},
+                cookies=cookie_dict,
                 timeout=10,
+                # A redirect would replay the manually supplied session cookie
+                # to whatever host the redirect names.
+                allow_redirects=False,
             )
         except requests.RequestException:
             raise ValidationError("Could not reach HMIS to verify the session")
 
-        # 401/403 mean the cookie is missing, expired or CSRF-guarded; every
-        # failure looks the same to the caller so this cannot be used to probe
-        # which HMIS users exist.
         if response.status_code != 200:
-            return HmisLoginError(message="Invalid credentials or HMIS login failed")
+            return HmisLoginError(message=INVALID_HMIS_SESSION)
 
-        hmis_user_id = response.json().get("id") if response.content else None
-        if not isinstance(hmis_user_id, int):
-            return HmisLoginError(message="Invalid credentials or HMIS login failed")
+        try:
+            hmis_user_id = int(response.json().get("id"))
+        except (ValueError, TypeError):
+            return HmisLoginError(message=INVALID_HMIS_SESSION)
 
-        user = User.objects.filter(hmis_user_id=hmis_user_id, is_active=True).first()
-        if not user:
-            return HmisLoginError(message="No BetterAngels account is linked to this HMIS user")
+        instance = (
+            HmisInstance.SANDBOX
+            if "sandbox" in hmis_rest_url
+            else HmisInstance.PRODUCTION
+        )
 
+        link = (
+            HmisUserLink.objects.select_related("user")
+            .filter(
+                hmis_instance=instance,
+                hmis_user_id=hmis_user_id,
+                user__is_active=True,
+            )
+            .first()
+        )
+        if not link:
+            return HmisLoginError(message=INVALID_HMIS_SESSION)
+
+        user = link.user
         backend = settings.AUTHENTICATION_BACKENDS[0]
         django_login(request, user, backend=backend)
         request.session[HMIS_SESSION_KEY_NAME] = True
+        link.save(update_fields=["verified_at"])
+
+        # TODO(hmis-migration): temporary — keeps the remaining backend bridge
+        # callers working until every screen writes through the device.
+        request.session["hmis_session_cookies"] = cookie_dict
 
         return HmisLoginSuccess(user=cast(CurrentUserType, user))
 

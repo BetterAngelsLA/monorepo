@@ -1,7 +1,9 @@
 import { useApiConfig } from '@monorepo/ba-platform';
-import { useEffect } from 'react';
+import { useFeatureFlagActive } from '@monorepo/react/shared';
+import { useEffect, useRef } from 'react';
 import useAppState from '../../hooks/appState/useAppState';
 import { useUser } from '../../providers/user/UserProvider';
+import { FeatureFlags } from '../../static';
 import { resolveHmisDirectBaseUrl } from '../api/resolveHmisDirectBaseUrl';
 import { useHmisDirectRelink } from '../hooks/useHmisDirectRelink';
 
@@ -17,14 +19,21 @@ export function HmisDirectRelink(): null {
   const { user } = useUser();
   const { apiUrl } = useApiConfig();
   const { appBecameActive } = useAppState();
+  const enabled = useFeatureFlagActive(FeatureFlags.HMIS_DIRECT_DEMO);
   const relink = useHmisDirectRelink(resolveHmisDirectBaseUrl(apiUrl));
+  const inFlight = useRef(false);
 
   useEffect(() => {
-    // Already HMIS-authenticated — nothing to restore.
-    if (user?.isHmisUser) return;
+    // A signed-out session must never run this: `/auth` clears the cookie jar,
+    // and racing that wipe would destroy the very session we want to reuse.
+    // `user` also has to be loaded, so the initial undefined render is skipped.
+    if (!enabled || !user || user.isHmisUser || inFlight.current) return;
 
-    void relink();
-  }, [appBecameActive, user?.isHmisUser, relink]);
+    inFlight.current = true;
+    void relink().finally(() => {
+      inFlight.current = false;
+    });
+  }, [appBecameActive, enabled, user, relink]);
 
   return null;
 }

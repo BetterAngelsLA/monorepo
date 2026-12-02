@@ -113,3 +113,14 @@ class HmisDischargeEnum(models.IntegerChoices):
     DONT_KNOW = 8, "Client doesn't know"
     NO_ANSWER = 9, "Client prefers not to answer"
     NOT_COLLECTED = 99, "Data not collected"
+
+
+class HmisInstance(models.TextChoices):
+    """Which Clarity instance a link belongs to.
+
+    Sandbox and production share a numeric user id space, so a bare id cannot
+    be mapped back to a person without knowing the instance it came from.
+    """
+
+    SANDBOX = "sandbox", "Sandbox"
+    PRODUCTION = "production", "Production"

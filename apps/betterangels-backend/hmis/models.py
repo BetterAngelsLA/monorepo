@@ -16,6 +16,7 @@ from clients.models import AbstractClientProfile
 from common.models import BaseModel, Location
 from hmis.enums import (
     HmisDobQualityEnum,
+    HmisInstance,
     HmisGenderEnum,
     HmisNameQualityEnum,
     HmisRaceEnum,
@@ -160,3 +161,40 @@ class HmisNote(BaseModel):
     requested_services = models.ManyToManyField(ServiceRequest, blank=True, related_name="requested_hmis_notes")
 
     objects = models.Manager()
+
+
+class HmisUserLink(models.Model):
+    """Links a BetterAngels user to a Clarity (HMIS) user account.
+
+    Deliberately a join table rather than a column on ``User``:
+
+    * the link is third-party integration state, not profile data;
+    * it is scoped to one Clarity instance, because sandbox and production
+      share a numeric id space;
+    * it is provisioned out of band (see ``link_hmis_user``) and can be
+      revoked without touching the user record;
+    * a user may legitimately hold a link per instance (sandbox for testing,
+      production for real work).
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="hmis_links")
+    hmis_instance = models.CharField(max_length=32, choices=HmisInstance.choices)
+    hmis_user_id = models.PositiveIntegerField()
+    # Snapshot of the Clarity email at link time, for support and audit.
+    hmis_email = models.EmailField(blank=True, null=True)
+    verified_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["hmis_instance", "hmis_user_id"],
+                name="unique_hmis_user_per_instance",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["user", "hmis_instance"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id} -> {self.hmis_instance}:{self.hmis_user_id}"
