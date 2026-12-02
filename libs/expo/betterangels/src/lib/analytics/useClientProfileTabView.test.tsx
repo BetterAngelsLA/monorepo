@@ -56,6 +56,21 @@ it('records each tab the worker moves to', async () => {
   await view.rerender(<Probe tab={ClientViewTabEnum.Docs} />);
 
   expect(captureAnalytics).toHaveBeenCalledTimes(3);
+  expect(captureAnalytics).toHaveBeenNthCalledWith(
+    1,
+    AnalyticsEvent.ClientProfileTabViewed,
+    { tab: 'profile', $screen_name: 'client_profile/profile' },
+  );
+  expect(captureAnalytics).toHaveBeenNthCalledWith(
+    2,
+    AnalyticsEvent.ClientProfileTabViewed,
+    { tab: 'interactions', $screen_name: 'client_profile/interactions' },
+  );
+  expect(captureAnalytics).toHaveBeenNthCalledWith(
+    3,
+    AnalyticsEvent.ClientProfileTabViewed,
+    { tab: 'docs', $screen_name: 'client_profile/docs' },
+  );
 });
 
 it('does not record again when the tab does not change', async () => {

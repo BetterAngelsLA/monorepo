@@ -26,8 +26,9 @@ export const AnalyticsEvent = {
    *
    * Keyed on the pathname, so moving from one client to another counts, but
    * the event carries the pattern — no ids. The sheet route is skipped: one
-   * route renders every sheet, so it would be a single opaque bucket; a sheet
-   * is identified by the event its opener emits.
+   * route renders every sheet, so it would be a single opaque bucket. A sheet
+   * is identified by the event its opener emits — `client_summary_viewed`
+   * today, the rest with their own surface events as they are instrumented.
    */
   ScreenViewed: 'screen_viewed',
 

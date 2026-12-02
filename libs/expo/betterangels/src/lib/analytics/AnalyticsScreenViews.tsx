@@ -30,8 +30,12 @@ export function screenPattern(segments: string[]): string {
  *
  * The sheet route is skipped: one route renders every sheet, so it would be a
  * single opaque bucket. A sheet is identified by the event its opener emits.
- * Returning from a sheet is not a new visit, which is why the guard compares
- * the pathname rather than counting every pathname change.
+ *
+ * Returning from a sheet is not a new visit. That holds because the sheet
+ * branch returns before `lastCountedPath` is written: the path the sheet was
+ * drawn over is still the last counted one, so the return compares equal and
+ * is skipped. Anything that writes the ref on the sheet route would recount
+ * the screen underneath.
  */
 export function AnalyticsScreenViews() {
   const pathname = usePathname();
