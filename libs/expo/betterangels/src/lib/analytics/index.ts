@@ -15,7 +15,7 @@ export {
   type ClientProfileTabValue,
 } from './events';
 export { ANALYTICS_FLUSH_TIMEOUT_MS, flushAnalytics } from './flush';
-export { isFlowId } from './flowIdPattern';
+export { createFlowId, isFlowId } from './flowId';
 export { captureAnalytics } from './track';
 export { getHandoffIdentity } from './handoffIdentity';
 export { useAnalytics } from './useAnalytics';

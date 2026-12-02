@@ -10,9 +10,9 @@ import {
   InteractionCreationSource,
   InteractionOriginScreen,
   captureAnalytics,
+  createFlowId,
   isFlowId,
 } from '../../analytics';
-import { createFlowId } from '../../analytics/flowId';
 import { useUserTeamPreference } from '../../state';
 
 type TProps = {

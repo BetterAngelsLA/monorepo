@@ -9,8 +9,8 @@ import {
   FormMode,
   InteractionCreationSource,
   captureAnalytics,
+  createFlowId,
 } from '../../analytics';
-import { createFlowId } from '../../analytics/flowId';
 import { useUserTeamPreference } from '../../state';
 import { ClientProfilesQuery } from '../ClientProfileList/__generated__/ClientProfiles.generated';
 import MainScrollContainer from '../MainScrollContainer';

@@ -13,8 +13,8 @@ import {
   InteractionCreationSource,
   InteractionOriginScreen,
   captureAnalytics,
+  createFlowId,
 } from '../analytics';
-import { createFlowId } from '../analytics/flowId';
 import { useUser } from '../hooks';
 import { useShelterHomeUrl } from '../shelter/useOpenShelterSearch';
 import { MainModal, TMainModalAction } from './MainModal';

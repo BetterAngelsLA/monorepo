@@ -31,10 +31,6 @@ vi.mock('../../state', () => ({
   useUserTeamPreference: () => [mocks.teamPreference],
 }));
 
-vi.mock('../../analytics/flowId', () => ({
-  createFlowId: () => '018f4c0e-0000-7000-8000-000000000001',
-}));
-
 vi.mock('@monorepo/expo/shared/icons', () => ({ PlusIcon: () => null }));
 
 // The real barrel pulls in the PDF viewer's native module; this component only
@@ -53,7 +49,11 @@ vi.mock('../../analytics', async () => {
   const actual =
     await vi.importActual<typeof import('../../analytics')>('../../analytics');
 
-  return { ...actual, captureAnalytics: mocks.captureAnalytics };
+  return {
+    ...actual,
+    captureAnalytics: mocks.captureAnalytics,
+    createFlowId: () => '018f4c0e-0000-7000-8000-000000000001',
+  };
 });
 
 beforeEach(() => {

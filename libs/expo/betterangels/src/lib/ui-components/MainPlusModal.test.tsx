@@ -49,15 +49,15 @@ vi.mock('../shelter/useOpenShelterSearch', () => ({
   useShelterHomeUrl: () => null,
 }));
 
-vi.mock('../analytics/flowId', () => ({
-  createFlowId: () => '018f4c0e-0000-7000-8000-000000000010',
-}));
-
 vi.mock('../analytics', async () => {
   const actual =
     await vi.importActual<typeof import('../analytics')>('../analytics');
 
-  return { ...actual, captureAnalytics: mocks.captureAnalytics };
+  return {
+    ...actual,
+    captureAnalytics: mocks.captureAnalytics,
+    createFlowId: () => '018f4c0e-0000-7000-8000-000000000010',
+  };
 });
 
 beforeEach(() => {
