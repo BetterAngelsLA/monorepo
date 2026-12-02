@@ -231,17 +231,11 @@ class HmisNotePermissionTestCase(HmisNoteBaseTestCase):
 
     def test_hmis_create_hmis_note_permission_success(self) -> None:
         variables = {
-            "title": "Create",
-            "note": "Me",
-            "date": "2025-12-18",
+            "hmisId": "123",
             "hmisClientProfileId": str(self.hmis_client_profile.pk),
         }
 
-        with patch(
-            "hmis.api_bridge.HmisApiBridge.create_note",
-            return_value={"hmis_id": "123"},
-        ):
-            response = self._create_hmis_note_fixture(variables)
+        response = self._create_hmis_note_fixture(variables)
 
         self.assertEqual(response["data"]["createHmisNote"]["hmisId"], "123")
 
@@ -249,9 +243,7 @@ class HmisNotePermissionTestCase(HmisNoteBaseTestCase):
         self._clear_hmis_session()
 
         variables = {
-            "title": "Dont Create",
-            "note": "Me",
-            "date": "2025-12-18",
+            "hmisId": "123",
             "hmisClientProfileId": str(self.hmis_client_profile.pk),
         }
         response = self._create_hmis_note_fixture(variables)

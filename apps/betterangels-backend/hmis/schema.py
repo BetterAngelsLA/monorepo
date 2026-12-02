@@ -301,34 +301,29 @@ class Mutation:
 
     @strawberry_django.mutation
     def create_hmis_note(self, info: Info, data: CreateHmisNoteInput) -> HmisNoteType:
+        """Mirror a note the device already created directly in Clarity.
+
+        No outbound call: the device owns the Clarity write. This only stores
+        the local record that tasks, service requests and a location attach to,
+        keyed by the Clarity note id the create response returned.
+        """
         try:
             hmis_client_profile = HmisClientProfile.objects.get(pk=data.hmis_client_profile_id)
         except HmisClientProfile.DoesNotExist:
-            raise ObjectDoesNotExist(f"Client Profile matching ID {id} could not be found.")
+            raise ObjectDoesNotExist(f"Client Profile matching ID {data.hmis_client_profile_id} could not be found.")
 
-        if not hmis_client_profile.hmis_id:
-            raise ValidationError("Missing Client hmis_id")
-
-        hmis_api_bridge = HmisApiBridge(info=info)
-
-        note_data = hmis_api_bridge.create_note(client_hmis_id=hmis_client_profile.hmis_id, data=data)
-        current_user = get_current_user(info)
-
-        client_program = (
-            _get_client_program(program_data) if (program_data := note_data.pop("client_program", None)) else None
-        )
+        if not data.hmis_id:
+            raise ValidationError("Missing Note hmis_id")
 
         hmis_note = resolvers.create(
             info,
             HmisNote,
             {
-                **note_data,
-                "created_by": current_user,
+                "hmis_id": data.hmis_id,
                 "hmis_client_profile": hmis_client_profile,
+                "created_by": get_current_user(info),
             },
         )
-
-        hmis_note.client_program = client_program  # type: ignore
 
         return cast(HmisNoteType, hmis_note)
 

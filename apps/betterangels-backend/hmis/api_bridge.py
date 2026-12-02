@@ -15,7 +15,7 @@ from strawberry.utils.str_converters import to_snake_case
 
 from common.errors import NotFoundGQLError, UnauthenticatedGQLError
 from common.utils import dict_keys_to_snake
-from hmis.types import CreateHmisClientProfileInput, CreateHmisNoteInput, UpdateHmisNoteInput
+from hmis.types import CreateHmisClientProfileInput, UpdateHmisNoteInput
 
 DATETIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 LOS_ANGELES_TZ = "America/Los_Angeles"
@@ -414,35 +414,6 @@ class HmisApiBridge:
             path=f"/clients/{client_hmis_id}/client-notes/{note_hmis_id}",
             body={"fields": fields_str},
         )
-
-        return self._format_note_data(resp.json())
-
-    def create_note(self, client_hmis_id: str, data: CreateHmisNoteInput) -> dict[str, Any]:
-        path = f"/clients/{client_hmis_id}/client-notes"
-        date = data.date.strftime(NOTE_DATE_FORMAT)
-        fields = METADATA_FIELDS | NOTE_FIELDS
-
-        if client_program_id := data.ref_client_program:
-            path = f"/clients/{client_hmis_id}/client-programs/{client_program_id}/client-notes"
-            date = data.date.strftime(PROGRAM_NOTE_DATE_FORMAT)
-            fields |= CLIENT_PROGRAM_FIELDS
-
-        body = {
-            "clientNote": {
-                "title": data.title,
-                "ref_client_program": data.ref_client_program or None,
-                "date": date,
-                "note": data.note,
-                "category": {"code": 1},
-                "ref_category": "1",
-                "private": "0",
-                "tracking_hour": None,
-                "tracking_minute": None,
-            },
-            "fields": self._get_field_str(fields),
-        }
-
-        resp = self._make_request(method=HTTPMethod.POST, path=path, body=body)
 
         return self._format_note_data(resp.json())
 

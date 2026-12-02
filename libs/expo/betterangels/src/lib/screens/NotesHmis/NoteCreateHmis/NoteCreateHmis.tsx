@@ -1,6 +1,7 @@
 import { CombinedGraphQLErrors } from '@apollo/client';
 import { useApolloClient, useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useApiConfig } from '@monorepo/ba-platform';
 import { Form } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
@@ -9,6 +10,10 @@ import {
   ServiceRequestTypeEnum,
 } from '../../../apollo';
 import { applyManualFormErrors } from '../../../errors';
+import {
+  createApiClientHmisDirect,
+  resolveHmisDirectBaseUrl,
+} from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
 import { InteractionListHmisDocument } from '../../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
 import { ClientViewTabEnum } from '../../Client/clientViewTab';
@@ -33,13 +38,29 @@ import { UpdateNoteLocationHmisDocument } from './__generated__/updateNoteLocati
 
 type TProps = {
   clientId: string;
+  clientHmisId: string;
   arrivedFrom?: string;
 };
 
+/**
+ * Clarity takes the program-scoped note date as `yyyy-MM-dd` but the plain
+ * client-note date as `MM/dd/yyyy`.
+ */
+function toClarityNoteDate(date: string, isProgramNote: boolean) {
+  if (isProgramNote) {
+    return date;
+  }
+
+  const [year, month, day] = date.split('-');
+
+  return `${month}/${day}/${year}`;
+}
+
 export function NoteCreateHmis(props: TProps) {
-  const { clientId } = props;
+  const { clientId, clientHmisId } = props;
 
   const router = useRouter();
+  const { apiUrl } = useApiConfig();
   const apolloClient = useApolloClient();
   const { showSnackbar } = useSnackbar();
   const [createHmisNote] = useMutation(CreateNoteHmisDocument);
@@ -126,12 +147,47 @@ export function NoteCreateHmis(props: TProps) {
       const payload = NoteFormSchemaOutputHmis.parse(noteFields);
       const { location, services, ...rest } = payload;
 
-      // 3. Create Note
+      // 3. Create the note in Clarity from the device. The backend is not
+      //    involved and never sees the HMIS session.
+      const clientProgramId = rest.refClientProgram || undefined;
+      const apiClient = createApiClientHmisDirect(
+        resolveHmisDirectBaseUrl(apiUrl),
+      );
+
+      const { data: createdNote } = await apiClient.createNote(
+        clientHmisId,
+        {
+          clientNote: {
+            title: rest.title,
+            note: rest.note,
+            date: toClarityNoteDate(rest.date, !!clientProgramId),
+            ref_client_program: clientProgramId ?? null,
+            category: { code: 1 },
+            ref_category: '1',
+            private: '0',
+            tracking_hour: null,
+            tracking_minute: null,
+          },
+          fields: 'id',
+        },
+        clientProgramId,
+      );
+
+      const createdHmisId = String(
+        (createdNote as { id?: string | number }).id ?? '',
+      );
+
+      if (!createdHmisId) {
+        throw new Error('Clarity did not return a note id');
+      }
+
+      // 4. Link the Clarity note locally so tasks, service requests and a
+      //    location have a row to attach to. The content stays in Clarity.
       const createResponse = await createHmisNote({
         variables: {
           data: {
             hmisClientProfileId: clientId,
-            ...rest,
+            hmisId: createdHmisId,
           },
         },
         errorPolicy: 'all',
