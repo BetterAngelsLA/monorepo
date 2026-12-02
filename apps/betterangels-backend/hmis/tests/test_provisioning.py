@@ -8,7 +8,11 @@ from accounts.services import (
     get_or_create_user_by_email,
 )
 from hmis.models import HmisUserLink
-from hmis.services import ensure_hmis_user, organization_for_agency
+from hmis.services import (
+    CannotProvisionHmisUser,
+    ensure_hmis_user,
+    organization_for_agency,
+)
 
 AGENCY_ID = 7
 AGENCY_NAME = "Agency Seven"
@@ -99,3 +103,13 @@ class EnsureHmisUserTestCase(TestCase):
 
         self.assertIsNotNone(link.user)
         self.assertFalse(OrganizationProfile.objects.filter(hmis_agency_id__isnull=False).exists())
+
+    def test_a_deactivated_user_cannot_come_back_through_clarity(self) -> None:
+        link = self._login(101, "gone@example.com")
+        type(link.user).objects.filter(pk=link.user_id).update(is_active=False)
+
+        with self.assertRaises(CannotProvisionHmisUser):
+            self._login(101, "gone@example.com")
+
+        link.user.refresh_from_db()
+        self.assertFalse(link.user.is_active)
