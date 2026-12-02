@@ -1,7 +1,7 @@
 import { getAnalyticsClient } from './client';
 import type { AnalyticsEventName, AnalyticsEventProperties } from './events';
 
-type Capture = <E extends AnalyticsEventName>(
+export type Capture = <E extends AnalyticsEventName>(
   event: E,
   properties?: AnalyticsEventProperties[E],
 ) => void;

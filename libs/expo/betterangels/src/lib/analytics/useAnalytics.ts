@@ -1,13 +1,7 @@
 import type { ShelterHandoff } from '@monorepo/shared/shelter-handoff';
 import { useCallback } from 'react';
-import type { AnalyticsEventName, AnalyticsEventProperties } from './events';
 import { getHandoffIdentity } from './handoffIdentity';
-import { captureAnalytics } from './track';
-
-type Capture = <E extends AnalyticsEventName>(
-  event: E,
-  properties?: AnalyticsEventProperties[E],
-) => void;
+import { type Capture, captureAnalytics } from './track';
 
 type GetIdentity = () => ShelterHandoff;
 
