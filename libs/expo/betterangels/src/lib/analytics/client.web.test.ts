@@ -214,3 +214,25 @@ it('exposes the identity the handoff needs, whatever the SDK calls it', async ()
     '018f4c0e-0000-7000-8000-000000000000',
   );
 });
+
+it('caches a failed init so a broken config costs one error, not one per event', async () => {
+  posthog.init.mockImplementation(() => {
+    throw new Error('init failed');
+  });
+  const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+  const { getAnalyticsClient } = await importClient();
+
+  expect(getAnalyticsClient()).toBeNull();
+  expect(getAnalyticsClient()).toBeNull();
+
+  // `init` ran once; the failure was cached as "no client".
+  expect(posthog.init).toHaveBeenCalledTimes(1);
+  expect(spy).toHaveBeenCalledTimes(1);
+  expect(spy).toHaveBeenCalledWith(
+    '[analytics] client init failed',
+    'Error: init failed',
+  );
+
+  spy.mockRestore();
+});
