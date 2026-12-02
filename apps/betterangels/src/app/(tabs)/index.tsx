@@ -3,12 +3,13 @@ import {
   ClientsAddInteraction,
   ClientsAddNoteHmis,
   ClientsScreenHmis,
+  FeatureFlags,
   InteractionOriginScreen,
-  resolveHomeScreenHmis,
   isFlowId,
   isInteractionOriginScreen,
   useUser,
 } from '@monorepo/expo/betterangels';
+import { useFeatureFlagActive } from '@monorepo/react/shared';
 import { useLocalSearchParams } from 'expo-router';
 import Logo from '../assets/images/logo.svg';
 
@@ -21,19 +22,20 @@ export default function HomeScreen() {
     }>();
   const { user } = useUser();
 
-  // The direct screens talk to Clarity with the user's HMIS token, so they
-  // need an HMIS-authenticated session — a BA-credential login keeps the
-  // regular clients flow.
-  const screen = resolveHomeScreenHmis({
-    hasCreateInteraction: !!createInteraction,
-    isHmisUser: user?.isHmisUser === true,
-  });
+  // The demo talks to Clarity directly with the user's HMIS token, so it
+  // needs an HMIS-authenticated session — the flag alone can be active for
+  // a BA-credential login, which must keep the regular clients flow.
+  const hmisDirectDemoEnabled =
+    useFeatureFlagActive(FeatureFlags.HMIS_DIRECT_DEMO) &&
+    user?.isHmisUser === true;
 
-  if (screen === 'hmisNoteClientPicker') {
-    return <ClientsAddNoteHmis Logo={Logo} />;
-  }
+  // Before the HMIS short-circuit: "Add note" arrives as this same route with
+  // `createInteraction`, and the client picker it opens is Clarity-backed.
+  if (createInteraction) {
+    if (user?.isHmisUser) {
+      return <ClientsAddNoteHmis Logo={Logo} />;
+    }
 
-  if (screen === 'interactionFlow') {
     return (
       <ClientsAddInteraction
         Logo={Logo}
@@ -49,8 +51,9 @@ export default function HomeScreen() {
     );
   }
 
-  if (screen === 'hmisClients') {
-    return <ClientsScreenHmis Logo={Logo} />;
+  // HMIS Prod demo test: short-circuit all else
+  if (hmisDirectDemoEnabled) {
+    return <ClientsScreen Logo={Logo} />;
   }
 
   return <Clients Logo={Logo} />;
