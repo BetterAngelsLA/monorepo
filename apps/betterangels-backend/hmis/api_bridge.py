@@ -102,13 +102,6 @@ class HmisApiBridge:
 
         self.http = requests.Session()
 
-        # TODO(hmis-migration): temporary. The remaining bridge callers have no
-        # credential of their own until every screen writes through the device,
-        # so the Clarity session captured by `hmisSessionLink` is replayed here.
-        # Delete together with the last bridge caller.
-        for name, value in (request.session.get("hmis_session_cookies") or {}).items():
-            self.http.cookies.set(name, value, domain=hmis_host, path="/")
-
         self.headers = {
             "Accept": "application/json, text/plain, */*",
             "Host": hmis_host,

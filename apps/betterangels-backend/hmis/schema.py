@@ -256,10 +256,6 @@ class Mutation:
         request.session[HMIS_SESSION_KEY_NAME] = True
         link.save(update_fields=["verified_at"])
 
-        # TODO(hmis-migration): temporary — keeps the remaining backend bridge
-        # callers working until every screen writes through the device.
-        request.session["hmis_session_cookies"] = cookie_dict
-
         return HmisLoginSuccess(user=cast(CurrentUserType, user))
 
     @strawberry_django.mutation
