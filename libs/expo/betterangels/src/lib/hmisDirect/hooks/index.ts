@@ -1,5 +1,6 @@
 export * from './useClientHistoryHmis';
 export * from './useClientHmis';
+export * from './useClientNotesHmis';
 export * from './useClientProgramsHmis';
 export * from './useHmisSessionWatch';
 export * from './useHmisSignOut';
