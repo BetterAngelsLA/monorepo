@@ -170,25 +170,22 @@ class HmisUserLink(models.Model):
     * the link is third-party integration state, not profile data;
     * it is scoped to one Clarity instance, because sandbox and production
       share a numeric id space;
-    * it is provisioned out of band (see ``link_hmis_user``) and can be
-      revoked without touching the user record;
+    * it is created on the user's first Clarity login and can be revoked
+      without touching the user record;
     * a user may legitimately hold a link per instance (sandbox for testing,
       production for real work).
+
+    Holds no copy of the Clarity profile: the id is the whole link.
     """
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="hmis_links")
     # Unique on its own: a deployment talks to exactly one Clarity instance, so
-    # the instance is deployment configuration, not row data.
+    # the instance is deployment configuration, not row data. ``unique`` also
+    # gives the lookup this table exists for its index — no separate one needed,
+    # and ``user`` is indexed by the foreign key.
     hmis_user_id = models.PositiveIntegerField(unique=True)
-    # Snapshot of the Clarity email at link time, for support and audit.
-    hmis_email = models.EmailField(blank=True, null=True)
     verified_at = models.DateTimeField(auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        indexes = [
-            models.Index(fields=["user"]),
-        ]
 
     def __str__(self) -> str:
         return f"{self.user_id} -> {self.hmis_user_id}"
