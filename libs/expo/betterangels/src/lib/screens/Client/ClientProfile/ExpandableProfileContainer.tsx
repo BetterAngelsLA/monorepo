@@ -18,7 +18,7 @@ type TProps = {
   onOpenCloseClick: (card: ClientProfileSectionEnum) => void;
   /**
    * Optional — without it the section renders read-only (no edit button),
-   * e.g. for the hmisProd demo screens.
+   * e.g. for the hmisDirect demo screens.
    */
   onEditClick?: (card: ClientProfileSectionEnum) => void;
 };
