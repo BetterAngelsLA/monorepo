@@ -322,7 +322,13 @@ jobs:
           # rewrite the workspace for EAS Build (copy-lockfile narrows the root
           # package.json to the app), which must not happen while the web export
           # and the test suite are using it. They run in the 📱 step at the end.
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "$UNTRUSTED_PR" == "true" ]]; then
+          #
+          # `${{ env.UNTRUSTED_PR }}`, not `$UNTRUSTED_PR`: this script is sent
+          # to the `better-angels` container, and docker-compose-ci.yml forwards
+          # only an explicit allowlist of variables, which this one is not on.
+          # Interpolating here keeps the decision on the runner, like the
+          # `head.repo.fork` test this replaced.
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "${{ env.UNTRUSTED_PR }}" == "true" ]]; then
             TARGETS="lint typecheck test"
           elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             TARGETS="lint typecheck test build"
