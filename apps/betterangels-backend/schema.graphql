@@ -627,6 +627,19 @@ input CreateHmisClientProfileInput {
 
 union CreateHmisClientProfilePayload = HmisClientProfileType | OperationInfo
 
+<<<<<<< HEAD
+=======
+union CreateHmisClientProgramPayload = ProgramEnrollmentType | OperationInfo
+
+input CreateHmisNoteInput {
+  hmisId: String!
+  clientHmisId: String!
+  clientUniqueIdentifier: String = null
+}
+
+union CreateHmisNotePayload = HmisNoteType | OperationInfo
+
+>>>>>>> 39b24f6ab (refactor(hmis)!: identify the client by its Clarity id when linking a note)
 input CreateHmisNoteServiceRequestInput {
   clientHmisId: String!
   noteHmisId: String!

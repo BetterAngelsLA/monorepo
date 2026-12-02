@@ -2,7 +2,11 @@ import { PlusIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import { IconButton, TextRegular } from '@monorepo/expo/shared/ui-components';
 import { router } from 'expo-router';
+<<<<<<< HEAD
 import { useCallback, useMemo } from 'react';
+=======
+import { useCallback } from 'react';
+>>>>>>> 39b24f6ab (refactor(hmis)!: identify the client by its Clarity id when linking a note)
 import { View } from 'react-native';
 import { HmisClientProfileType } from '../../../../apollo';
 import { useClientNotesHmis } from '../../../../hmisDirect/hooks';
@@ -27,11 +31,13 @@ export function ClientInteractionsViewHmis(props: TProps) {
   const { client } = props;
 
   const clientHmisId = client?.hmisId;
+  const clientUniqueIdentifier = client?.uniqueIdentifier;
 
   const { data, isFetching, isError, error } = useClientNotesHmis(
     clientHmisId ?? '',
   );
 
+<<<<<<< HEAD
   const notes = useMemo(
     () =>
       (data?.items ?? []).map((note) => ({
@@ -41,6 +47,53 @@ export function ClientInteractionsViewHmis(props: TProps) {
         bodyText: stripHtml(note.note),
       })),
     [data],
+=======
+  const renderHeader = useCallback(
+    (visible: number, total: number | undefined) => {
+      const text =
+        typeof total === 'number'
+          ? `Displaying ${visible} of ${total} notes`
+          : `Displaying ${visible} notes`;
+
+      return (
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: Spacings.xs,
+          }}
+        >
+          <TextRegular size="sm">{text}</TextRegular>
+          <IconButton
+            variant="secondary"
+            borderColor={Colors.WHITE}
+            accessibilityLabel="create an interaction"
+            accessibilityHint="create new interaction"
+            onPress={() => {
+              if (!clientHmisId) {
+                return;
+              }
+
+              const params = new URLSearchParams({
+                clientId: clientId as string,
+                clientHmisId,
+              });
+
+              if (clientUniqueIdentifier) {
+                params.set('clientUniqueIdentifier', clientUniqueIdentifier);
+              }
+
+              router.navigate(`/notes-hmis/create?${params.toString()}`);
+            }}
+          >
+            <PlusIcon />
+          </IconButton>
+        </View>
+      );
+    },
+    [clientId, clientHmisId, clientUniqueIdentifier],
+>>>>>>> 39b24f6ab (refactor(hmis)!: identify the client by its Clarity id when linking a note)
   );
 
   const total = data?._meta?.total_count ?? notes.length;

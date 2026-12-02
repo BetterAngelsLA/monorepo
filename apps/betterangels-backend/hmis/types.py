@@ -21,6 +21,7 @@ from common.graphql.types import (
     NonBlankString,
     PhoneNumberInput,
     PhoneNumberType,
+    make_in_filter,
 )
 from hmis.enums import (
     HmisDobQualityEnum,
@@ -31,7 +32,7 @@ from hmis.enums import (
     HmisSuffixEnum,
     HmisVeteranStatusEnum,
 )
-from hmis.models import HmisClientProfile
+from hmis.models import HmisClientProfile, HmisNote
 from notes.enums import ServiceRequestTypeEnum
 from notes.models import ServiceRequest
 from notes.types import ServiceRequestType
@@ -186,40 +187,80 @@ class UpdateHmisClientProfileInput(HmisClientProfileBaseType):
     phone_numbers: Optional[list[PhoneNumberInput]]
 
 
+@strawberry_django.filter_type(HmisNote, lookups=True)
+class HmisNoteFilter:
+    hmis_client_profile: Optional[ID]
+    created_by: Optional[ID]
+    authors = make_in_filter("created_by", ID)
+
+    @strawberry_django.filter_field
+    def search(self, queryset: QuerySet, info: Info, value: Optional[str], prefix: str) -> Q:
+        if value is None:
+            return Q()
+
+        search_terms = value.split()
+        query = Q()
+
+        for term in search_terms:
+            q_search = Q(
+                Q(hmis_client_profile__first_name__icontains=term)
+                | Q(hmis_client_profile__last_name__icontains=term)
+                | Q(title__icontains=term)
+                | Q(note__icontains=term)
+            )
+
+            query &= q_search
+
+        return Q(query)
+
+
+@strawberry_django.order_type(HmisNote, one_of=False)
+class HmisNoteOrdering:
+    id: auto
+    added_date: auto
+    last_updated: auto
+    date: auto
+
+
 @strawberry.type
-class HmisNoteLocationType:
-    """One note's location, for the places map.
-
-    The note id is the whole of it: the map draws these and reads the note's
-    date from Clarity, so nothing about the note is copied here.
-    """
-
-    note_hmis_id: str
-    client_hmis_id: str
-    location: Optional[LocationType]
-    created_at: datetime.datetime
+class HmisProgramType:
+    id: str
+    name: str
+    enable_notes: Optional[int] = 0
 
 
 @strawberry.type
-class HmisNoteLinkagesType:
-    """What BetterAngels holds about one Clarity note.
+class HmisClientProgramType:
+    id: str
+    program: HmisProgramType
 
-    Not a note type: there is no note here. Clarity owns the note's title, body,
-    date and program, and the app reads those from Clarity. This is only the
-    attachments we own — a location, the services recorded against it, and the
-    tasks that hang off it.
-    """
 
+@strawberry_django.type(HmisNote, filters=HmisNoteFilter, ordering=HmisNoteOrdering)
+class HmisNoteType:
+    id: ID
+    hmis_id: str
+    hmis_client_profile: HmisClientProfileType
+
+    added_date: Optional[datetime.datetime]
+    last_updated: Optional[datetime.datetime]
+
+    title: auto
+    note: auto
+    date: Optional[datetime.date]
+    client_program: Optional[HmisClientProgramType]
+    ref_client_program: Optional[str]
+
+    tasks: Optional[list[TaskType]]
+    created_by: Optional[UserType]
     location: Optional[LocationType]
-    provided_services: list[ServiceRequestType]
-    requested_services: list[ServiceRequestType]
-    tasks: list[TaskType]
+
+    requested_services: Optional[list[ServiceRequestType]]
+    provided_services: Optional[list[ServiceRequestType]]
 
 
 @strawberry_django.input(ServiceRequest)
 class CreateHmisNoteServiceRequestInput:
-    client_hmis_id: str
-    note_hmis_id: str
+    hmis_note_id: ID
     service_id: Optional[ID]
     service_other: Optional[str]
     service_request_type: ServiceRequestTypeEnum
@@ -227,23 +268,27 @@ class CreateHmisNoteServiceRequestInput:
 
 @strawberry.input
 class RemoveHmisNoteServiceRequestInput:
-    note_hmis_id: str
     service_request_id: ID
+    hmis_note_id: ID
+    service_request_type: ServiceRequestTypeEnum
 
 
-@strawberry.input
-class HmisNoteLinkInput:
-    """Names one Clarity note, for the endpoints that only touch linkages."""
+@strawberry_django.input(HmisNote)
+class CreateHmisNoteInput:
+    """Link a note the device already created in Clarity.
 
+    The note's content (title, body, date, program) lives in Clarity and is
+    never accepted here — this carries only the identifiers needed to attach
+    BetterAngels data (a location, tasks, service requests) to it.
+    """
+
+    hmis_id: str
+    # The client's Clarity id, not a local row: a client first seen through
+    # Clarity has no local row until someone works with them.
     client_hmis_id: str
-    note_hmis_id: str
-
-
-@strawberry.input
-class HmisNoteLocationInput:
-    client_hmis_id: str
-    note_hmis_id: str
-    location: LocationInput
+    # Only used when the client has no local link row yet (see
+    # ``HmisClientProfile.unique_identifier``).
+    client_unique_identifier: Optional[str] = None
 
 
 @strawberry.type
@@ -251,3 +296,18 @@ class ProgramEnrollmentType:
     id: str
     client_id: str
     ref_client_program: str
+
+
+@strawberry_django.input(HmisNote)
+class UpdateHmisNoteInput:
+    id: ID
+    title: Optional[str]
+    note: Optional[str]
+    date: Optional[datetime.date]
+    ref_client_program: Optional[str]
+
+
+@strawberry_django.input(HmisNote)
+class UpdateHmisNoteLocationInput:
+    id: ID
+    location: LocationInput
