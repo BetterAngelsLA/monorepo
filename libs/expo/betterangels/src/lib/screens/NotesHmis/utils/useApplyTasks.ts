@@ -41,7 +41,7 @@ export function useApplyTasks() {
                 description: s.description,
                 status: s.status,
                 clientHmisId,
-                hmisNote: hmisNoteId,
+                hmisNoteHmisId: hmisNoteId,
                 organizationId: activeOrgId,
               },
             },

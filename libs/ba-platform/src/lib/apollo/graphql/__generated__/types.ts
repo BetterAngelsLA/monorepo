@@ -620,15 +620,9 @@ export type CreateHmisClientProfileInput = {
 
 export type CreateHmisClientProfilePayload = HmisClientProfileType | OperationInfo;
 
-export type CreateHmisNoteInput = {
-  clientHmisId: Scalars['String']['input'];
-  hmisId: Scalars['String']['input'];
-};
-
-export type CreateHmisNotePayload = HmisNoteType | OperationInfo;
-
 export type CreateHmisNoteServiceRequestInput = {
-  hmisNoteId: Scalars['ID']['input'];
+  clientHmisId: Scalars['String']['input'];
+  noteHmisId: Scalars['String']['input'];
   serviceId?: InputMaybe<Scalars['ID']['input']>;
   serviceOther?: InputMaybe<Scalars['String']['input']>;
   serviceRequestType: ServiceRequestTypeEnum;
@@ -815,7 +809,7 @@ export type CreateTaskInput = {
   clientHmisId?: InputMaybe<Scalars['String']['input']>;
   clientProfile?: InputMaybe<Scalars['ID']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
-  hmisNote?: InputMaybe<Scalars['ID']['input']>;
+  hmisNoteHmisId?: InputMaybe<Scalars['String']['input']>;
   note?: InputMaybe<Scalars['ID']['input']>;
   organizationId: Scalars['ID']['input'];
   status?: InputMaybe<TaskStatusEnum>;
@@ -915,7 +909,7 @@ export type DeleteDjangoObjectInput = {
   id: Scalars['ID']['input'];
 };
 
-export type DeleteHmisNotePayload = DeletedObjectType | OperationInfo;
+export type DeleteHmisNoteLocationPayload = DeletedObjectType | OperationInfo;
 
 export type DeleteHmisProfilePayload = HmisProfileType | OperationInfo;
 
@@ -1212,12 +1206,6 @@ export type HmisClientProfileTypeOffsetPaginated = {
   totalCount: Scalars['Int']['output'];
 };
 
-export type HmisClientProgramType = {
-  __typename: 'HmisClientProgramType';
-  id: Scalars['String']['output'];
-  program: HmisProgramType;
-};
-
 export enum HmisDobQualityEnum {
   DontKnow = 'DONT_KNOW',
   Full = 'FULL',
@@ -1260,67 +1248,23 @@ export enum HmisNameQualityEnum {
   Partial = 'PARTIAL'
 }
 
-export type HmisNoteFilter = {
-  AND?: InputMaybe<HmisNoteFilter>;
-  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
-  NOT?: InputMaybe<HmisNoteFilter>;
-  OR?: InputMaybe<HmisNoteFilter>;
-  authors?: InputMaybe<Array<Scalars['ID']['input']>>;
-  clientHmisId?: InputMaybe<Scalars['String']['input']>;
-  createdBy?: InputMaybe<Scalars['ID']['input']>;
-  search?: InputMaybe<Scalars['String']['input']>;
+export type HmisNoteLinkInput = {
+  clientHmisId: Scalars['String']['input'];
+  noteHmisId: Scalars['String']['input'];
 };
 
-export type HmisNoteOrdering = {
-  addedDate?: InputMaybe<Ordering>;
-  date?: InputMaybe<Ordering>;
-  id?: InputMaybe<Ordering>;
-  lastUpdated?: InputMaybe<Ordering>;
-};
-
-export type HmisNoteType = {
-  __typename: 'HmisNoteType';
-  addedDate?: Maybe<Scalars['DateTime']['output']>;
-  clientHmisId: Scalars['String']['output'];
-  clientProgram?: Maybe<HmisClientProgramType>;
-  createdBy?: Maybe<UserType>;
-  date?: Maybe<Scalars['Date']['output']>;
-  hmisId: Scalars['String']['output'];
-  id: Scalars['ID']['output'];
-  lastUpdated?: Maybe<Scalars['DateTime']['output']>;
+export type HmisNoteLinkagesType = {
+  __typename: 'HmisNoteLinkagesType';
   location?: Maybe<LocationType>;
-  note: Scalars['String']['output'];
-  providedServices?: Maybe<Array<ServiceRequestType>>;
-  refClientProgram?: Maybe<Scalars['String']['output']>;
-  requestedServices?: Maybe<Array<ServiceRequestType>>;
-  tasks?: Maybe<Array<TaskType>>;
-  title?: Maybe<Scalars['String']['output']>;
+  providedServices: Array<ServiceRequestType>;
+  requestedServices: Array<ServiceRequestType>;
+  tasks: Array<TaskType>;
 };
 
-
-export type HmisNoteTypeProvidedServicesArgs = {
-  pagination?: InputMaybe<OffsetPaginationInput>;
-};
-
-
-export type HmisNoteTypeRequestedServicesArgs = {
-  pagination?: InputMaybe<OffsetPaginationInput>;
-};
-
-
-export type HmisNoteTypeTasksArgs = {
-  filters?: InputMaybe<TaskFilter>;
-  ordering?: Array<TaskOrder>;
-  pagination?: InputMaybe<OffsetPaginationInput>;
-};
-
-export type HmisNoteTypeOffsetPaginated = {
-  __typename: 'HmisNoteTypeOffsetPaginated';
-  pageInfo: OffsetPaginationInfo;
-  /** List of paginated results. */
-  results: Array<HmisNoteType>;
-  /** Total count of existing results. */
-  totalCount: Scalars['Int']['output'];
+export type HmisNoteLocationInput = {
+  clientHmisId: Scalars['String']['input'];
+  location: LocationInput;
+  noteHmisId: Scalars['String']['input'];
 };
 
 export type HmisProfileInput = {
@@ -1344,13 +1288,6 @@ export type HmisProfileTypeOffsetPaginated = {
   results: Array<HmisProfileType>;
   /** Total count of existing results. */
   totalCount: Scalars['Int']['output'];
-};
-
-export type HmisProgramType = {
-  __typename: 'HmisProgramType';
-  enableNotes?: Maybe<Scalars['Int']['output']>;
-  id: Scalars['String']['output'];
-  name: Scalars['String']['output'];
 };
 
 export enum HmisRaceEnum {
@@ -1615,7 +1552,6 @@ export type Mutation = {
   createClientProfile: CreateClientProfilePayload;
   createClientProfileDataImport: CreateClientProfileDataImportPayload;
   createHmisClientProfile: CreateHmisClientProfilePayload;
-  createHmisNote: CreateHmisNotePayload;
   createHmisNoteServiceRequest: CreateHmisNoteServiceRequestPayload;
   createHmisProfile: CreateHmisProfilePayload;
   createMediaLink: CreateMediaLinkPayload;
@@ -1637,7 +1573,7 @@ export type Mutation = {
   deleteClientProfile: DeleteClientProfilePayload;
   deleteClientProfilePhoto: DeleteClientProfilePhotoPayload;
   deleteCurrentUser: DeleteCurrentUserPayload;
-  deleteHmisNote: DeleteHmisNotePayload;
+  deleteHmisNoteLocation: DeleteHmisNoteLocationPayload;
   deleteHmisProfile: DeleteHmisProfilePayload;
   deleteMediaLinks: DeleteMediaLinksPayload;
   deleteNote: DeleteNotePayload;
@@ -1666,6 +1602,7 @@ export type Mutation = {
   resolveNoteFileUploads: ResolveNoteFileUploadsPayload;
   resolveShelterPhotoUploads: ResolveShelterPhotoUploadsPayload;
   revertNote: RevertNotePayload;
+  unlinkHmisNote: UnlinkHmisNotePayload;
   updateBed: UpdateBedPayload;
   updateClientContact: UpdateClientContactPayload;
   updateClientDocument: UpdateClientDocumentPayload;
@@ -1673,8 +1610,6 @@ export type Mutation = {
   updateClientProfile: UpdateClientProfilePayload;
   updateCurrentUser: UpdateCurrentUserPayload;
   updateHmisClientProfile: UpdateHmisClientProfilePayload;
-  updateHmisNote: UpdateHmisNotePayload;
-  updateHmisNoteLocation: UpdateHmisNoteLocationPayload;
   updateHmisProfile: UpdateHmisProfilePayload;
   updateMediaLink: UpdateMediaLinkPayload;
   updateNote: UpdateNotePayload;
@@ -1688,6 +1623,7 @@ export type Mutation = {
   updateTask: UpdateTaskPayload;
   updateTeam: UpdateTeamPayload;
   updateUserProfile: UpdateUserProfilePayload;
+  upsertHmisNoteLocation: UpsertHmisNoteLocationPayload;
 };
 
 
@@ -1738,11 +1674,6 @@ export type MutationCreateClientProfileDataImportArgs = {
 
 export type MutationCreateHmisClientProfileArgs = {
   data: CreateHmisClientProfileInput;
-};
-
-
-export type MutationCreateHmisNoteArgs = {
-  data: CreateHmisNoteInput;
 };
 
 
@@ -1846,8 +1777,8 @@ export type MutationDeleteClientProfilePhotoArgs = {
 };
 
 
-export type MutationDeleteHmisNoteArgs = {
-  id: Scalars['ID']['input'];
+export type MutationDeleteHmisNoteLocationArgs = {
+  data: HmisNoteLinkInput;
 };
 
 
@@ -1986,6 +1917,11 @@ export type MutationRevertNoteArgs = {
 };
 
 
+export type MutationUnlinkHmisNoteArgs = {
+  data: HmisNoteLinkInput;
+};
+
+
 export type MutationUpdateBedArgs = {
   data: UpdateBedInput;
 };
@@ -2018,16 +1954,6 @@ export type MutationUpdateCurrentUserArgs = {
 
 export type MutationUpdateHmisClientProfileArgs = {
   data: UpdateHmisClientProfileInput;
-};
-
-
-export type MutationUpdateHmisNoteArgs = {
-  data: UpdateHmisNoteInput;
-};
-
-
-export type MutationUpdateHmisNoteLocationArgs = {
-  data: UpdateHmisNoteLocationInput;
 };
 
 
@@ -2093,6 +2019,11 @@ export type MutationUpdateTeamArgs = {
 
 export type MutationUpdateUserProfileArgs = {
   data: UpdateUserProfileInput;
+};
+
+
+export type MutationUpsertHmisNoteLocationArgs = {
+  data: HmisNoteLocationInput;
 };
 
 export type NameCountType = {
@@ -2642,8 +2573,7 @@ export type Query = {
   featureControls: FeatureControlData;
   hmisClientProfile: HmisClientProfileType;
   hmisClientProfiles: HmisClientProfileTypeOffsetPaginated;
-  hmisNote: HmisNoteType;
-  hmisNotes: HmisNoteTypeOffsetPaginated;
+  hmisNoteLinkages: HmisNoteLinkagesType;
   hmisProfile: HmisProfileType;
   hmisProfiles: HmisProfileTypeOffsetPaginated;
   interactionAuthors: InteractionAuthorTypeOffsetPaginated;
@@ -2779,15 +2709,9 @@ export type QueryHmisClientProfilesArgs = {
 };
 
 
-export type QueryHmisNoteArgs = {
-  id: Scalars['ID']['input'];
-};
-
-
-export type QueryHmisNotesArgs = {
-  filters?: InputMaybe<HmisNoteFilter>;
-  ordering?: Array<HmisNoteOrdering>;
-  pagination?: InputMaybe<OffsetPaginationInput>;
+export type QueryHmisNoteLinkagesArgs = {
+  clientHmisId: Scalars['String']['input'];
+  noteHmisId: Scalars['String']['input'];
 };
 
 
@@ -3135,12 +3059,11 @@ export enum RelationshipTypeEnum {
 }
 
 export type RemoveHmisNoteServiceRequestInput = {
-  hmisNoteId: Scalars['ID']['input'];
+  noteHmisId: Scalars['String']['input'];
   serviceRequestId: Scalars['ID']['input'];
-  serviceRequestType: ServiceRequestTypeEnum;
 };
 
-export type RemoveHmisNoteServiceRequestPayload = HmisNoteType | OperationInfo;
+export type RemoveHmisNoteServiceRequestPayload = DeletedObjectType | OperationInfo;
 
 export type RemoveOrganizationMemberInput = {
   membershipId: Scalars['ID']['input'];
@@ -3841,7 +3764,7 @@ export type TaskFilter = {
   clientProfileLookup?: InputMaybe<IdFilterLookup>;
   clientProfiles?: InputMaybe<Array<Scalars['ID']['input']>>;
   createdBy?: InputMaybe<Scalars['ID']['input']>;
-  hmisNote?: InputMaybe<IdFilterLookup>;
+  hmisNoteHmisId?: InputMaybe<Scalars['String']['input']>;
   note?: InputMaybe<IdFilterLookup>;
   organizations?: InputMaybe<Array<Scalars['ID']['input']>>;
   search?: InputMaybe<Scalars['String']['input']>;
@@ -3872,7 +3795,7 @@ export type TaskType = {
   /** @deprecated Use team instead */
   currentTeam?: Maybe<TeamType>;
   description?: Maybe<Scalars['String']['output']>;
-  hmisNote?: Maybe<DjangoModelType>;
+  hmisNoteHmisId: Scalars['String']['output'];
   id: Scalars['ID']['output'];
   note?: Maybe<DjangoModelType>;
   organization?: Maybe<OrganizationType>;
@@ -3923,6 +3846,8 @@ export enum UnassignedReason {
   NoLocation = 'NO_LOCATION',
   OutsideAllRegions = 'OUTSIDE_ALL_REGIONS'
 }
+
+export type UnlinkHmisNotePayload = DeletedObjectType | OperationInfo;
 
 export type UpdateBedInput = {
   accessibility?: InputMaybe<Array<AccessibilityChoices>>;
@@ -4045,23 +3970,6 @@ export type UpdateHmisClientProfileInput = {
 };
 
 export type UpdateHmisClientProfilePayload = HmisClientProfileType | OperationInfo;
-
-export type UpdateHmisNoteInput = {
-  date?: InputMaybe<Scalars['Date']['input']>;
-  id: Scalars['ID']['input'];
-  note?: InputMaybe<Scalars['String']['input']>;
-  refClientProgram?: InputMaybe<Scalars['String']['input']>;
-  title?: InputMaybe<Scalars['String']['input']>;
-};
-
-export type UpdateHmisNoteLocationInput = {
-  id: Scalars['ID']['input'];
-  location: LocationInput;
-};
-
-export type UpdateHmisNoteLocationPayload = HmisNoteType | OperationInfo;
-
-export type UpdateHmisNotePayload = HmisNoteType | OperationInfo;
 
 export type UpdateHmisProfilePayload = HmisProfileType | OperationInfo;
 
@@ -4246,6 +4154,8 @@ export type UpdateUserProfileInput = {
 };
 
 export type UpdateUserProfilePayload = CurrentUserType | OperationInfo;
+
+export type UpsertHmisNoteLocationPayload = LocationType | OperationInfo;
 
 export type UserType = {
   __typename: 'UserType';
