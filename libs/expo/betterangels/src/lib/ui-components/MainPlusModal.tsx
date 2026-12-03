@@ -5,6 +5,7 @@ import {
   UserAddIcon,
 } from '@monorepo/expo/shared/icons';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
+import { useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -22,15 +23,20 @@ import { MainModal, TMainModalAction } from './MainModal';
 interface IMainPlusModalProps {
   closeModal: () => void;
   isModalVisible: boolean;
-  /** Which tab the global button was pressed from. */
-  originScreen: InteractionOriginScreen;
 }
 
 export default function MainPlusModal(props: IMainPlusModalProps) {
-  const { isModalVisible, closeModal, originScreen } = props;
+  const { isModalVisible, closeModal } = props;
 
   const { user } = useUser();
   const shelterUrl = useShelterHomeUrl();
+
+  // Which tab the global button was pressed from. Read here rather than in the
+  // tab layout so a navigation only re-renders the sheet, not every tab.
+  const segments = useSegments();
+  const originScreen = segments.some((segment) => segment === 'interactions')
+    ? InteractionOriginScreen.Interactions
+    : InteractionOriginScreen.Clients;
 
   // One interaction journey per sheet opening. A new id is generated after the
   // previous sheet closes, so reopening cannot reuse the first flow.
@@ -61,19 +67,19 @@ export default function MainPlusModal(props: IMainPlusModalProps) {
       Icon: FilePlusIcon,
       route: '/',
       /**
-       * Resolved at press time so the flow id recorded in `onSelect` is the
-       * same one that reaches the client picker.
+       * The row carries the id generated for this sheet opening. The actions
+       * array is rebuilt on every render, so the value is current at press.
        *
        * HMIS sessions create a note, not a BetterAngels interaction, so they
        * get only the existing route param and no event or flow plumbing.
        */
-      getParams: isHmis
-        ? () => ({ createInteraction: 'true' })
-        : () => ({
+      params: isHmis
+        ? { createInteraction: 'true' }
+        : {
             createInteraction: 'true',
             interactionFlowId,
             interactionOriginScreen: originScreen,
-          }),
+          },
       /**
        * Recorded at the row, not on the destination screen: the destination is
        * also reachable by deep link, so it cannot tell this choice from one

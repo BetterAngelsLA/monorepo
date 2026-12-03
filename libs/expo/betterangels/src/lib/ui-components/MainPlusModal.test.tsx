@@ -2,9 +2,8 @@
  * The global add sheet's interaction row.
  *
  * The row starts the blue-plus journey and must carry its flow id and the tab
- * it was opened from to the client picker. `getParams` is called after
- * `onSelect`, so this also proves the id reaches the route rather than the stale
- * value from render.
+ * it was opened from to the client picker. `onSelect` records the press; the
+ * params on the same action are what reach the picker.
  */
 import { act, render } from '@testing-library/react-native';
 import {
@@ -15,13 +14,16 @@ import {
 import MainPlusModal from './MainPlusModal';
 
 const mocks = vi.hoisted(() => ({
+  segments: ['(tabs)'] as string[],
   actions: [] as Array<{
     testId?: string;
     onSelect?: () => void;
-    getParams?: () => Record<string, string>;
+    params?: Record<string, string>;
   }>,
   captureAnalytics: vi.fn(),
 }));
+
+vi.mock('expo-router', () => ({ useSegments: () => mocks.segments }));
 
 vi.mock('./MainModal', () => ({
   MainModal: (props: { actions: typeof mocks.actions }) => {
@@ -62,17 +64,14 @@ vi.mock('../analytics', async () => {
 
 beforeEach(() => {
   mocks.actions = [];
+  mocks.segments = ['(tabs)'];
   mocks.captureAnalytics.mockReset();
 });
 
 it('starts the blue-plus journey with a flow id and its origin tab', async () => {
-  await render(
-    <MainPlusModal
-      closeModal={() => undefined}
-      isModalVisible
-      originScreen={InteractionOriginScreen.Interactions}
-    />,
-  );
+  mocks.segments = ['(tabs)', 'interactions'];
+
+  await render(<MainPlusModal closeModal={() => undefined} isModalVisible />);
 
   const action = mocks.actions.find(
     (candidate) => candidate.testId === 'add-interaction-btn',
@@ -91,7 +90,7 @@ it('starts the blue-plus journey with a flow id and its origin tab', async () =>
     },
   );
 
-  expect(action?.getParams?.()).toEqual({
+  expect(action?.params).toEqual({
     createInteraction: 'true',
     interactionFlowId: '018f4c0e-0000-7000-8000-000000000010',
     interactionOriginScreen: InteractionOriginScreen.Interactions,

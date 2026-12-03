@@ -152,7 +152,7 @@ it('does not navigate after the sheet is gone', async () => {
 });
 
 it('reports the selected row before it closes or navigates', async () => {
-  let flowId: string | undefined;
+  const onSelect = vi.fn();
 
   await render(
     <MainModal
@@ -164,12 +164,8 @@ it('reports the selected row before it closes or navigates', async () => {
           testId: 'add-interaction-btn',
           Icon: () => <View />,
           route: '/',
-          onSelect: () => {
-            flowId = 'flow-1';
-          },
-          // Resolved after `onSelect`, so the value it creates is the one that
-          // reaches the destination rather than the stale one from render.
-          getParams: () => ({ interactionFlowId: flowId ?? 'missing' }),
+          onSelect,
+          params: { interactionFlowId: 'flow-1' },
         },
       ]}
     />,
@@ -177,8 +173,9 @@ it('reports the selected row before it closes or navigates', async () => {
 
   await fireEvent.press(screen.getByTestId('add-interaction-btn'));
 
-  // Navigation is deferred until the close finishes, but the selection is
-  // already known and must not be lost with the dismissed sheet.
+  // The row's side effect runs on the press; navigation is deferred until the
+  // close finishes.
+  expect(onSelect).toHaveBeenCalledTimes(1);
   expect(closeModal).toHaveBeenCalled();
   expect(router.navigate).not.toHaveBeenCalled();
 

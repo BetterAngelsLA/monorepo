@@ -24,13 +24,6 @@ export type TMainModalAction = {
   Icon: ElementType;
   route?: string;
   params?: Record<string, string>;
-  /**
-   * Params resolved at press time, after `onSelect` has run.
-   *
-   * A value chosen in `onSelect` would otherwise come from a static `params`
-   * object built before the press.
-   */
-  getParams?: () => Record<string, string> | undefined;
   testId?: string;
   /**
    * Side effect for choosing this row, run before the sheet closes.
@@ -168,16 +161,8 @@ export function MainModal({
             return <Fragment key={idx}>{action}</Fragment>;
           }
 
-          const {
-            title,
-            route,
-            params,
-            getParams,
-            testId,
-            Icon,
-            onPress,
-            onSelect,
-          } = action as TMainModalAction;
+          const { title, route, params, testId, Icon, onPress, onSelect } =
+            action as TMainModalAction;
 
           return (
             <MainModalActionBtn
@@ -193,7 +178,7 @@ export function MainModal({
                 if (onPress) return onPress();
 
                 if (route) {
-                  closeAndGo(route, getParams?.() ?? params);
+                  closeAndGo(route, params);
                   return;
                 }
 
