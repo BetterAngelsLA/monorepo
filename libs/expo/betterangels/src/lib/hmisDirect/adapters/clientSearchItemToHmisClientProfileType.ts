@@ -19,7 +19,12 @@ import { HmisDirectClientSearchItem } from '../api';
 const deriveAge = (birthDate?: string | null): number | null => {
   if (!birthDate) return null;
 
-  const dob = new Date(birthDate);
+  // A bare `YYYY-MM-DD` is a calendar date, but `new Date()` reads it as UTC
+  // midnight; in any negative-offset zone the local getters below would then
+  // see the previous day and report an age one year low around the birthday.
+  const dob = /^\d{4}-\d{2}-\d{2}$/.test(birthDate)
+    ? new Date(`${birthDate}T00:00:00`)
+    : new Date(birthDate);
   if (Number.isNaN(dob.getTime())) return null;
 
   const now = new Date();

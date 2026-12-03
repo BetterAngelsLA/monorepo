@@ -224,8 +224,15 @@ class Mutation:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
         try:
-            hmis_user_id = int(response.json().get("id"))
-        except ValueError, TypeError:
+            # A 200 whose body is not the object we expect (HTML, a list, null)
+            # must read as a rejected session, not an unhandled 500.
+            payload = response.json()
+            if not isinstance(payload, dict):
+                return HmisLoginError(message=INVALID_HMIS_SESSION)
+            # A missing id reads as 0, which matches no link and returns the
+            # same generic rejection as any other unverifiable session.
+            hmis_user_id = int(payload.get("id") or 0)
+        except ValueError, TypeError, AttributeError:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
         link = (
