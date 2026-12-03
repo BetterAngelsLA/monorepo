@@ -41,58 +41,76 @@ export function getAnalyticsClient(): AnalyticsClient | null {
     return client;
   }
 
-  const instance = analyticsConfig.enabled
-    ? new PostHog(analyticsConfig.apiKey, {
-        /** The default file persistence needs expo-file-system, which has no
-         * web build; AsyncStorage works on every target. */
-        customStorage: AsyncStorage,
-        /**
-         * Session replay records screenshots, since a native view hierarchy
-         * cannot be reduced to a wireframe.
-         *
-         * The masks below are the only thing keeping client names, notes,
-         * documents and photo-library content out of a recording. They are
-         * SDK defaults, pinned so a default change cannot unmask them.
-         * Native surfaces drawn by their own UIKit/Android layer — a PDF, a
-         * camera feed, a map — are masked separately by `ReplayMask`.
-         *
-         * Requires `@posthog/react-native-plugin`; without it the SDK degrades
-         * quietly — events send, nothing records — so Expo Go looks like
-         * "replay is broken" rather than erroring. Android needs API 26+; the
-         * app keeps minSdk 24, so older devices lose recordings, not the app.
-         */
-        /**
-         * `Application Opened` carries the launch URL, and this app's deep links
-         * are `betterangels://client/<id>` — a record id in an event, which
-         * nothing else in this file sends.
-         */
-        captureAppLifecycleEvents: false,
-        enableSessionReplay: true,
-        sessionReplayConfig: {
-          maskAllTextInputs: true,
-          maskAllImages: true,
-          maskAllSandboxedViews: true,
+  try {
+    const instance = analyticsConfig.enabled
+      ? new PostHog(analyticsConfig.apiKey, {
+          /** The default file persistence needs expo-file-system, which has no
+           * web build; AsyncStorage works on every target. */
+          customStorage: AsyncStorage,
           /**
-           * Tap coordinates on a known keypad reveal what was typed, and no
-           * text mask can undo that — the input is masked, the order of the taps
-           * is not. The recording keeps its screenshots and loses only markers.
+           * Session replay records screenshots, since a native view hierarchy
+           * cannot be reduced to a wireframe.
+           *
+           * The masks below are the only thing keeping client names, notes,
+           * documents and photo-library content out of a recording. They are
+           * SDK defaults, pinned so a default change cannot unmask them.
+           * Native surfaces drawn by their own UIKit/Android layer — a PDF, a
+           * camera feed, a map — are masked separately by `ReplayMask`.
+           *
+           * Requires `@posthog/react-native-plugin`; without it the SDK degrades
+           * quietly — events send, nothing records — so Expo Go looks like
+           * "replay is broken" rather than erroring. Android needs API 26+; the
+           * app keeps minSdk 24, so older devices lose recordings, not the app.
            */
-          captureTouches: false,
-          // Console output carries API responses and debug payloads.
-          captureLog: false,
-          // Request URLs carry client ids in their path.
-          captureNetworkTelemetry: false,
-        },
-      })
-    : null;
+          /**
+           * `Application Opened` carries the launch URL, and this app's deep links
+           * are `betterangels://client/<id>` — a record id in an event, which
+           * nothing else in this file sends.
+           */
+          captureAppLifecycleEvents: false,
+          enableSessionReplay: true,
+          sessionReplayConfig: {
+            maskAllTextInputs: true,
+            maskAllImages: true,
+            maskAllSandboxedViews: true,
+            /**
+             * Tap coordinates on a known keypad reveal what was typed, and no
+             * text mask can undo that — the input is masked, the order of the taps
+             * is not. The recording keeps its screenshots and loses only markers.
+             */
+            captureTouches: false,
+            // Console output carries API responses and debug payloads.
+            captureLog: false,
+            // Request URLs carry client ids in their path.
+            captureNetworkTelemetry: false,
+          },
+        })
+      : null;
 
-  instance?.register(analyticsConfig.commonProperties);
+    instance?.register(analyticsConfig.commonProperties);
 
-  const analyticsClient = instance ? toAnalyticsClient(instance) : null;
+    const analyticsClient = instance ? toAnalyticsClient(instance) : null;
 
-  client = analyticsClient;
+    client = analyticsClient;
 
-  return analyticsClient;
+    return analyticsClient;
+  } catch (error) {
+    /**
+     * A bad key or a missing native module will not fix itself, so the failure
+     * is cached as "no client". Without the cache every event retried the
+     * native constructor and logged again.
+     */
+    console.error(
+      '[analytics] client init failed',
+      error instanceof Error
+        ? `${error.name}: ${error.message}`
+        : 'non-error thrown',
+    );
+
+    client = null;
+  }
+
+  return client ?? null;
 }
 
 /**

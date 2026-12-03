@@ -10,7 +10,7 @@ import { ActiveOrgProvider, type Org } from '@monorepo/ba-platform';
 import { render, screen } from '@testing-library/react-native';
 import { Pressable, Text } from 'react-native';
 import ClientTabs, { resolveClientTab } from './ClientTabs';
-import { ClientViewTabEnum } from './clientViewTab';
+import { ClientViewTabEnum, isClientViewTabEnum } from './clientViewTab';
 
 const flags = vi.hoisted(() => ({ referrals: false }));
 
@@ -82,10 +82,24 @@ describe('resolveClientTab', () => {
     );
   });
 
+  it('rejects values that are not tabs', () => {
+    expect(resolveClientTab('not-a-tab', false)).toBeUndefined();
+    expect(resolveClientTab(['Docs'], false)).toBeUndefined();
+  });
+
   it('leaves other tabs alone', () => {
     expect(resolveClientTab(ClientViewTabEnum.Tasks, false)).toBe(
       ClientViewTabEnum.Tasks,
     );
     expect(resolveClientTab(undefined, false)).toBeUndefined();
+  });
+});
+
+describe('isClientViewTabEnum', () => {
+  it('accepts known tabs and rejects route-param shapes', () => {
+    expect(isClientViewTabEnum(ClientViewTabEnum.Docs)).toBe(true);
+    expect(isClientViewTabEnum('not-a-tab')).toBe(false);
+    expect(isClientViewTabEnum(['Docs'])).toBe(false);
+    expect(isClientViewTabEnum(undefined)).toBe(false);
   });
 });

@@ -8,6 +8,7 @@ import {
 import { toTestId } from '@monorepo/expo/shared/utils';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { AnalyticsEvent, captureAnalytics } from '../../analytics';
 import { useModalScreen } from '../../providers';
 import { ClientProfilesQuery } from '../ClientProfileList/__generated__/ClientProfiles.generated';
 import { ClientSummary } from '../ClientSummary';
@@ -22,7 +23,8 @@ export interface IClientCardProps extends TMarginProps {
   type?: 'modal' | 'card';
   onMenuPress?: (client: TClientProfile) => void;
   // Parent-defined tap action. Without it the card opens the Profile Summary
-  // modal, which is how the clients list presents a tapped client.
+  // modal, which is how the clients list presents a tapped client. A supplied
+  // press replaces that, so it owns its analytics too.
   onPress?: () => void;
 }
 
@@ -54,14 +56,17 @@ function ClientCardRaw(props: IClientCardProps) {
           testID={toTestId(['client-card', client.firstName])}
           onPress={
             onPress ??
-            (() =>
+            (() => {
+              captureAnalytics(AnalyticsEvent.ClientSummaryViewed);
+
               showModalScreen({
                 presentation: 'modal',
                 title: 'Profile Summary',
                 renderContent: () => (
                   <ClientSummary arrivedFrom={arrivedFrom} client={client} />
                 ),
-              }))
+              });
+            })
           }
           style={({ pressed }) => [
             styles.pressableArea,

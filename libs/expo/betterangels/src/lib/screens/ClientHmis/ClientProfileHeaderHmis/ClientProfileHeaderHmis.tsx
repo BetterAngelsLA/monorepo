@@ -23,7 +23,7 @@ interface IClientHeaderProps {
   client?: HmisClientProfileType;
   /**
    * When false, renders a read-only avatar instead of the photo uploader
-   * (used by the hmisProd demo screens, which have no Apollo client profile
+   * (used by the hmisDirect demo screens, which have no Apollo client profile
    * to refetch after an upload).
    */
   allowPhotoUpload?: boolean;

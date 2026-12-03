@@ -1,13 +1,14 @@
 import { useMutation } from '@apollo/client/react';
+import { getOperationInfoAsString } from '@monorepo/ba-platform';
 import { TaskStatusEnum, UpdateTaskInput } from '../../apollo';
 import { useActiveOrgId, useSnackbar } from '../../hooks';
 
 // 1. Import Mutations
+import { TaskForm } from '../TaskForm';
 import { CreateTaskDocument } from '../TaskForm/__generated__/createTask.generated';
 import { DeleteTaskDocument } from '../TaskForm/__generated__/deleteTask.generated';
+import { deleteTaskMeta } from '../TaskForm/__generated__/deleteTask_meta.generated';
 import { UpdateTaskDocument } from '../TaskForm/__generated__/updateTask.generated';
-
-import { TaskForm } from '../TaskForm';
 import { TaskFormData, TTaskFormSubmitResult } from '../TaskForm/TaskForm';
 
 interface INoteTasksModalProps {
@@ -19,7 +20,12 @@ interface INoteTasksModalProps {
   teamId?: string | null;
   task?: UpdateTaskInput;
   onSubmit?: (data: TaskFormData, existingId?: string) => void;
-  onDelete?: (id: string) => void;
+  /**
+   * Deletes the task. Awaited so the form stays in its "deleting" state while
+   * the request is in flight. The handler owns closing this screen and the
+   * user-facing error message.
+   */
+  onDelete?: (id: string) => Promise<void> | void;
   closeModal: () => void;
 }
 
@@ -164,18 +170,33 @@ export default function NoteTasksModal(props: INoteTasksModalProps) {
     }
 
     if (onDelete) {
-      onDelete(task.id);
-      closeModal();
+      // The handler owns the delete, including closing this screen. Awaiting
+      // keeps the form's "deleting" state until the request settles.
+      await onDelete(task.id);
 
       return;
     }
 
     try {
-      await deleteTask({
+      const response = await deleteTask({
         variables: {
           id: task.id,
         },
       });
+
+      const result = response.data?.deleteTask;
+
+      // A refusal is returned as `OperationInfo` in `data`, not thrown, so
+      // without this the sheet closed as if the delete had succeeded.
+      if (result?.__typename !== deleteTaskMeta.successTypename) {
+        const opInfo = getOperationInfoAsString(
+          response,
+          deleteTaskMeta.operationKey,
+        );
+
+        throw new Error(opInfo ?? 'Unexpected response from the server.');
+      }
+
       refetch();
       closeModal();
     } catch (error) {
