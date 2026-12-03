@@ -79,6 +79,13 @@ export const AnalyticsEvent = {
   /** The interaction was created on the server. Draft saves count too. */
   InteractionCreated: 'interaction_created',
   /**
+   * The interaction was updated on the server.
+   *
+   * The edit counterpart of `interaction_created`; an edit has no creation
+   * journey, so there is no `flow_id` to join.
+   */
+  InteractionUpdated: 'interaction_updated',
+  /**
    * The worker confirmed discarding the form.
    *
    * The intentional exit: without it, an abandoned journey is indistinguishable
@@ -229,6 +236,10 @@ export type AnalyticsEventProperties = {
     mode: FormMode;
     /** Present when the form was reached through a journey. */
     flow_id?: string;
+  };
+  [AnalyticsEvent.InteractionUpdated]: {
+    /** False when the worker chose "Save for later". */
+    submitted: boolean;
   };
   [AnalyticsEvent.InteractionCreated]: {
     source: InteractionCreationSource;

@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   navigate: vi.fn(),
   setOptions: vi.fn(),
+  noteData: undefined as { note: unknown } | undefined,
 }));
 
 vi.mock('expo-router', () => ({
@@ -34,7 +35,7 @@ vi.mock('expo-router', () => ({
 }));
 
 vi.mock('@apollo/client/react', () => ({
-  useQuery: () => ({ data: undefined, loading: false }),
+  useQuery: () => ({ data: mocks.noteData, loading: false }),
   useMutation: () => [mocks.createNote],
   useApolloClient: () => ({ refetchQueries: mocks.refetchQueries }),
 }));
@@ -68,13 +69,16 @@ vi.mock('./NoteForm', () => ({
   default: ({
     onSaveDraft,
     onSubmit,
+    onCancel,
   }: {
     onSaveDraft: () => void;
     onSubmit: () => void;
+    onCancel: () => void;
   }) => (
     <>
       <Text onPress={onSubmit}>submit</Text>
       <Text onPress={onSaveDraft}>save draft</Text>
+      <Text onPress={onCancel}>cancel</Text>
     </>
   ),
 }));
@@ -83,6 +87,20 @@ const created = { data: { createNote: { id: 'note-1' } } };
 
 /** A valid id, so the fixture is one the route guard would actually forward. */
 const FLOW_ID = '018f4c0e-0000-7000-8000-000000000001';
+
+const noteFixture = {
+  id: 'note-1',
+  isSubmitted: false,
+  purpose: null,
+  interactedAt: null,
+  team: null,
+  publicDetails: '',
+  location: null,
+  providedServices: [],
+  requestedServices: [],
+  tasks: [],
+  clientProfile: { id: 'client-1' },
+};
 
 function renderScreen(props: { interactionFlowId?: string } = {}) {
   return render(
@@ -101,6 +119,7 @@ beforeEach(() => {
   mocks.captureAnalytics.mockReset();
   mocks.showSnackbar.mockReset();
   mocks.setOptions.mockReset();
+  mocks.noteData = undefined;
   mocks.createNote.mockResolvedValue(created);
 });
 
@@ -212,5 +231,48 @@ it('records a discarded edit', async () => {
   expect(mocks.captureAnalytics).toHaveBeenCalledWith(
     AnalyticsEvent.InteractionFormDiscarded,
     { mode: 'edit' },
+  );
+});
+
+it("records a discard from the form's own cancel control", async () => {
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('cancel'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionFormDiscarded,
+    { mode: 'create', flow_id: FLOW_ID },
+  );
+});
+
+it('reports a submitted update of an existing interaction', async () => {
+  mocks.noteData = { note: noteFixture };
+  mocks.createNote.mockResolvedValue({
+    data: { updateNote: { id: 'note-1' } },
+  });
+
+  const view = await render(<NoteEditorScreen mode="edit" noteId="note-1" />);
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionUpdated,
+    { submitted: true },
+  );
+});
+
+it('reports an edit saved for later as not submitted', async () => {
+  mocks.noteData = { note: noteFixture };
+  mocks.createNote.mockResolvedValue({
+    data: { updateNote: { id: 'note-1' } },
+  });
+
+  const view = await render(<NoteEditorScreen mode="edit" noteId="note-1" />);
+
+  await fireEvent.press(view.getByText('save draft'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionUpdated,
+    { submitted: false },
   );
 });

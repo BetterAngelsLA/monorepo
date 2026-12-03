@@ -217,6 +217,10 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
             'unknown';
           throw new Error(`Failed to update interaction: ${reason}`);
         }
+
+        captureAnalytics(AnalyticsEvent.InteractionUpdated, {
+          submitted: Boolean(isSubmitted),
+        });
       }
 
       if (isSubmitted) {
@@ -270,7 +274,7 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
       mode={mode}
       clientProfileId={resolvedClientProfileId || ''}
       isSubmitted={isSubmitted}
-      onCancel={goBack}
+      onCancel={handleDiscard}
       onSaveDraft={() => saveNote()}
       onSubmit={() => saveNote(true)}
       onDelete={isCreateMode ? undefined : handleDeleteNote}
