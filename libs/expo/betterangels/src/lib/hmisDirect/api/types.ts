@@ -125,6 +125,8 @@ export interface HmisDirectClientProgramCategory {
 /** `program` block of a client program entry. */
 export interface HmisDirectClientProgramInfo {
   name?: string | null;
+  /** 1 when the program accepts notes; 0 or absent when it does not. */
+  enable_notes?: number | boolean | null;
   agency?: HmisDirectNameRef | null;
   category?: HmisDirectClientProgramCategory | null;
 }

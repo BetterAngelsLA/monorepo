@@ -61,12 +61,18 @@ export function NoteFormHmis(props: TProps) {
 
   // Clarity's enrollment ids are what the note carries as `refClientProgram`,
   // so they stay strings here and are never converted to numbers.
+  //
+  // Only programs that accept notes are offered: an enrollment into a program
+  // with `enable_notes` off cannot carry one, so listing it would produce a
+  // note Clarity has nowhere to file.
   const clientPrograms = useMemo(
     () =>
-      (clientProgramsResponse?.items ?? []).map((item) => ({
-        id: String(item.id),
-        program: { name: item.program?.name ?? '' },
-      })),
+      (clientProgramsResponse?.items ?? [])
+        .filter((item) => Boolean(item.program?.enable_notes))
+        .map((item) => ({
+          id: String(item.id),
+          program: { name: item.program?.name ?? '' },
+        })),
     [clientProgramsResponse],
   );
 

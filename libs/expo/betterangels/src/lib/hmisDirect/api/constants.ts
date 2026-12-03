@@ -112,6 +112,7 @@ export const CLIENT_PROGRAMS_FIELDS_DEFAULT = [
   'private',
   'program.agency.name',
   'program.category.value_name',
+  'program.enable_notes',
   'program.name',
   'programSearch',
   'referralNotDeleted.activeOccupancy.bed.name',
