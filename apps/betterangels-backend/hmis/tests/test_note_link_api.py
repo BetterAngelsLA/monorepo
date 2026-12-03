@@ -216,6 +216,33 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         self.assertEqual(linkages["requestedServices"], [])
         self.assertEqual([t["summary"] for t in linkages["tasks"]], ["check in"])
 
+    def test_locations_are_listed_for_one_client_only(self) -> None:
+        """The map asks for one client's notes, so another client's stay out."""
+        self._upsert_location([-118.25, 34.05])
+        HmisNoteLocation.objects.create(
+            note_hmis_id="777",
+            client_hmis_id="2",
+            location=HmisNoteLocation.objects.get().location,
+            created_by=self.org_1_case_manager_1,
+        )
+
+        response = self.execute_graphql(
+            """
+            query ($clientHmisId: String!) {
+                hmisNoteLocations(clientHmisId: $clientHmisId) {
+                    noteHmisId
+                    location { point }
+                }
+            }
+            """,
+            {"clientHmisId": CLIENT_HMIS_ID},
+        )
+
+        self.assertNotIn("errors", response)
+        locations = response["data"]["hmisNoteLocations"]
+        self.assertEqual([loc["noteHmisId"] for loc in locations], [NOTE_HMIS_ID])
+        self.assertIsNotNone(locations[0]["location"]["point"])
+
     def test_linkages_of_a_note_we_hold_nothing_about_is_empty(self) -> None:
         response = self._linkages(note_hmis_id="never-seen")
 

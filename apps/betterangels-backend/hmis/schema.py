@@ -49,6 +49,7 @@ from .types import (
     HmisLoginResult,
     HmisLoginSuccess,
     HmisNoteLinkagesType,
+    HmisNoteLocationType,
     HmisNoteLinkInput,
     HmisNoteLocationInput,
     RemoveHmisNoteServiceRequestInput,
@@ -131,6 +132,18 @@ class Query:
         return cast(HmisClientProfileType, hmis_client_profile)
 
     hmis_client_profiles: OffsetPaginated[HmisClientProfileType] = strawberry_django.offset_paginated()
+
+    @strawberry_django.field
+    def hmis_note_locations(self, info: Info, client_hmis_id: str) -> list[HmisNoteLocationType]:
+        """Every note of this client that has a location recorded against it.
+
+        Only ours: the notes themselves are Clarity's and are read from Clarity.
+        """
+        return list(
+            HmisNoteLocation.objects.filter(client_hmis_id=client_hmis_id)
+            .select_related("location")
+            .order_by("-created_at")
+        )
 
     @strawberry_django.field
     def hmis_note_linkages(self, info: Info, client_hmis_id: str, note_hmis_id: str) -> HmisNoteLinkagesType:

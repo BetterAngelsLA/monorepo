@@ -187,6 +187,20 @@ class UpdateHmisClientProfileInput(HmisClientProfileBaseType):
 
 
 @strawberry.type
+class HmisNoteLocationType:
+    """One note's location, for the places map.
+
+    The note id is the whole of it: the map draws these and reads the note's
+    date from Clarity, so nothing about the note is copied here.
+    """
+
+    note_hmis_id: str
+    client_hmis_id: str
+    location: Optional[LocationType]
+    created_at: datetime.datetime
+
+
+@strawberry.type
 class HmisNoteLinkagesType:
     """What BetterAngels holds about one Clarity note.
 

@@ -1246,6 +1246,13 @@ input HmisNoteLocationInput {
   location: LocationInput!
 }
 
+type HmisNoteLocationType {
+  noteHmisId: String!
+  clientHmisId: String!
+  location: LocationType
+  createdAt: DateTime!
+}
+
 input HmisProfileInput {
   hmisId: NonBlankString
   agency: HmisAgencyEnum!
@@ -2181,6 +2188,7 @@ type Query {
   featureControls: FeatureControlData!
   hmisClientProfiles(pagination: OffsetPaginationInput, filters: HmisClientProfileFilter, ordering: [HmisClientProfileOrdering!]! = []): HmisClientProfileTypeOffsetPaginated! @hmisDirective @isHmisAuthenticated
   hmisClientProfile(id: ID!): HmisClientProfileType! @hmisDirective @isHmisAuthenticated
+  hmisNoteLocations(clientHmisId: String!): [HmisNoteLocationType!]! @hmisDirective @isHmisAuthenticated
   hmisNoteLinkages(clientHmisId: String!, noteHmisId: String!): HmisNoteLinkagesType! @hmisDirective @isHmisAuthenticated
   note(pk: ID!): NoteType! @hasPerm(permissions: [{ app: "notes", permission: "view_note" }], any: true)
   notes(pagination: OffsetPaginationInput, filters: NoteFilter, ordering: [NoteOrder!]! = []): NoteTypeOffsetPaginated! @hasPerm(permissions: [{ app: "notes", permission: "view_note" }], any: true)
