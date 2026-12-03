@@ -1,31 +1,11 @@
-import os
-import uuid
-
 import pghistory
 from django.db import models
-from django.db.models import Model
 from django_choices_field import TextChoicesField
 
 from accounts.models import User
 from common.models import BaseModel, Location
-from hmis.enums import HmisGenderEnum, HmisRaceEnum
 from notes.enums import ServiceRequestTypeEnum
 from notes.models import ServiceRequest
-
-
-# Kept for the historical migrations that reference them by dotted path: the
-# table they belonged to is dropped in 0008, but 0001 still names these.
-def get_hmis_client_profile_photo_file_path(instance: Model, filename: str) -> str:
-    ext = filename.split(".")[-1]
-    return os.path.join("hmis_client_profile_photos/", f"{uuid.uuid4()}.{ext}")
-
-
-def get_default_race_list() -> list[HmisRaceEnum]:
-    return [HmisRaceEnum.NOT_COLLECTED]
-
-
-def get_default_gender_list() -> list[HmisGenderEnum]:
-    return [HmisGenderEnum.NOT_COLLECTED]
 
 
 @pghistory.track(
