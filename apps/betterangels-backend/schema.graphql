@@ -627,8 +627,6 @@ input CreateHmisClientProfileInput {
 
 union CreateHmisClientProfilePayload = HmisClientProfileType | OperationInfo
 
-union CreateHmisClientProgramPayload = ProgramEnrollmentType | OperationInfo
-
 input CreateHmisNoteInput {
   hmisId: String!
   clientHmisId: String!
@@ -1631,7 +1629,6 @@ type Mutation {
   createHmisNote(data: CreateHmisNoteInput!): CreateHmisNotePayload! @hmisDirective @isHmisAuthenticated
   updateHmisNote(data: UpdateHmisNoteInput!): UpdateHmisNotePayload! @hmisDirective @isHmisAuthenticated
   deleteHmisNote(id: ID!): DeleteHmisNotePayload! @hmisDirective @isHmisAuthenticated
-  createHmisClientProgram(clientId: Int!, programHmisId: Int!): CreateHmisClientProgramPayload! @hmisDirective @isHmisAuthenticated
   updateHmisNoteLocation(data: UpdateHmisNoteLocationInput!): UpdateHmisNoteLocationPayload! @hmisDirective @isHmisAuthenticated
   createHmisNoteServiceRequest(data: CreateHmisNoteServiceRequestInput!): CreateHmisNoteServiceRequestPayload! @hmisDirective @isHmisAuthenticated
   removeHmisNoteServiceRequest(data: RemoveHmisNoteServiceRequestInput!): RemoveHmisNoteServiceRequestPayload! @hmisDirective @isHmisAuthenticated
@@ -2158,12 +2155,6 @@ enum PreferredCommunicationEnum {
   WHATSAPP
 }
 
-type ProgramEnrollmentType {
-  id: String!
-  clientId: String!
-  refClientProgram: String!
-}
-
 enum PronounEnum {
   HE_HIM_HIS
   SHE_HER_HERS
@@ -2239,7 +2230,6 @@ type Query {
   hmisNotes(pagination: OffsetPaginationInput, filters: HmisNoteFilter, ordering: [HmisNoteOrdering!]! = []): HmisNoteTypeOffsetPaginated! @hmisDirective @isHmisAuthenticated
   hmisClientProfile(id: ID!): HmisClientProfileType! @hmisDirective @isHmisAuthenticated
   hmisNote(id: ID!): HmisNoteType! @hmisDirective @isHmisAuthenticated
-  hmisClientPrograms(clientId: ID!): [HmisClientProgramType!]! @hmisDirective @isHmisAuthenticated
   note(pk: ID!): NoteType! @hasPerm(permissions: [{ app: "notes", permission: "view_note" }], any: true)
   notes(pagination: OffsetPaginationInput, filters: NoteFilter, ordering: [NoteOrder!]! = []): NoteTypeOffsetPaginated! @hasPerm(permissions: [{ app: "notes", permission: "view_note" }], any: true)
   services(pagination: OffsetPaginationInput, ordering: [OrganizationServiceOrdering!]! = []): OrganizationServiceTypeOffsetPaginated! @hasPerm(permissions: [{ app: "notes", permission: "add_note" }], any: true)

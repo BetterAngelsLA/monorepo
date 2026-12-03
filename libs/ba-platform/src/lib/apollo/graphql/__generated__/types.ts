@@ -620,8 +620,6 @@ export type CreateHmisClientProfileInput = {
 
 export type CreateHmisClientProfilePayload = HmisClientProfileType | OperationInfo;
 
-export type CreateHmisClientProgramPayload = OperationInfo | ProgramEnrollmentType;
-
 export type CreateHmisNoteInput = {
   clientHmisId: Scalars['String']['input'];
   clientUniqueIdentifier?: InputMaybe<Scalars['String']['input']>;
@@ -1618,7 +1616,6 @@ export type Mutation = {
   createClientProfile: CreateClientProfilePayload;
   createClientProfileDataImport: CreateClientProfileDataImportPayload;
   createHmisClientProfile: CreateHmisClientProfilePayload;
-  createHmisClientProgram: CreateHmisClientProgramPayload;
   createHmisNote: CreateHmisNotePayload;
   createHmisNoteServiceRequest: CreateHmisNoteServiceRequestPayload;
   createHmisProfile: CreateHmisProfilePayload;
@@ -1742,12 +1739,6 @@ export type MutationCreateClientProfileDataImportArgs = {
 
 export type MutationCreateHmisClientProfileArgs = {
   data: CreateHmisClientProfileInput;
-};
-
-
-export type MutationCreateHmisClientProgramArgs = {
-  clientId: Scalars['Int']['input'];
-  programHmisId: Scalars['Int']['input'];
 };
 
 
@@ -2601,13 +2592,6 @@ export enum PreferredCommunicationEnum {
   Whatsapp = 'WHATSAPP'
 }
 
-export type ProgramEnrollmentType = {
-  __typename: 'ProgramEnrollmentType';
-  clientId: Scalars['String']['output'];
-  id: Scalars['String']['output'];
-  refClientProgram: Scalars['String']['output'];
-};
-
 export enum PronounEnum {
   HeHimHis = 'HE_HIM_HIS',
   Other = 'OTHER',
@@ -2659,7 +2643,6 @@ export type Query = {
   featureControls: FeatureControlData;
   hmisClientProfile: HmisClientProfileType;
   hmisClientProfiles: HmisClientProfileTypeOffsetPaginated;
-  hmisClientPrograms: Array<HmisClientProgramType>;
   hmisNote: HmisNoteType;
   hmisNotes: HmisNoteTypeOffsetPaginated;
   hmisProfile: HmisProfileType;
@@ -2794,11 +2777,6 @@ export type QueryHmisClientProfilesArgs = {
   filters?: InputMaybe<HmisClientProfileFilter>;
   ordering?: Array<HmisClientProfileOrdering>;
   pagination?: InputMaybe<OffsetPaginationInput>;
-};
-
-
-export type QueryHmisClientProgramsArgs = {
-  clientId: Scalars['ID']['input'];
 };
 
 

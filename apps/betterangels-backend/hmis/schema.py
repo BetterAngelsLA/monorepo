@@ -46,7 +46,6 @@ from .types import (
     HmisLoginSuccess,
     HmisNoteType,
     HmisProgramType,
-    ProgramEnrollmentType,
     RemoveHmisNoteServiceRequestInput,
     UpdateHmisClientProfileInput,
     UpdateHmisNoteInput,
@@ -162,26 +161,6 @@ class Query:
         return cast(HmisNoteType, hmis_note)
 
     hmis_notes: OffsetPaginated[HmisNoteType] = strawberry_django.offset_paginated()
-
-    @strawberry.field()
-    def hmis_client_programs(
-        self,
-        info: Info,
-        client_id: ID,
-    ) -> list[HmisClientProgramType]:
-        try:
-            client_hmis_id = HmisClientProfile.objects.get(pk=client_id).hmis_id
-        except HmisClientProfile.DoesNotExist:
-            raise ObjectDoesNotExist(f"Client Profile matching ID {id} could not be found.")
-
-        if not client_hmis_id:
-            raise ValidationError("Missing Client hmis_id")
-
-        hmis_api_bridge = HmisApiBridge(info=info)
-
-        client_programs = hmis_api_bridge.get_client_programs(client_hmis_id=client_hmis_id)
-
-        return [_get_client_program(p) for p in client_programs["items"]]
 
 
 @apply_schema_directives_and_permissions_to_all_fields(
@@ -475,29 +454,6 @@ class Mutation:
         hmis_note.delete()
 
         return DeletedObjectType(id=note_id)
-
-    @strawberry_django.mutation
-    def create_hmis_client_program(self, info: Info, client_id: int, program_hmis_id: int) -> ProgramEnrollmentType:
-        try:
-            hmis_client_profile = HmisClientProfile.objects.get(pk=client_id)
-        except HmisClientProfile.DoesNotExist:
-            raise ObjectDoesNotExist(f"Client Profile matching ID {id} could not be found.")
-
-        if not hmis_client_profile.hmis_id:
-            raise ValidationError("Missing Client hmis_id")
-
-        hmis_api_bridge = HmisApiBridge(info=info)
-
-        enrollment_data = hmis_api_bridge.create_client_program(
-            client_hmis_id=hmis_client_profile.hmis_id,
-            program_hmis_id=program_hmis_id,
-        )
-
-        return ProgramEnrollmentType(
-            id=enrollment_data["id"],
-            client_id=enrollment_data["ref_client"],
-            ref_client_program=enrollment_data["ref_program"],
-        )
 
     @strawberry_django.mutation
     def update_hmis_note_location(self, info: Info, data: UpdateHmisNoteLocationInput) -> HmisNoteType:

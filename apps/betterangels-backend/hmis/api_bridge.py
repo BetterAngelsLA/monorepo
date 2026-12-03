@@ -15,7 +15,7 @@ from strawberry.utils.str_converters import to_snake_case
 
 from common.errors import NotFoundGQLError, UnauthenticatedGQLError
 from common.utils import dict_keys_to_snake
-from hmis.types import CreateHmisClientProfileInput, UpdateHmisNoteInput
+from hmis.types import UpdateHmisNoteInput
 
 DATETIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 LOS_ANGELES_TZ = "America/Los_Angeles"
@@ -326,40 +326,6 @@ class HmisApiBridge:
 
         return self._format_client_data(resp.json())
 
-    def create_client(self, data: CreateHmisClientProfileInput) -> dict[str, Any]:
-        data_dict = strawberry.asdict(data)
-        cleaned_data = {k: (v.value if isinstance(v, Enum) else v) for k, v in data_dict.items() if v is not UNSET}
-
-        body = {
-            "client": {
-                "first_name": cleaned_data.get("first_name", None),
-                "last_name": cleaned_data.get("last_name", None),
-                "ssn3": "xxxx",
-                "name_quality": cleaned_data.get("name_quality", 99),
-                "dob_quality": 99,
-                "ssn_quality": 99,
-            },
-            "screenValues": {
-                "alias": cleaned_data.get("alias", None),
-                "gender": [99],
-                "name_middle": cleaned_data.get("name_middle", None),
-                "name_suffix": cleaned_data.get("name_suffix", None),
-                "race_ethnicity": [99],
-                "veteran": 99,
-            },
-            "fields": self._get_field_str(
-                METADATA_FIELDS | CLIENT_FIELDS | {f"screenValues.{k}" for k in CLIENT_SUB_FIELDS}
-            ),
-        }
-
-        resp = self._make_request(
-            method=HTTPMethod.POST,
-            path="/clients",
-            body=body,
-        )
-
-        return self._format_client_data(resp.json())
-
     def update_client(self, data: dict[str, Any]) -> dict[str, Any]:
         hmis_id = data.pop("hmis_id")
 
@@ -456,44 +422,3 @@ class HmisApiBridge:
         )
         if resp.status_code != 204:
             raise ValidationError(f"Status Code: {resp.status_code}")
-
-    def get_client_programs(self, client_hmis_id: str) -> dict[str, Any]:
-        fields = self._get_field_dot_paths(info=self.info, ignored_fields=BA_NOTE_FIELDS)
-
-        body = {"fields": self._get_field_str(fields)}
-        resp = self._make_request(
-            path=f"/clients/{client_hmis_id}/client-programs",
-            body=body,
-        )
-
-        return dict_keys_to_snake(resp.json())
-
-    def create_client_program(
-        self,
-        client_hmis_id: str,
-        program_hmis_id: int = 2,
-    ) -> dict[str, Any]:
-        DEFAULT_ENROLLMENT_DATA = {
-            "programId": program_hmis_id,
-            "sex": 99,
-            "screenValues": {
-                "disabled": 99,
-                "enrollment_coc": "Default",
-                "health_chronic": 99,
-                "health_dev_disability": 99,
-                "health_hiv": 99,
-                "health_insurance": 99,
-                "health_mental": 99,
-                "health_phys_disability": 99,
-                "health_substance_abuse": 99,
-                "program_date": "2001-01-01",
-            },
-        }
-        fields = {"id", "ref_client", "ref_program"}
-        resp = self._make_request(
-            method=HTTPMethod.POST,
-            path=f"/clients/{client_hmis_id}/client-programs/enroll",
-            body={**DEFAULT_ENROLLMENT_DATA, "fields": self._get_field_str(fields)},
-        )
-
-        return dict_keys_to_snake(resp.json())
