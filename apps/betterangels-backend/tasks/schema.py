@@ -85,14 +85,14 @@ class Mutation:
             note = Note.objects.get(pk=str(note_id))
 
         # A Clarity note id, not a row: the note lives in Clarity.
-        hmis_note_hmis_id = task_data.pop("hmis_note_hmis_id", None) or ""
+        hmis_note_hmis_id = str(task_data.pop("hmis_note_hmis_id", None) or "")
 
         client_profile = None
         if client_profile_id := task_data.pop("client_profile", None):
             client_profile = ClientProfile.objects.get(pk=str(client_profile_id))
 
         # An id, not a row to resolve: the client lives in Clarity.
-        client_hmis_id = task_data.pop("client_hmis_id", None) or ""
+        client_hmis_id = str(task_data.pop("client_hmis_id", None) or "")
 
         # A task may only attach a note from its own org — tasks are readable
         # agency-wide, so a foreign link would plant a task on another org's

@@ -88,7 +88,8 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
 
         self.assertEqual(link.note_hmis_id, NOTE_HMIS_ID)
         self.assertEqual(link.client_hmis_id, CLIENT_HMIS_ID)
-        self.assertEqual(link.location.point.x, -118.30)
+        self.assertIsNotNone(link.location)
+        self.assertEqual(link.location.point.x, -118.30)  # type: ignore[union-attr]
 
     def test_a_location_can_be_removed_without_touching_the_note(self) -> None:
         self._upsert_location([-118.25, 34.05])

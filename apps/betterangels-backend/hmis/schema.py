@@ -39,6 +39,7 @@ from notes.models import ServiceRequest
 from notes.types import ServiceRequestType
 from notes.utils.note_utils import get_service_args
 from tasks.models import Task
+from tasks.types import TaskType
 
 from .api_bridge import HmisApiBridge
 from .types import (
@@ -49,9 +50,9 @@ from .types import (
     HmisLoginResult,
     HmisLoginSuccess,
     HmisNoteLinkagesType,
-    HmisNoteLocationType,
     HmisNoteLinkInput,
     HmisNoteLocationInput,
+    HmisNoteLocationType,
     RemoveHmisNoteServiceRequestInput,
     UpdateHmisClientProfileInput,
 )
@@ -139,10 +140,13 @@ class Query:
 
         Only ours: the notes themselves are Clarity's and are read from Clarity.
         """
-        return list(
-            HmisNoteLocation.objects.filter(client_hmis_id=client_hmis_id)
-            .select_related("location")
-            .order_by("-created_at")
+        return cast(
+            list[HmisNoteLocationType],
+            list(
+                HmisNoteLocation.objects.filter(client_hmis_id=client_hmis_id)
+                .select_related("location")
+                .order_by("-created_at")
+            ),
         )
 
     @strawberry_django.field
@@ -164,15 +168,26 @@ class Query:
             .order_by("created_at")
         )
 
+        location = None
+        if location_link is not None and location_link.location is not None:
+            location = cast(LocationType, location_link.location)
+
         return HmisNoteLinkagesType(
-            location=location_link.location if location_link else None,
+            location=location,
             provided_services=[
-                link.service_request for link in links if link.service_request_type == ServiceRequestTypeEnum.PROVIDED
+                cast(ServiceRequestType, link.service_request)
+                for link in links
+                if link.service_request_type == ServiceRequestTypeEnum.PROVIDED
             ],
             requested_services=[
-                link.service_request for link in links if link.service_request_type == ServiceRequestTypeEnum.REQUESTED
+                cast(ServiceRequestType, link.service_request)
+                for link in links
+                if link.service_request_type == ServiceRequestTypeEnum.REQUESTED
             ],
-            tasks=list(Task.objects.filter(hmis_note_hmis_id=note_hmis_id).order_by("created_at")),
+            tasks=cast(
+                list[TaskType],
+                list(Task.objects.filter(hmis_note_hmis_id=note_hmis_id).order_by("created_at")),
+            ),
         )
 
 
@@ -451,14 +466,15 @@ class Mutation:
     @strawberry_django.mutation
     def update_hmis_note_location(self, info: Info, data: UpdateHmisNoteLocationInput) -> HmisNoteType:
         with transaction.atomic():
-            location = Location.get_or_create_location(strawberry.asdict(data)["location"])
+            location_data = cast(dict[str, Any], asdict(data)["location"])
+            location = Location.get_or_create_location(location_data)
 
             HmisNoteLocation.objects.update_or_create(
                 note_hmis_id=data.note_hmis_id,
                 defaults={
                     "client_hmis_id": data.client_hmis_id,
                     "location": location,
-                    "created_by": get_current_user(info),
+                    "created_by": cast(User, get_current_user(info)),
                 },
             )
 
@@ -535,7 +551,7 @@ class Mutation:
         self, info: Info, data: RemoveHmisNoteServiceRequestInput
     ) -> DeletedObjectType:
         link = HmisNoteServiceRequest.objects.filter(
-            note_hmis_id=data.note_hmis_id, service_request_id=data.service_request_id
+            note_hmis_id=data.note_hmis_id, service_request_id=int(data.service_request_id)
         ).first()
 
         if link is None:
@@ -560,4 +576,4 @@ class Mutation:
             HmisNoteServiceRequest.objects.filter(note_hmis_id=data.note_hmis_id).delete()
             Task.objects.filter(hmis_note_hmis_id=data.note_hmis_id).delete()
 
-        return DeletedObjectType(id=data.note_hmis_id)
+        return DeletedObjectType(id=int(data.note_hmis_id))
