@@ -1,6 +1,5 @@
-from typing import TYPE_CHECKING, Annotated, Optional, cast
+from typing import Optional, cast
 
-import strawberry
 import strawberry_django
 from django.db.models import Q, QuerySet
 from strawberry import ID, UNSET, Info, Maybe, auto
@@ -15,21 +14,16 @@ from teams.types import TeamType
 
 from . import models
 
-if TYPE_CHECKING:
-    from hmis.types import HmisClientProfileType
-
 
 @strawberry_django.filter_type(models.Task, lookups=True)
 class TaskFilter:
     client_profile: Optional[ID]
-    hmis_client_profile: Optional[ID]
     # The Clarity client id, matched directly: no local row to resolve first.
     client_hmis_id: Optional[str]
     note: Optional[strawberry_django.FilterLookup[ID]]
     hmis_note: Optional[strawberry_django.FilterLookup[ID]]
     created_by: Optional[ID]
     client_profiles = make_in_filter("client_profile", ID)
-    hmis_client_profiles = make_in_filter("hmis_client_profile", ID)
     client_hmis_ids = make_in_filter("client_hmis_id", str)
     authors = make_in_filter("created_by", ID)
     assignees = make_in_filter("assignee", ID)
@@ -77,26 +71,6 @@ class TaskFilter:
 
         return query
 
-    @strawberry_django.filter_field
-    def hmis_client_profile_lookup(
-        self, info: Info, value: Optional[strawberry_django.FilterLookup[ID]], prefix: str
-    ) -> Q:
-        if not value:
-            return Q()
-
-        query = Q()
-
-        if value.exact is not UNSET and value.exact is not None:
-            query &= Q(hmis_client_profile=value.exact)
-
-        if value.is_null is not UNSET and value.is_null is not None:
-            query &= Q(hmis_client_profile__isnull=value.is_null)
-
-        if value.in_list is not UNSET and value.in_list is not None:
-            query &= Q(hmis_client_profile__in=value.in_list)
-
-        return query
-
 
 @strawberry_django.order_type(models.Task, one_of=False)
 class TaskOrder:
@@ -109,7 +83,6 @@ class TaskOrder:
 @strawberry_django.type(models.Task, pagination=True, filters=TaskFilter, ordering=TaskOrder)
 class TaskType:
     id: ID
-    hmis_client_profile: Optional[Annotated["HmisClientProfileType", strawberry.lazy("hmis.types")]]
     client_hmis_id: str
     client_profile: Optional[ClientProfileType]
     created_at: auto
@@ -131,7 +104,6 @@ class TaskType:
 @strawberry_django.input(models.Task, partial=True)
 class CreateTaskInput:
     client_profile: Optional[ID]
-    hmis_client_profile: Optional[ID]
     client_hmis_id: Optional[str]
     description: auto
     note: Optional[ID]

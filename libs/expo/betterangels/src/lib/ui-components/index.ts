@@ -47,7 +47,6 @@ export * from './SortButton';
 export * from './AssigneeSelect';
 export * from './TaskPersonRow';
 export { default as TaskCard } from './TaskCard';
-export type { TClientProfileKind } from './TaskCard';
 export * from './TaskCountIndicator';
 export * from './TaskForm';
 export * from './TaskList';

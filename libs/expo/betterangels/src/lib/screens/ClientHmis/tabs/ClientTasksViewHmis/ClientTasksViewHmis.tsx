@@ -76,7 +76,7 @@ export function ClientTasksViewHmis(props: TProps) {
   }
 
   const onSubmit = async (task: TaskFormData, closeForm: () => void) => {
-    if (!client?.id || !activeOrgId) return;
+    if (!client?.hmisId || !activeOrgId) return;
     try {
       const result = await createTask({
         variables: {
@@ -85,7 +85,7 @@ export function ClientTasksViewHmis(props: TProps) {
             description: task.description,
             status: task.status,
             teamId: task.teamId ?? undefined,
-            hmisClientProfile: client.id,
+            clientHmisId: client.hmisId,
             organizationId: activeOrgId,
           },
         },
@@ -157,7 +157,7 @@ export function ClientTasksViewHmis(props: TProps) {
   const serverFilters = toTaskFilter({
     search,
     ...toModelFilterValues(currentFilters),
-    hmisClientProfileLookup: { exact: client.id },
+    clientHmisIds: client.hmisId ? [client.hmisId] : undefined,
   });
 
   return (

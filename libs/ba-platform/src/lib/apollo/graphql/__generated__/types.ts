@@ -815,7 +815,6 @@ export type CreateTaskInput = {
   clientHmisId?: InputMaybe<Scalars['String']['input']>;
   clientProfile?: InputMaybe<Scalars['ID']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
-  hmisClientProfile?: InputMaybe<Scalars['ID']['input']>;
   hmisNote?: InputMaybe<Scalars['ID']['input']>;
   note?: InputMaybe<Scalars['ID']['input']>;
   organizationId: Scalars['ID']['input'];
@@ -3842,9 +3841,6 @@ export type TaskFilter = {
   clientProfileLookup?: InputMaybe<IdFilterLookup>;
   clientProfiles?: InputMaybe<Array<Scalars['ID']['input']>>;
   createdBy?: InputMaybe<Scalars['ID']['input']>;
-  hmisClientProfile?: InputMaybe<Scalars['ID']['input']>;
-  hmisClientProfileLookup?: InputMaybe<IdFilterLookup>;
-  hmisClientProfiles?: InputMaybe<Array<Scalars['ID']['input']>>;
   hmisNote?: InputMaybe<IdFilterLookup>;
   note?: InputMaybe<IdFilterLookup>;
   organizations?: InputMaybe<Array<Scalars['ID']['input']>>;
@@ -3876,7 +3872,6 @@ export type TaskType = {
   /** @deprecated Use team instead */
   currentTeam?: Maybe<TeamType>;
   description?: Maybe<Scalars['String']['output']>;
-  hmisClientProfile?: Maybe<HmisClientProfileType>;
   hmisNote?: Maybe<DjangoModelType>;
   id: Scalars['ID']['output'];
   note?: Maybe<DjangoModelType>;

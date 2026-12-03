@@ -1,8 +1,8 @@
+from django.db import IntegrityError
 from model_bakery import baker
 
 from clients.models import ClientProfile
 from common.tests.utils import GraphQLBaseTestCase
-from hmis.models import HmisClientProfile
 from tasks.models import Task
 
 
@@ -34,15 +34,7 @@ class TaskManagerTestCase(GraphQLBaseTestCase):
         self.assertNotIn(self.ba_task_1.id, task_ids)
         self.assertIn(self.hmis_task_1.id, task_ids)
 
-    def test_a_task_linked_only_to_an_hmis_client_profile_is_not_an_hmis_task(self) -> None:
-        """The link row alone no longer decides which list a task belongs to.
-
-        An unbackfillable row (a profile with no Clarity id) must not show up in
-        the HMIS user's list, because nothing can be looked up in Clarity for it.
-        """
-        profile_without_hmis_id = baker.make(HmisClientProfile, hmis_id=None)
-        legacy_task = baker.make(Task, hmis_client_profile=profile_without_hmis_id)
-
-        task_ids = set(Task.objects.tasks_for_user(is_hmis_user=True).values_list("id", flat=True))  # type: ignore
-
-        self.assertNotIn(legacy_task.id, task_ids)
+    def test_a_task_cannot_belong_to_a_client_and_a_clarity_client(self) -> None:
+        """One task, one client: the two kinds of client link are exclusive."""
+        with self.assertRaises(IntegrityError):
+            baker.make(Task, client_profile=self.client_profile, client_hmis_id="388")

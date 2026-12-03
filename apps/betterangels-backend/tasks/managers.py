@@ -11,7 +11,6 @@ class TaskManager(Manager["Task"]):
         qs = self.get_queryset().select_related(
             "client_profile",
             "created_by",
-            "hmis_client_profile",
             "hmis_note",
             "note",
             "organization",

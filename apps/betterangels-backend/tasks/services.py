@@ -6,7 +6,7 @@ from organizations.models import Organization
 
 from accounts.models import User
 from clients.models import ClientProfile
-from hmis.models import HmisClientProfile, HmisNote
+from hmis.models import HmisNote
 from notes.models import Note
 from tasks.models import Task
 
@@ -25,7 +25,6 @@ _PARENT_FK_FIELDS = (
     "note",
     "hmis_note",
     "client_profile",
-    "hmis_client_profile",
     "organization",
     "created_by",
 )
@@ -53,7 +52,6 @@ def task_create(
     note: Optional[Note] = None,
     hmis_note: Optional[HmisNote] = None,
     client_profile: Optional[ClientProfile] = None,
-    hmis_client_profile: Optional[HmisClientProfile] = None,
     client_hmis_id: str = "",
 ) -> List[Task]:
     """Create one or more Tasks.
@@ -74,7 +72,6 @@ def task_create(
             note=note,
             hmis_note=hmis_note,
             client_profile=client_profile,
-            hmis_client_profile=hmis_client_profile,
             client_hmis_id=client_hmis_id,
             created_by=user,
             organization=organization,

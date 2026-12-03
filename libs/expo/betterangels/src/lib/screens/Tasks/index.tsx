@@ -10,7 +10,6 @@ import { pagePaddingHorizontal } from '../../static';
 import {
   ModelFilters,
   SortButton,
-  TClientProfileKind,
   TModelFilters,
   TSortDirection,
   TaskCard,
@@ -47,19 +46,14 @@ export default function Tasks() {
     });
   }, []);
 
-  const handleClientPress = useCallback(
-    (clientProfileId: string, kind: TClientProfileKind) => {
-      // `/client/[id]` resolves to the HMIS client screen for HMIS users, so
-      // only navigate when the row's client kind matches the user's mode.
-      if ((kind === 'hmisClientProfile') !== Boolean(user?.isHmisUser)) return;
-
-      router.navigate({
-        pathname: `/client/${clientProfileId}`,
-        params: { arrivedFrom: '/tasks' },
-      });
-    },
-    [user?.isHmisUser],
-  );
+  // Only a BetterAngels task carries a client row to open. A task about an
+  // HMIS client names it by Clarity id and shows no client here.
+  const handleClientPress = useCallback((clientProfileId: string) => {
+    router.navigate({
+      pathname: `/client/${clientProfileId}`,
+      params: { arrivedFrom: '/tasks' },
+    });
+  }, []);
 
   const renderTaskItem = useCallback(
     (task: TaskType) => (
@@ -108,7 +102,9 @@ export default function Tasks() {
         onChange={onFilterChange}
         style={styles.filters}
         filters={[
-          user?.isHmisUser ? 'hmisClientProfiles' : 'clientProfiles',
+          // A task about an HMIS client names it by Clarity id, so there is no
+          // local client list to filter it by; the BetterAngels list stays.
+          ...(user?.isHmisUser ? [] : (['clientProfiles'] as const)),
           'teamIds',
           'taskStatus',
           'authors',

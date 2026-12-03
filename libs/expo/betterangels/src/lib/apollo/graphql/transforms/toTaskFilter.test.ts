@@ -33,14 +33,14 @@ describe('toTaskFilter', () => {
       authors: undefined,
       organizations: undefined,
       clientProfiles: undefined,
-      hmisClientProfiles: undefined,
+      clientHmisIds: undefined,
     });
 
     expect(result).toEqual({});
     expect('authors' in result).toBe(false);
     expect('organizations' in result).toBe(false);
     expect('clientProfiles' in result).toBe(false);
-    expect('hmisClientProfiles' in result).toBe(false);
+    expect('clientHmisIds' in result).toBe(false);
   });
 
   it('omits ID array filters when empty array', () => {
@@ -48,7 +48,7 @@ describe('toTaskFilter', () => {
       authors: [],
       organizations: [],
       clientProfiles: [],
-      hmisClientProfiles: [],
+      clientHmisIds: [],
     });
 
     expect(result).toEqual({});
@@ -59,34 +59,31 @@ describe('toTaskFilter', () => {
       authors: ['a1', 'a2'],
       organizations: ['o1'],
       clientProfiles: ['c1', 'c2', 'c3'],
-      hmisClientProfiles: ['h1'],
+      clientHmisIds: ['h1'],
     });
 
     expect(result).toEqual({
       authors: ['a1', 'a2'],
       organizations: ['o1'],
       clientProfiles: ['c1', 'c2', 'c3'],
-      hmisClientProfiles: ['h1'],
+      clientHmisIds: ['h1'],
     });
   });
 
   it('includes lookup filters when provided', () => {
     const hmisNote: IdFilterLookup = { exact: 'note-1' };
     const note: IdFilterLookup = { inList: ['n1', 'n2'] };
-    const hmisClientProfileLookup: IdFilterLookup = { contains: 'abc' };
     const clientProfileLookup: IdFilterLookup = { isNull: true };
 
     const result = toTaskFilter({
       hmisNote,
       note,
-      hmisClientProfileLookup,
       clientProfileLookup,
     });
 
     expect(result).toEqual({
       hmisNote,
       note,
-      hmisClientProfileLookup,
       clientProfileLookup,
     });
   });

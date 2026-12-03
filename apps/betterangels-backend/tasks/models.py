@@ -40,16 +40,9 @@ class Task(OrgScoped, BaseModel):
         null=True,
         related_name="tasks",
     )
-    hmis_client_profile = models.ForeignKey(
-        "hmis.HmisClientProfile",
-        on_delete=models.SET_NULL,
-        blank=True,
-        null=True,
-        related_name="tasks",
-    )
     # The Clarity client this task is about, as an id rather than a link to a
-    # local mirror row: the client's details live in Clarity. Empty for every
-    # task that is not about an HMIS client.
+    # local row: the client's details live in Clarity. Empty for every task
+    # that is not about an HMIS client.
     client_hmis_id = models.CharField(max_length=50, blank=True, db_index=True)
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="tasks")
     # A distinct ``related_name`` from ``created_by``: the same user is routinely
