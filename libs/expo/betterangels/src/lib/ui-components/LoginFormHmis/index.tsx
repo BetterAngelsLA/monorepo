@@ -13,6 +13,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useEmailEnvironment, useUser } from '../../hooks';
 import { useRememberedEmail } from '../../hooks/useRememberEmail/useRememberEmail';
 import { loginHmisDirect } from '../../hmisDirect/api/loginHmisDirect';
+import { HmisWebViewLogin } from '../../hmisDirect/components/HmisWebViewLogin';
 import { resolveHmisDirectBaseUrl } from '../../hmisDirect/api/resolveHmisDirectBaseUrl';
 import { HmisSessionLinkDocument } from '../../hmisDirect/api/__generated__/HmisSessionLink.generated';
 
@@ -39,12 +40,35 @@ export default function LoginFormHmis() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [webViewOpen, setWebViewOpen] = useState(false);
 
   const { apiUrl } = useApiConfig();
   const [linkHmisSession] = useMutation(HmisSessionLinkDocument);
   const { refetchUser } = useUser();
 
   const { isValidEmail } = useEmailEnvironment(email);
+
+  /** Trades whatever Clarity session the device holds for a Django session. */
+  const linkClaritySession = useCallback(
+    async (signInEmail: string) => {
+      const baseUrl = resolveHmisDirectBaseUrl(apiUrl);
+      const cookies = await CookieManager.getCookieHeader(baseUrl);
+      const { data, error } = await linkHmisSession({ variables: { cookies } });
+
+      const res = data?.hmisSessionLink;
+
+      if (error || res?.__typename !== 'HmisLoginSuccess') {
+        // Never surface server text: a bad password and an unlinked account
+        // must look the same to the person trying to sign in.
+        console.error('[hmisSessionLink]', error ?? res);
+        throw new Error('Sorry, login failed.');
+      }
+
+      await refetchUser();
+      await persistOnSuccessfulSignIn(signInEmail);
+    },
+    [apiUrl, linkHmisSession, refetchUser, persistOnSuccessfulSignIn],
+  );
 
   const onSubmit = useCallback(async () => {
     if (!email.trim() || !password.trim()) {
@@ -60,36 +84,15 @@ export default function LoginFormHmis() {
       // 1. Sign in to Clarity from the device. The password goes only to HMIS.
       await loginHmisDirect({ baseUrl, email: cleanedEmail, password });
 
-      // 2. Trade the Clarity session for a Django session. The backend takes
-      //    Clarity's word for who this is — never the client's.
-      const cookies = await CookieManager.getCookieHeader(baseUrl);
-      const { data, error } = await linkHmisSession({ variables: { cookies } });
-
-      const res = data?.hmisSessionLink;
-
-      if (error || res?.__typename !== 'HmisLoginSuccess') {
-        // Never surface server text: a bad password and an unlinked account
-        // must look the same to the person trying to sign in.
-        console.error('[hmisSessionLink]', error ?? res);
-        throw new Error('Sorry, login failed.');
-      }
-
-      await refetchUser();
-      await persistOnSuccessfulSignIn(email);
+      // 2. Trade the Clarity session for a Django session.
+      await linkClaritySession(email);
     } catch (e) {
       console.error(e);
       setErrorMsg(e instanceof Error ? e.message : 'Login failed');
     } finally {
       setSubmitting(false);
     }
-  }, [
-    email,
-    password,
-    apiUrl,
-    linkHmisSession,
-    refetchUser,
-    persistOnSuccessfulSignIn,
-  ]);
+  }, [email, password, apiUrl, linkClaritySession]);
 
   return (
     <View style={styles.container}>
@@ -139,6 +142,18 @@ export default function LoginFormHmis() {
 
       <Pressable
         style={({ pressed }) => [
+          styles.webViewRow,
+          pressed && { opacity: 0.7 },
+        ]}
+        onPress={() => setWebViewOpen(true)}
+        accessibilityRole="button"
+        accessibilityHint="Sign in on the HMIS sign-in page"
+      >
+        <Text style={styles.webViewLabel}>Sign in on the HMIS page</Text>
+      </Pressable>
+
+      <Pressable
+        style={({ pressed }) => [
           styles.rememberRow,
           pressed && { opacity: 0.7 },
         ]}
@@ -155,6 +170,21 @@ export default function LoginFormHmis() {
 
         <Text style={styles.rememberLabel}>Remember me</Text>
       </Pressable>
+
+      <HmisWebViewLogin
+        visible={webViewOpen}
+        baseUrl={resolveHmisDirectBaseUrl(apiUrl)}
+        onClose={() => setWebViewOpen(false)}
+        onSignedIn={async () => {
+          setWebViewOpen(false);
+          try {
+            await linkClaritySession(email);
+          } catch (e) {
+            console.error(e);
+            setErrorMsg(e instanceof Error ? e.message : 'Login failed');
+          }
+        }}
+      />
     </View>
   );
 }
@@ -163,6 +193,9 @@ const styles = StyleSheet.create({
   container: { width: '100%' },
 
   error: { color: Colors.ERROR, marginTop: 10 },
+
+  webViewRow: { alignSelf: 'center', marginTop: 16 },
+  webViewLabel: { color: Colors.PRIMARY_EXTRA_DARK, textDecorationLine: 'underline' },
 
   rememberRow: {
     flexDirection: 'row',
