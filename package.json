@@ -249,7 +249,7 @@
     "metro": "^0.84.2",
     "metro-react-native-babel-transformer": "^0.77.0",
     "nx": "23.3.0",
-    "postcss": "^8.5.29",
+    "postcss": "^8.5.34",
     "postcss-loader": "^8.1.1",
     "prettier": "~3.6.2",
     "raw-loader": "^4.0.2",
