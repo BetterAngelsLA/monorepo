@@ -7,12 +7,13 @@ import {
   useGooglePlaces,
 } from '@monorepo/expo/shared/ui-components';
 import { RefObject, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { LocationInput } from '../../apollo';
 import {
   MapView,
   Marker,
   PROVIDER_GOOGLE,
+  ReplayMask,
 } from '@monorepo/expo/shared/ui-components';
 import { useModalScreen } from '../../providers';
 import { useUserDefaultNoteLocation } from '../../state';
@@ -273,7 +274,7 @@ export default function LocationComponent(props: ILocationProps) {
       }
     >
       {!!(location && location.longitude && location.latitude) && (
-        <View style={{ paddingBottom: Spacings.md }}>
+        <ReplayMask style={{ paddingBottom: Spacings.md }}>
           <MapView
             zoomEnabled={false}
             scrollEnabled={false}
@@ -296,7 +297,7 @@ export default function LocationComponent(props: ILocationProps) {
               <LocationPinIcon size="2xl" />
             </Marker>
           </MapView>
-        </View>
+        </ReplayMask>
       )}
     </FieldCard>
   );
