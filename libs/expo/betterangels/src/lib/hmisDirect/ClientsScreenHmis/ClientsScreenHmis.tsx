@@ -22,7 +22,7 @@ const SEARCH_ERROR_TITLE = 'HMIS search failed';
 /**
  * Entry screen for the HMIS prod feature (experimental).
  *
- * Rendered by the clients tab when `FeatureFlags.HMIS_DIRECT_DEMO` is active.
+ * Rendered by the clients tab for any HMIS session.
  * Feature-private: nothing else under `lib/hmisDirect` is exported publicly.
  *
  * Searches clients directly against HMIS (`/api1/clients/long`) via

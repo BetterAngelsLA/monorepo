@@ -1,10 +1,8 @@
 import { useApiConfig } from '@monorepo/ba-platform';
-import { useFeatureFlagActive } from '@monorepo/react/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import useAppState from '../../hooks/appState/useAppState';
 import { useUser } from '../../providers/user/UserProvider';
-import { FeatureFlags } from '../../static';
 import {
   createApiClientHmis,
   HMIS_QUERY_KEY_ROOT,
@@ -38,8 +36,8 @@ const SESSION_CHECK_TIMEOUT_MS = 10 * 1000;
  * funnels into the same forced sign-out, so views never handle a dead
  * session themselves.
  *
- * Gated to HMIS prod demo users — feature flag on AND the user logged in via
- * HMIS (`isHmisUser`), since only those sessions carry a direct-HMIS token.
+ * Gated to sessions logged in via HMIS (`isHmisUser`): only those carry a
+ * direct-HMIS token.
  *
  * Only definite session failures trigger the forced sign-out (missing token,
  * 401, 403 — `isAuthErrorHmisDirect`); offline, timeout and 5xx outcomes are
@@ -50,7 +48,6 @@ export function useHmisSessionWatch(): void {
   const { user } = useUser();
   const forceSignOut = useHmisSignOut();
   const queryClient = useQueryClient();
-  const hmisDirectDemoEnabled = useFeatureFlagActive(FeatureFlags.HMIS_DIRECT_DEMO);
   const { appBecameActive } = useAppState();
   const { apiUrl: baEnvApiUrl } = useApiConfig();
 
@@ -59,7 +56,7 @@ export function useHmisSessionWatch(): void {
     [baEnvApiUrl],
   );
 
-  const enabled = hmisDirectDemoEnabled && user?.isHmisUser === true;
+  const enabled = user?.isHmisUser === true;
 
   const checkInFlightRef = useRef(false);
   const lastCheckAtRef = useRef(0);

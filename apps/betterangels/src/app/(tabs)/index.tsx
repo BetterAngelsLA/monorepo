@@ -4,7 +4,6 @@ import {
   ClientsAddNoteHmis,
   ClientsScreenHmis,
   InteractionOriginScreen,
-  resolveHomeScreenHmis,
   isFlowId,
   isInteractionOriginScreen,
   useUser,
@@ -24,12 +23,8 @@ export default function HomeScreen() {
   // The direct screens talk to Clarity with the user's HMIS token, so they
   // need an HMIS-authenticated session — a BA-credential login keeps the
   // regular clients flow.
-  const screen = resolveHomeScreenHmis({
-    hasCreateInteraction: !!createInteraction,
-    isHmisUser: user?.isHmisUser === true,
-  });
+  const isHmisUser = user?.isHmisUser === true;
 
-<<<<<<< HEAD
   // Before the HMIS short-circuit: "Add note" arrives as this same route with
   // `createInteraction`, and the client picker it opens is Clarity-backed.
   if (createInteraction) {
@@ -37,13 +32,6 @@ export default function HomeScreen() {
       return <ClientsAddNoteHmis Logo={Logo} />;
     }
 
-=======
-  if (screen === 'hmisNoteClientPicker') {
-    return <ClientsAddNoteHmis Logo={Logo} />;
-  }
-
-  if (screen === 'interactionFlow') {
->>>>>>> 2f39bbedb (refactor(hmis)!: link notes instead of mirroring them (#2741))
     return (
       <ClientsAddInteraction
         Logo={Logo}
@@ -59,18 +47,9 @@ export default function HomeScreen() {
     );
   }
 
-<<<<<<< HEAD
-  // HMIS Prod demo test: short-circuit all else
-  if (hmisDirectDemoEnabled) {
-<<<<<<< HEAD
+  // HMIS users search Clarity directly; there is no local client table.
+  if (isHmisUser) {
     return <ClientsScreenHmis Logo={Logo} />;
-=======
-    return <ClientsScreen Logo={Logo} />;
-=======
-  if (screen === 'hmisClients') {
-    return <ClientsScreenHmis Logo={Logo} />;
->>>>>>> 2f39bbedb (refactor(hmis)!: link notes instead of mirroring them (#2741))
->>>>>>> 5ee0c4835 (refactor(hmis)!: link notes instead of mirroring them (#2741))
   }
 
   return <Clients Logo={Logo} />;

@@ -26,8 +26,8 @@ import type {
 } from './types';
 
 /**
- * Direct HMIS ("prod") REST client — experimental, gated by
- * `FeatureFlags.HMIS_DIRECT_DEMO`. Named `Api…` so the transport class isn't
+ * Direct HMIS REST client — available whenever the session was authenticated
+ * by HMIS. Named `Api…` so the transport class isn't
  * confused with an HMIS client (person) record.
  *
  * Feature-private: not exported from the `lib/hmisDirect` barrel, so it can't
