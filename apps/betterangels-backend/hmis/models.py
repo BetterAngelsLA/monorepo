@@ -151,6 +151,11 @@ class HmisNote(BaseModel):
     last_updated = models.DateTimeField(blank=True, null=True)
     date = models.DateField(blank=True, null=True)
     ref_client_program = models.BigIntegerField(blank=True, null=True)
+    # The Clarity client this note belongs to, as an id rather than a link to a
+    # local client row: the client's profile lives in Clarity. Written on create
+    # and backfilled from ``hmis_client_profile`` below, which is on its way out —
+    # a note can outlive the client row it used to point at.
+    client_hmis_id = models.CharField(max_length=50, blank=True, db_index=True)
     hmis_client_profile = models.ForeignKey(HmisClientProfile, on_delete=models.CASCADE, related_name="notes")
     created_by = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name="hmis_notes")
     title = models.CharField(max_length=255, null=True, blank=True)

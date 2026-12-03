@@ -190,6 +190,7 @@ class UpdateHmisClientProfileInput(HmisClientProfileBaseType):
 @strawberry_django.filter_type(HmisNote, lookups=True)
 class HmisNoteFilter:
     hmis_client_profile: Optional[ID]
+    client_hmis_id: Optional[str]
     created_by: Optional[ID]
     authors = make_in_filter("created_by", ID)
 
@@ -239,6 +240,9 @@ class HmisClientProgramType:
 class HmisNoteType:
     id: ID
     hmis_id: str
+    # The Clarity client id this note belongs to. Callers that need the client
+    # read it from Clarity with this id; there is no nested local client type.
+    client_hmis_id: str
     hmis_client_profile: HmisClientProfileType
 
     added_date: Optional[datetime.datetime]

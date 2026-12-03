@@ -392,6 +392,7 @@ class Mutation:
             HmisNote,
             {
                 "hmis_id": data.hmis_id,
+                "client_hmis_id": data.client_hmis_id,
                 "hmis_client_profile": hmis_client_profile,
                 "created_by": get_current_user(info),
             },
