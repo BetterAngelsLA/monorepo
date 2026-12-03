@@ -3,7 +3,6 @@ from typing import Any, Dict, Iterable, cast
 import requests
 import strawberry
 import strawberry_django
-from django.contrib.auth import get_user_model
 from django.contrib.auth import login as django_login
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
@@ -17,6 +16,7 @@ from strawberry_django.auth.utils import get_current_user
 from strawberry_django.mutations import resolvers
 from strawberry_django.pagination import OffsetPaginated
 
+from accounts.models import User
 from accounts.types import CurrentUserType
 from betterangels_backend import settings
 from common.constants import HMIS_SESSION_KEY_NAME
@@ -52,8 +52,6 @@ from .types import (
     UpdateHmisNoteInput,
     UpdateHmisNoteLocationInput,
 )
-
-User = get_user_model()
 
 # One message for every rejection so the endpoint cannot report whether a
 # Clarity user is linked to a BetterAngels account.
@@ -417,7 +415,7 @@ class Mutation:
         self, info: Info, data: CreateHmisNoteServiceRequestInput
     ) -> ServiceRequestType:
         with transaction.atomic():
-            user = get_current_user(info)
+            user = cast(User, get_current_user(info))
 
             # The organization is only used to namespace a free-text "other"
             # service; a standard service carries its own OrganizationService.
