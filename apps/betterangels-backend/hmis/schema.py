@@ -263,9 +263,10 @@ class Mutation:
         except IntegrityError:
             # A concurrent login won the race to create this link or its
             # organization; read back what it wrote.
-            link = HmisUserLink.objects.select_related("user").filter(hmis_user_id=hmis_user_id).first()
-            if link is None:
+            raced_link = HmisUserLink.objects.select_related("user").filter(hmis_user_id=hmis_user_id).first()
+            if raced_link is None:
                 raise
+            link = raced_link
 
         if not link.user.is_active:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
