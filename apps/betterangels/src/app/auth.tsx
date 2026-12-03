@@ -1,14 +1,16 @@
 import {
   AuthContainer,
   endReferralDraftSession,
+  HmisWebViewLogin,
   useClearLocalSession,
+  useLinkHmisSession,
 } from '@monorepo/expo/betterangels';
 import { Colors } from '@monorepo/expo/shared/static';
 import { Button } from '@monorepo/expo/shared/ui-components';
 import * as Application from 'expo-application';
 import { useRouter } from 'expo-router';
 import * as Updates from 'expo-updates';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import Logo from './assets/images/logo.svg';
@@ -22,6 +24,9 @@ const SHARED_BUTTON_PROPS = {
 export default function Auth() {
   const router = useRouter();
   const clearLocalSession = useClearLocalSession();
+  const linkHmisSession = useLinkHmisSession();
+  const [hmisModalOpen, setHmisModalOpen] = useState(false);
+  const [hmisError, setHmisError] = useState('');
   const nativeVersion = Application.nativeApplicationVersion;
   const otaId = Updates.updateId;
   const otaVersion = otaId ? otaId.slice(0, 7) : 'N/A';
@@ -58,15 +63,30 @@ export default function Auth() {
         <Button
           {...SHARED_BUTTON_PROPS}
           accessibilityHint="Opens HMIS login for service providers"
-          onPress={() =>
-            router.navigate({
-              pathname: '/sign-in',
-              params: { provider: 'hmis' },
-            })
-          }
+          onPress={() => {
+            setHmisError('');
+            setHmisModalOpen(true);
+          }}
           testID="hmis-login-button"
           title="HMIS"
           variant="secondary"
+        />
+
+        {!!hmisError && <Text style={styles.error}>{hmisError}</Text>}
+
+        {/* Signs in on Clarity's own page, without leaving this screen. */}
+        <HmisWebViewLogin
+          visible={hmisModalOpen}
+          onClose={() => setHmisModalOpen(false)}
+          onSignedIn={async () => {
+            setHmisModalOpen(false);
+            try {
+              await linkHmisSession();
+            } catch (e) {
+              console.error(e);
+              setHmisError(e instanceof Error ? e.message : 'Login failed');
+            }
+          }}
         />
 
         <View style={styles.versionContainer}>
@@ -79,6 +99,7 @@ export default function Auth() {
 }
 
 const styles = StyleSheet.create({
+  error: { color: Colors.ERROR, marginTop: 8, textAlign: 'center' },
   buttonStack: {
     gap: 16,
     width: '100%',

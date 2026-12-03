@@ -1,6 +1,9 @@
+import { useApiConfig } from '@monorepo/ba-platform';
 import { MODERN_BROWSER_USER_AGENT } from '@monorepo/expo/shared/clients';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { useRef } from 'react';
+
+import { resolveHmisDirectBaseUrl } from '../api/resolveHmisDirectBaseUrl';
 import {
   ActivityIndicator,
   Modal,
@@ -14,8 +17,8 @@ import { WebView, type WebViewNavigation } from 'react-native-webview';
 
 type TProps = {
   visible: boolean;
-  /** Clarity web host — `resolveHmisDirectBaseUrl()`. */
-  baseUrl: string;
+  /** Clarity web host; resolved from the BA environment when omitted. */
+  baseUrl?: string;
   onClose: () => void;
   /** Called once, after Clarity has established a session. */
   onSignedIn: () => void;
@@ -44,6 +47,8 @@ export function HmisWebViewLogin({
   onSignedIn,
 }: TProps) {
   const signedIn = useRef(false);
+  const { apiUrl } = useApiConfig();
+  const clarityBaseUrl = baseUrl ?? resolveHmisDirectBaseUrl(apiUrl);
 
   const handleNavigationChange = (navigation: WebViewNavigation) => {
     // Clarity lands on `/horizon/...` once the session is established; before
@@ -76,7 +81,7 @@ export function HmisWebViewLogin({
         </View>
 
         <WebView
-          source={{ uri: `${baseUrl}/login` }}
+          source={{ uri: `${clarityBaseUrl}/login` }}
           // Clarity serves an "unsupported browser" page to a WKWebView agent;
           // this is the same browser string the native requests send.
           userAgent={MODERN_BROWSER_USER_AGENT}

@@ -1,0 +1,38 @@
+import { useMutation } from '@apollo/client/react';
+import { useApiConfig } from '@monorepo/ba-platform';
+import CookieManager from '@preeternal/react-native-cookie-manager';
+import { useCallback } from 'react';
+import { useUser } from '../../providers/user/UserProvider';
+import { HmisSessionLinkDocument } from '../api/__generated__/HmisSessionLink.generated';
+import { resolveHmisDirectBaseUrl } from '../api/resolveHmisDirectBaseUrl';
+
+/**
+ * Trades the Clarity session on the device for a BetterAngels session.
+ *
+ * Call this after Clarity has authenticated — with the WebView that means once
+ * `HmisWebViewLogin` reports the `/horizon` transition. The backend replays the
+ * cookie against Clarity to confirm the identity before logging anyone in, so a
+ * stale or forged cookie signs nobody in.
+ */
+export function useLinkHmisSession(): () => Promise<void> {
+  const { apiUrl } = useApiConfig();
+  const [linkHmisSession] = useMutation(HmisSessionLinkDocument);
+  const { refetchUser } = useUser();
+
+  return useCallback(async () => {
+    const baseUrl = resolveHmisDirectBaseUrl(apiUrl);
+    const cookies = await CookieManager.getCookieHeader(baseUrl);
+    const { data, error } = await linkHmisSession({ variables: { cookies } });
+
+    const res = data?.hmisSessionLink;
+
+    if (error || res?.__typename !== 'HmisLoginSuccess') {
+      // Never surface server text: a bad password and an unlinked account must
+      // look the same to the person trying to sign in.
+      console.error('[hmisSessionLink]', error ?? res);
+      throw new Error('Sorry, login failed.');
+    }
+
+    await refetchUser();
+  }, [apiUrl, linkHmisSession, refetchUser]);
+}

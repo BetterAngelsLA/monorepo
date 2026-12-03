@@ -8,3 +8,5 @@
 export { ClientHmisDirect } from './ClientHmisDirect';
 export { ClientsScreenHmisDirect } from './ClientsScreenHmisDirect';
 export { HmisDirectRelink } from './components/HmisDirectRelink';
+export { HmisWebViewLogin } from './components/HmisWebViewLogin';
+export { useLinkHmisSession } from './hooks/useLinkHmisSession';
