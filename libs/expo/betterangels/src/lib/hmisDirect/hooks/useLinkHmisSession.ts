@@ -21,7 +21,13 @@ export function useLinkHmisSession(): () => Promise<void> {
 
   return useCallback(async () => {
     const baseUrl = resolveHmisDirectBaseUrl(apiUrl);
-    const cookies = await CookieManager.getCookieHeader(baseUrl);
+    // `true` selects WKWebView's cookie store. Clarity's session cookie is set
+    // inside the WebView and lives only there; the default (foundation) store
+    // never sees it, so reading that one hands the backend a jar containing the
+    // CSRF cookie and none of the login. Android ignores the flag and always
+    // reads the WebView store.
+    const cookies = await CookieManager.getCookieHeader(baseUrl, true);
+
     const { data, error } = await linkHmisSession({ variables: { cookies } });
 
     const res = data?.hmisSessionLink;

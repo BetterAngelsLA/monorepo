@@ -1,3 +1,4 @@
+import logging
 from http.cookies import SimpleCookie
 from typing import Any, Dict, Iterable, cast
 
@@ -60,6 +61,16 @@ User = get_user_model()
 # One message for every rejection so the endpoint cannot report whether a
 # Clarity user is linked to a BetterAngels account.
 INVALID_HMIS_SESSION = "Invalid credentials or HMIS login failed"
+
+# Clarity answers `Vary: User-Agent` and serves an "unsupported browser" page to
+# unfamiliar agents, so the verification request has to look like the client
+# that signed in. This is the same string the app's WebView sends.
+HMIS_BROWSER_USER_AGENT = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36"
+)
+
+logger = logging.getLogger(__name__)
 
 
 # Custom schema directive to mark HMIS operations
@@ -210,7 +221,10 @@ class Mutation:
             response = requests.get(
                 f"{hmis_rest_url.rstrip('/')}/api1/current-user",
                 params={"fields": "id"},
-                headers={"Accept": "application/json, text/plain, */*"},
+                headers={
+                    "Accept": "application/json, text/plain, */*",
+                    "User-Agent": HMIS_BROWSER_USER_AGENT,
+                },
                 cookies=cookie_dict,
                 timeout=10,
                 # A redirect would replay the manually supplied session cookie
@@ -239,6 +253,13 @@ class Mutation:
             HmisUserLink.objects.select_related("user").filter(hmis_user_id=hmis_user_id, user__is_active=True).first()
         )
         if not link:
+            # Clarity vouched for this person, so the id is the thing an admin
+            # needs to provision the link; the caller still gets the generic
+            # rejection.
+            logger.warning(
+                "HMIS session verified for Clarity user %s, but no BetterAngels link exists",
+                hmis_user_id,
+            )
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
         user = link.user
