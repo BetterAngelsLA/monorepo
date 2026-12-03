@@ -4,6 +4,9 @@ import {
   ClientsAddNoteHmis,
   ClientsScreenHmisDirect,
   FeatureFlags,
+  InteractionOriginScreen,
+  isFlowId,
+  isInteractionOriginScreen,
   useUser,
 } from '@monorepo/expo/betterangels';
 import { useFeatureFlagActive } from '@monorepo/react/shared';
@@ -11,7 +14,12 @@ import { useLocalSearchParams } from 'expo-router';
 import Logo from '../assets/images/logo.svg';
 
 export default function HomeScreen() {
-  const { createInteraction } = useLocalSearchParams();
+  const { createInteraction, interactionFlowId, interactionOriginScreen } =
+    useLocalSearchParams<{
+      createInteraction?: string;
+      interactionFlowId?: string;
+      interactionOriginScreen?: InteractionOriginScreen;
+    }>();
   const { user } = useUser();
 
   // The demo talks to Clarity directly with the user's HMIS token, so it
@@ -31,7 +39,19 @@ export default function HomeScreen() {
       return <ClientsAddNoteHmis Logo={Logo} />;
     }
 
-    return <ClientsAddInteraction Logo={Logo} />;
+    return (
+      <ClientsAddInteraction
+        Logo={Logo}
+        interactionFlowId={
+          isFlowId(interactionFlowId) ? interactionFlowId : undefined
+        }
+        interactionOriginScreen={
+          isInteractionOriginScreen(interactionOriginScreen)
+            ? interactionOriginScreen
+            : undefined
+        }
+      />
+    );
   }
 
   return <Clients Logo={Logo} />;

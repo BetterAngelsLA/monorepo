@@ -1,10 +1,14 @@
 import { PlusIcon } from '@monorepo/expo/shared/icons';
 import { Colors } from '@monorepo/expo/shared/static';
 import { IconButton } from '@monorepo/expo/shared/ui-components';
-import { useRouter } from 'expo-router';
 import { ReactNode, useCallback } from 'react';
 import { Pressable, StyleSheet, ViewStyle } from 'react-native';
+import {
+  InteractionCreationSource,
+  InteractionOriginScreen,
+} from '../../analytics';
 import { useUserTeamPreference } from '../../state';
+import { openInteractionForm } from './openInteractionForm';
 
 type TProps = {
   clientProfileId: string;
@@ -13,6 +17,28 @@ type TProps = {
   style?: ViewStyle;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /**
+   * The surface offering the control.
+   *
+   * Required, not optional: it is what reaches `interaction_created`, so a
+   * control without it creates an interaction no funnel can see. A required
+   * prop puts that on the compiler rather than on review.
+   */
+  source: InteractionCreationSource;
+  /** Already started by an earlier step, e.g. the blue-plus add sheet. */
+  flowId?: string;
+  /** Only for the blue-plus journey. */
+  originScreen?: InteractionOriginScreen;
+  /**
+   * Runs after the event is recorded and before the navigation.
+   *
+   * The blue-plus picker uses it to retire the id it was opened with, so a
+   * second pick starts a journey of its own instead of reusing one that already
+   * completed. It must run before the navigation: `router.setParams` targets
+   * the focused route, and after the push that is the interaction form, where
+   * the id is still needed.
+   */
+  beforeAction?: () => void;
 };
 
 export function CreateClientInteractionBtn(props: TProps) {
@@ -23,24 +49,31 @@ export function CreateClientInteractionBtn(props: TProps) {
     style,
     accessibilityLabel = 'create an interaction',
     accessibilityHint = 'create new interaction',
+    source,
+    flowId,
+    originScreen,
+    beforeAction,
   } = props;
 
-  const router = useRouter();
   const [teamPreference] = useUserTeamPreference();
 
   const handleNavigateToNewNote = useCallback(() => {
-    const params: Record<string, string> = {
+    openInteractionForm({
       clientProfileId,
-    };
-    if (teamPreference) {
-      params.teamId = teamPreference;
-    }
-
-    router.navigate({
-      pathname: '/note/create',
-      params,
+      source,
+      flowId,
+      originScreen,
+      teamId: teamPreference,
+      beforeAction,
     });
-  }, [clientProfileId, teamPreference, router]);
+  }, [
+    clientProfileId,
+    source,
+    flowId,
+    originScreen,
+    teamPreference,
+    beforeAction,
+  ]);
 
   const isDisabled = !!disabled;
 
