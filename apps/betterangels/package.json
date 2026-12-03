@@ -62,6 +62,7 @@
     "expo-camera": "*",
     "react-native-safe-area-context": "*",
     "react-native-reanimated": "*",
+    "react-native-webview": "*",
     "expo-clipboard": "*",
     "@react-native-community/datetimepicker": "*",
     "react-native-open-maps": "*",
