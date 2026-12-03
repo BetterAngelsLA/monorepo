@@ -613,33 +613,6 @@ export type CreateClientProfileInput = {
 
 export type CreateClientProfilePayload = ClientProfileType | OperationInfo;
 
-export type CreateHmisClientProfileInput = {
-  hmisId: Scalars['String']['input'];
-  uniqueIdentifier: Scalars['String']['input'];
-};
-
-export type CreateHmisClientProfilePayload = HmisClientProfileType | OperationInfo;
-
-<<<<<<< HEAD
-=======
-<<<<<<< HEAD
-=======
-export type CreateHmisClientProgramPayload = OperationInfo | ProgramEnrollmentType;
-
-export type CreateHmisNoteInput = {
-<<<<<<< HEAD
-  clientHmisId: Scalars['String']['input'];
-  clientUniqueIdentifier?: InputMaybe<Scalars['String']['input']>;
-=======
-  hmisClientProfileId: Scalars['String']['input'];
->>>>>>> 2f39bbedb (refactor(hmis)!: link notes instead of mirroring them (#2741))
-  hmisId: Scalars['String']['input'];
-};
-
-export type CreateHmisNotePayload = HmisNoteType | OperationInfo;
-
->>>>>>> 39b24f6ab (refactor(hmis)!: identify the client by its Clarity id when linking a note)
->>>>>>> 5ee0c4835 (refactor(hmis)!: link notes instead of mirroring them (#2741))
 export type CreateHmisNoteServiceRequestInput = {
   clientHmisId: Scalars['String']['input'];
   noteHmisId: Scalars['String']['input'];
@@ -1149,104 +1122,6 @@ export enum HmisAgencyEnum {
   Vash = 'VASH'
 }
 
-export type HmisClientProfileFilter = {
-  AND?: InputMaybe<HmisClientProfileFilter>;
-  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
-  NOT?: InputMaybe<HmisClientProfileFilter>;
-  OR?: InputMaybe<HmisClientProfileFilter>;
-  search?: InputMaybe<Scalars['String']['input']>;
-};
-
-export type HmisClientProfileOrdering = {
-  addedDate?: InputMaybe<Ordering>;
-  firstName?: InputMaybe<Ordering>;
-  id?: InputMaybe<Ordering>;
-  lastName?: InputMaybe<Ordering>;
-  lastUpdated?: InputMaybe<Ordering>;
-};
-
-export type HmisClientProfileType = {
-  __typename: 'HmisClientProfileType';
-  adaAccommodation?: Maybe<Array<AdaAccommodationEnum>>;
-  addedDate?: Maybe<Scalars['DateTime']['output']>;
-  additionalRaceEthnicityDetail?: Maybe<Scalars['String']['output']>;
-  address?: Maybe<Scalars['String']['output']>;
-  age?: Maybe<Scalars['Int']['output']>;
-  alias?: Maybe<Scalars['String']['output']>;
-  birthDate?: Maybe<Scalars['Date']['output']>;
-  californiaId?: Maybe<Scalars['String']['output']>;
-  createdBy?: Maybe<UserType>;
-  dobQuality?: Maybe<HmisDobQualityEnum>;
-  email?: Maybe<Scalars['NonBlankString']['output']>;
-  eyeColor?: Maybe<EyeColorEnum>;
-  firstName?: Maybe<Scalars['NonBlankString']['output']>;
-  gender?: Maybe<Array<HmisGenderEnum>>;
-  genderIdentityText?: Maybe<Scalars['String']['output']>;
-  hairColor?: Maybe<HairColorEnum>;
-  heightInInches?: Maybe<Scalars['Float']['output']>;
-  hmisId?: Maybe<Scalars['String']['output']>;
-  id: Scalars['ID']['output'];
-  importantNotes?: Maybe<Scalars['String']['output']>;
-  lastName?: Maybe<Scalars['NonBlankString']['output']>;
-  lastUpdated?: Maybe<Scalars['DateTime']['output']>;
-  livingSituation?: Maybe<LivingSituationEnum>;
-  mailingAddress?: Maybe<Scalars['String']['output']>;
-  maritalStatus?: Maybe<MaritalStatusEnum>;
-  nameMiddle?: Maybe<Scalars['NonBlankString']['output']>;
-  nameQuality?: Maybe<HmisNameQualityEnum>;
-  nameSuffix?: Maybe<HmisSuffixEnum>;
-  personalId?: Maybe<Scalars['String']['output']>;
-  phoneNumbers?: Maybe<Array<PhoneNumberType>>;
-  physicalDescription?: Maybe<Scalars['String']['output']>;
-  placeOfBirth?: Maybe<Scalars['String']['output']>;
-  preferredCommunication?: Maybe<Array<PreferredCommunicationEnum>>;
-  preferredLanguage?: Maybe<LanguageEnum>;
-  profilePhoto?: Maybe<DjangoImageType>;
-  pronouns?: Maybe<PronounEnum>;
-  pronounsOther?: Maybe<Scalars['String']['output']>;
-  raceEthnicity?: Maybe<Array<HmisRaceEnum>>;
-  residenceAddress?: Maybe<Scalars['String']['output']>;
-  residenceGeolocation?: Maybe<Scalars['Point']['output']>;
-  spokenLanguages?: Maybe<Array<LanguageEnum>>;
-  ssn1?: Maybe<Scalars['String']['output']>;
-  ssn2?: Maybe<Scalars['String']['output']>;
-  ssn3?: Maybe<Scalars['String']['output']>;
-  ssnQuality?: Maybe<HmisSsnQualityEnum>;
-  unhousedStartDate?: Maybe<Scalars['Date']['output']>;
-  uniqueIdentifier?: Maybe<Scalars['String']['output']>;
-  veteran?: Maybe<HmisVeteranStatusEnum>;
-};
-
-export type HmisClientProfileTypeOffsetPaginated = {
-  __typename: 'HmisClientProfileTypeOffsetPaginated';
-  pageInfo: OffsetPaginationInfo;
-  /** List of paginated results. */
-  results: Array<HmisClientProfileType>;
-  /** Total count of existing results. */
-  totalCount: Scalars['Int']['output'];
-};
-
-export enum HmisDobQualityEnum {
-  DontKnow = 'DONT_KNOW',
-  Full = 'FULL',
-  NotCollected = 'NOT_COLLECTED',
-  NoAnswer = 'NO_ANSWER',
-  Partial = 'PARTIAL'
-}
-
-export enum HmisGenderEnum {
-  Different = 'DIFFERENT',
-  DontKnow = 'DONT_KNOW',
-  ManBoy = 'MAN_BOY',
-  NonBinary = 'NON_BINARY',
-  NotCollected = 'NOT_COLLECTED',
-  NoAnswer = 'NO_ANSWER',
-  Questioning = 'QUESTIONING',
-  Specific = 'SPECIFIC',
-  Transgender = 'TRANSGENDER',
-  WomanGirl = 'WOMAN_GIRL'
-}
-
 export type HmisLoginError = {
   __typename: 'HmisLoginError';
   field?: Maybe<Scalars['String']['output']>;
@@ -1259,14 +1134,6 @@ export type HmisLoginSuccess = {
 };
 
 export type HmisLoginSuccessHmisLoginError = HmisLoginError | HmisLoginSuccess;
-
-export enum HmisNameQualityEnum {
-  DontKnow = 'DONT_KNOW',
-  Full = 'FULL',
-  NotCollected = 'NOT_COLLECTED',
-  NoAnswer = 'NO_ANSWER',
-  Partial = 'PARTIAL'
-}
 
 export type HmisNoteLinkInput = {
   clientHmisId: Scalars['String']['input'];
@@ -1317,48 +1184,6 @@ export type HmisProfileTypeOffsetPaginated = {
   /** Total count of existing results. */
   totalCount: Scalars['Int']['output'];
 };
-
-export enum HmisRaceEnum {
-  Asian = 'ASIAN',
-  Black = 'BLACK',
-  DontKnow = 'DONT_KNOW',
-  Hispanic = 'HISPANIC',
-  Indigenous = 'INDIGENOUS',
-  MiddleEastern = 'MIDDLE_EASTERN',
-  NotCollected = 'NOT_COLLECTED',
-  NoAnswer = 'NO_ANSWER',
-  PacificIslander = 'PACIFIC_ISLANDER',
-  White = 'WHITE'
-}
-
-export enum HmisSsnQualityEnum {
-  DontKnow = 'DONT_KNOW',
-  Full = 'FULL',
-  NotCollected = 'NOT_COLLECTED',
-  NoAnswer = 'NO_ANSWER',
-  Partial = 'PARTIAL'
-}
-
-export enum HmisSuffixEnum {
-  DontKnow = 'DONT_KNOW',
-  Fifth = 'FIFTH',
-  First = 'FIRST',
-  Fourth = 'FOURTH',
-  Jr = 'JR',
-  NoAnswer = 'NO_ANSWER',
-  Second = 'SECOND',
-  Sixth = 'SIXTH',
-  Sr = 'SR',
-  Third = 'THIRD'
-}
-
-export enum HmisVeteranStatusEnum {
-  DontKnow = 'DONT_KNOW',
-  No = 'NO',
-  NotCollected = 'NOT_COLLECTED',
-  NoAnswer = 'NO_ANSWER',
-  Yes = 'YES'
-}
 
 export type IdFilterLookup = {
   /** Case-sensitive containment test. Filter will be skipped on `null` value */
@@ -1579,7 +1404,6 @@ export type Mutation = {
   createClientHouseholdMember: CreateClientHouseholdMemberPayload;
   createClientProfile: CreateClientProfilePayload;
   createClientProfileDataImport: CreateClientProfileDataImportPayload;
-  createHmisClientProfile: CreateHmisClientProfilePayload;
   createHmisNoteServiceRequest: CreateHmisNoteServiceRequestPayload;
   createHmisProfile: CreateHmisProfilePayload;
   createMediaLink: CreateMediaLinkPayload;
@@ -1637,7 +1461,6 @@ export type Mutation = {
   updateClientHouseholdMember: UpdateClientHouseholdMemberPayload;
   updateClientProfile: UpdateClientProfilePayload;
   updateCurrentUser: UpdateCurrentUserPayload;
-  updateHmisClientProfile: UpdateHmisClientProfilePayload;
   updateHmisProfile: UpdateHmisProfilePayload;
   updateMediaLink: UpdateMediaLinkPayload;
   updateNote: UpdateNotePayload;
@@ -1697,11 +1520,6 @@ export type MutationCreateClientProfileArgs = {
 
 export type MutationCreateClientProfileDataImportArgs = {
   data: CreateProfileDataImportInput;
-};
-
-
-export type MutationCreateHmisClientProfileArgs = {
-  data: CreateHmisClientProfileInput;
 };
 
 
@@ -1977,11 +1795,6 @@ export type MutationUpdateClientProfileArgs = {
 
 export type MutationUpdateCurrentUserArgs = {
   data: UpdateUserInput;
-};
-
-
-export type MutationUpdateHmisClientProfileArgs = {
-  data: UpdateHmisClientProfileInput;
 };
 
 
@@ -2599,8 +2412,6 @@ export type Query = {
   currentUser: CurrentUserType;
   densityScale?: Maybe<DensityScaleType>;
   featureControls: FeatureControlData;
-  hmisClientProfile: HmisClientProfileType;
-  hmisClientProfiles: HmisClientProfileTypeOffsetPaginated;
   hmisNoteLinkages: HmisNoteLinkagesType;
   hmisNoteLocations: Array<HmisNoteLocationType>;
   hmisProfile: HmisProfileType;
@@ -2723,18 +2534,6 @@ export type QueryDensityScaleArgs = {
   regionCodes?: InputMaybe<Array<Scalars['String']['input']>>;
   startDate?: InputMaybe<Scalars['Date']['input']>;
   zoom: Scalars['Int']['input'];
-};
-
-
-export type QueryHmisClientProfileArgs = {
-  id: Scalars['ID']['input'];
-};
-
-
-export type QueryHmisClientProfilesArgs = {
-  filters?: InputMaybe<HmisClientProfileFilter>;
-  ordering?: Array<HmisClientProfileOrdering>;
-  pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
 
@@ -3960,51 +3759,6 @@ export type UpdateClientProfilePayload = ClientProfileType | OperationInfo;
 
 export type UpdateCurrentUserPayload = CurrentUserType | OperationInfo | UserType;
 
-export type UpdateHmisClientProfileInput = {
-  adaAccommodation?: InputMaybe<Array<AdaAccommodationEnum>>;
-  additionalRaceEthnicityDetail?: InputMaybe<Scalars['String']['input']>;
-  address?: InputMaybe<Scalars['String']['input']>;
-  alias?: InputMaybe<Scalars['String']['input']>;
-  birthDate?: InputMaybe<Scalars['Date']['input']>;
-  californiaId?: InputMaybe<Scalars['String']['input']>;
-  dobQuality?: InputMaybe<HmisDobQualityEnum>;
-  email?: InputMaybe<Scalars['NonBlankString']['input']>;
-  eyeColor?: InputMaybe<EyeColorEnum>;
-  firstName?: InputMaybe<Scalars['NonBlankString']['input']>;
-  gender: Array<HmisGenderEnum>;
-  genderIdentityText?: InputMaybe<Scalars['String']['input']>;
-  hairColor?: InputMaybe<HairColorEnum>;
-  heightInInches?: InputMaybe<Scalars['Float']['input']>;
-  id: Scalars['ID']['input'];
-  importantNotes?: InputMaybe<Scalars['String']['input']>;
-  lastName?: InputMaybe<Scalars['NonBlankString']['input']>;
-  livingSituation?: InputMaybe<LivingSituationEnum>;
-  mailingAddress?: InputMaybe<Scalars['String']['input']>;
-  maritalStatus?: InputMaybe<MaritalStatusEnum>;
-  nameMiddle?: InputMaybe<Scalars['NonBlankString']['input']>;
-  nameQuality?: InputMaybe<HmisNameQualityEnum>;
-  nameSuffix?: InputMaybe<HmisSuffixEnum>;
-  phoneNumbers?: InputMaybe<Array<PhoneNumberInput>>;
-  physicalDescription?: InputMaybe<Scalars['String']['input']>;
-  placeOfBirth?: InputMaybe<Scalars['String']['input']>;
-  preferredCommunication?: InputMaybe<Array<PreferredCommunicationEnum>>;
-  preferredLanguage?: InputMaybe<LanguageEnum>;
-  pronouns?: InputMaybe<PronounEnum>;
-  pronounsOther?: InputMaybe<Scalars['String']['input']>;
-  raceEthnicity: Array<HmisRaceEnum>;
-  residenceAddress?: InputMaybe<Scalars['String']['input']>;
-  residenceGeolocation?: InputMaybe<Scalars['Point']['input']>;
-  spokenLanguages?: InputMaybe<Array<LanguageEnum>>;
-  ssn1?: InputMaybe<Scalars['String']['input']>;
-  ssn2?: InputMaybe<Scalars['String']['input']>;
-  ssn3?: InputMaybe<Scalars['String']['input']>;
-  ssnQuality?: InputMaybe<HmisSsnQualityEnum>;
-  unhousedStartDate?: InputMaybe<Scalars['Date']['input']>;
-  veteran?: InputMaybe<HmisVeteranStatusEnum>;
-};
-
-export type UpdateHmisClientProfilePayload = HmisClientProfileType | OperationInfo;
-
 export type UpdateHmisProfilePayload = HmisProfileType | OperationInfo;
 
 export type UpdateMediaLinkInput = {
@@ -4198,7 +3952,6 @@ export type UserType = {
   hasAcceptedPrivacyPolicy?: Maybe<Scalars['Boolean']['output']>;
   hasAcceptedTos?: Maybe<Scalars['Boolean']['output']>;
   id: Scalars['ID']['output'];
-  isHmisUser?: Maybe<Scalars['Boolean']['output']>;
   /** @deprecated Use userPermissions check instead. */
   isOutreachAuthorized?: Maybe<Scalars['Boolean']['output']>;
   lastName?: Maybe<Scalars['NonBlankString']['output']>;

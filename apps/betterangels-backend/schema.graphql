@@ -620,31 +620,6 @@ input CreateClientProfileInput {
 
 union CreateClientProfilePayload = ClientProfileType | OperationInfo
 
-input CreateHmisClientProfileInput {
-  hmisId: String!
-  uniqueIdentifier: String!
-}
-
-union CreateHmisClientProfilePayload = HmisClientProfileType | OperationInfo
-
-<<<<<<< HEAD
-=======
-union CreateHmisClientProgramPayload = ProgramEnrollmentType | OperationInfo
-
-input CreateHmisNoteInput {
-<<<<<<< HEAD
-  hmisId: String!
-  clientHmisId: String!
-  clientUniqueIdentifier: String = null
-=======
-  hmisClientProfileId: String!
-  hmisId: String!
->>>>>>> 2f39bbedb (refactor(hmis)!: link notes instead of mirroring them (#2741))
-}
-
-union CreateHmisNotePayload = HmisNoteType | OperationInfo
-
->>>>>>> 39b24f6ab (refactor(hmis)!: identify the client by its Clarity id when linking a note)
 input CreateHmisNoteServiceRequestInput {
   clientHmisId: String!
   noteHmisId: String!
@@ -1129,104 +1104,6 @@ enum HmisAgencyEnum {
   VASH
 }
 
-input HmisClientProfileFilter {
-  AND: HmisClientProfileFilter
-  OR: HmisClientProfileFilter
-  NOT: HmisClientProfileFilter
-  DISTINCT: Boolean
-  search: String
-}
-
-input HmisClientProfileOrdering {
-  id: Ordering
-  firstName: Ordering
-  lastName: Ordering
-  addedDate: Ordering
-  lastUpdated: Ordering
-}
-
-type HmisClientProfileType {
-  alias: String
-  birthDate: Date
-  dobQuality: HmisDobQualityEnum
-  firstName: NonBlankString
-  lastName: NonBlankString
-  nameQuality: HmisNameQualityEnum
-  ssn1: String
-  ssn2: String
-  ssn3: String
-  ssnQuality: HmisSsnQualityEnum
-  gender: [HmisGenderEnum!]
-  genderIdentityText: String
-  nameMiddle: NonBlankString
-  nameSuffix: HmisSuffixEnum
-  raceEthnicity: [HmisRaceEnum!]
-  additionalRaceEthnicityDetail: String
-  veteran: HmisVeteranStatusEnum
-  adaAccommodation: [AdaAccommodationEnum!]
-  address: String
-  californiaId: String
-  email: NonBlankString
-  eyeColor: EyeColorEnum
-  hairColor: HairColorEnum
-  heightInInches: Float
-  importantNotes: String
-  livingSituation: LivingSituationEnum
-  mailingAddress: String
-  maritalStatus: MaritalStatusEnum
-  physicalDescription: String
-  placeOfBirth: String
-  preferredCommunication: [PreferredCommunicationEnum!]
-  preferredLanguage: LanguageEnum
-  pronouns: PronounEnum
-  pronounsOther: String
-  residenceAddress: String
-  residenceGeolocation: Point
-  spokenLanguages: [LanguageEnum!]
-  unhousedStartDate: Date
-  id: ID!
-  profilePhoto: DjangoImageType
-  hmisId: String
-  personalId: String
-  uniqueIdentifier: String
-  addedDate: DateTime
-  lastUpdated: DateTime
-  age: Int
-  phoneNumbers: [PhoneNumberType!]
-  createdBy: UserType
-}
-
-type HmisClientProfileTypeOffsetPaginated {
-  pageInfo: OffsetPaginationInfo!
-
-  """Total count of existing results."""
-  totalCount: Int!
-
-  """List of paginated results."""
-  results: [HmisClientProfileType!]!
-}
-
-enum HmisDobQualityEnum {
-  FULL
-  PARTIAL
-  DONT_KNOW
-  NO_ANSWER
-  NOT_COLLECTED
-}
-
-enum HmisGenderEnum {
-  WOMAN_GIRL
-  MAN_BOY
-  SPECIFIC
-  TRANSGENDER
-  NON_BINARY
-  QUESTIONING
-  DIFFERENT
-  DONT_KNOW
-  NO_ANSWER
-  NOT_COLLECTED
-}
-
 type HmisLoginError {
   message: String!
   field: String
@@ -1237,14 +1114,6 @@ type HmisLoginSuccess {
 }
 
 union HmisLoginSuccessHmisLoginError = HmisLoginSuccess | HmisLoginError
-
-enum HmisNameQualityEnum {
-  FULL
-  PARTIAL
-  DONT_KNOW
-  NO_ANSWER
-  NOT_COLLECTED
-}
 
 input HmisNoteLinkInput {
   clientHmisId: String!
@@ -1292,48 +1161,6 @@ type HmisProfileTypeOffsetPaginated {
 
   """List of paginated results."""
   results: [HmisProfileType!]!
-}
-
-enum HmisRaceEnum {
-  INDIGENOUS
-  ASIAN
-  BLACK
-  HISPANIC
-  MIDDLE_EASTERN
-  PACIFIC_ISLANDER
-  WHITE
-  DONT_KNOW
-  NO_ANSWER
-  NOT_COLLECTED
-}
-
-enum HmisSsnQualityEnum {
-  FULL
-  PARTIAL
-  DONT_KNOW
-  NO_ANSWER
-  NOT_COLLECTED
-}
-
-enum HmisSuffixEnum {
-  JR
-  SR
-  FIRST
-  SECOND
-  THIRD
-  FOURTH
-  FIFTH
-  SIXTH
-  DONT_KNOW
-  NO_ANSWER
-}
-
-enum HmisVeteranStatusEnum {
-  NO
-  YES
-  DONT_KNOW
-  NO_ANSWER
-  NOT_COLLECTED
 }
 
 input IDFilterLookup {
@@ -1603,8 +1430,6 @@ type Mutation {
   createClientProfileDataImport(data: CreateProfileDataImportInput!): CreateClientProfileDataImportPayload! @hasPerm(permissions: [{ app: "clients", permission: "add_clientprofileimportrecord" }], any: true)
   importClientProfile(data: ImportClientProfileInput!): ImportClientProfilePayload! @hasPerm(permissions: [{ app: "clients", permission: "add_clientprofileimportrecord" }], any: true)
   hmisSessionLink(cookies: String!): HmisLoginSuccessHmisLoginError! @hmisDirective
-  createHmisClientProfile(data: CreateHmisClientProfileInput!): CreateHmisClientProfilePayload! @hmisDirective @isHmisAuthenticated
-  updateHmisClientProfile(data: UpdateHmisClientProfileInput!): UpdateHmisClientProfilePayload! @hmisDirective @isHmisAuthenticated
   upsertHmisNoteLocation(data: HmisNoteLocationInput!): UpsertHmisNoteLocationPayload! @hmisDirective @isHmisAuthenticated
   deleteHmisNoteLocation(data: HmisNoteLinkInput!): DeleteHmisNoteLocationPayload! @hmisDirective @isHmisAuthenticated
   createHmisNoteServiceRequest(data: CreateHmisNoteServiceRequestInput!): CreateHmisNoteServiceRequestPayload! @hmisDirective @isHmisAuthenticated
@@ -2204,8 +2029,6 @@ type Query {
   clientDocuments(clientId: String!, filters: ClientDocumentFilter, pagination: OffsetPaginationInput): ClientDocumentTypeOffsetPaginated! @hasRetvalPerm(permissions: [{ app: "common", permission: "view_attachment" }], any: true)
   bulkClientProfileImportRecords(data: ClientProfileImportRecordsBulkInput!, pagination: OffsetPaginationInput): ClientProfileImportRecordTypeOffsetPaginated! @hasPerm(permissions: [{ app: "clients", permission: "view_clientprofileimportrecord" }], any: true)
   featureControls: FeatureControlData!
-  hmisClientProfiles(pagination: OffsetPaginationInput, filters: HmisClientProfileFilter, ordering: [HmisClientProfileOrdering!]! = []): HmisClientProfileTypeOffsetPaginated! @hmisDirective @isHmisAuthenticated
-  hmisClientProfile(id: ID!): HmisClientProfileType! @hmisDirective @isHmisAuthenticated
   hmisNoteLocations(clientHmisId: String!): [HmisNoteLocationType!]! @hmisDirective @isHmisAuthenticated
   hmisNoteLinkages(clientHmisId: String!, noteHmisId: String!): HmisNoteLinkagesType! @hmisDirective @isHmisAuthenticated
   note(pk: ID!): NoteType! @hasPerm(permissions: [{ app: "notes", permission: "view_note" }], any: true)
@@ -3195,51 +3018,6 @@ input UpdateClientProfileInput {
 union UpdateClientProfilePayload = ClientProfileType | OperationInfo
 
 union UpdateCurrentUserPayload = UserType | CurrentUserType | OperationInfo
-
-input UpdateHmisClientProfileInput {
-  alias: String
-  birthDate: Date
-  dobQuality: HmisDobQualityEnum
-  firstName: NonBlankString
-  lastName: NonBlankString
-  nameQuality: HmisNameQualityEnum
-  ssn1: String
-  ssn2: String
-  ssn3: String
-  ssnQuality: HmisSsnQualityEnum
-  gender: [HmisGenderEnum!]!
-  genderIdentityText: String
-  nameMiddle: NonBlankString
-  nameSuffix: HmisSuffixEnum
-  raceEthnicity: [HmisRaceEnum!]!
-  additionalRaceEthnicityDetail: String
-  veteran: HmisVeteranStatusEnum
-  adaAccommodation: [AdaAccommodationEnum!]
-  address: String
-  californiaId: String
-  email: NonBlankString
-  eyeColor: EyeColorEnum
-  hairColor: HairColorEnum
-  heightInInches: Float
-  importantNotes: String
-  livingSituation: LivingSituationEnum
-  mailingAddress: String
-  maritalStatus: MaritalStatusEnum
-  physicalDescription: String
-  placeOfBirth: String
-  preferredCommunication: [PreferredCommunicationEnum!]
-  preferredLanguage: LanguageEnum
-  pronouns: PronounEnum
-  pronounsOther: String
-  residenceAddress: String
-  residenceGeolocation: Point
-  spokenLanguages: [LanguageEnum!]
-  unhousedStartDate: Date
-  id: ID!
-  phoneNumbers: [PhoneNumberInput!]
-}
-
-union UpdateHmisClientProfilePayload = HmisClientProfileType | OperationInfo
 
 union UpdateHmisProfilePayload = HmisProfileType | OperationInfo
 

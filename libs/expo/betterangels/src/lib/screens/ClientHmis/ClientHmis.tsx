@@ -1,4 +1,3 @@
-import { useQuery } from '@apollo/client/react';
 import { API_ERROR_CODES } from '@monorepo/expo/shared/clients';
 import { Colors } from '@monorepo/expo/shared/static';
 import {
@@ -7,7 +6,7 @@ import {
   TextBold,
 } from '@monorepo/expo/shared/ui-components';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { hasGqlCombinedApiError } from '../../apollo';
 import { useClientProfileTabView } from '../../analytics';
 import { useSnackbar } from '../../hooks';
@@ -18,7 +17,8 @@ import {
   isClientViewTabEnum,
 } from '../Client/clientViewTab';
 import { ClientProfileHeaderHmis } from './ClientProfileHeaderHmis';
-import { ClientProfileHmisDocument } from './__generated__/getClientHmis.generated';
+import { clientDetailToHmisClientProfileType } from '../../hmisDirect/adapters';
+import { useClientHmisDirect } from '../../hmisDirect/hooks';
 import { renderTabComponent } from './tabs/utils/renderTabComponent';
 
 const tabsHmis: ClientViewTabEnum[] = [
@@ -63,11 +63,20 @@ export function ClientHmis(props: TProps) {
 
   useClientProfileTabView(currentTab, id);
 
-  const { data, loading, error } = useQuery(ClientProfileHmisDocument, {
-    variables: { id },
-  });
+  // The client is Clarity's: one read, adapted into the shape the tabs render.
+  const {
+    data: clientDetail,
+    isLoading: loading,
+    error,
+  } = useClientHmisDirect(id);
 
-  const client = data?.hmisClientProfile;
+  const client = useMemo(
+    () =>
+      clientDetail
+        ? clientDetailToHmisClientProfileType(clientDetail)
+        : undefined,
+    [clientDetail],
+  );
 
   // Note: useEffect for showSnackbar and router to avid
   // render side effects (it can sometimes break)
