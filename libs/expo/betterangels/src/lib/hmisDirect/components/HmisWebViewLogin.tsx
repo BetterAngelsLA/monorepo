@@ -1,3 +1,4 @@
+import { MODERN_BROWSER_USER_AGENT } from '@monorepo/expo/shared/clients';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { useRef } from 'react';
 import {
@@ -76,6 +77,9 @@ export function HmisWebViewLogin({
 
         <WebView
           source={{ uri: `${baseUrl}/login` }}
+          // Clarity serves an "unsupported browser" page to a WKWebView agent;
+          // this is the same browser string the native requests send.
+          userAgent={MODERN_BROWSER_USER_AGENT}
           // Sync WKWebView's cookies into the store `CookieManager` reads.
           sharedCookiesEnabled
           thirdPartyCookiesEnabled
