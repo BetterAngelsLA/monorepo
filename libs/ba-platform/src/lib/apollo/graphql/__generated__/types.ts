@@ -1267,6 +1267,14 @@ export type HmisNoteLocationInput = {
   noteHmisId: Scalars['String']['input'];
 };
 
+export type HmisNoteLocationType = {
+  __typename: 'HmisNoteLocationType';
+  clientHmisId: Scalars['String']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  location?: Maybe<LocationType>;
+  noteHmisId: Scalars['String']['output'];
+};
+
 export type HmisProfileInput = {
   agency: HmisAgencyEnum;
   clientProfile?: InputMaybe<Scalars['ID']['input']>;
@@ -2574,6 +2582,7 @@ export type Query = {
   hmisClientProfile: HmisClientProfileType;
   hmisClientProfiles: HmisClientProfileTypeOffsetPaginated;
   hmisNoteLinkages: HmisNoteLinkagesType;
+  hmisNoteLocations: Array<HmisNoteLocationType>;
   hmisProfile: HmisProfileType;
   hmisProfiles: HmisProfileTypeOffsetPaginated;
   interactionAuthors: InteractionAuthorTypeOffsetPaginated;
@@ -2712,6 +2721,11 @@ export type QueryHmisClientProfilesArgs = {
 export type QueryHmisNoteLinkagesArgs = {
   clientHmisId: Scalars['String']['input'];
   noteHmisId: Scalars['String']['input'];
+};
+
+
+export type QueryHmisNoteLocationsArgs = {
+  clientHmisId: Scalars['String']['input'];
 };
 
 
