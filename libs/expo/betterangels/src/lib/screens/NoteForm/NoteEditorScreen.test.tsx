@@ -6,7 +6,7 @@
  * success path, the refusal path and the missing-params path are all worth
  * pinning down.
  */
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Text } from 'react-native';
 import { InteractionCreationSource } from '../../analytics';
@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   navigate: vi.fn(),
   setOptions: vi.fn(),
+  submit: undefined as (() => void) | undefined,
   noteData: undefined as { note: unknown } | undefined,
 }));
 
@@ -74,13 +75,17 @@ vi.mock('./NoteForm', () => ({
     onSaveDraft: () => void;
     onSubmit: () => void;
     onCancel: () => void;
-  }) => (
-    <>
-      <Text onPress={onSubmit}>submit</Text>
-      <Text onPress={onSaveDraft}>save draft</Text>
-      <Text onPress={onCancel}>cancel</Text>
-    </>
-  ),
+  }) => {
+    mocks.submit = onSubmit;
+
+    return (
+      <>
+        <Text onPress={onSubmit}>submit</Text>
+        <Text onPress={onSaveDraft}>save draft</Text>
+        <Text onPress={onCancel}>cancel</Text>
+      </>
+    );
+  },
 }));
 
 const created = { data: { createNote: { id: 'note-1' } } };
@@ -275,4 +280,45 @@ it('reports an edit saved for later as not submitted', async () => {
     AnalyticsEvent.InteractionUpdated,
     { submitted: false },
   );
+});
+
+/** Lets a save's whole continuation run before the next assertion. */
+async function flushSave() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+it('drops a second submit while the first save is running', async () => {
+  await renderScreen();
+
+  // Two taps in one tick. The handler is called directly because
+  // `fireEvent.press` awaits the promise the handler returns, which would let
+  // the first save finish before the second tap and hide the guard.
+  await act(async () => {
+    mocks.submit?.();
+    mocks.submit?.();
+  });
+
+  // Two taps used to create two interactions under one flow id.
+  expect(mocks.createNote).toHaveBeenCalledTimes(1);
+
+  await flushSave();
+});
+
+it('can save again after a failed save', async () => {
+  mocks.createNote
+    .mockResolvedValueOnce({
+      data: { createNote: { __typename: 'OperationInfo', messages: [] } },
+    })
+    .mockResolvedValueOnce(created);
+
+  const view = await renderScreen();
+
+  // The first save is awaited, so it has returned and released the guard.
+  await fireEvent.press(view.getByText('submit'));
+  await fireEvent.press(view.getByText('submit'));
+
+  // The guard must be released on failure, or the form is unsaveable.
+  expect(mocks.createNote).toHaveBeenCalledTimes(2);
 });

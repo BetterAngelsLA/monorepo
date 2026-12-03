@@ -3,7 +3,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Colors } from '@monorepo/expo/shared/static';
 import { DiscardModal, TextButton } from '@monorepo/expo/shared/ui-components';
 import { useNavigation, useRouter } from 'expo-router';
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useForm } from 'react-hook-form';
 import {
   AnalyticsEvent,
@@ -155,7 +161,15 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
     });
   }, [handleDiscard, isCreateMode, navigation]);
 
+  const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
+
   async function saveNote(isSubmitted?: boolean) {
+    if (savingRef.current) return;
+
+    savingRef.current = true;
+    setIsSaving(true);
+
     const dirty = isCreateMode ? undefined : formState.dirtyFields;
     const payload = buildNotePayload(getValues(), isSubmitted, dirty);
 
@@ -238,6 +252,9 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
         message: `Failed to ${isSubmitted ? 'submit' : 'save'} interaction.`,
         type: 'error',
       });
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
     }
   }
 
@@ -274,6 +291,7 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
       mode={mode}
       clientProfileId={resolvedClientProfileId || ''}
       isSubmitted={isSubmitted}
+      isSaving={isSaving}
       onCancel={handleDiscard}
       onSaveDraft={() => saveNote()}
       onSubmit={() => saveNote(true)}
