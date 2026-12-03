@@ -7,7 +7,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Field, Model
 from django.utils.encoding import force_str
-from django_choices_field import IntegerChoicesField
+from django_choices_field import IntegerChoicesField, TextChoicesField
 from strawberry_django.descriptors import model_property
 
 from accounts.models import User
@@ -23,6 +23,7 @@ from hmis.enums import (
     HmisSuffixEnum,
     HmisVeteranStatusEnum,
 )
+from notes.enums import ServiceRequestTypeEnum
 from notes.models import ServiceRequest
 
 
@@ -163,6 +164,66 @@ class HmisNote(BaseModel):
     requested_services = models.ManyToManyField(ServiceRequest, blank=True, related_name="requested_hmis_notes")
 
     objects = models.Manager()
+
+
+@pghistory.track(
+    pghistory.InsertEvent("hmisnotelocation.add"),
+    pghistory.UpdateEvent("hmisnotelocation.update"),
+    pghistory.DeleteEvent("hmisnotelocation.remove"),
+)
+class HmisNoteLocation(BaseModel):
+    """Where a Clarity note was recorded, which is the only part we own.
+
+    There is no note row behind this: the note, its title, its body and its
+    date are Clarity's. This holds the location and nothing else, keyed by the
+    Clarity note id, so writing a note's location is a single upsert against an
+    id we already have — not a create of some local stand-in for the note.
+
+    ``unique`` on the note id says a note has at most one location, and it also
+    carries the index every lookup here uses.
+    """
+
+    note_hmis_id = models.CharField(max_length=50, unique=True)
+    # Denormalised on purpose: the map asks "which notes at this client have a
+    # location", and only Clarity knows which notes belong to a client, so the
+    # answer is filtered here rather than through a join.
+    client_hmis_id = models.CharField(max_length=50, db_index=True)
+    location = models.ForeignKey(Location, on_delete=models.PROTECT, related_name="hmis_note_locations")
+    created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name="hmis_note_locations")
+
+    objects = models.Manager()
+
+
+@pghistory.track(
+    pghistory.InsertEvent("hmisnoteservicerequest.add"),
+    pghistory.UpdateEvent("hmisnoteservicerequest.update"),
+    pghistory.DeleteEvent("hmisnoteservicerequest.remove"),
+)
+class HmisNoteServiceRequest(BaseModel):
+    """A service recorded against a Clarity note.
+
+    An explicit through table rather than two many-to-many fields on a note row,
+    because there is no note row: the note is named by its Clarity id.
+
+    It carries ``service_request_type`` because a ``ServiceRequest`` does not:
+    that table has no notion of provided-versus-requested, which is a fact about
+    the note's use of the service, not about the request.
+    """
+
+    note_hmis_id = models.CharField(max_length=50, db_index=True)
+    service_request = models.ForeignKey(ServiceRequest, on_delete=models.CASCADE, related_name="hmis_note_links")
+    service_request_type = TextChoicesField(choices_enum=ServiceRequestTypeEnum)
+
+    objects = models.Manager()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["note_hmis_id", "service_request"],
+                name="hmis_note_service_request_unique",
+                violation_error_message="A service is recorded against a note once.",
+            ),
+        ]
 
 
 class HmisUserLink(models.Model):
