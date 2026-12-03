@@ -16,10 +16,6 @@ import { extractExtensionFieldErrors } from '../../../apollo/graphql/response/ex
 import { applyManualFormErrors } from '../../../errors';
 import { normalizeService } from '../../../helpers';
 import { useSnackbar } from '../../../hooks';
-import {
-  DEFAULT_PAGINATION_LIMIT,
-  DEFAULT_QUERY_ORDER,
-} from '../../../ui-components/InteractionListHmis/constants';
 import { ClientViewTabEnum } from '../../Client/clientViewTab';
 
 import {
