@@ -23,11 +23,14 @@ if TYPE_CHECKING:
 class TaskFilter:
     client_profile: Optional[ID]
     hmis_client_profile: Optional[ID]
+    # The Clarity client id, matched directly: no local row to resolve first.
+    client_hmis_id: Optional[str]
     note: Optional[strawberry_django.FilterLookup[ID]]
     hmis_note: Optional[strawberry_django.FilterLookup[ID]]
     created_by: Optional[ID]
     client_profiles = make_in_filter("client_profile", ID)
     hmis_client_profiles = make_in_filter("hmis_client_profile", ID)
+    client_hmis_ids = make_in_filter("client_hmis_id", str)
     authors = make_in_filter("created_by", ID)
     assignees = make_in_filter("assignee", ID)
     organizations = make_in_filter("organization", ID)
@@ -107,6 +110,7 @@ class TaskOrder:
 class TaskType:
     id: ID
     hmis_client_profile: Optional[Annotated["HmisClientProfileType", strawberry.lazy("hmis.types")]]
+    client_hmis_id: str
     client_profile: Optional[ClientProfileType]
     created_at: auto
     created_by: UserType
@@ -128,6 +132,7 @@ class TaskType:
 class CreateTaskInput:
     client_profile: Optional[ID]
     hmis_client_profile: Optional[ID]
+    client_hmis_id: Optional[str]
     description: auto
     note: Optional[ID]
     hmis_note: Optional[ID]

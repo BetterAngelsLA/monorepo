@@ -18,6 +18,6 @@ class TaskManager(Manager["Task"]):
         )
 
         if is_hmis_user:
-            return qs.filter(hmis_client_profile__isnull=False)
+            return qs.exclude(client_hmis_id="")
 
         return qs.filter(client_profile__isnull=False)

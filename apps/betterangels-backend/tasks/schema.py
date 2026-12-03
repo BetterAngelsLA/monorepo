@@ -97,6 +97,14 @@ class Mutation:
         if hmis_client_profile_id := task_data.pop("hmis_client_profile", None):
             hmis_client_profile = HmisClientProfile.objects.get(pk=str(hmis_client_profile_id))
 
+        # An id, not a row to resolve: the client lives in Clarity.
+        client_hmis_id = task_data.pop("client_hmis_id", None) or ""
+        if not client_hmis_id and hmis_client_profile is not None:
+            # Transitional: a build that predates ``client_hmis_id`` sends only
+            # the link row. Derive the id so its task is still reachable by the
+            # Clarity key. Drop this once every caller sends the id.
+            client_hmis_id = hmis_client_profile.hmis_id or ""
+
         # A task may only attach a note from its own org — tasks are readable
         # agency-wide, so a foreign link would plant a task on another org's
         # note.  ``note`` is the only parent with a tenant: client profiles are
@@ -112,6 +120,7 @@ class Mutation:
             hmis_note=hmis_note,
             client_profile=client_profile,
             hmis_client_profile=hmis_client_profile,
+            client_hmis_id=client_hmis_id,
         )
 
         return cast(TaskType, tasks[0])

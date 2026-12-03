@@ -13,6 +13,7 @@ class TaskAdmin(ExportActionMixin, admin.ModelAdmin):
         "task_summary",
         "client_profile_name",
         "hmis_client_profile",
+        "client_hmis_id",
         "created_by_name",
         "assignee",
         "team",

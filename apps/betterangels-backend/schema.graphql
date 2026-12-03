@@ -820,6 +820,7 @@ union CreateSocialMediaProfilePayload = SocialMediaProfileType | OperationInfo
 input CreateTaskInput {
   clientProfile: ID
   hmisClientProfile: ID
+  clientHmisId: String
   description: String
   note: ID
   hmisNote: ID
@@ -3046,6 +3047,7 @@ type TaskAssigneeTypeOffsetPaginated {
 input TaskFilter {
   clientProfile: ID
   hmisClientProfile: ID
+  clientHmisId: String
   note: IDFilterLookup
   hmisNote: IDFilterLookup
   createdBy: ID
@@ -3055,6 +3057,7 @@ input TaskFilter {
   DISTINCT: Boolean
   clientProfiles: [ID!]
   hmisClientProfiles: [ID!]
+  clientHmisIds: [String!]
   authors: [ID!]
   assignees: [ID!]
   organizations: [ID!]
@@ -3081,6 +3084,7 @@ enum TaskStatusEnum {
 type TaskType {
   id: ID!
   hmisClientProfile: HmisClientProfileType
+  clientHmisId: String!
   clientProfile: ClientProfileType
   createdAt: DateTime!
   createdBy: UserType!

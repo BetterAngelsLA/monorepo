@@ -47,6 +47,10 @@ class Task(OrgScoped, BaseModel):
         null=True,
         related_name="tasks",
     )
+    # The Clarity client this task is about, as an id rather than a link to a
+    # local mirror row: the client's details live in Clarity. Empty for every
+    # task that is not about an HMIS client.
+    client_hmis_id = models.CharField(max_length=50, blank=True, db_index=True)
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="tasks")
     # A distinct ``related_name`` from ``created_by``: the same user is routinely
     # the creator of one task and the assignee of another.
@@ -165,13 +169,9 @@ class Task(OrgScoped, BaseModel):
                 violation_error_message="A task belongs to one note, not both a note and an HMIS note.",
             ),
             models.CheckConstraint(
-                condition=(
-                    models.Q(client_profile__isnull=False, hmis_client_profile__isnull=True)
-                    | models.Q(client_profile__isnull=True, hmis_client_profile__isnull=False)
-                    | models.Q(client_profile__isnull=True, hmis_client_profile__isnull=True)
-                ),
+                condition=(models.Q(client_profile__isnull=True) | models.Q(client_hmis_id="")),
                 name="task_only_one_client_link",
-                violation_error_message="A task belongs to one client, not both a client profile and an HMIS client profile.",
+                violation_error_message="A task belongs to one client, not both a client profile and a Clarity client id.",
             ),
         ]
 
