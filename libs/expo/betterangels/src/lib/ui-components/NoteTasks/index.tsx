@@ -157,7 +157,7 @@ export default function NoteTasks(props: INoteTasksProps) {
               teamId: cleanTeamId ?? teamId ?? undefined,
               // Handle linking to either Note type
               note: noteId ?? undefined,
-              hmisNote: hmisNoteId ?? undefined,
+              hmisNoteHmisId: hmisNoteId,
               organizationId: activeOrgId,
             },
           },

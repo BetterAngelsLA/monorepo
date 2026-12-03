@@ -155,18 +155,6 @@ export default function PrivateLayout() {
         })}
       />
       <Stack.Screen
-        name="notes-hmis/[id]/index"
-        options={getStackScreenOptions({
-          title: 'Note',
-        })}
-      />
-      <Stack.Screen
-        name="notes-hmis/[id]/edit"
-        options={getStackScreenOptions({
-          title: 'Edit Note',
-        })}
-      />
-      <Stack.Screen
         name="file/[id]"
         options={{
           headerTitleAlign: 'center',

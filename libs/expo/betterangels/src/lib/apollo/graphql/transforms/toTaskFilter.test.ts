@@ -71,21 +71,24 @@ describe('toTaskFilter', () => {
   });
 
   it('includes lookup filters when provided', () => {
-    const hmisNote: IdFilterLookup = { exact: 'note-1' };
     const note: IdFilterLookup = { inList: ['n1', 'n2'] };
     const clientProfileLookup: IdFilterLookup = { isNull: true };
 
     const result = toTaskFilter({
-      hmisNote,
       note,
       clientProfileLookup,
     });
 
     expect(result).toEqual({
-      hmisNote,
       note,
       clientProfileLookup,
     });
+  });
+
+  it('passes a Clarity note id through as a plain string', () => {
+    const result = toTaskFilter({ hmisNoteHmisId: '418' });
+
+    expect(result).toEqual({ hmisNoteHmisId: '418' });
   });
 
   it('includes teamIds as-is (string IDs, no enum conversion)', () => {

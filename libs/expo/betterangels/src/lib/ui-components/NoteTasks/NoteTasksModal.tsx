@@ -119,7 +119,7 @@ export default function NoteTasksModal(props: INoteTasksModalProps) {
               clientHmisId,
 
               note: noteId ?? undefined,
-              hmisNote: hmisNoteId ?? undefined,
+              hmisNoteHmisId: hmisNoteId,
 
               organizationId: activeOrgId,
             },

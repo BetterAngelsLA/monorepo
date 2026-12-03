@@ -25,7 +25,6 @@ const tabsHmis: ClientViewTabEnum[] = [
   ClientViewTabEnum.Profile,
   ClientViewTabEnum.Docs,
   ClientViewTabEnum.Interactions,
-  ClientViewTabEnum.Locations,
   ClientViewTabEnum.Tasks,
 ];
 

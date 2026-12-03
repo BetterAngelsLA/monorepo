@@ -1,1 +1,0 @@
-export { NoteViewHmis } from './NoteViewHmis';

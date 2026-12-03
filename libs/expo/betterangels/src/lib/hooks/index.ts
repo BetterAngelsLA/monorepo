@@ -5,7 +5,6 @@ export { default as useAppVersion } from './expoUpdates/useAppVersion';
 export * from './fileCategoryAndNamesHmis';
 export * from './fileMetadataHmis';
 export { useGetClientInteractionsWithLocation } from './interactions/useGetClientInteractionsWithLocation';
-export { useGetClientInteractionsWithLocationHmis } from './interactions/useGetClientInteractionsWithLocationHmis';
 export { default as useNewRelic } from './newRelic/useNewRelic';
 export { default as useInfiniteScroll } from './scroll/useInfiniteScroll';
 export { default as useScrollToScreenTop } from './scroll/useScrollToScreenTop';
