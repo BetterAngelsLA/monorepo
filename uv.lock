@@ -1382,7 +1382,7 @@ dev = [
     { name = "pytest-xdist", specifier = ">=3.8,<4" },
     { name = "ruff", specifier = ">=0.17.2,<1.0.0" },
     { name = "time-machine", specifier = ">=3.5.0,<4" },
-    { name = "types-gevent", specifier = ">=26.9.0.20261122,<27" },
+    { name = "types-gevent", specifier = ">=26.9.0.20261128,<27" },
     { name = "types-openpyxl", specifier = ">=3.1.5.20261122,<4" },
     { name = "types-python-dateutil", specifier = ">=2.9.0.20261122,<3" },
     { name = "types-requests", specifier = ">=2.33.0.20261030,<3" },
@@ -2034,15 +2034,15 @@ wheels = [
 
 [[package]]
 name = "types-gevent"
-version = "26.9.0.20261122"
+version = "26.9.0.20261128"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "types-greenlet" },
     { name = "types-psutil" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/48/ac/7ead7d86f59a8baaccc14c560114d03d1702c851a2fddecc1733faa56073/types_gevent-26.9.0.20261122.tar.gz", hash = "sha256:d9df5cb998689b54049df7177767dd35c0b14ebb77378dfb22a424bca077d938", size = 39331, upload-time = "2026-11-22T09:01:14.917Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4a/29/2204ac0b39198f7dc6e4e61a22b4e2a009ccc2d15e51ed5f1129e9ec6360/types_gevent-26.9.0.20261128.tar.gz", hash = "sha256:87d4812c8b15ba94d3493aa476c6f3ccdb24e984dbb62a9c29ac4fa9889bbb99", size = 39435, upload-time = "2026-11-28T09:32:41.154Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/00/b5/cdccc97e8ef07b67cf28ada14d2f98cc6aa18e3acebde3b9caa22722cce8/types_gevent-26.9.0.20261122-py3-none-any.whl", hash = "sha256:598ec3da2815db1a44c7de0b018748309b346f14ce3213ecc9f93acfabb84f66", size = 55804, upload-time = "2026-11-22T09:01:13.785Z" },
+    { url = "https://files.pythonhosted.org/packages/35/85/49c87423d547c177a6304393260e4842b8a7de921b39afe444cec9dceeb0/types_gevent-26.9.0.20261128-py3-none-any.whl", hash = "sha256:b328cb039410c71a6d108943bab27cb9241c94f9c14275a8aa3867c387f54bc0", size = 55895, upload-time = "2026-11-28T09:32:40.047Z" },
 ]
 
 [[package]]
