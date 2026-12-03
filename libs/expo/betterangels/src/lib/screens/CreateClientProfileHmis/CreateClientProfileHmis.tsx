@@ -19,6 +19,7 @@ import {
   createApiClientHmis,
   resolveHmisBaseUrl,
 } from '../../hmisDirect/api';
+import { createClientPayloadHmisDirect } from '../../hmisDirect/adapters/createClientPayloadHmisDirect';
 
 /** Default program every new client is enrolled into, mirroring the old bridge. */
 const DEFAULT_PROGRAM_HMIS_ID = 2;
@@ -51,31 +52,19 @@ export function CreateClientProfileHmis() {
       const apiClient = createApiClientHmis(
         resolveHmisBaseUrl(apiUrl),
       );
-      const effectiveSuffix = nameSuffix ?? FALLBACK_NAME_SUFFIX;
-      const effectiveQuality =
-        nameQuality ?? FALLBACK_NAME_DATA_QUALITY;
 
       // 1. Create the client in Clarity from the device. The backend is not
       //    involved and never sees the HMIS session.
-      const { data: created } = await apiClient.createClient({
-        client: {
-          first_name: firstName,
-          last_name: lastName,
-          ssn3: 'xxxx',
-          name_quality: effectiveQuality,
-          dob_quality: 99,
-          ssn_quality: 99,
-        },
-        screenValues: {
-          alias: alias ?? null,
-          gender: [99],
-          name_middle: nameMiddle ?? null,
-          name_suffix: effectiveSuffix,
-          race_ethnicity: [99],
-          veteran: 99,
-        },
-        fields: 'id,unique_identifier',
-      });
+      const { data: created } = await apiClient.createClient(
+        createClientPayloadHmisDirect({
+          firstName,
+          lastName,
+          nameMiddle,
+          nameQuality: nameQuality ?? FALLBACK_NAME_DATA_QUALITY,
+          alias,
+          nameSuffix: nameSuffix ?? FALLBACK_NAME_SUFFIX,
+        }),
+      );
 
       // 2. Enrol in the default program. Best-effort: a missing program must
       //    not discard a client that already exists in Clarity.
