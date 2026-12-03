@@ -1,24 +1,31 @@
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import { SearchBar } from '@monorepo/expo/shared/ui-components';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { ElementType, useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { HmisClientProfileType } from '../../apollo';
+import { useUser } from '../../hooks';
+import { pagePaddingHorizontal } from '../../static';
 import {
   ClientCard,
+  ClientCardHmis,
   ClientCardModal,
   ClientProfileList,
   Header,
   HorizontalContainer,
+  ListClientsHmis,
 } from '../../ui-components';
 import { ClientProfilesQuery } from '../../ui-components/ClientProfileList/__generated__/ClientProfiles.generated';
 
 type TClientProfile = ClientProfilesQuery['clientProfiles']['results'][number];
+type TClientProfileHmis = HmisClientProfileType;
 
 export default function Clients({ Logo }: { Logo: ElementType }) {
   const [currentClient, setCurrentClient] = useState<TClientProfile | null>(
     null,
   );
   const [search, setSearch] = useState('');
+  const { user } = useUser();
 
   // reset search query every time the screen regains focus
   useFocusEffect(
@@ -26,6 +33,13 @@ export default function Clients({ Logo }: { Logo: ElementType }) {
       setSearch('');
     }, []),
   );
+
+  const handleClientPress = useCallback((id: string) => {
+    router.navigate({
+      pathname: `/client/${id}`,
+      params: { arrivedFrom: '/' },
+    });
+  }, []);
 
   const renderClientItem = useCallback(
     (client: TClientProfile) => (
@@ -36,6 +50,21 @@ export default function Clients({ Logo }: { Logo: ElementType }) {
       />
     ),
     [setCurrentClient],
+  );
+
+  const renderClientItemHmis = useCallback(
+    (client: TClientProfileHmis) => {
+      const { id } = client;
+
+      if (!id) {
+        return null;
+      }
+
+      return (
+        <ClientCardHmis onPress={() => handleClientPress(id)} client={client} />
+      );
+    },
+    [handleClientPress],
   );
 
   return (
@@ -54,7 +83,18 @@ export default function Clients({ Logo }: { Logo: ElementType }) {
           />
         </HorizontalContainer>
 
-        <ClientProfileList filters={{ search }} renderItem={renderClientItem} />
+        {user?.isHmisUser ? (
+          <ListClientsHmis
+            search={search}
+            renderItem={renderClientItemHmis}
+            style={{ paddingHorizontal: pagePaddingHorizontal }}
+          />
+        ) : (
+          <ClientProfileList
+            filters={{ search }}
+            renderItem={renderClientItem}
+          />
+        )}
       </View>
 
       {currentClient && (

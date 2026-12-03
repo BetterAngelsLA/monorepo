@@ -3,6 +3,7 @@ import {
   HmisGenderEnum,
   HmisNameQualityEnum,
   HmisRaceEnum,
+  HmisSsnQualityEnum,
   HmisSuffixEnum,
   HmisVeteranStatusEnum,
 } from '@monorepo/ba-platform/types';
@@ -32,6 +33,16 @@ export const dobQualityOrdinalToEnumNameHmisDirect: Partial<
   8: HmisDobQualityEnum.DontKnow,
   9: HmisDobQualityEnum.NoAnswer,
   99: HmisDobQualityEnum.NotCollected,
+};
+
+export const ssnQualityOrdinalToEnumNameHmisDirect: Partial<
+  Record<number, HmisSsnQualityEnum>
+> = {
+  1: HmisSsnQualityEnum.Full,
+  2: HmisSsnQualityEnum.Partial,
+  8: HmisSsnQualityEnum.DontKnow,
+  9: HmisSsnQualityEnum.NoAnswer,
+  99: HmisSsnQualityEnum.NotCollected,
 };
 
 export const suffixOrdinalToEnumNameHmisDirect: Partial<

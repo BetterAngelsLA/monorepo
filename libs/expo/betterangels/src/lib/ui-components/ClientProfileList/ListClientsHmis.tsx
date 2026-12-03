@@ -1,97 +1,66 @@
-import { useInfiniteScrollQuery } from '@monorepo/apollo';
 import { Spacings } from '@monorepo/expo/shared/static';
-import { TRenderListResultsHeader } from '@monorepo/expo/shared/ui-components';
-import { FocusedInfiniteList } from '../InfiniteList/FocusedInfiniteList';
-import { ReactElement, useCallback } from 'react';
+import { TextRegular } from '@monorepo/expo/shared/ui-components';
+import { ReactElement, useMemo } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import {
-  HmisClientProfileFilter,
-  HmisClientProfileType,
-  InputMaybe,
-} from '../../apollo';
-import { ListLoadingView } from './ListLoadingView';
-import {
-  ClientProfilesHmisDocument,
-  ClientProfilesHmisQuery,
-  ClientProfilesHmisQueryVariables,
-} from './__generated__/ListClientsHmis.generated';
-import { DEFAULT_ITEM_GAP, DEFAULT_PAGINATION_LIMIT } from './constants';
+import { HmisClientProfileType } from '../../apollo';
+import { clientSearchItemToHmisClientProfileType } from '../../hmisDirect/adapters';
+import { useSearchClientsHmisDirect } from '../../hmisDirect/hooks';
+import { FocusedInfiniteList } from '../InfiniteList/FocusedInfiniteList';
+import { DEFAULT_ITEM_GAP } from './constants';
+
+const MIN_SEARCH_LENGTH = 2;
 
 type TProps = {
   renderItem: (client: HmisClientProfileType) => ReactElement | null;
   style?: StyleProp<ViewStyle>;
   itemGap?: number;
-  filters?: InputMaybe<HmisClientProfileFilter>;
-  paginationLimit?: number;
-  showAllClientsLink?: boolean;
-  renderHeaderText?: (props: TRenderListResultsHeader) => string;
-  headerStyle?: ViewStyle;
+  search?: string;
 };
 
-type TClientProfileResultHmis =
-  ClientProfilesHmisQuery['hmisClientProfiles']['results'][number];
-
+/**
+ * Search results for HMIS clients.
+ *
+ * There is no "all clients" list to page through any more: the clients live in
+ * Clarity and its search endpoint is term-gated and capped, so this is a
+ * search-results list rather than an infinite one. Empty and one-character
+ * terms render the prompt instead of a request, because Clarity rejects them.
+ */
 export function ListClientsHmis(props: TProps) {
-  const {
-    filters,
-    itemGap = DEFAULT_ITEM_GAP,
-    paginationLimit = DEFAULT_PAGINATION_LIMIT,
-    renderItem,
-    style,
-  } = props;
-  const {
-    items,
-    total,
-    loading,
-    reloading,
-    hasMore,
-    loadMore,
-    reload,
-    error,
-    queryKey,
-  } = useInfiniteScrollQuery<
-    TClientProfileResultHmis,
-    ClientProfilesHmisQuery,
-    ClientProfilesHmisQueryVariables
-  >({
-    document: ClientProfilesHmisDocument,
-    queryFieldName: 'hmisClientProfiles',
-    pageSize: paginationLimit,
-    variables: { filters },
-    fetchPolicy: 'cache-and-network',
-    nextFetchPolicy: 'cache-first',
-  });
+  const { renderItem, search = '', style, itemGap = DEFAULT_ITEM_GAP } = props;
 
-  if (error) {
-    console.error(error);
-  }
+  const { data, isLoading, isFetching, error, refetch } =
+    useSearchClientsHmisDirect(search);
 
-  const renderItemFn = useCallback(
-    (item: HmisClientProfileType) => {
-      return renderItem(item);
-    },
-    [renderItem],
+  const clients = useMemo(
+    () => (data?.items ?? []).map(clientSearchItemToHmisClientProfileType),
+    [data],
   );
 
-  if (items.length === 0 && loading) {
-    return <ListLoadingView fullScreen />;
+  if (search.trim().length < MIN_SEARCH_LENGTH) {
+    return (
+      <View style={[styles.container, style]}>
+        <TextRegular>Search by name to find a client.</TextRegular>
+      </View>
+    );
   }
 
   return (
     <View style={[styles.container, style]}>
       <FocusedInfiniteList<HmisClientProfileType>
         modelName="client"
-        scrollResetKey={queryKey}
-        data={items}
+        scrollResetKey={search}
+        data={clients}
         keyExtractor={(item) => item.id}
-        totalItems={total}
-        renderItem={renderItemFn}
+        totalItems={clients.length}
+        renderItem={renderItem}
         itemGap={itemGap}
-        loading={loading}
-        loadMore={loadMore}
-        hasMore={hasMore}
-        onRefresh={reload}
-        refreshing={reloading}
+        loading={isLoading}
+        hasMore={false}
+        onRefresh={refetch}
+        refreshing={isFetching}
+        error={Boolean(error)}
+        errorTitle="HMIS search failed"
+        errorMessage="Please try again."
       />
     </View>
   );
@@ -100,11 +69,6 @@ export function ListClientsHmis(props: TProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  header: {
-    marginBottom: Spacings.xs,
-  },
-  listContent: {
-    paddingBottom: 60,
+    paddingTop: Spacings.xs,
   },
 });

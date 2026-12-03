@@ -1,21 +1,21 @@
-import { CombinedGraphQLErrors } from '@apollo/client';
-import { useMutation, useQuery } from '@apollo/client/react';
+import { useApiConfig } from '@monorepo/ba-platform';
+import type { THmisClientUpdateInput } from '@monorepo/ba-platform/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Form, LoadingView } from '@monorepo/expo/shared/ui-components';
 import { useNavigation, useRouter } from 'expo-router';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import {
-  HmisClientProfileType,
-  UpdateHmisClientProfileInput,
-  extractExtensionFieldErrors,
-  extractOperationFieldErrors,
-} from '../../apollo';
-import { applyManualFormErrors, applyOperationFieldErrors } from '../../errors';
 import { useSnackbar } from '../../hooks';
-import { ClientProfileHmisDocument } from '../ClientHmis/__generated__/getClientHmis.generated';
-import { UpdateClientProfileHmisDocument } from './__generated__/updateClientHmis.generated';
+import {
+  clientDetailToHmisClientProfileType,
+  updateClientPayloadHmis,
+} from '../../hmisDirect/adapters';
+import {
+  createApiClientHmisDirect,
+  resolveHmisDirectBaseUrl,
+} from '../../hmisDirect/api';
+import { useClientHmisDirect } from '../../hmisDirect/hooks';
 import { formConfigHmis, parseAsSectionKeyHmis } from './basicForms/config';
 import { toUpdateClientProfileInputHmis } from './toClientProfileInputsHmis';
 
@@ -24,14 +24,22 @@ type TProps = {
   componentName: string;
 };
 
+/**
+ * Edit one section of an HMIS client.
+ *
+ * The client lives in Clarity, so this reads the profile from Clarity and
+ * writes the change straight back to it (`PUT /api1/clients/{id}`); BetterAngels
+ * is not involved. The form contracts are unchanged — only the transport is.
+ */
 export function ClientEditHmis(props: TProps) {
   const { componentName, id } = props;
 
   const router = useRouter();
   const navigation = useNavigation();
   const { showSnackbar } = useSnackbar();
+  const { apiUrl } = useApiConfig();
 
-  const [client, setClient] = useState<HmisClientProfileType>();
+  const [isUpdating, setIsUpdating] = useState(false);
 
   const sectionName = parseAsSectionKeyHmis(componentName);
 
@@ -49,10 +57,6 @@ export function ClientEditHmis(props: TProps) {
   } = formConfigHmis[sectionName];
 
   type TFormValues = z.input<typeof sectionSchema>;
-  const sectionFormKeys = Object.keys(sectionSchema.shape);
-
-  const [updateHmisClientProfileMutation, { loading: isUpdating }] =
-    useMutation(UpdateClientProfileHmisDocument);
 
   useLayoutEffect(() => {
     if (screenTitle) {
@@ -66,94 +70,71 @@ export function ClientEditHmis(props: TProps) {
   });
 
   const {
-    data: clientData,
-    loading: clientDataLoading,
+    data: clientDetail,
+    isLoading: clientDataLoading,
     refetch,
-  } = useQuery(ClientProfileHmisDocument, {
-    variables: { id },
-  });
+  } = useClientHmisDirect(id);
+
+  const client = useMemo(
+    () =>
+      clientDetail
+        ? clientDetailToHmisClientProfileType(clientDetail)
+        : undefined,
+    [clientDetail],
+  );
 
   useEffect(() => {
-    const client = clientData?.hmisClientProfile;
-
-    if (client?.__typename !== 'HmisClientProfileType') {
+    if (!client) {
       return;
     }
 
-    setClient(client);
-
-    const mappedValues = dataMapper(client);
-
     methods.reset({
-      ...mappedValues,
+      ...dataMapper(client),
     });
-  }, [clientData, id, dataMapper, methods]);
+  }, [client, dataMapper, methods]);
 
   if (clientDataLoading) {
     return <LoadingView />;
   }
 
   const onSubmit: SubmitHandler<TFormValues> = async (values) => {
+    if (!client) {
+      return;
+    }
+
+    const formValues = (schemaOutput
+      ? schemaOutput.parse(values)
+      : values) as Partial<THmisClientUpdateInput>;
+
+    const inputs = toUpdateClientProfileInputHmis(client, formValues);
+
+    if (!inputs) {
+      return;
+    }
+
     try {
-      if (!client) {
-        return;
-      }
+      setIsUpdating(true);
 
-      const formValues = schemaOutput
-        ? schemaOutput.parse(values)
-        : (values as Partial<UpdateHmisClientProfileInput>);
+      const apiClient = createApiClientHmisDirect(
+        resolveHmisDirectBaseUrl(apiUrl),
+      );
 
-      const inputs = toUpdateClientProfileInputHmis(client, formValues);
-
-      if (!inputs) {
-        return;
-      }
-
-      const { data, error } = await updateHmisClientProfileMutation({
-        variables: {
-          data: inputs,
-        },
-        errorPolicy: 'all',
-      });
-
-      const opsValidationErrors = extractOperationFieldErrors({
-        data,
-        dataKey: 'updateHmisClientProfile',
-        fieldNames: sectionFormKeys,
-      });
-
-      if (opsValidationErrors.length) {
-        applyOperationFieldErrors(opsValidationErrors, methods.setError);
-        return;
-      }
-
-      if (CombinedGraphQLErrors.is(error)) {
-        const fieldErrors = extractExtensionFieldErrors(error, sectionFormKeys);
-        if (fieldErrors?.length) {
-          applyManualFormErrors(fieldErrors, methods.setError);
-          return;
-        }
-      }
-
-      if (error) {
-        throw error;
-      }
-
-      const result = data?.updateHmisClientProfile;
-
-      if (result?.__typename !== 'HmisClientProfileType') {
-        throw new Error(`Unexpected result: ${result}`);
-      }
+      // Clarity only takes the columns and screen answers it owns; the
+      // BetterAngels-only fields on the form are Clarity's no-ops.
+      await apiClient.updateClient(id, updateClientPayloadHmis(inputs));
 
       await refetch();
 
-      router.dismissTo(`/client/${result.id}`);
+      router.dismissTo(`/client/${id}`);
     } catch (error) {
-      console.error('updateHmisClientProfileMutation error:', error);
+      console.error('updateClientHmisDirect error:', error);
+
       showSnackbar({
         message: 'Something went wrong. Please try again.',
         type: 'error',
       });
+    } finally {
+      setIsUpdating(false);
     }
   };
 

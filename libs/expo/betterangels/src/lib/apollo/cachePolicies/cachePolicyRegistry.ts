@@ -4,10 +4,6 @@ import {
   getQueryPolicyFactory,
 } from '@monorepo/apollo';
 import {
-  ClientProfilesHmisQuery,
-  ClientProfilesHmisQueryVariables,
-} from '../../ui-components/ClientProfileList/__generated__/ListClientsHmis.generated';
-import {
   ClientReferralsQuery,
   ClientReferralsQueryVariables,
 } from '../../screens/Client/Referrals/__generated__/Referrals.generated';
