@@ -6,6 +6,7 @@ import {
   MapView,
   Marker,
   PROVIDER_GOOGLE,
+  ReplayMask,
 } from '@monorepo/expo/shared/ui-components';
 import { ViewNoteHmisQuery } from './__generated__/NoteViewHmis.generated';
 
@@ -19,28 +20,30 @@ export default function NoteLocationHmis({
       <TextBold mb="xs" size="sm">
         Location
       </TextBold>
-      <MapView
-        zoomEnabled={false}
-        scrollEnabled={false}
-        provider={PROVIDER_GOOGLE}
-        region={{
-          longitudeDelta: 0.005,
-          latitudeDelta: 0.005,
-          latitude: hmisNote?.location?.point[1],
-          longitude: hmisNote?.location?.point[0],
-        }}
-        style={styles.map}
-        userInterfaceStyle="light"
-      >
-        <Marker
-          coordinate={{
+      <ReplayMask>
+        <MapView
+          zoomEnabled={false}
+          scrollEnabled={false}
+          provider={PROVIDER_GOOGLE}
+          region={{
+            longitudeDelta: 0.005,
+            latitudeDelta: 0.005,
             latitude: hmisNote?.location?.point[1],
             longitude: hmisNote?.location?.point[0],
           }}
+          style={styles.map}
+          userInterfaceStyle="light"
         >
-          <LocationPinIcon size="2xl" />
-        </Marker>
-      </MapView>
+          <Marker
+            coordinate={{
+              latitude: hmisNote?.location?.point[1],
+              longitude: hmisNote?.location?.point[0],
+            }}
+          >
+            <LocationPinIcon size="2xl" />
+          </Marker>
+        </MapView>
+      </ReplayMask>
 
       <DirectionsPopup address={hmisNote?.location?.address} />
     </View>

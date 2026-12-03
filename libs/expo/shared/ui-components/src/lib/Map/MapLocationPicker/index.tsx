@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BasicInput from '../../BasicInput';
 import TextRegular from '../../TextRegular';
 import { useGooglePlaces } from '../../providers/GooglePlacesProvider';
+import { ReplayMask } from '../../ReplayMask';
 import { MapDirectionsActionSheet } from '../MapDirectionsActionSheet';
 import { MapLocateMeBtn } from '../MapLocateMeBtn';
 import RNMapView, { Marker, PROVIDER_GOOGLE } from '../mapsApi';
@@ -271,25 +272,30 @@ export function MapLocationPicker({
         />
       </View>
 
-      {/* Map */}
-      <RNMapView
-        ref={mapRef}
-        provider={PROVIDER_GOOGLE}
-        style={styles.map}
-        showsUserLocation={showUserLocationDot}
-        showsMyLocationButton={false}
-        initialRegion={{ ...center, ...DELTA }}
-        onPress={(e) => handleMapPress(e, false)}
-        onPoiClick={(e) => handleMapPress(e, true)}
-        onPanDrag={() => setMinimized(true)}
-        onDoublePress={() => setMinimized(true)}
-      >
-        {location && (
-          <Marker coordinate={location}>
-            <LocationPinIcon size="2xl" />
-          </Marker>
-        )}
-      </RNMapView>
+      {/* Map. A map is a native surface drawn by its own layer, so it passes
+          through PostHog's text and image masking; without this the pin and the
+          surrounding streets are recorded as pixels. The wrapper carries the
+          map's own size, since the map fills its container. */}
+      <ReplayMask style={styles.map}>
+        <RNMapView
+          ref={mapRef}
+          provider={PROVIDER_GOOGLE}
+          style={styles.map}
+          showsUserLocation={showUserLocationDot}
+          showsMyLocationButton={false}
+          initialRegion={{ ...center, ...DELTA }}
+          onPress={(e) => handleMapPress(e, false)}
+          onPoiClick={(e) => handleMapPress(e, true)}
+          onPanDrag={() => setMinimized(true)}
+          onDoublePress={() => setMinimized(true)}
+        >
+          {location && (
+            <Marker coordinate={location}>
+              <LocationPinIcon size="2xl" />
+            </Marker>
+          )}
+        </RNMapView>
+      </ReplayMask>
     </View>
   );
 }
