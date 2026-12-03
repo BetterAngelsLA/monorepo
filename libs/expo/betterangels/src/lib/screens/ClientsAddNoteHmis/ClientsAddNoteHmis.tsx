@@ -100,9 +100,7 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
             <ClientCardHmis
               key={client.id}
               client={client}
-              onPress={() =>
-                handleClientPress(client.id, client.uniqueIdentifier)
-              }
+              onPress={() => handleClientPress(client.id)}
             />
           ))}
         </ScrollView>

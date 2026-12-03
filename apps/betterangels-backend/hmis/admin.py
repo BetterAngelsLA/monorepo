@@ -11,5 +11,5 @@ class HmisClientProfileAdmin(admin.ModelAdmin):
 
 @admin.register(HmisNote)
 class HmisNoteAdmin(admin.ModelAdmin):
-    list_display = ("hmis_id", "title", "date", "hmis_client_profile")
+    list_display = ("hmis_id", "title", "date", "client_hmis_id")
     search_fields = ("hmis_id", "title")

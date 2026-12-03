@@ -316,7 +316,7 @@ export function NoteEditHmis(props: TProps) {
   // The program picker reads Clarity, which keys a client by its Clarity id.
   const noteClientHmisId =
     noteData?.hmisNote?.__typename === 'HmisNoteType'
-      ? (noteData.hmisNote.hmisClientProfile?.hmisId ?? '')
+      ? (noteData.hmisNote.clientHmisId ?? '')
       : '';
 
   return (

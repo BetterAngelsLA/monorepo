@@ -19,11 +19,7 @@ mutation UpdateNoteHmis($data: UpdateHmisNoteInput!) {
         pointOfInterest
       }
       refClientProgram
-      hmisClientProfile {
-        id
-        firstName
-        lastName
-      }
+      clientHmisId
       createdBy {
         id
         firstName

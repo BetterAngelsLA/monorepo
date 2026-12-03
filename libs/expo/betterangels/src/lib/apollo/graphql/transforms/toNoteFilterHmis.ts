@@ -27,17 +27,17 @@ function pruneFilter<T extends Record<string, unknown>>(filter: T): Partial<T> {
 type TProps = {
   search?: string;
   authors?: string[];
-  hmisClientProfile?: string;
+  clientHmisId?: string;
   createdBy?: string;
 };
 
 export function toNoteFilterHmis(props: TProps): HmisNoteFilter {
-  const { search, authors, hmisClientProfile, createdBy } = props;
+  const { search, authors, clientHmisId, createdBy } = props;
 
   const allFilters: HmisNoteFilter = {
     search: toNonEmptyStringOrUndefined(search),
     authors,
-    hmisClientProfile: toNonEmptyStringOrUndefined(hmisClientProfile),
+    clientHmisId: toNonEmptyStringOrUndefined(clientHmisId),
     createdBy: toNonEmptyStringOrUndefined(createdBy),
   };
 

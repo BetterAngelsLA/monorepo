@@ -20,11 +20,7 @@ mutation CreateNoteHmis($data: CreateHmisNoteInput!) {
           label
         }
       }
-      hmisClientProfile {
-        id
-        firstName
-        lastName
-      }
+      clientHmisId
       createdBy {
         id
         firstName

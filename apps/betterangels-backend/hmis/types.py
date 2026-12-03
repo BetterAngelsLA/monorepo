@@ -189,7 +189,8 @@ class UpdateHmisClientProfileInput(HmisClientProfileBaseType):
 
 @strawberry_django.filter_type(HmisNote, lookups=True)
 class HmisNoteFilter:
-    hmis_client_profile: Optional[ID]
+    # The Clarity client id, matched directly: there is no local client row to
+    # filter through.
     client_hmis_id: Optional[str]
     created_by: Optional[ID]
     authors = make_in_filter("created_by", ID)
@@ -203,12 +204,9 @@ class HmisNoteFilter:
         query = Q()
 
         for term in search_terms:
-            q_search = Q(
-                Q(hmis_client_profile__first_name__icontains=term)
-                | Q(hmis_client_profile__last_name__icontains=term)
-                | Q(title__icontains=term)
-                | Q(note__icontains=term)
-            )
+            # Client names are not searchable here: they live in Clarity, which
+            # has its own search. This covers what we still hold locally.
+            q_search = Q(Q(title__icontains=term) | Q(note__icontains=term))
 
             query &= q_search
 
@@ -243,7 +241,6 @@ class HmisNoteType:
     # The Clarity client id this note belongs to. Callers that need the client
     # read it from Clarity with this id; there is no nested local client type.
     client_hmis_id: str
-    hmis_client_profile: HmisClientProfileType
 
     added_date: Optional[datetime.datetime]
     last_updated: Optional[datetime.datetime]
@@ -287,12 +284,9 @@ class CreateHmisNoteInput:
     """
 
     hmis_id: str
-    # The client's Clarity id, not a local row: a client first seen through
-    # Clarity has no local row until someone works with them.
+    # The client's Clarity id, not a local row: the client's profile lives in
+    # Clarity, so there is nothing here to look up or create.
     client_hmis_id: str
-    # Only used when the client has no local link row yet (see
-    # ``HmisClientProfile.unique_identifier``).
-    client_unique_identifier: Optional[str] = None
 
 
 @strawberry.type

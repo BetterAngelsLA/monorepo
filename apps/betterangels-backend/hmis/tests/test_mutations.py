@@ -114,7 +114,7 @@ class HmisNoteMutationTests(HmisNoteBaseTestCase):
         hmis_note = baker.make(
             HmisNote,
             hmis_id="521",
-            hmis_client_profile_id=self.hmis_client_profile.pk,
+            client_hmis_id=self.hmis_client_profile.hmis_id,
             title="prog note title",
             note="prog note note",
             date="2011-11-11",

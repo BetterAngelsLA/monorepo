@@ -22,7 +22,8 @@ export function useGetClientInteractionsWithLocationHmis(props: TProps) {
       pagination: { limit: 1000, offset: 0 },
       ordering: ordering || defaultSortOrder,
       filters: {
-        hmisClientProfile: id,
+        // The Clarity client id: the notes are keyed on it, not on a local row.
+        clientHmisId: id,
       },
     },
     fetchPolicy: 'cache-and-network',

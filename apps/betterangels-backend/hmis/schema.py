@@ -140,13 +140,13 @@ class Query:
         except HmisNote.DoesNotExist:
             raise ObjectDoesNotExist(f"Note matching ID {id} could not be found.")
 
-        if not hmis_note.hmis_client_profile.hmis_id:
+        if not hmis_note.client_hmis_id:
             raise ValidationError("Missing Client hmis_id")
 
         hmis_api_bridge = HmisApiBridge(info=info)
 
         note_data = hmis_api_bridge.get_note(
-            client_hmis_id=hmis_note.hmis_client_profile.hmis_id,
+            client_hmis_id=hmis_note.client_hmis_id,
             note_hmis_id=hmis_note.hmis_id,
         )
 
@@ -346,11 +346,10 @@ class Mutation:
 
         No outbound call: the device owns the Clarity write. This only stores
         the local record that tasks, service requests and a location attach to,
-        keyed by the Clarity note id the create response returned.
-
-        The client is identified by its Clarity id and linked on demand — a
-        client first seen in Clarity has no local row until someone works with
-        them, and requiring one would mean refusing to note a real client.
+        keyed by the Clarity note id and the Clarity client id the create
+        response returned. Nothing about the client is stored here, so there is
+        nothing to look up or create first — a client first seen in Clarity
+        needs no local row for us to note them.
         """
         if not data.hmis_id:
             raise ValidationError("Missing Note hmis_id")
@@ -371,29 +370,12 @@ class Mutation:
         if not data.client_hmis_id:
             raise ValidationError("Missing Client hmis_id")
 
-        hmis_client_profile = HmisClientProfile.objects.filter(hmis_id=data.client_hmis_id).first()
-
-        if hmis_client_profile is None:
-            if not data.client_unique_identifier:
-                raise ValidationError("Client is not linked yet and no unique_identifier was provided")
-
-            hmis_client_profile = resolvers.create(
-                info,
-                HmisClientProfile,
-                {
-                    "hmis_id": data.client_hmis_id,
-                    "unique_identifier": data.client_unique_identifier,
-                    "created_by": get_current_user(info),
-                },
-            )
-
         hmis_note = resolvers.create(
             info,
             HmisNote,
             {
                 "hmis_id": data.hmis_id,
                 "client_hmis_id": data.client_hmis_id,
-                "hmis_client_profile": hmis_client_profile,
                 "created_by": get_current_user(info),
             },
         )
@@ -416,11 +398,11 @@ class Mutation:
 
         hmis_api_bridge = HmisApiBridge(info=info)
 
-        if not hmis_note.hmis_client_profile.hmis_id:
+        if not hmis_note.client_hmis_id:
             raise ValidationError("Missing Client hmis_id")
 
         note_data = hmis_api_bridge.update_note(
-            client_hmis_id=hmis_note.hmis_client_profile.hmis_id,
+            client_hmis_id=hmis_note.client_hmis_id,
             note_hmis_id=hmis_note.hmis_id,
             data=data,
         )
@@ -442,12 +424,12 @@ class Mutation:
         except HmisNote.DoesNotExist:
             raise ObjectDoesNotExist(f"Note matching ID {id} could not be found.")
 
-        if not hmis_note.hmis_client_profile.hmis_id:
+        if not hmis_note.client_hmis_id:
             raise ValidationError("Missing Client hmis_id")
 
         hmis_api_bridge = HmisApiBridge(info=info)
         hmis_api_bridge.delete_note(
-            client_hmis_id=hmis_note.hmis_client_profile.hmis_id,
+            client_hmis_id=hmis_note.client_hmis_id,
             note_hmis_id=hmis_note.hmis_id,
         )
 

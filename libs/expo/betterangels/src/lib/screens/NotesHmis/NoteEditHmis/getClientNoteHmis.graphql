@@ -20,12 +20,7 @@ query HmisNote($id: ID!) {
         pointOfInterest
       }
       refClientProgram
-      hmisClientProfile {
-        id
-        hmisId
-        firstName
-        lastName
-      }
+      clientHmisId
       createdBy {
         id
         firstName

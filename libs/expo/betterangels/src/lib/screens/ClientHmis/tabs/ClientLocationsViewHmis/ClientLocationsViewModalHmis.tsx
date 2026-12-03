@@ -68,12 +68,11 @@ export function ClientLocationsViewModalHmis() {
               onPress={() => {
                 router.navigate({
                   pathname: `/notes-hmis/${interaction.id}`,
-                  params: { clientId: interaction.hmisClientProfile?.id },
+                  params: { clientId: interaction.clientHmisId },
                 });
               }}
               key={interaction.id}
               hmisNote={interaction}
-              variant={'clientProfile'}
               hasBorder
             />
           );

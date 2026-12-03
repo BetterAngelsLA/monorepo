@@ -7,10 +7,10 @@ import { useMemo } from 'react';
 import { PointFeature } from 'supercluster';
 import { TClusterInteraction } from '../types';
 
-export function useInteractionPointFeatures(clientProfileId: string) {
+export function useInteractionPointFeatures(clientHmisId: string) {
   const { interactions, loading, error } =
     useGetClientInteractionsWithLocationHmis({
-      id: clientProfileId,
+      id: clientHmisId,
       ordering: [{ date: Ordering.Desc }, { id: Ordering.Desc }],
     });
 

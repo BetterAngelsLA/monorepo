@@ -3,19 +3,19 @@ import { ClientLocationsViewModalHmis } from './ClientLocationsViewModalHmis';
 import { InteractionsMap } from './map/InteractionsMap';
 
 type TProps = {
-  clientProfileId?: string;
+  clientHmisId?: string;
 };
 
 export function ClientLocationsViewHmis(props: TProps) {
-  const { clientProfileId } = props;
+  const { clientHmisId } = props;
 
-  if (!clientProfileId) {
+  if (!clientHmisId) {
     throw new Error('Something went wrong. Please try again.');
   }
 
   return (
     <View style={{ flex: 1 }}>
-      <InteractionsMap clientProfileId={clientProfileId} />
+      <InteractionsMap clientHmisId={clientHmisId} />
       <ClientLocationsViewModalHmis />
     </View>
   );

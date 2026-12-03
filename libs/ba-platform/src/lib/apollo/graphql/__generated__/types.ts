@@ -622,7 +622,6 @@ export type CreateHmisClientProfilePayload = HmisClientProfileType | OperationIn
 
 export type CreateHmisNoteInput = {
   clientHmisId: Scalars['String']['input'];
-  clientUniqueIdentifier?: InputMaybe<Scalars['String']['input']>;
   hmisId: Scalars['String']['input'];
 };
 
@@ -813,6 +812,7 @@ export type CreateSocialMediaProfilePayload = OperationInfo | SocialMediaProfile
 
 export type CreateTaskInput = {
   assigneeId?: InputMaybe<Scalars['ID']['input']>;
+  clientHmisId?: InputMaybe<Scalars['String']['input']>;
   clientProfile?: InputMaybe<Scalars['ID']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
   hmisClientProfile?: InputMaybe<Scalars['ID']['input']>;
@@ -1267,8 +1267,8 @@ export type HmisNoteFilter = {
   NOT?: InputMaybe<HmisNoteFilter>;
   OR?: InputMaybe<HmisNoteFilter>;
   authors?: InputMaybe<Array<Scalars['ID']['input']>>;
+  clientHmisId?: InputMaybe<Scalars['String']['input']>;
   createdBy?: InputMaybe<Scalars['ID']['input']>;
-  hmisClientProfile?: InputMaybe<Scalars['ID']['input']>;
   search?: InputMaybe<Scalars['String']['input']>;
 };
 
@@ -1282,10 +1282,10 @@ export type HmisNoteOrdering = {
 export type HmisNoteType = {
   __typename: 'HmisNoteType';
   addedDate?: Maybe<Scalars['DateTime']['output']>;
+  clientHmisId: Scalars['String']['output'];
   clientProgram?: Maybe<HmisClientProgramType>;
   createdBy?: Maybe<UserType>;
   date?: Maybe<Scalars['Date']['output']>;
-  hmisClientProfile: HmisClientProfileType;
   hmisId: Scalars['String']['output'];
   id: Scalars['ID']['output'];
   lastUpdated?: Maybe<Scalars['DateTime']['output']>;
@@ -3836,6 +3836,8 @@ export type TaskFilter = {
   OR?: InputMaybe<TaskFilter>;
   assignees?: InputMaybe<Array<Scalars['ID']['input']>>;
   authors?: InputMaybe<Array<Scalars['ID']['input']>>;
+  clientHmisId?: InputMaybe<Scalars['String']['input']>;
+  clientHmisIds?: InputMaybe<Array<Scalars['String']['input']>>;
   clientProfile?: InputMaybe<Scalars['ID']['input']>;
   clientProfileLookup?: InputMaybe<IdFilterLookup>;
   clientProfiles?: InputMaybe<Array<Scalars['ID']['input']>>;
@@ -3867,6 +3869,7 @@ export enum TaskStatusEnum {
 export type TaskType = {
   __typename: 'TaskType';
   assignee?: Maybe<UserType>;
+  clientHmisId: Scalars['String']['output'];
   clientProfile?: Maybe<ClientProfileType>;
   createdAt: Scalars['DateTime']['output'];
   createdBy: UserType;

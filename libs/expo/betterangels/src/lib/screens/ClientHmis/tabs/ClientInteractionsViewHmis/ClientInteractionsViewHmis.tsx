@@ -27,7 +27,6 @@ export function ClientInteractionsViewHmis(props: TProps) {
   const { client } = props;
 
   const clientHmisId = client?.hmisId;
-  const clientUniqueIdentifier = client?.uniqueIdentifier;
 
   const { data, isFetching, isError, error } = useClientNotesHmisDirect(
     clientHmisId ?? '',
@@ -53,12 +52,8 @@ export function ClientInteractionsViewHmis(props: TProps) {
 
     const params = new URLSearchParams({ clientHmisId });
 
-    if (clientUniqueIdentifier) {
-      params.set('clientUniqueIdentifier', clientUniqueIdentifier);
-    }
-
     router.navigate(`/notes-hmis/create?${params.toString()}`);
-  }, [clientHmisId, clientUniqueIdentifier]);
+  }, [clientHmisId]);
 
   if (!client) {
     return null;
@@ -104,7 +99,7 @@ export function ClientInteractionsViewHmis(props: TProps) {
       )}
 
       {notes.map((note) => (
-        <NoteCardHmis key={note.id} hmisNote={note} variant="clientProfile" />
+        <NoteCardHmis key={note.id} hmisNote={note} />
       ))}
     </MainScrollContainer>
   );

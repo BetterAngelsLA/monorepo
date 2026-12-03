@@ -10,6 +10,7 @@ import { sanitizeHtmlString } from '@monorepo/expo/shared/utils';
 import { useNavigation, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useClientHmisDirect } from '../../../hmisDirect/hooks';
 import { HeaderSlot } from '../../../navigation';
 import { MainScrollContainer } from '../../../ui-components';
 import NoteLocationHmis from './NoteLocationHmis';
@@ -32,6 +33,13 @@ export function NoteViewHmis(props: TProps) {
     nextFetchPolicy: 'cache-first',
   });
   const hmisNote = data?.hmisNote;
+
+  // The note names its client by Clarity id only — the name is Clarity's, so
+  // it is read from Clarity rather than from a local copy of the client.
+  const clientHmisId =
+    hmisNote?.__typename === 'HmisNoteType' ? hmisNote.clientHmisId : '';
+  const { data: client } = useClientHmisDirect(clientHmisId);
+
   const navigation = useNavigation();
   const router = useRouter();
 
@@ -68,17 +76,11 @@ export function NoteViewHmis(props: TProps) {
     return null;
   }
 
-  const {
-    note,
-    hmisClientProfile,
-    clientProgram,
-    providedServices,
-    requestedServices,
-  } = hmisNote;
-  const { firstName, lastName } = hmisClientProfile || {};
+  const { note, clientProgram, providedServices, requestedServices } =
+    hmisNote;
   const { program } = clientProgram || {};
   const programName = program?.name;
-  const clientName = buildFullName(firstName, lastName);
+  const clientName = buildFullName(client?.first_name, client?.last_name);
   const sanitizedNote = sanitizeHtmlString(note);
 
   return (

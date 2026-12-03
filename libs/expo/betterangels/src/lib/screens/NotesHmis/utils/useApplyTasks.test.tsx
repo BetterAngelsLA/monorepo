@@ -108,7 +108,7 @@ describe('useApplyTasks', () => {
         data: expect.objectContaining({
           organizationId: 'org-1',
           hmisNote: 'hmis-note-1',
-          hmisClientProfile: 'hmis-client-1',
+          clientHmisId: 'hmis-client-1',
           summary: 'A task',
         }),
       },

@@ -39,11 +39,11 @@ const interactionsClusterOptions: IMapClusterManager = {
 };
 
 type TProps = {
-  clientProfileId: string;
+  clientHmisId: string;
 };
 
 export function InteractionsMap(props: TProps) {
-  const { clientProfileId } = props;
+  const { clientHmisId } = props;
 
   const mapRef = useRef<TMapView | null>(null);
   const { showSnackbar } = useSnackbar();
@@ -51,7 +51,7 @@ export function InteractionsMap(props: TProps) {
 
   // 1. Pull data
   const { pointFeatures, loading, error, interactions } =
-    useInteractionPointFeatures(clientProfileId);
+    useInteractionPointFeatures(clientHmisId);
 
   // 2. Derive clusters
   const {

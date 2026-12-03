@@ -45,12 +45,11 @@ import { UpdateNoteLocationHmisDocument } from './__generated__/updateNoteLocati
 type TProps = {
   /** The client's Clarity id — the backend links it on demand. */
   clientHmisId: string;
-  clientUniqueIdentifier?: string;
   arrivedFrom?: string;
 };
 
 export function NoteCreateHmis(props: TProps) {
-  const { clientHmisId, clientUniqueIdentifier } = props;
+  const { clientHmisId } = props;
 
   const router = useRouter();
   const { apiUrl } = useApiConfig();
@@ -190,7 +189,6 @@ export function NoteCreateHmis(props: TProps) {
           data: {
             hmisId: createdHmisId,
             clientHmisId,
-            clientUniqueIdentifier,
           },
         },
         errorPolicy: 'all',
@@ -240,10 +238,9 @@ export function NoteCreateHmis(props: TProps) {
       }
       // 4. Create Tasks (Link to the new Note)
 
-      // The mirror returns the client's local link row, which tasks attach to.
-      const localClientId = newNote.hmisClientProfile.id;
-
-      await applyTasks(tasks, hmisNoteId, localClientId);
+      // Tasks carry the same Clarity client id the note does, so they need no
+      // local client row either.
+      await applyTasks(tasks, hmisNoteId, clientHmisId);
 
       const draftServices = services ?? {};
 

@@ -630,7 +630,6 @@ union CreateHmisClientProfilePayload = HmisClientProfileType | OperationInfo
 input CreateHmisNoteInput {
   hmisId: String!
   clientHmisId: String!
-  clientUniqueIdentifier: String = null
 }
 
 union CreateHmisNotePayload = HmisNoteType | OperationInfo
@@ -1242,7 +1241,6 @@ enum HmisNameQualityEnum {
 }
 
 input HmisNoteFilter {
-  hmisClientProfile: ID
   clientHmisId: String
   createdBy: ID
   AND: HmisNoteFilter
@@ -1264,7 +1262,6 @@ type HmisNoteType {
   id: ID!
   hmisId: String!
   clientHmisId: String!
-  hmisClientProfile: HmisClientProfileType!
   addedDate: DateTime
   lastUpdated: DateTime
   title: String

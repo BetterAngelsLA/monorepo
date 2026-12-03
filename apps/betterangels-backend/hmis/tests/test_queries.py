@@ -46,7 +46,7 @@ class HmisNoteQueryTests(HmisNoteBaseTestCase):
         self.hmis_note = baker.make(
             HmisNote,
             hmis_id="480",
-            hmis_client_profile=self.hmis_client_profile,
+            client_hmis_id=self.hmis_client_profile.hmis_id,
             created_by=self.org_1_case_manager_1,
         )
 

@@ -3,20 +3,18 @@ import { TextRegular } from '@monorepo/expo/shared/ui-components';
 import { formatScalarDate } from '@monorepo/shared/scalars';
 import { Pressable, StyleSheet } from 'react-native';
 import NoteCardBylineHmis from './NoteCardBylineHmis';
-import NoteCardClientHmis from './NoteCardClientHmis';
 import NoteCardHeaderHmis from './NoteCardHeaderHmis';
 import NoteCardServicesHmis from './NoteCardServicesHmis';
 import { THmisNoteCard } from './types';
 
 interface INoteCardProps {
   hmisNote: THmisNoteCard;
-  variant: 'interactions' | 'clientProfile';
   hasBorder?: boolean;
   onPress?: () => void;
 }
 
 export default function NoteCardHmis(props: INoteCardProps) {
-  const { hmisNote, variant, hasBorder, onPress } = props;
+  const { hmisNote, hasBorder, onPress } = props;
   const date = formatScalarDate(hmisNote.date, 'MM/dd/yyyy');
 
   return (
@@ -36,11 +34,6 @@ export default function NoteCardHmis(props: INoteCardProps) {
       ]}
     >
       {!!hmisNote.title && <NoteCardHeaderHmis purpose={hmisNote.title} />}
-      {variant === 'interactions' && (
-        <NoteCardClientHmis
-          clientProfile={hmisNote.hmisClientProfile ?? undefined}
-        />
-      )}
       <NoteCardBylineHmis createdBy={hmisNote.createdBy} />
       {(!!hmisNote.providedServices?.length ||
         !!hmisNote.requestedServices?.length) && (

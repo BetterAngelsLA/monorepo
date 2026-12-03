@@ -15,7 +15,7 @@ describe('toNoteFilterHmis', () => {
     const result = toNoteFilterHmis({
       search: undefined,
       authors: undefined,
-      hmisClientProfile: undefined,
+      clientHmisId: undefined,
       createdBy: undefined,
     });
 
@@ -61,26 +61,26 @@ describe('toNoteFilterHmis', () => {
     expect('search' in result2).toBe(false);
   });
 
-  it('includes hmisClientProfile and createdBy when they are non-empty (normalized)', () => {
+  it('includes clientHmisId and createdBy when they are non-empty (normalized)', () => {
     const result = toNoteFilterHmis({
-      hmisClientProfile: '  hcp-1  ',
+      clientHmisId: '  hcp-1  ',
       createdBy: '  u-1 ',
     });
 
     expect(result).toEqual({
-      hmisClientProfile: 'hcp-1',
+      clientHmisId: 'hcp-1',
       createdBy: 'u-1',
     });
   });
 
-  it('omits hmisClientProfile and createdBy when empty/whitespace', () => {
+  it('omits clientHmisId and createdBy when empty/whitespace', () => {
     const result = toNoteFilterHmis({
-      hmisClientProfile: '   ',
+      clientHmisId: '   ',
       createdBy: '',
     });
 
     expect(result).toEqual({});
-    expect('hmisClientProfile' in result).toBe(false);
+    expect('clientHmisId' in result).toBe(false);
     expect('createdBy' in result).toBe(false);
   });
 
@@ -88,7 +88,7 @@ describe('toNoteFilterHmis', () => {
     const input = {
       search: ' hello ',
       authors: ['a1'],
-      hmisClientProfile: ' hcp-1 ',
+      clientHmisId: ' hcp-1 ',
       createdBy: ' u-1 ',
     };
 
@@ -103,13 +103,13 @@ describe('toNoteFilterHmis', () => {
     const result = toNoteFilterHmis({
       search: '  urgent  ',
       authors: [],
-      hmisClientProfile: '  hcp-1 ',
+      clientHmisId: '  hcp-1 ',
       createdBy: '  user-1 ',
     });
 
     expect(result).toEqual({
       search: 'urgent',
-      hmisClientProfile: 'hcp-1',
+      clientHmisId: 'hcp-1',
       createdBy: 'user-1',
     });
   });

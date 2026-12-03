@@ -13,9 +13,7 @@ query InteractionMapPointsHmis(
           street
         }
       }
-      hmisClientProfile {
-        id
-      }
+      clientHmisId
     }
   }
 }

@@ -9,10 +9,7 @@
  * Every field beyond `id` is optional: a Clarity note has no services and no
  * author name, and a note we mirrored locally has no body of its own.
  */
-import type {
-  HmisClientProfileType,
-  UserType,
-} from '@monorepo/ba-platform/types';
+import type { UserType } from '@monorepo/ba-platform/types';
 
 export interface THmisNoteCard {
   id: string;
@@ -20,9 +17,8 @@ export interface THmisNoteCard {
   date?: string | null;
   /** Plain text body. Clarity sends HTML; strip it before passing it here. */
   bodyText?: string | null;
-  // Full domain types on purpose: the client and byline sub-components take
-  // them, and a note without one simply omits the field.
-  hmisClientProfile?: HmisClientProfileType | null;
+  // Full domain type on purpose: the byline sub-component takes it, and a
+  // note without an author simply omits the field.
   createdBy?: UserType | null;
   providedServices?: Array<{ service?: { label: string } | null }> | null;
   requestedServices?: Array<{ service?: { label: string } | null }> | null;

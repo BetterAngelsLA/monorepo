@@ -165,7 +165,7 @@ class HmisNotePermissionTestCase(HmisNoteBaseTestCase):
 
         self.graphql_client.force_login(self.org_1_case_manager_1)
         self.hmis_client_profile = baker.make(HmisClientProfile, _fill_optional=["hmis_id"])
-        self.hmis_note = baker.make(HmisNote, hmis_client_profile=self.hmis_client_profile)
+        self.hmis_note = baker.make(HmisNote, client_hmis_id=self.hmis_client_profile.hmis_id)
 
     def test_hmis_note_permission_success(self) -> None:
 
