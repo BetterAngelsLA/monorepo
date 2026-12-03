@@ -82,6 +82,8 @@ export default function Auth() {
             setHmisModalOpen(false);
             try {
               await linkHmisSession();
+              // The session is live now; nothing else moves us off this screen.
+              router.replace('/');
             } catch (e) {
               console.error(e);
               setHmisError(e instanceof Error ? e.message : 'Login failed');
