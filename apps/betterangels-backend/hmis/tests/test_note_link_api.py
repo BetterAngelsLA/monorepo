@@ -1,0 +1,228 @@
+"""The note linkage endpoints: what we own about a note Clarity owns."""
+
+from typing import Any, Dict
+
+from model_bakery import baker
+
+from common.tests.utils import GraphQLBaseTestCase
+from hmis.models import HmisNoteLocation, HmisNoteServiceRequest
+from notes.enums import ServiceRequestTypeEnum
+from notes.models import ServiceRequest
+from tasks.models import Task
+
+NOTE_HMIS_ID = "418"
+CLIENT_HMIS_ID = "1"
+
+
+class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
+    """Endpoints that write linkages, with no note row anywhere.
+
+    These exercise the point of the design: a note that exists only in Clarity
+    can carry a location, services and tasks, and nothing has to be created
+    first.
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.graphql_client.force_login(self.org_1_case_manager_1)
+        self._setup_hmis_session()
+
+    # -- helpers -----------------------------------------------------------
+    def _upsert_location(self, point: list[float]) -> Dict[str, Any]:
+        return self.execute_graphql(
+            """
+            mutation ($data: HmisNoteLocationInput!) {
+                upsertHmisNoteLocation(data: $data) { ... on LocationType { id point } }
+            }
+            """,
+            {
+                "data": {
+                    "clientHmisId": CLIENT_HMIS_ID,
+                    "noteHmisId": NOTE_HMIS_ID,
+                    "location": {
+                        "point": point,
+                        "address": {
+                            "formattedAddress": "123 Main St",
+                            "addressComponents": "[]",
+                        },
+                    },
+                }
+            },
+        )
+
+    def _unlink(self) -> Dict[str, Any]:
+        return self.execute_graphql(
+            """
+            mutation ($data: HmisNoteLinkInput!) {
+                unlinkHmisNote(data: $data) { ... on DeletedObjectType { id } }
+            }
+            """,
+            {"data": {"clientHmisId": CLIENT_HMIS_ID, "noteHmisId": NOTE_HMIS_ID}},
+        )
+
+    def _linkages(self, note_hmis_id: str = NOTE_HMIS_ID) -> Dict[str, Any]:
+        return self.execute_graphql(
+            """
+            query ($clientHmisId: String!, $noteHmisId: String!) {
+                hmisNoteLinkages(clientHmisId: $clientHmisId, noteHmisId: $noteHmisId) {
+                    location { id point }
+                    providedServices { id }
+                    requestedServices { id }
+                    tasks { id summary }
+                }
+            }
+            """,
+            {"clientHmisId": CLIENT_HMIS_ID, "noteHmisId": note_hmis_id},
+        )
+
+    # -- location ----------------------------------------------------------
+    def test_saving_a_location_twice_moves_it_rather_than_duplicating(self) -> None:
+        first = self._upsert_location([-118.25, 34.05])
+        self.assertNotIn("errors", first)
+
+        second = self._upsert_location([-118.30, 34.10])
+        self.assertNotIn("errors", second)
+
+        self.assertEqual(HmisNoteLocation.objects.count(), 1)
+        link = HmisNoteLocation.objects.get()
+
+        self.assertEqual(link.note_hmis_id, NOTE_HMIS_ID)
+        self.assertEqual(link.client_hmis_id, CLIENT_HMIS_ID)
+        self.assertEqual(link.location.point.x, -118.30)
+
+    def test_a_location_can_be_removed_without_touching_the_note(self) -> None:
+        self._upsert_location([-118.25, 34.05])
+
+        response = self.execute_graphql(
+            """
+            mutation ($data: HmisNoteLinkInput!) {
+                deleteHmisNoteLocation(data: $data) { ... on DeletedObjectType { id } }
+            }
+            """,
+            {"data": {"clientHmisId": CLIENT_HMIS_ID, "noteHmisId": NOTE_HMIS_ID}},
+        )
+
+        self.assertNotIn("errors", response)
+        self.assertFalse(HmisNoteLocation.objects.exists())
+
+    # -- services ----------------------------------------------------------
+    def test_recording_a_service_links_it_without_a_note_row(self) -> None:
+        response = self.execute_graphql(
+            """
+            mutation ($data: CreateHmisNoteServiceRequestInput!) {
+                createHmisNoteServiceRequest(data: $data) { ... on ServiceRequestType { id } }
+            }
+            """,
+            {
+                "data": {
+                    "clientHmisId": CLIENT_HMIS_ID,
+                    "noteHmisId": NOTE_HMIS_ID,
+                    "serviceOther": "Water bottles",
+                    "serviceRequestType": "PROVIDED",
+                }
+            },
+        )
+
+        self.assertNotIn("errors", response)
+        service_request_id = response["data"]["createHmisNoteServiceRequest"]["id"]
+
+        link = HmisNoteServiceRequest.objects.get(note_hmis_id=NOTE_HMIS_ID)
+        self.assertEqual(str(link.service_request_id), service_request_id)
+        self.assertEqual(link.service_request_type, ServiceRequestTypeEnum.PROVIDED)
+
+    def test_removing_a_service_keeps_the_service_itself(self) -> None:
+        service_request = baker.make(ServiceRequest)
+        baker.make(
+            HmisNoteServiceRequest,
+            note_hmis_id=NOTE_HMIS_ID,
+            service_request=service_request,
+            service_request_type=ServiceRequestTypeEnum.REQUESTED,
+        )
+
+        response = self.execute_graphql(
+            """
+            mutation ($data: RemoveHmisNoteServiceRequestInput!) {
+                removeHmisNoteServiceRequest(data: $data) { ... on DeletedObjectType { id } }
+            }
+            """,
+            {"data": {"noteHmisId": NOTE_HMIS_ID, "serviceRequestId": str(service_request.pk)}},
+        )
+
+        self.assertNotIn("errors", response)
+        self.assertFalse(HmisNoteServiceRequest.objects.exists())
+        # The record is about the client, not about the note's lifecycle.
+        self.assertTrue(ServiceRequest.objects.filter(pk=service_request.pk).exists())
+
+    # -- unlinking a note that is going away -------------------------------
+    def test_unlinking_a_note_drops_our_linkages_and_its_tasks(self) -> None:
+        self._upsert_location([-118.25, 34.05])
+        service_request = baker.make(ServiceRequest)
+        baker.make(
+            HmisNoteServiceRequest,
+            note_hmis_id=NOTE_HMIS_ID,
+            service_request=service_request,
+            service_request_type=ServiceRequestTypeEnum.PROVIDED,
+        )
+        task = baker.make(
+            Task,
+            hmis_note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
+            organization=self.org_1,
+            created_by=self.org_1_case_manager_1,
+        )
+        other_note_task = baker.make(
+            Task,
+            hmis_note_hmis_id="999",
+            client_hmis_id=CLIENT_HMIS_ID,
+            organization=self.org_1,
+            created_by=self.org_1_case_manager_1,
+        )
+
+        response = self._unlink()
+
+        self.assertNotIn("errors", response)
+        self.assertFalse(HmisNoteLocation.objects.exists())
+        self.assertFalse(HmisNoteServiceRequest.objects.exists())
+        self.assertFalse(Task.objects.filter(pk=task.pk).exists())
+        # Another note's task is not ours to delete.
+        self.assertTrue(Task.objects.filter(pk=other_note_task.pk).exists())
+        # The service request outlives the note, as it did before.
+        self.assertTrue(ServiceRequest.objects.filter(pk=service_request.pk).exists())
+
+    # -- reading -----------------------------------------------------------
+    def test_linkages_returns_the_attachments_we_hold(self) -> None:
+        self._upsert_location([-118.25, 34.05])
+        baker.make(
+            HmisNoteServiceRequest,
+            note_hmis_id=NOTE_HMIS_ID,
+            service_request=baker.make(ServiceRequest),
+            service_request_type=ServiceRequestTypeEnum.PROVIDED,
+        )
+        baker.make(
+            Task,
+            hmis_note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
+            organization=self.org_1,
+            created_by=self.org_1_case_manager_1,
+            summary="check in",
+        )
+
+        response = self._linkages()
+        self.assertNotIn("errors", response)
+
+        linkages = response["data"]["hmisNoteLinkages"]
+        self.assertIsNotNone(linkages["location"])
+        self.assertEqual(len(linkages["providedServices"]), 1)
+        self.assertEqual(linkages["requestedServices"], [])
+        self.assertEqual([t["summary"] for t in linkages["tasks"]], ["check in"])
+
+    def test_linkages_of_a_note_we_hold_nothing_about_is_empty(self) -> None:
+        response = self._linkages(note_hmis_id="never-seen")
+
+        self.assertNotIn("errors", response)
+
+        linkages = response["data"]["hmisNoteLinkages"]
+        self.assertIsNone(linkages["location"])
+        self.assertEqual(linkages["providedServices"], [])
+        self.assertEqual(linkages["requestedServices"], [])
+        self.assertEqual(linkages["tasks"], [])
