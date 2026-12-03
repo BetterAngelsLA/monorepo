@@ -66,6 +66,7 @@ export function HmisWebViewLogin({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Close HMIS sign in"
+            accessibilityHint="Closes the HMIS sign-in page"
             onPress={onClose}
             hitSlop={Spacings.xs}
           >
@@ -117,7 +118,11 @@ const styles = StyleSheet.create({
     borderRadius: Radiuses.xs,
   },
   loading: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
