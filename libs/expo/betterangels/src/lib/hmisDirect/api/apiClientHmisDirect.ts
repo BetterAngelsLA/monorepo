@@ -271,18 +271,27 @@ class ApiClientHmisDirect {
         body: JSON.stringify(body),
       });
 
+    const token = await readCsrfToken(this.baseUrl);
+
     try {
-      return await send(await readCsrfToken(this.baseUrl));
+      return await send(token);
     } catch (error) {
-      if (
+      const isCsrfMismatch =
         error instanceof ErrorHmisDirect &&
         error.status === 403 &&
-        CSRF_MISMATCH_PATTERN.test(error.debugInfo.response ?? '')
-      ) {
-        return send(await readCsrfToken(this.baseUrl));
+        CSRF_MISMATCH_PATTERN.test(error.debugInfo.response ?? '');
+
+      if (!isCsrfMismatch) {
+        throw error;
       }
 
-      throw error;
+      // Retrying with the same token would just POST the body twice.
+      const refreshed = await readCsrfToken(this.baseUrl);
+      if (!refreshed || refreshed === token) {
+        throw error;
+      }
+
+      return send(refreshed);
     }
   }
 
@@ -306,11 +315,7 @@ class ApiClientHmisDirect {
       authDomain: await getHmisAuthDomainHost(),
     };
 
-    // No token fast-fail: Clarity 2.0 authenticates by cookie session, so the
-    // absence of a bearer token says nothing. A dead session is reported by
-    // the server as 401 and mapped to an auth error below.
-
-    logHmisDirectRequest(init.method ?? 'GET', url, init.body);
+    logHmisDirectRequest(init.method ?? 'GET', url);
 
     const startedAt = Date.now();
     const { response, responseText } = await this.fetchWithBody(
@@ -327,17 +332,14 @@ class ApiClientHmisDirect {
     };
 
     if (!response.ok) {
-      logHmisDirectError(url, {
-        status: response.status,
-        body: parseHmisDirectBody(responseText),
-      });
+      logHmisDirectError(url, response.status);
 
       throw this.buildApiError(response, responseText, debugInfo);
     }
 
     const data = parseHmisDirectBody(responseText) as T;
 
-    logHmisDirectResponse(url, response.status, Date.now() - startedAt, data);
+    logHmisDirectResponse(url, response.status, Date.now() - startedAt);
 
     return { data, debugInfo };
   }
@@ -364,7 +366,7 @@ class ApiClientHmisDirect {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
 
-      logHmisDirectError(url, message);
+      logHmisDirectError(url, 0);
 
       throw new ErrorHmisDirect(message, 0, {
         ...requestContext,

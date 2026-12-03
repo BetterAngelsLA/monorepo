@@ -8,12 +8,9 @@ import { resolveHmisDirectBaseUrl } from '../api/resolveHmisDirectBaseUrl';
 import { useHmisDirectRelink } from '../hooks/useHmisDirectRelink';
 
 /**
- * Renders nothing; silently restores an HMIS-capable Django session from the
- * Clarity session on the device whenever the app becomes active.
- *
- * Mounted once at the app root rather than under the HMIS screens: the case it
- * covers is precisely the one where `isHmisUser` is already false, so anything
- * gated on that flag would never run.
+ * Restores an HMIS-capable Django session from the device's Clarity session
+ * whenever the app becomes active. Mounted at the app root: the case it covers
+ * is the one where `isHmisUser` is already false.
  */
 export function HmisDirectRelink(): null {
   const { user } = useUser();

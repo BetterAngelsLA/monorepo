@@ -1,51 +1,23 @@
-import { useMutation } from '@apollo/client/react';
-import { useApiConfig } from '@monorepo/ba-platform';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import { Button } from '@monorepo/expo/shared/ui-components';
-import CookieManager from '@preeternal/react-native-cookie-manager';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useUser } from '../../hooks';
-import { HmisSessionLinkDocument } from '../../hmisDirect/api/__generated__/HmisSessionLink.generated';
-import { resolveHmisDirectBaseUrl } from '../../hmisDirect/api/resolveHmisDirectBaseUrl';
 import { HmisWebViewLogin } from '../../hmisDirect/components/HmisWebViewLogin';
+import { useLinkHmisSession } from '../../hmisDirect/hooks';
 
 /**
  * HMIS sign-in.
  *
- * Clarity's own login page is rendered in a WebView (`HmisWebViewLogin`) rather
- * than reimplemented here. A native imitation of their form post kept being
- * rejected — a correct password, body and cookie still came back as the login
- * page — and it would break again on any change Clarity makes to sign-in.
- *
- * The WebView is only the credential exchange. The password goes to Clarity and
- * nowhere else; what we take back is the session cookie, which the backend
- * replays against Clarity before logging anyone in (`hmisSessionLink`).
+ * Clarity's own login page runs in a WebView rather than a reimplementation of
+ * their form post, so any change they make to sign-in (extra fields, MFA, a
+ * different redirect) keeps working. The password goes to Clarity and nowhere
+ * else; what comes back is the session cookie, which `useLinkHmisSession`
+ * trades for a Django session.
  */
 export default function LoginFormHmis() {
-  const { apiUrl } = useApiConfig();
-  const [linkHmisSession] = useMutation(HmisSessionLinkDocument);
-  const { refetchUser } = useUser();
+  const linkHmisSession = useLinkHmisSession();
   const [webViewOpen, setWebViewOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-
-  /** Trades the Clarity session the WebView established for a Django session. */
-  const linkClaritySession = useCallback(async () => {
-    const baseUrl = resolveHmisDirectBaseUrl(apiUrl);
-    const cookies = await CookieManager.getCookieHeader(baseUrl);
-    const { data, error } = await linkHmisSession({ variables: { cookies } });
-
-    const res = data?.hmisSessionLink;
-
-    if (error || res?.__typename !== 'HmisLoginSuccess') {
-      // Never surface server text: a bad password and an unlinked account must
-      // look the same to the person trying to sign in.
-      console.error('[hmisSessionLink]', error ?? res);
-      throw new Error('Sorry, login failed.');
-    }
-
-    await refetchUser();
-  }, [apiUrl, linkHmisSession, refetchUser]);
 
   return (
     <View style={styles.container}>
@@ -72,14 +44,12 @@ export default function LoginFormHmis() {
 
       <HmisWebViewLogin
         visible={webViewOpen}
-        baseUrl={resolveHmisDirectBaseUrl(apiUrl)}
         onClose={() => setWebViewOpen(false)}
         onSignedIn={async () => {
           setWebViewOpen(false);
           try {
-            await linkClaritySession();
+            await linkHmisSession();
           } catch (e) {
-            console.error(e);
             setErrorMsg(e instanceof Error ? e.message : 'Login failed');
           }
         }}

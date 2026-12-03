@@ -7,7 +7,6 @@
 export * from './apiClientHmisDirect';
 export * from './constants';
 export * from './errors';
-export * from './loginHmisDirect';
 export * from './resolveHmisDirectBaseUrl';
 export * from './types';
 export * from './utils';

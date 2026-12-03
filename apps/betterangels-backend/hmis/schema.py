@@ -192,15 +192,10 @@ class Mutation:
     @strawberry.mutation
     def hmis_session_link(self, info: Info, cookies: str) -> HmisLoginResult:
         """
-        Exchange a Clarity session the device already holds for a Django session.
+        Exchange the Clarity session on the device for a Django session.
 
-        The device signs in to HMIS directly, so the HMIS password never reaches
-        this server. Only the resulting session cookie is sent here, and it is
-        replayed against Clarity before any Django session is created — the
-        backend takes Clarity's word, not the client's.
-
-        The Clarity user id must already be linked to a BetterAngels user
-        (`User.hmis_user_id`, provisioned out of band); an unlinked user is
+        Only the session cookie crosses: the backend replays it against Clarity
+        and takes Clarity's word for who the caller is. An unlinked user is
         rejected rather than auto-provisioned.
         """
         request = info.context["request"]

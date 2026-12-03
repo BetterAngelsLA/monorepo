@@ -163,26 +163,14 @@ class HmisNote(BaseModel):
 
 
 class HmisUserLink(models.Model):
-    """Links a BetterAngels user to a Clarity (HMIS) user account.
+    """Links a BetterAngels user to their Clarity (HMIS) user id.
 
-    Deliberately a join table rather than a column on ``User``:
-
-    * the link is third-party integration state, not profile data;
-    * it is scoped to one Clarity instance, because sandbox and production
-      share a numeric id space;
-    * it is created on the user's first Clarity login and can be revoked
-      without touching the user record;
-    * a user may legitimately hold a link per instance (sandbox for testing,
-      production for real work).
-
-    Holds no copy of the Clarity profile: the id is the whole link.
+    Integration state, not profile data: the id is the whole link, it can be
+    revoked without touching the user, and ids are only unique per Clarity
+    instance (sandbox and production share a numeric id space).
     """
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="hmis_links")
-    # Unique on its own: a deployment talks to exactly one Clarity instance, so
-    # the instance is deployment configuration, not row data. ``unique`` also
-    # gives the lookup this table exists for its index — no separate one needed,
-    # and ``user`` is indexed by the foreign key.
     hmis_user_id = models.PositiveIntegerField(unique=True)
     verified_at = models.DateTimeField(auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)

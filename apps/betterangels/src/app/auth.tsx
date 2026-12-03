@@ -85,7 +85,6 @@ export default function Auth() {
               // The session is live now; nothing else moves us off this screen.
               router.replace('/');
             } catch (e) {
-              console.error(e);
               setHmisError(e instanceof Error ? e.message : 'Login failed');
             }
           }}

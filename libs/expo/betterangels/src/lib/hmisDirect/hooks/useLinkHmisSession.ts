@@ -34,8 +34,9 @@ export function useLinkHmisSession(): () => Promise<void> {
 
     if (error || res?.__typename !== 'HmisLoginSuccess') {
       // Never surface server text: a bad password and an unlinked account must
-      // look the same to the person trying to sign in.
-      console.error('[hmisSessionLink]', error ?? res);
+      // look the same to the person trying to sign in. Log the shape only —
+      // the response can carry the caller's identity.
+      console.error('[hmisSessionLink]', res?.__typename ?? 'request failed');
       throw new Error('Sorry, login failed.');
     }
 

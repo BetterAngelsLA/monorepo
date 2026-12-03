@@ -156,12 +156,6 @@ class CurrentUserGraphQLTests(GraphQLBaseTestCase, ParametrizedTestCase):
         self.assertCountEqual(response["data"]["currentUser"]["organizations"], expected_organizations)
 
     def test_logged_in_hmis_user_query(self) -> None:
-        """A linked HMIS session reports isHmisUser.
-
-        The flag is set by ``hmisSessionLink`` once Clarity has verified the
-        session cookie; the backend never takes an HMIS password, so there is
-        no login mutation to call here.
-        """
         self.graphql_client.force_login(self.user_map["org_1_case_manager_1"])
         self._setup_hmis_session()
 
