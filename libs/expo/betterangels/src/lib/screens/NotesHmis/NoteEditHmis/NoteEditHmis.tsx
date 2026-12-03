@@ -69,10 +69,17 @@ export function NoteEditHmis(props: TProps) {
 
   const onSubmit = async (values: TForm) => {
     try {
+      const originalBody = note?.note ?? '';
+      // The editor shows the body as plain text, but Clarity stores HTML.
+      // Sending the flattened text back would destroy the formatting of a note
+      // the user only re-titled, so an untouched body is sent exactly as it
+      // came; only an edited body is written as the plain text it now is.
+      const bodyUnchanged = values.note === stripHtml(originalBody);
+
       await apiClient.updateNote(clientHmisId, noteHmisId, {
         clientNote: {
           title: values.title,
-          note: values.note,
+          note: bodyUnchanged ? originalBody : values.note,
           // The date is Clarity's; this screen does not change it.
           date: note?.date ?? null,
         },
