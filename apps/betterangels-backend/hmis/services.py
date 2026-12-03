@@ -30,7 +30,7 @@ from accounts.services import (
     get_or_create_user_by_email,
     member_add,
 )
-from common.org_types import REGISTRY
+from common.org_types import REGISTRY, OrgTypeConfig
 from hmis.models import HmisUserLink
 
 logger = logging.getLogger(__name__)
@@ -65,7 +65,7 @@ def organization_for_agency(agency_id: Optional[int]) -> Optional[Organization]:
     return profile.organization if profile else None
 
 
-def _org_type() -> object:
+def _org_type() -> OrgTypeConfig:
     org_type = REGISTRY.org_type(DEFAULT_ORG_TYPE)
     if org_type is None:  # pragma: no cover - misconfigured registry
         raise RuntimeError(f"Org type {DEFAULT_ORG_TYPE!r} is not registered")
@@ -124,12 +124,18 @@ def ensure_agency_membership(
     if organization.users.filter(pk=user.pk).exists():
         return organization
 
+    email = user.email
+    if not email:
+        # Organizations are joined by email, and the user was matched to this
+        # one by it; without one there is nobody to add.
+        raise CannotProvisionHmisUser
+
     org_type = _org_type()
 
     member_add(
-        email=user.email,
-        first_name=user.first_name,
-        last_name=user.last_name,
+        email=email,
+        first_name=user.first_name or "",
+        last_name=user.last_name or "",
         middle_name=user.middle_name,
         organization=organization,
         permission_templates=(org_type.member_template,),
