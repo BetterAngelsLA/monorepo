@@ -77,7 +77,7 @@ export default function PrivateLayout() {
         }}
       />
       <Stack.Screen
-        name="hmis-prod-client/[id]"
+        name="hmis-direct-client/[id]"
         options={{
           title: 'Client',
           headerTitleAlign: 'center',
@@ -227,6 +227,12 @@ export default function PrivateLayout() {
         name="task/[id]"
         options={getStackScreenOptions({
           title: 'Task',
+        })}
+      />
+      <Stack.Screen
+        name="find-shelter"
+        options={getStackScreenOptions({
+          title: 'Find shelter',
         })}
       />
     </Stack>

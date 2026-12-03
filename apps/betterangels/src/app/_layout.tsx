@@ -7,8 +7,11 @@ import { Platform } from 'react-native';
 
 import { EnvironmentSwitcherProvider } from '@monorepo/ba-platform';
 import {
+  AnalyticsIdentity,
+  AnalyticsScreenViews,
   AppUpdatePrompt,
   ErrorCrashView,
+  useAnalyticsInit,
   useNewRelic,
 } from '@monorepo/expo/betterangels';
 import { asyncStorageAdapter } from '@monorepo/expo/shared/utils';
@@ -56,6 +59,7 @@ const ENVIRONMENTS = buildApiEnvironments({
 
 export default function RootLayout() {
   useNewRelic();
+  useAnalyticsInit();
 
   return (
     <FontLoader>
@@ -67,6 +71,8 @@ export default function RootLayout() {
         >
           <BaDataProviders>
             <AppUpdatePrompt />
+            <AnalyticsIdentity />
+            <AnalyticsScreenViews />
             <StatusBar style={Platform.OS === 'ios' ? 'light' : 'auto'} />
             <AppRoutesStack />
           </BaDataProviders>

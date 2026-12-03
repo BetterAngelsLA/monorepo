@@ -9,10 +9,14 @@ import {
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { hasGqlCombinedApiError } from '../../apollo';
+import { useClientProfileTabView } from '../../analytics';
 import { useSnackbar } from '../../hooks';
 import { ClientProfileSectionEnum } from '../../screenRouting';
 import { MainContainer } from '../../ui-components';
-import { ClientViewTabEnum } from '../Client/ClientTabs';
+import {
+  ClientViewTabEnum,
+  isClientViewTabEnum,
+} from '../Client/clientViewTab';
 import { ClientProfileHeaderHmis } from './ClientProfileHeaderHmis';
 import { ClientProfileHmisDocument } from './__generated__/getClientHmis.generated';
 import { renderTabComponent } from './tabs/utils/renderTabComponent';
@@ -48,13 +52,17 @@ export function ClientHmis(props: TProps) {
   const { activeTab } = useLocalSearchParams<{
     activeTab?: ClientViewTabEnum;
   }>();
-  const [currentTab, setCurrentTab] = useState(ClientViewTabEnum.Profile);
+  const [currentTab, setCurrentTab] = useState<ClientViewTabEnum>(() =>
+    isClientViewTabEnum(activeTab) ? activeTab : ClientViewTabEnum.Profile,
+  );
 
   useEffect(() => {
-    if (activeTab) {
+    if (isClientViewTabEnum(activeTab)) {
       setCurrentTab(activeTab);
     }
   }, [activeTab]);
+
+  useClientProfileTabView(currentTab, id);
 
   const { data, loading, error } = useQuery(ClientProfileHmisDocument, {
     variables: { id },
