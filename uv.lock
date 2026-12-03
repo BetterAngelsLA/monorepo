@@ -108,8 +108,8 @@ requires-dist = [
     { name = "django", specifier = ">=6.1.3,<7" },
     { name = "django-admin-async-upload", git = "https://github.com/BetterAngelsLA/django-admin-async-upload?rev=cfa824d7d390c9b500ea735ecfd5aa546c8165cd" },
     { name = "django-admin-interface", specifier = ">=0.32.0,<1" },
-    { name = "django-admin-rangefilter", specifier = ">=0.13.5,<0.14" },
-    { name = "django-admin-sortable2", specifier = ">=2.3.1,<3" },
+    { name = "django-admin-rangefilter", specifier = ">=0.15.0,<0.16" },
+    { name = "django-admin-sortable2", specifier = ">=2.4,<3" },
     { name = "django-allauth", specifier = ">=65.14.0,<66" },
     { name = "django-choices-field", specifier = ">=4.0.0,<5" },
     { name = "django-ckeditor-5", specifier = ">=0.2.19,<0.3" },
@@ -124,9 +124,9 @@ requires-dist = [
     { name = "django-pghistory", specifier = ">=3.9.1,<4" },
     { name = "django-pglock", specifier = ">=1.8,<2" },
     { name = "django-phonenumber-field", extras = ["phonenumbers"], specifier = ">=9.0.0,<10" },
-    { name = "django-post-office", specifier = ">=3.12.0,<4" },
+    { name = "django-post-office", specifier = ">=3.13.0,<4" },
     { name = "django-select2", specifier = ">=8.4.8,<9" },
-    { name = "django-ses", specifier = ">=4.9.0,<5" },
+    { name = "django-ses", specifier = ">=4.9.1,<5" },
     { name = "django-storages", extras = ["s3"], specifier = ">=1.14.6,<2" },
     { name = "django-structlog", specifier = ">=11.0.0,<12" },
     { name = "django-stubs-ext", specifier = ">=6.1.2,<7" },
@@ -559,23 +559,23 @@ wheels = [
 
 [[package]]
 name = "django-admin-rangefilter"
-version = "0.13.5"
+version = "0.15.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/c3/29/ca800141c33d2df90eb3306c86f5a8c89c11d2d0493e5c503217f57fb0a1/django_admin_rangefilter-0.13.5.tar.gz", hash = "sha256:3134e9e877f59ccad5949cd25cd2db9bf20d170fd8070be584875fdca96d3a14", size = 23712, upload-time = "2025-12-13T07:58:31.327Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ea/ac/afbf37addf9a882bff1bfc7102778c86bfd2d939cdc8396f86842a4229ef/django_admin_rangefilter-0.15.0.tar.gz", hash = "sha256:61d9f57715fd091d894e91fa9e1124013e006b645294a70cb2e9255a6e6403ae", size = 25791, upload-time = "2026-08-28T14:28:56.012Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/bd/ad/577f872dcc0107d608085b626103990028655b797eedab884242b61f6ac0/django_admin_rangefilter-0.13.5-py2.py3-none-any.whl", hash = "sha256:7fdcd1ee9007e2b76a5bd35bc017e785bdc7b17a24b8a36aef4ce80741356c47", size = 48383, upload-time = "2025-12-13T07:58:30.028Z" },
+    { url = "https://files.pythonhosted.org/packages/b0/22/5c6518159241082f9482f5313b1ef168adbfb9f3633cf50d3762d7248d3d/django_admin_rangefilter-0.15.0-py2.py3-none-any.whl", hash = "sha256:4e950d01b4d35915c47fc3f2eb23c097825774dd577871632cbd8fcce5f97363", size = 48896, upload-time = "2026-08-28T14:28:55.025Z" },
 ]
 
 [[package]]
 name = "django-admin-sortable2"
-version = "2.3.1"
+version = "2.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e2/09/cc2d19412e47aaf627f54f9b5b544de73553bd71e25d417dd62e91b36edd/django_admin_sortable2-2.3.1.tar.gz", hash = "sha256:e397d08606f9e0da73e52661b841021ecab21be6f74783408e625ccddfe975af", size = 67497, upload-time = "2026-01-22T14:20:29.049Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c9/c9/6180012bd468baad24274136e7bd0b897b218093b9d1851766dbd99e6b92/django_admin_sortable2-2.4.tar.gz", hash = "sha256:358cbd8257cba0c03923bb50b357ef4be57c3b62ae7d0f79542a405f97d13e4b", size = 67512, upload-time = "2026-11-08T21:52:44.312Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c8/77/4396e853c3ee3b1264a2bb23f9b1934194ab750c6ecd30aa194b53dec7b9/django_admin_sortable2-2.3.1-py3-none-any.whl", hash = "sha256:5784f441f3532013438c3c3226fbccc39b9c733f867b26a5f477d6b05f734b93", size = 107015, upload-time = "2026-01-22T14:20:27.604Z" },
+    { url = "https://files.pythonhosted.org/packages/19/e8/ba5245f61d82ec135861abded65bfa58d14efb58ff614c3e35208e2aaf2a/django_admin_sortable2-2.4-py3-none-any.whl", hash = "sha256:f3c1e28ee1f70f34b6ef0c592aaaa5b5e5a449d0a5fc808167b6af575e3d8772", size = 94929, upload-time = "2026-11-08T21:52:43.12Z" },
 ]
 
 [[package]]
@@ -818,15 +818,15 @@ phonenumbers = [
 
 [[package]]
 name = "django-post-office"
-version = "3.12.0"
+version = "3.13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
     { name = "nh3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2b/83/699e0763a9bef10ee0b0bedc9926f4b1a6b95b4fa0908ddd584dc8a1312f/django_post_office-3.12.0.tar.gz", hash = "sha256:9529437daac5602939bb18bf0e807fb0b4e7a4a5f0b6827204b51624276dff96", size = 113473, upload-time = "2026-10-08T06:29:54.377Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5c/ea/c4ae21eab21258a4e2a50334cc2b10085c564f7ccfb37ae44cea89a0a40a/django_post_office-3.13.0.tar.gz", hash = "sha256:fe572f758ed9d0393bd7fb04aa36ddc7ebe924ddf8114902dc7c7c39634b3802", size = 121446, upload-time = "2026-11-14T14:15:11.189Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/80/78/b8ba274b1893900b78638f5d6c31bef8186cabefa50bba3685d76bdd1a93/django_post_office-3.12.0-py3-none-any.whl", hash = "sha256:b75d90d2553b5c735e329b7577f4d4e522190a99174fff0a441d2f08b7052f66", size = 90727, upload-time = "2026-10-08T06:29:56.223Z" },
+    { url = "https://files.pythonhosted.org/packages/91/34/cc2e8cd579e7a1fba631db5179dbcd4cabe1d9cf0e06b9c9ca0725d71b9a/django_post_office-3.13.0-py3-none-any.whl", hash = "sha256:113ae9d462bb93ef9031e08b8749656050fafce7dd9af29b8fc96eb35883da9f", size = 94463, upload-time = "2026-11-14T14:15:09.347Z" },
 ]
 
 [[package]]
@@ -844,15 +844,15 @@ wheels = [
 
 [[package]]
 name = "django-ses"
-version = "4.9.0"
+version = "4.9.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "boto3" },
     { name = "django" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b4/17/b116bb293964d54406b9d4337514f8053886eb66bbb42958286135ae71cd/django_ses-4.9.0.tar.gz", hash = "sha256:d1aa855d8415bb9991fc1fa427dd31a5bb55b98e27c1b19b973566b70a6e83dd", size = 79421, upload-time = "2026-10-29T23:59:48.57Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c9/7f/302be70d871ae32ffa95315f71977c3b55c17309a66af7c5efbba0429fc8/django_ses-4.9.1.tar.gz", hash = "sha256:6a477c1933a9c5f54fadc12b7d8df468eb7643405835b933a0ba7368c0663775", size = 80093, upload-time = "2026-11-19T19:32:54.253Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2c/b9/28547a2f22e3ee3d5db1b3935462df2e4a62f9fb48fc01f0d111bc0ec424/django_ses-4.9.0-py3-none-any.whl", hash = "sha256:34e9f6f13b3ebd8618cfd8d9f93d75f40d6dc5a896a1b3ffa48c4054be75fbe5", size = 40891, upload-time = "2026-10-29T23:59:46.923Z" },
+    { url = "https://files.pythonhosted.org/packages/67/0b/2bdb0f1b5b9a9f20f8e85bedeb3849a6cd5774d69da26eae40a68d468905/django_ses-4.9.1-py3-none-any.whl", hash = "sha256:df964fc522b9bd356d24bb8af2b44ec479ecab900df690a8589780453bc8876f", size = 41146, upload-time = "2026-11-19T19:32:52.449Z" },
 ]
 
 [[package]]
@@ -1382,7 +1382,7 @@ dev = [
     { name = "pytest-xdist", specifier = ">=3.8,<4" },
     { name = "ruff", specifier = ">=0.17.2,<1.0.0" },
     { name = "time-machine", specifier = ">=3.5.0,<4" },
-    { name = "types-gevent", specifier = ">=26.9.0.20261122,<27" },
+    { name = "types-gevent", specifier = ">=26.9.0.20261128,<27" },
     { name = "types-openpyxl", specifier = ">=3.1.5.20261122,<4" },
     { name = "types-python-dateutil", specifier = ">=2.9.0.20261122,<3" },
     { name = "types-requests", specifier = ">=2.33.0.20261030,<3" },
@@ -2034,15 +2034,15 @@ wheels = [
 
 [[package]]
 name = "types-gevent"
-version = "26.9.0.20261122"
+version = "26.9.0.20261128"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "types-greenlet" },
     { name = "types-psutil" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/48/ac/7ead7d86f59a8baaccc14c560114d03d1702c851a2fddecc1733faa56073/types_gevent-26.9.0.20261122.tar.gz", hash = "sha256:d9df5cb998689b54049df7177767dd35c0b14ebb77378dfb22a424bca077d938", size = 39331, upload-time = "2026-11-22T09:01:14.917Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4a/29/2204ac0b39198f7dc6e4e61a22b4e2a009ccc2d15e51ed5f1129e9ec6360/types_gevent-26.9.0.20261128.tar.gz", hash = "sha256:87d4812c8b15ba94d3493aa476c6f3ccdb24e984dbb62a9c29ac4fa9889bbb99", size = 39435, upload-time = "2026-11-28T09:32:41.154Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/00/b5/cdccc97e8ef07b67cf28ada14d2f98cc6aa18e3acebde3b9caa22722cce8/types_gevent-26.9.0.20261122-py3-none-any.whl", hash = "sha256:598ec3da2815db1a44c7de0b018748309b346f14ce3213ecc9f93acfabb84f66", size = 55804, upload-time = "2026-11-22T09:01:13.785Z" },
+    { url = "https://files.pythonhosted.org/packages/35/85/49c87423d547c177a6304393260e4842b8a7de921b39afe444cec9dceeb0/types_gevent-26.9.0.20261128-py3-none-any.whl", hash = "sha256:b328cb039410c71a6d108943bab27cb9241c94f9c14275a8aa3867c387f54bc0", size = 55895, upload-time = "2026-11-28T09:32:40.047Z" },
 ]
 
 [[package]]
