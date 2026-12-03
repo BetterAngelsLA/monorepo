@@ -82,7 +82,7 @@ export function ClientsAddInteraction({
               originScreen={
                 interactionOriginScreen ?? InteractionOriginScreen.Clients
               }
-              onSelect={flowId ? consumeInteractionFlowId : undefined}
+              beforeAction={flowId ? consumeInteractionFlowId : undefined}
             >
               <ClientCard type="card" client={client} />
             </CreateClientInteractionBtn>

@@ -21,7 +21,7 @@ export type TOpenInteractionForm = {
   /** The summary sheet replaces itself; every other entry point pushes. */
   replace?: boolean;
   /** Runs after the event is recorded and before the navigation. */
-  onSelect?: () => void;
+  beforeAction?: () => void;
 };
 
 /**
@@ -57,7 +57,7 @@ export function openInteractionForm(target: TOpenInteractionForm): void {
     params.arrivedFrom = target.arrivedFrom;
   }
 
-  target.onSelect?.();
+  target.beforeAction?.();
 
   const href = { pathname: '/note/create', params } as const;
 

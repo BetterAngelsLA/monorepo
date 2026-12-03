@@ -23,7 +23,7 @@ type TButtonProps = {
   clientProfileId: string;
   flowId?: string;
   originScreen?: InteractionOriginScreen;
-  onSelect?: () => void;
+  beforeAction?: () => void;
 };
 
 const mocks = vi.hoisted(() => ({
@@ -33,7 +33,7 @@ const mocks = vi.hoisted(() => ({
         clientProfileId: string;
         flowId?: string;
         originScreen?: InteractionOriginScreen;
-        onSelect?: () => void;
+        beforeAction?: () => void;
       }
     | undefined,
 }));
@@ -90,7 +90,7 @@ it('hands the sheet journey id to the first pick', async () => {
 it('retires the journey id when a client is chosen', async () => {
   await renderPicker(FLOW_ID);
 
-  mocks.button?.onSelect?.();
+  mocks.button?.beforeAction?.();
 
   // `setParams` runs while the picker is still the focused route, so the id is
   // removed from the picker rather than from the form that still needs it.
@@ -103,7 +103,7 @@ it('retires the journey id when a client is chosen', async () => {
 it('treats a later pick as a journey of its own', async () => {
   const view = await renderPicker(FLOW_ID);
 
-  mocks.button?.onSelect?.();
+  mocks.button?.beforeAction?.();
 
   // What the route looks like once the param is cleared: no id, so the button
   // starts a fresh journey instead of reusing a completed one.
@@ -116,7 +116,7 @@ it('treats a later pick as a journey of its own', async () => {
 
   expect(mocks.button?.flowId).toBeUndefined();
   // Nothing left to retire, so no second clear.
-  expect(mocks.button?.onSelect).toBeUndefined();
+  expect(mocks.button?.beforeAction).toBeUndefined();
   expect(mocks.button?.originScreen).toBe(InteractionOriginScreen.Interactions);
 });
 
@@ -124,5 +124,5 @@ it('ignores an id a hand-edited URL put on the picker', async () => {
   await renderPicker('some-client-name');
 
   expect(mocks.button?.flowId).toBeUndefined();
-  expect(mocks.button?.onSelect).toBeUndefined();
+  expect(mocks.button?.beforeAction).toBeUndefined();
 });

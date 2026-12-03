@@ -94,7 +94,7 @@ it('records the creation start and carries the flow to the form', async () => {
 
 it('records the blue-plus pick as the form opening', async () => {
   const flowId = '018f4c0e-0000-7000-8000-000000000002';
-  const onSelect = vi.fn();
+  const beforeAction = vi.fn();
 
   const { getByText } = await render(
     <CreateClientInteractionBtn
@@ -102,7 +102,7 @@ it('records the blue-plus pick as the form opening', async () => {
       source={InteractionCreationSource.BluePlus}
       flowId={flowId}
       originScreen={InteractionOriginScreen.Interactions}
-      onSelect={onSelect}
+      beforeAction={beforeAction}
     >
       <Text>select client</Text>
     </CreateClientInteractionBtn>,
@@ -131,13 +131,13 @@ it('records the blue-plus pick as the form opening', async () => {
   // The picker retires its id through this hook, and `router.setParams` acts on
   // the focused route — so it has to run before the push, or the id is stripped
   // from the interaction form that still needs it.
-  expect(onSelect).toHaveBeenCalledTimes(1);
-  expect(onSelect.mock.invocationCallOrder[0]).toBeLessThan(
+  expect(beforeAction).toHaveBeenCalledTimes(1);
+  expect(beforeAction.mock.invocationCallOrder[0]).toBeLessThan(
     mocks.navigate.mock.invocationCallOrder[0],
   );
 });
 
-it('navigates without an onSelect hook', async () => {
+it('navigates without a beforeAction hook', async () => {
   const { getByText } = await render(
     <CreateClientInteractionBtn
       clientProfileId="client-1"
@@ -147,8 +147,8 @@ it('navigates without an onSelect hook', async () => {
     </CreateClientInteractionBtn>,
   );
 
-  // A control whose caller has nothing to retire must still work: `onSelect` is
-  // optional, the surface it reports on is not.
+  // A control whose caller has nothing to retire must still work:
+  // `beforeAction` is optional, the surface it reports on is not.
   await fireEvent.press(getByText('start interaction'));
 
   expect(mocks.navigate).toHaveBeenCalledWith({

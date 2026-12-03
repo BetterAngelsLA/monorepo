@@ -117,17 +117,17 @@ it('replaces instead of pushing when the sheet replaces itself', () => {
   expect(mocks.navigate).not.toHaveBeenCalled();
 });
 
-it('runs the selection hook before navigating', () => {
+it('runs the beforeAction hook before navigating', () => {
   const order: string[] = [];
   mocks.navigate.mockImplementation(() => order.push('navigate'));
 
   openInteractionForm({
     clientProfileId: 'client-1',
     source: InteractionCreationSource.BluePlus,
-    onSelect: () => order.push('onSelect'),
+    beforeAction: () => order.push('beforeAction'),
   });
 
   // The picker clears its route param through this hook; after the push that
   // route is the form, which still needs the id.
-  expect(order).toEqual(['onSelect', 'navigate']);
+  expect(order).toEqual(['beforeAction', 'navigate']);
 });

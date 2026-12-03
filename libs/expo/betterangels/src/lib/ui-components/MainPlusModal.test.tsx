@@ -2,7 +2,7 @@
  * The global add sheet's interaction row.
  *
  * The row starts the blue-plus journey and must carry its flow id and the tab
- * it was opened from to the client picker. `onSelect` records the press; the
+ * it was opened from to the client picker. `beforeAction` records the press; the
  * params on the same action are what reach the picker.
  */
 import { act, render } from '@testing-library/react-native';
@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   segments: ['(tabs)'] as string[],
   actions: [] as Array<{
     testId?: string;
-    onSelect?: () => void;
+    beforeAction?: () => void;
     params?: Record<string, string>;
   }>,
   captureAnalytics: vi.fn(),
@@ -79,7 +79,7 @@ it('starts the blue-plus journey with a flow id and its origin tab', async () =>
 
   expect(action).toBeDefined();
 
-  await act(async () => action?.onSelect?.());
+  await act(async () => action?.beforeAction?.());
 
   expect(mocks.captureAnalytics).toHaveBeenCalledWith(
     AnalyticsEvent.InteractionAddPressed,

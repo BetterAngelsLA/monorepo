@@ -152,7 +152,7 @@ it('does not navigate after the sheet is gone', async () => {
 });
 
 it('reports the selected row before it closes or navigates', async () => {
-  const onSelect = vi.fn();
+  const beforeAction = vi.fn();
 
   await render(
     <MainModal
@@ -164,7 +164,7 @@ it('reports the selected row before it closes or navigates', async () => {
           testId: 'add-interaction-btn',
           Icon: () => <View />,
           route: '/',
-          onSelect,
+          beforeAction,
           params: { interactionFlowId: 'flow-1' },
         },
       ]}
@@ -175,7 +175,7 @@ it('reports the selected row before it closes or navigates', async () => {
 
   // The row's side effect runs on the press; navigation is deferred until the
   // close finishes.
-  expect(onSelect).toHaveBeenCalledTimes(1);
+  expect(beforeAction).toHaveBeenCalledTimes(1);
   expect(closeModal).toHaveBeenCalled();
   expect(router.navigate).not.toHaveBeenCalled();
 

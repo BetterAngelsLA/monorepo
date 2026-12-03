@@ -85,7 +85,7 @@ export default function MainPlusModal(props: IMainPlusModalProps) {
        * also reachable by deep link, so it cannot tell this choice from one
        * that never passed through the add sheet.
        */
-      onSelect: isHmis
+      beforeAction: isHmis
         ? undefined
         : () => {
             captureAnalytics(AnalyticsEvent.InteractionAddPressed, {

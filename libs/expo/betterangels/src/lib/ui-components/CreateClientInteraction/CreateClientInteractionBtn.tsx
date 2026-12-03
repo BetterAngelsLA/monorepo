@@ -30,7 +30,7 @@ type TProps = {
   /** Only for the blue-plus journey. */
   originScreen?: InteractionOriginScreen;
   /**
-   * Runs after the selection is recorded and before the form opens.
+   * Runs after the event is recorded and before the navigation.
    *
    * The blue-plus picker uses it to retire the id it was opened with, so a
    * second pick starts a journey of its own instead of reusing one that already
@@ -38,7 +38,7 @@ type TProps = {
    * the focused route, and after the push that is the interaction form, where
    * the id is still needed.
    */
-  onSelect?: () => void;
+  beforeAction?: () => void;
 };
 
 export function CreateClientInteractionBtn(props: TProps) {
@@ -52,7 +52,7 @@ export function CreateClientInteractionBtn(props: TProps) {
     source,
     flowId,
     originScreen,
-    onSelect,
+    beforeAction,
   } = props;
 
   const [teamPreference] = useUserTeamPreference();
@@ -64,9 +64,16 @@ export function CreateClientInteractionBtn(props: TProps) {
       flowId,
       originScreen,
       teamId: teamPreference,
-      onSelect,
+      beforeAction,
     });
-  }, [clientProfileId, source, flowId, originScreen, teamPreference, onSelect]);
+  }, [
+    clientProfileId,
+    source,
+    flowId,
+    originScreen,
+    teamPreference,
+    beforeAction,
+  ]);
 
   const isDisabled = !!disabled;
 
