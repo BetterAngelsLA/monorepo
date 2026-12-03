@@ -21,7 +21,7 @@ class TaskFilter:
     # The Clarity client id, matched directly: no local row to resolve first.
     client_hmis_id: Optional[str]
     note: Optional[strawberry_django.FilterLookup[ID]]
-    hmis_note: Optional[strawberry_django.FilterLookup[ID]]
+    hmis_note_hmis_id: Optional[str]
     created_by: Optional[ID]
     client_profiles = make_in_filter("client_profile", ID)
     client_hmis_ids = make_in_filter("client_hmis_id", str)
@@ -90,7 +90,7 @@ class TaskType:
     assignee: Optional[UserType]
     description: auto
     note: auto
-    hmis_note: auto
+    hmis_note_hmis_id: str
     organization: Optional[OrganizationType]
     status: Optional[TaskStatusEnum]
     summary: Optional[str]
@@ -107,7 +107,7 @@ class CreateTaskInput:
     client_hmis_id: Optional[str]
     description: auto
     note: Optional[ID]
-    hmis_note: Optional[ID]
+    hmis_note_hmis_id: Optional[str]
     summary: str
     team_id: Maybe[ID | None]
     assignee_id: Maybe[ID | None]

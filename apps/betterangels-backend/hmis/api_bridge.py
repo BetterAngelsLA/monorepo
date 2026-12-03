@@ -8,14 +8,13 @@ from zoneinfo import ZoneInfo
 import requests
 import strawberry
 from django.conf import settings
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import PermissionDenied
 from graphql import FieldNode, FragmentSpreadNode, GraphQLError, InlineFragmentNode, SelectionSetNode
 from strawberry import UNSET, Info
 from strawberry.utils.str_converters import to_snake_case
 
 from common.errors import NotFoundGQLError, UnauthenticatedGQLError
 from common.utils import dict_keys_to_snake
-from hmis.types import UpdateHmisNoteInput
 
 DATETIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 LOS_ANGELES_TZ = "America/Los_Angeles"
@@ -366,59 +365,3 @@ class HmisApiBridge:
         )
 
         return self._format_client_data(resp.json())
-
-    def get_note(self, client_hmis_id: str, note_hmis_id: str) -> dict[str, Any]:
-        fields = self._get_field_dot_paths(
-            info=self.info,
-            default_fields=METADATA_FIELDS,
-            ignored_fields=BA_NOTE_FIELDS,
-        )
-
-        fields_str = ", ".join(fields | CLIENT_PROGRAM_FIELDS)
-
-        resp = self._make_request(
-            path=f"/clients/{client_hmis_id}/client-notes/{note_hmis_id}",
-            body={"fields": fields_str},
-        )
-
-        return self._format_note_data(resp.json())
-
-    def update_note(
-        self,
-        client_hmis_id: str,
-        note_hmis_id: str,
-        data: UpdateHmisNoteInput,
-    ) -> dict[str, Any]:
-        note_data = {
-            k: (v.strftime(NOTE_DATE_FORMAT) if isinstance(v, datetime.date) else v)
-            for k, v in strawberry.asdict(data).items()
-            if v is not UNSET
-        }
-
-        fields = self._get_field_dot_paths(
-            info=self.info,
-            default_fields=METADATA_FIELDS | NOTE_FIELDS,
-            ignored_fields=BA_NOTE_FIELDS,
-        )
-
-        body = {
-            "clientNote": note_data,
-            "fields": self._get_field_str(fields | {*note_data.keys()} | CLIENT_PROGRAM_FIELDS),
-        }
-
-        resp = self._make_request(
-            method=HTTPMethod.PUT,
-            path=f"/clients/{client_hmis_id}/client-notes/{note_hmis_id}",
-            body=body,
-        )
-
-        return self._format_note_data(resp.json())
-
-    def delete_note(self, client_hmis_id: str, note_hmis_id: str) -> None:
-        resp = self._make_request(
-            method=HTTPMethod.DELETE,
-            path=f"/clients/{client_hmis_id}/client-notes/{note_hmis_id}",
-            body={},
-        )
-        if resp.status_code != 204:
-            raise ValidationError(f"Status Code: {resp.status_code}")

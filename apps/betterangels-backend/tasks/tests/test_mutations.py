@@ -6,7 +6,6 @@ from model_bakery import baker
 
 from clients.models import ClientProfile
 from common.tests.utils import GraphQLBaseTestCase
-from hmis.models import HmisNote
 from notes.models import Note
 from tasks.enums import TaskStatusEnum
 from tasks.models import Task
@@ -20,7 +19,7 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
         self.graphql_client.force_login(self.org_1_case_manager_1)
         self.org = self.org_1_case_manager_1.organizations_organization.first()
         self.note = baker.make(Note, organization=self.org)
-        self.hmis_note = baker.make(HmisNote)
+        self.hmis_note_hmis_id = "517"
 
     @time_machine.travel("07-31-2025 10:11:12+00:00", tick=False)
     def test_create_task_mutation(self) -> None:
@@ -61,7 +60,7 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
                 "lastName": self.org_1_case_manager_1.last_name,
             },
             "assignee": None,
-            "hmisNote": None,
+            "hmisNoteHmisId": "",
             "note": {"pk": str(self.note.pk)},
             "organization": {
                 "id": str(self.org.pk),
@@ -104,7 +103,7 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
                 "lastName": self.org_1_case_manager_1.last_name,
             },
             "assignee": None,
-            "hmisNote": None,
+            "hmisNoteHmisId": "",
             "note": None,
             "organization": {
                 "id": str(self.org.pk),
@@ -162,7 +161,7 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
 
         variables = {
             "description": "hmis task description",
-            "hmisNote": str(self.hmis_note.pk),
+            "hmisNoteHmisId": self.hmis_note_hmis_id,
             "summary": "hmis task summary",
         }
 
@@ -172,7 +171,7 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
         self.assertEqual(created_task["summary"], "hmis task summary")
         self.assertEqual(created_task["description"], "hmis task description")
         self.assertEqual(created_task["status"], TaskStatusEnum.TO_DO.name)
-        self.assertEqual(created_task["hmisNote"]["pk"], str(self.hmis_note.pk))
+        self.assertEqual(created_task["hmisNoteHmisId"], self.hmis_note_hmis_id)
 
     def test_create_task_fails_when_linking_both_note_types(self) -> None:
         """A task links to one note, and ``task_single_parent_check`` is what enforces it.
@@ -183,7 +182,7 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
         variables = {
             "summary": "Illegal Task",
             "note": str(self.note.pk),
-            "hmisNote": str(self.hmis_note.pk),
+            "hmisNoteHmisId": self.hmis_note_hmis_id,
         }
 
         response = self.create_task_fixture(variables)
@@ -192,7 +191,7 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
         self.assertEqual(messages[0]["kind"], "VALIDATION")
         self.assertEqual(
             messages[0]["message"],
-            "A task belongs to one note, not both a note and an HMIS note.",
+            "A task belongs to one note, not both a note and a Clarity note id.",
         )
         self.assertFalse(Task.objects.filter(summary="Illegal Task").exists())
 

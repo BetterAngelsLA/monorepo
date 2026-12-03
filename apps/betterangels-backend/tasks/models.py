@@ -56,9 +56,9 @@ class Task(OrgScoped, BaseModel):
     )
     description = models.TextField(blank=True, null=True)
     note = models.ForeignKey("notes.Note", on_delete=models.CASCADE, blank=True, null=True, related_name="tasks")
-    hmis_note = models.ForeignKey(
-        "hmis.HmisNote", null=True, blank=True, on_delete=models.CASCADE, related_name="tasks"
-    )
+    # The Clarity note this task hangs off, by id: the note is Clarity's and has
+    # no row here. Empty for a task that is not about an HMIS note.
+    hmis_note_hmis_id = models.CharField(max_length=50, blank=True, db_index=True)
     organization = models.ForeignKey(
         Organization,
         on_delete=models.SET_NULL,
@@ -157,9 +157,9 @@ class Task(OrgScoped, BaseModel):
         ]
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(note__isnull=True) | models.Q(hmis_note__isnull=True),
+                condition=models.Q(note__isnull=True) | models.Q(hmis_note_hmis_id=""),
                 name="task_single_parent_check",
-                violation_error_message="A task belongs to one note, not both a note and an HMIS note.",
+                violation_error_message="A task belongs to one note, not both a note and a Clarity note id.",
             ),
             models.CheckConstraint(
                 condition=(models.Q(client_profile__isnull=True) | models.Q(client_hmis_id="")),

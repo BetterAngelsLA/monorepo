@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from hmis.models import HmisClientProfile, HmisNote
+from hmis.models import HmisClientProfile, HmisNoteLocation, HmisNoteServiceRequest
 
 
 @admin.register(HmisClientProfile)
@@ -9,7 +9,13 @@ class HmisClientProfileAdmin(admin.ModelAdmin):
     search_fields = ("hmis_id", "email", "last_name")
 
 
-@admin.register(HmisNote)
-class HmisNoteAdmin(admin.ModelAdmin):
-    list_display = ("hmis_id", "title", "date", "client_hmis_id")
-    search_fields = ("hmis_id", "title")
+@admin.register(HmisNoteLocation)
+class HmisNoteLocationAdmin(admin.ModelAdmin):
+    list_display = ("note_hmis_id", "client_hmis_id", "location", "created_at")
+    search_fields = ("note_hmis_id", "client_hmis_id")
+
+
+@admin.register(HmisNoteServiceRequest)
+class HmisNoteServiceRequestAdmin(admin.ModelAdmin):
+    list_display = ("note_hmis_id", "service_request", "service_request_type", "created_at")
+    search_fields = ("note_hmis_id",)

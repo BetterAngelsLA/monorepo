@@ -20,7 +20,7 @@ class TaskGraphQLUtilsMixin(HasGraphQLProtocol):
             team { id name }
             description
             note { pk }
-            hmisNote { pk }
+            hmisNoteHmisId
             organization { id name }
             status
             summary

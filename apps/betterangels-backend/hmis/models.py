@@ -142,31 +142,6 @@ class HmisClientProfile(AbstractClientProfile):
 
 
 @pghistory.track(
-    pghistory.InsertEvent("hmisnote.add"),
-    pghistory.UpdateEvent("hmisnote.update"),
-    pghistory.DeleteEvent("hmisnote.remove"),
-)
-class HmisNote(BaseModel):
-    hmis_id = models.CharField(unique=True, max_length=50, db_index=True)
-    added_date = models.DateTimeField(blank=True, null=True)
-    last_updated = models.DateTimeField(blank=True, null=True)
-    date = models.DateField(blank=True, null=True)
-    ref_client_program = models.BigIntegerField(blank=True, null=True)
-    # The Clarity client this note belongs to, as an id rather than a link to a
-    # local client row: the client's profile lives in Clarity, so a note can
-    # outlive any row we keep about the client.
-    client_hmis_id = models.CharField(max_length=50, blank=True, db_index=True)
-    created_by = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name="hmis_notes")
-    title = models.CharField(max_length=255, null=True, blank=True)
-    note = models.TextField(blank=True)
-    location = models.ForeignKey(Location, on_delete=models.SET_NULL, null=True, blank=True, related_name="hmis_notes")
-    provided_services = models.ManyToManyField(ServiceRequest, blank=True, related_name="provided_hmis_notes")
-    requested_services = models.ManyToManyField(ServiceRequest, blank=True, related_name="requested_hmis_notes")
-
-    objects = models.Manager()
-
-
-@pghistory.track(
     pghistory.InsertEvent("hmisnotelocation.add"),
     pghistory.UpdateEvent("hmisnotelocation.update"),
     pghistory.DeleteEvent("hmisnotelocation.remove"),
@@ -179,17 +154,22 @@ class HmisNoteLocation(BaseModel):
     Clarity note id, so writing a note's location is a single upsert against an
     id we already have — not a create of some local stand-in for the note.
 
-    ``unique`` on the note id says a note has at most one location, and it also
-    carries the index every lookup here uses.
+    Note ids are Clarity-wide, not per client: a scan of every client in the
+    sandbox returned 39 note ids with no collision and one interleaved sequence,
+    and a note carries no program requirement. So the note id alone is the key.
+
+    The client id is kept because the map asks "which of this client's notes have
+    a location", and only Clarity knows which notes belong to a client.
     """
 
     note_hmis_id = models.CharField(max_length=50, unique=True)
-    # Denormalised on purpose: the map asks "which notes at this client have a
-    # location", and only Clarity knows which notes belong to a client, so the
-    # answer is filtered here rather than through a join.
     client_hmis_id = models.CharField(max_length=50, db_index=True)
-    location = models.ForeignKey(Location, on_delete=models.PROTECT, related_name="hmis_note_locations")
-    created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name="hmis_note_locations")
+    location = models.ForeignKey(
+        Location, on_delete=models.SET_NULL, null=True, blank=True, related_name="hmis_note_locations"
+    )
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="hmis_note_locations"
+    )
 
     objects = models.Manager()
 

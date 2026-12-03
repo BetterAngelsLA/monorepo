@@ -18,7 +18,6 @@ from common.graphql.utils import org_or_deny
 from common.permissions.selectors import can_obj
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE, IsAuthenticated, require_can
 from common.utils import get_or_none
-from hmis.models import HmisNote
 from notes.models import Note
 from tasks.models import Task
 from tasks.services import task_create, task_delete, task_update
@@ -85,9 +84,8 @@ class Mutation:
         if note_id := task_data.pop("note", None):
             note = Note.objects.get(pk=str(note_id))
 
-        hmis_note = None
-        if hmis_note_id := task_data.pop("hmis_note", None):
-            hmis_note = HmisNote.objects.get(pk=str(hmis_note_id))
+        # A Clarity note id, not a row: the note lives in Clarity.
+        hmis_note_hmis_id = task_data.pop("hmis_note_hmis_id", None) or ""
 
         client_profile = None
         if client_profile_id := task_data.pop("client_profile", None):
@@ -108,7 +106,7 @@ class Mutation:
             organization=organization,
             data=[task_data],
             note=note,
-            hmis_note=hmis_note,
+            hmis_note_hmis_id=hmis_note_hmis_id,
             client_profile=client_profile,
             client_hmis_id=client_hmis_id,
         )

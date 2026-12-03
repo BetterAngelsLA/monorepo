@@ -1,4 +1,4 @@
-from typing import Any, Dict, Iterable, cast
+from typing import Any, Iterable, cast
 
 import requests
 import strawberry
@@ -24,32 +24,35 @@ from common.errors import UnauthenticatedGQLError
 from common.graphql.decorators import (
     apply_schema_directives_and_permissions_to_all_fields,
 )
-from common.graphql.types import DeletedObjectType
+from common.graphql.types import DeletedObjectType, LocationType
 from common.models import Location, PhoneNumber
 from common.permissions.utils import IsAuthenticated
-from hmis.models import HmisClientProfile, HmisNote, HmisUserLink
+from hmis.models import (
+    HmisClientProfile,
+    HmisNoteLocation,
+    HmisNoteServiceRequest,
+    HmisUserLink,
+)
 from hmis.services import CannotProvisionHmisUser, ensure_hmis_user, fetch_clarity_identity
 from notes.enums import ServiceRequestStatusEnum, ServiceRequestTypeEnum
 from notes.models import ServiceRequest
 from notes.types import ServiceRequestType
 from notes.utils.note_utils import get_service_args
+from tasks.models import Task
 
 from .api_bridge import HmisApiBridge
 from .types import (
     CreateHmisClientProfileInput,
-    CreateHmisNoteInput,
     CreateHmisNoteServiceRequestInput,
     HmisClientProfileType,
-    HmisClientProgramType,
     HmisLoginError,
     HmisLoginResult,
     HmisLoginSuccess,
-    HmisNoteType,
-    HmisProgramType,
+    HmisNoteLinkagesType,
+    HmisNoteLinkInput,
+    HmisNoteLocationInput,
     RemoveHmisNoteServiceRequestInput,
     UpdateHmisClientProfileInput,
-    UpdateHmisNoteInput,
-    UpdateHmisNoteLocationInput,
 )
 
 # One message for every rejection so the endpoint cannot report whether a
@@ -99,10 +102,6 @@ class IsHmisAuthenticated(BasePermission):
         return True
 
 
-def _get_client_program(program_data: dict[str, Any]) -> HmisClientProgramType:
-    return HmisClientProgramType(id=program_data["id"], program=HmisProgramType(**program_data["program"]))
-
-
 @apply_schema_directives_and_permissions_to_all_fields(
     directives=[HmisDirective],
     permission_classes=[IsHmisAuthenticated],
@@ -134,33 +133,34 @@ class Query:
     hmis_client_profiles: OffsetPaginated[HmisClientProfileType] = strawberry_django.offset_paginated()
 
     @strawberry_django.field
-    def hmis_note(self, info: Info, id: ID) -> HmisNoteType:
-        try:
-            hmis_note = HmisNote.objects.get(pk=id)
-        except HmisNote.DoesNotExist:
-            raise ObjectDoesNotExist(f"Note matching ID {id} could not be found.")
+    def hmis_note_linkages(self, info: Info, client_hmis_id: str, note_hmis_id: str) -> HmisNoteLinkagesType:
+        """Everything BetterAngels holds about one Clarity note.
 
-        if not hmis_note.client_hmis_id:
-            raise ValidationError("Missing Client hmis_id")
-
-        hmis_api_bridge = HmisApiBridge(info=info)
-
-        note_data = hmis_api_bridge.get_note(
-            client_hmis_id=hmis_note.client_hmis_id,
-            note_hmis_id=hmis_note.hmis_id,
+        The note itself is Clarity's and is read from Clarity. This is only the
+        attachments we own, so a note that has none needs no row anywhere.
+        """
+        location_link = (
+            HmisNoteLocation.objects.select_related("location")
+            .filter(client_hmis_id=client_hmis_id, note_hmis_id=note_hmis_id)
+            .first()
         )
 
-        client_program = (
-            _get_client_program(program_data) if (program_data := note_data.pop("client_program", None)) else None
+        links = list(
+            HmisNoteServiceRequest.objects.filter(note_hmis_id=note_hmis_id)
+            .select_related("service_request", "service_request__service")
+            .order_by("created_at")
         )
 
-        hmis_note = resolvers.update(info, hmis_note, {**note_data})
-
-        hmis_note.client_program = client_program  # type: ignore
-
-        return cast(HmisNoteType, hmis_note)
-
-    hmis_notes: OffsetPaginated[HmisNoteType] = strawberry_django.offset_paginated()
+        return HmisNoteLinkagesType(
+            location=location_link.location if location_link else None,
+            provided_services=[
+                link.service_request for link in links if link.service_request_type == ServiceRequestTypeEnum.PROVIDED
+            ],
+            requested_services=[
+                link.service_request for link in links if link.service_request_type == ServiceRequestTypeEnum.REQUESTED
+            ],
+            tasks=list(Task.objects.filter(hmis_note_hmis_id=note_hmis_id).order_by("created_at")),
+        )
 
 
 @apply_schema_directives_and_permissions_to_all_fields(
@@ -341,15 +341,12 @@ class Mutation:
         return cast(HmisClientProfileType, hmis_client_profile)
 
     @strawberry_django.mutation
-    def create_hmis_note(self, info: Info, data: CreateHmisNoteInput) -> HmisNoteType:
-        """Link a note the device already created directly in Clarity.
+    def upsert_hmis_note_location(self, info: Info, data: HmisNoteLocationInput) -> LocationType:
+        """Record where a note was written, or move it.
 
-        No outbound call: the device owns the Clarity write. This only stores
-        the local record that tasks, service requests and a location attach to,
-        keyed by the Clarity note id and the Clarity client id the create
-        response returned. Nothing about the client is stored here, so there is
-        nothing to look up or create first — a client first seen in Clarity
-        needs no local row for us to note them.
+        An upsert against the Clarity note id, because there is no note row to
+        create first and no reason for a second call to fail: saving the same
+        note's location twice should update it.
         """
         if not data.hmis_id:
             raise ValidationError("Missing Note hmis_id")
@@ -441,17 +438,32 @@ class Mutation:
     @strawberry_django.mutation
     def update_hmis_note_location(self, info: Info, data: UpdateHmisNoteLocationInput) -> HmisNoteType:
         with transaction.atomic():
-            hmis_note = HmisNote.objects.get(id=data.id)
+            location = Location.get_or_create_location(strawberry.asdict(data)["location"])
 
-            location_data: Dict[str, Any] = strawberry.asdict(data)["location"]  # type: ignore[assignment]
-            location = Location.get_or_create_location(location_data)
-            hmis_note = resolvers.update(
-                info,
-                hmis_note,
-                {"location": location},
+            HmisNoteLocation.objects.update_or_create(
+                note_hmis_id=data.note_hmis_id,
+                defaults={
+                    "client_hmis_id": data.client_hmis_id,
+                    "location": location,
+                    "created_by": get_current_user(info),
+                },
             )
 
-            return cast(HmisNoteType, hmis_note)
+            return cast(LocationType, location)
+
+    @strawberry_django.mutation
+    def delete_hmis_note_location(self, info: Info, data: HmisNoteLinkInput) -> DeletedObjectType:
+        link = HmisNoteLocation.objects.filter(
+            client_hmis_id=data.client_hmis_id, note_hmis_id=data.note_hmis_id
+        ).first()
+
+        if link is None:
+            raise ObjectDoesNotExist("This note has no location recorded.")
+
+        link_id = link.pk
+        link.delete()
+
+        return DeletedObjectType(id=link_id)
 
     @strawberry_django.mutation
     def create_hmis_note_service_request(
@@ -477,8 +489,8 @@ class Mutation:
 
             service_request_data = asdict(data)
             service_request_type = str(service_request_data.pop("service_request_type"))
-            hmis_note_id = str(service_request_data.pop("hmis_note_id"))
-            hmis_note = HmisNote.objects.get(pk=hmis_note_id)
+            note_hmis_id = str(service_request_data.pop("note_hmis_id"))
+            service_request_data.pop("client_hmis_id")
 
             service_args = get_service_args(service_request_data, organization)
 
@@ -497,27 +509,42 @@ class Mutation:
                 },
             )
 
-            if service_request_type == ServiceRequestTypeEnum.PROVIDED:
-                hmis_note.provided_services.add(service_request)
-            elif service_request_type == ServiceRequestTypeEnum.REQUESTED:
-                hmis_note.requested_services.add(service_request)
-            else:
-                raise NotImplementedError
+            HmisNoteServiceRequest.objects.create(
+                note_hmis_id=note_hmis_id,
+                service_request=service_request,
+                service_request_type=ServiceRequestTypeEnum(service_request_type),
+            )
 
             return cast(ServiceRequestType, service_request)
 
     @strawberry_django.mutation
-    def remove_hmis_note_service_request(self, info: Info, data: RemoveHmisNoteServiceRequestInput) -> HmisNoteType:
+    def remove_hmis_note_service_request(
+        self, info: Info, data: RemoveHmisNoteServiceRequestInput
+    ) -> DeletedObjectType:
+        link = HmisNoteServiceRequest.objects.filter(
+            note_hmis_id=data.note_hmis_id, service_request_id=data.service_request_id
+        ).first()
+
+        if link is None:
+            raise ObjectDoesNotExist("This service is not recorded against that note.")
+
+        link_id = link.pk
+        link.delete()
+
+        return DeletedObjectType(id=link_id)
+
+    @strawberry_django.mutation
+    def unlink_hmis_note(self, info: Info, data: HmisNoteLinkInput) -> DeletedObjectType:
+        """Drop everything we hold about a note that is going away.
+
+        Deleting a note in Clarity cannot cascade to us — there is no parent row
+        to cascade from — so the caller says so explicitly. Tasks go with the
+        note, as they did when they hung off a note row; the service requests
+        themselves stay, because they are real records about the client.
+        """
         with transaction.atomic():
-            hmis_note = HmisNote.objects.get(pk=data.hmis_note_id)
+            HmisNoteLocation.objects.filter(client_hmis_id=data.client_hmis_id, note_hmis_id=data.note_hmis_id).delete()
+            HmisNoteServiceRequest.objects.filter(note_hmis_id=data.note_hmis_id).delete()
+            Task.objects.filter(hmis_note_hmis_id=data.note_hmis_id).delete()
 
-            service_request = ServiceRequest.objects.get(id=data.service_request_id)
-
-            if data.service_request_type == ServiceRequestTypeEnum.REQUESTED:
-                hmis_note.requested_services.remove(service_request)
-            elif data.service_request_type == ServiceRequestTypeEnum.PROVIDED:
-                hmis_note.provided_services.remove(service_request)
-            else:
-                raise NotImplementedError
-
-            return cast(HmisNoteType, hmis_note)
+        return DeletedObjectType(id=data.note_hmis_id)
