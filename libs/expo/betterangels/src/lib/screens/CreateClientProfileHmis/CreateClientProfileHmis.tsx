@@ -1,4 +1,5 @@
 import { CombinedGraphQLErrors } from '@apollo/client';
+import { clientDetailRouteHmis } from '../../hmisDirect/clientDetailRouteHmis';
 import { useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useApiConfig } from '@monorepo/ba-platform';
@@ -187,7 +188,7 @@ export function CreateClientProfileHmis() {
       // Open the Clarity-backed client screen, keyed by the Clarity id the
       // create returned. `/client/{id}` is the non-HMIS screen, for a
       // different model entirely — the local row here is only a link.
-      router.replace(`/hmis-direct-client/${String(created.id)}`);
+      router.replace(clientDetailRouteHmis(String(created.id)));
     } catch (error) {
       // No payload here either: these errors carry request debug info that can
       // include the response body.
@@ -207,7 +208,7 @@ export function CreateClientProfileHmis() {
             : 'Client created in Clarity, but linking it here failed.',
           type: 'error',
         });
-        router.replace(`/hmis-direct-client/${clarityClientId}`);
+        router.replace(clientDetailRouteHmis(clarityClientId));
 
         return;
       }

@@ -30,16 +30,13 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
   const { clients, isFetching, isError, isEmpty, hasSearched } =
     useClientSearchResultsHmis(search);
 
-  const handleClientPress = useCallback(
-    (id: string, hmisId?: string | null, uniqueIdentifier?: string | null) => {
-      const route = noteCreateRouteHmis(id, hmisId, uniqueIdentifier);
+  const handleClientPress = useCallback((hmisId?: string | null) => {
+    const route = noteCreateRouteHmis(hmisId);
 
-      if (route) {
-        router.navigate(route);
-      }
-    },
-    [],
-  );
+    if (route) {
+      router.navigate(route);
+    }
+  }, []);
 
   return (
     <View style={styles.container}>

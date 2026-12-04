@@ -13,6 +13,7 @@ import {
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
+import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
 import {
   buildCreateNoteBodyHmis,
   createdNoteIdHmis,
@@ -232,7 +233,7 @@ export function NoteCreateHmis(props: TProps) {
 
       // 5. Success - Redirect. The Clarity screen, for the same reason the
       //    create-client flow uses it: the local row is only a link.
-      router.replace(`/hmis-direct-client/${clientHmisId}`);
+      router.replace(clientDetailRouteHmis(clientHmisId));
     } catch (error) {
       console.error('[HmisNoteCreate] error:', error);
       showSnackbar({
