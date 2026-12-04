@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApiClient } from './apiClientHmis';
+import { createApiClientHmis } from './apiClientHmis';
 import { ErrorHmisDirect, isAuthErrorHmisDirect } from './errors';
 
 const mocks = vi.hoisted(() => {
@@ -79,7 +79,7 @@ describe('ApiClient.checkSession (session probe)', () => {
     setStoredToken('token-1');
     fetchMock.mockResolvedValueOnce(responseWith(200, '{"id":42}'));
 
-    const client = createApiClient(BASE_URL);
+    const client = createApiClientHmis(BASE_URL);
 
     await expect(client.checkSession()).resolves.toBeUndefined();
 
@@ -97,7 +97,7 @@ describe('ApiClient.checkSession (session probe)', () => {
     fetchMock.mockResolvedValueOnce(responseWith(200, '{"id":42}'));
     const controller = new AbortController();
 
-    const client = createApiClient(BASE_URL);
+    const client = createApiClientHmis(BASE_URL);
     await client.checkSession({ signal: controller.signal });
 
     const [, init] = fetchMock.mock.calls[0];
@@ -108,7 +108,7 @@ describe('ApiClient.checkSession (session probe)', () => {
     setStoredToken('expired-token');
     fetchMock.mockResolvedValueOnce(responseWith(401, '{"status":401}'));
 
-    const client = createApiClient(BASE_URL);
+    const client = createApiClientHmis(BASE_URL);
 
     const error = await client.checkSession().catch((err) => err);
 
@@ -120,7 +120,7 @@ describe('ApiClient.checkSession (session probe)', () => {
     setStoredToken(null);
     fetchMock.mockResolvedValueOnce(responseWith(401, '{"status":401}'));
 
-    const client = createApiClient(BASE_URL);
+    const client = createApiClientHmis(BASE_URL);
 
     const error = await client.checkSession().catch((err) => err);
 
@@ -133,7 +133,7 @@ describe('ApiClient.checkSession (session probe)', () => {
     setStoredToken('token-1');
     fetchMock.mockResolvedValueOnce(responseWith(500, 'oops'));
 
-    const client = createApiClient(BASE_URL);
+    const client = createApiClientHmis(BASE_URL);
 
     const error = await client.checkSession().catch((err) => err);
 
@@ -145,7 +145,7 @@ describe('ApiClient.checkSession (session probe)', () => {
     setStoredToken('token-1');
     fetchMock.mockRejectedValueOnce(new Error('Network request failed'));
 
-    const client = createApiClient(BASE_URL);
+    const client = createApiClientHmis(BASE_URL);
 
     const error = await client.checkSession().catch((err) => err);
 
@@ -165,7 +165,7 @@ describe('ApiClient.getClientHistory (client history)', () => {
     setStoredToken('token-1');
     fetchMock.mockResolvedValueOnce(responseWith(200, '{"items":[]}'));
 
-    const client = createApiClient(BASE_URL);
+    const client = createApiClientHmis(BASE_URL);
 
     await client.getClientHistory('123', {
       deleted: undefined,
@@ -183,7 +183,7 @@ describe('ApiClient.getClientHistory (client history)', () => {
     setStoredToken('token-1');
     fetchMock.mockResolvedValueOnce(responseWith(200, '{"items":[]}'));
 
-    const client = createApiClient(BASE_URL);
+    const client = createApiClientHmis(BASE_URL);
 
     await client.getClientHistory('123', { page: '2', per_page: undefined });
 
@@ -205,7 +205,7 @@ describe('ApiClient.getClientPrograms (client programs)', () => {
     setStoredToken('token-1');
     fetchMock.mockResolvedValueOnce(responseWith(200, '{"items":[]}'));
 
-    const client = createApiClient(BASE_URL);
+    const client = createApiClientHmis(BASE_URL);
 
     await client.getClientPrograms('123');
 
@@ -232,7 +232,7 @@ describe('ApiClient.getClientPrograms (client programs)', () => {
     setStoredToken('token-1');
     fetchMock.mockResolvedValueOnce(responseWith(200, '{"items":[]}'));
 
-    const client = createApiClient(BASE_URL);
+    const client = createApiClientHmis(BASE_URL);
 
     await client.getClientPrograms('123', {
       deleted: undefined,
@@ -254,7 +254,7 @@ describe('ApiClient.getClientPrograms (client programs)', () => {
     setStoredToken('token-1');
     fetchMock.mockResolvedValueOnce(responseWith(200, '{"items":[]}'));
 
-    const client = createApiClient(BASE_URL);
+    const client = createApiClientHmis(BASE_URL);
 
     await client.getClientPrograms('123', { page: '2', per_page: undefined });
 
@@ -269,7 +269,7 @@ describe('ApiClient.getClientPrograms (client programs)', () => {
     setStoredToken('token-1');
     fetchMock.mockResolvedValueOnce(responseWith(200, '{"items":[]}'));
 
-    const client = createApiClient(BASE_URL);
+    const client = createApiClientHmis(BASE_URL);
 
     await client.getClientPrograms('123', { fields: ['id', 'program.name'] });
 

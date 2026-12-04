@@ -3,7 +3,7 @@ import { useDebounce } from '@monorepo/react/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import {
-  createApiClient,
+  createApiClientHmis,
   ErrorHmisDirect,
   HMIS_DIRECT_QUERY_KEY_ROOT,
   resolveHmisBaseUrl,
@@ -38,7 +38,7 @@ export function useSearchClientsHmis(search: string) {
   const baseUrl = resolveHmisBaseUrl(baEnvApiUrl);
   const debouncedSearch = useDebounce(search.trim(), SEARCH_DEBOUNCE_MS);
 
-  const apiClientHmis = useMemo(() => createApiClient(baseUrl), [baseUrl]);
+  const apiClientHmis = useMemo(() => createApiClientHmis(baseUrl), [baseUrl]);
 
   const query = useQuery({
     queryKey: getSearchClientsHmisDirectQueryKey(baseUrl, debouncedSearch),

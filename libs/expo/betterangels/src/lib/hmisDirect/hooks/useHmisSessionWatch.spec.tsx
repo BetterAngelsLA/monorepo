@@ -87,7 +87,7 @@ vi.mock('../api', async (importOriginal) => {
 
   return {
     ...actual,
-    createApiClient: () => ({ checkSession: mocks.checkSession }),
+    createApiClientHmis: () => ({ checkSession: mocks.checkSession }),
   };
 });
 

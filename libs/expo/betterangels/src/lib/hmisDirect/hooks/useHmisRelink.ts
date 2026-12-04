@@ -1,8 +1,8 @@
 import { useMutation } from '@apollo/client/react';
-import CookieManager from '@preeternal/react-native-cookie-manager';
 import { useCallback } from 'react';
 import { useUser } from '../../providers/user/UserProvider';
 import { HmisSessionLinkDocument } from '../api/__generated__/HmisSessionLink.generated';
+import { readClarityCookieHeaderHmis } from '../api/readClarityCookieHeaderHmis';
 
 /**
  * Re-establishes the Django session from the Clarity session already on the
@@ -25,7 +25,7 @@ export function useHmisRelink(
 
   return useCallback(async (): Promise<boolean> => {
     try {
-      const cookies = await CookieManager.getCookieHeader(baseUrl);
+      const cookies = await readClarityCookieHeaderHmis(baseUrl);
 
       // Nothing to trade — no Clarity session on this device.
       if (!cookies) return false;

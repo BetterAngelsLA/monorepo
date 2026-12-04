@@ -451,7 +451,7 @@ class ApiClient {
 }
 
 // Factory function to create ApiClient
-export const createApiClient = (baseUrl: string) =>
+export const createApiClientHmis = (baseUrl: string) =>
   new ApiClient(baseUrl);
 
 export { ApiClient };

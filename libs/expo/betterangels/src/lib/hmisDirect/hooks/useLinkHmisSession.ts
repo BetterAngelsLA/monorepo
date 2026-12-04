@@ -1,10 +1,10 @@
 import { useMutation } from '@apollo/client/react';
 import { useApiConfig } from '@monorepo/ba-platform';
-import CookieManager from '@preeternal/react-native-cookie-manager';
 import { useCallback } from 'react';
 import { useUser } from '../../providers/user/UserProvider';
 import { HmisSessionLinkDocument } from '../api/__generated__/HmisSessionLink.generated';
 import { resolveHmisBaseUrl } from '../api/resolveHmisBaseUrl';
+import { readClarityCookieHeaderHmis } from '../api/readClarityCookieHeaderHmis';
 
 /**
  * Trades the Clarity session on the device for a BetterAngels session.
@@ -26,7 +26,7 @@ export function useLinkHmisSession(): () => Promise<void> {
     // never sees it, so reading that one hands the backend a jar containing the
     // CSRF cookie and none of the login. Android ignores the flag and always
     // reads the WebView store.
-    const cookies = await CookieManager.getCookieHeader(baseUrl, true);
+    const cookies = await readClarityCookieHeaderHmis(baseUrl);
 
     const { data, error } = await linkHmisSession({ variables: { cookies } });
 

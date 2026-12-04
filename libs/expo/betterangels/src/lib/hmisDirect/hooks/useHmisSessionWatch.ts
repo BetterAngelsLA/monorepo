@@ -6,7 +6,7 @@ import useAppState from '../../hooks/appState/useAppState';
 import { useUser } from '../../providers/user/UserProvider';
 import { FeatureFlags } from '../../static';
 import {
-  createApiClient,
+  createApiClientHmis,
   HMIS_DIRECT_QUERY_KEY_ROOT,
   isAuthErrorHmisDirect,
   resolveHmisBaseUrl,
@@ -55,7 +55,7 @@ export function useHmisSessionWatch(): void {
   const { apiUrl: baEnvApiUrl } = useApiConfig();
 
   const apiClientHmis = useMemo(
-    () => createApiClient(resolveHmisBaseUrl(baEnvApiUrl)),
+    () => createApiClientHmis(resolveHmisBaseUrl(baEnvApiUrl)),
     [baEnvApiUrl],
   );
 

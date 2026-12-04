@@ -243,7 +243,7 @@ class Mutation:
             # A missing id reads as 0, which matches no link and returns the
             # same generic rejection as any other unverifiable session.
             hmis_user_id = int(payload.get("id") or 0)
-        except ValueError, TypeError, AttributeError:
+        except (ValueError, TypeError, AttributeError):
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
         email = (payload.get("email") or "").strip()

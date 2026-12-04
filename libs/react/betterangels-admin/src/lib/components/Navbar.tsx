@@ -1,6 +1,6 @@
 import { Dropdown } from '@monorepo/react/components';
 import { UserIcon } from '@monorepo/react/icons';
-import { useHmisSignOut } from '../hooks';
+import { useSignOut } from '../hooks';
 
 enum NavbarOption {
   SignOut = 'Sign Out',

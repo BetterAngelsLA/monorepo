@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => {
 
   return {
     ErrorHmis: MockErrorHmis,
-    createApiClient: vi.fn(),
+    createApiClientHmis: vi.fn(),
     getClientHistory: vi.fn(),
   };
 });
@@ -57,8 +57,8 @@ vi.mock('../api', async (importOriginal) => {
 
   return {
     ...actual,
-    createApiClient: (baseUrl: string) => {
-      mocks.createApiClient(baseUrl);
+    createApiClientHmis: (baseUrl: string) => {
+      mocks.createApiClientHmis(baseUrl);
 
       return { getClientHistory: mocks.getClientHistory };
     },
@@ -112,7 +112,7 @@ describe('useClientHistoryHmis', () => {
     await waitFor(() => expect(result.current.data).toEqual({ items }));
 
     expect(mocks.getClientHistory).toHaveBeenCalledWith('client-1');
-    expect(mocks.createApiClient).toHaveBeenCalledWith(
+    expect(mocks.createApiClientHmis).toHaveBeenCalledWith(
       SANDBOX_BASE_URL,
     );
     expect(result.current.debugInfo).toEqual(requestDebugInfo);

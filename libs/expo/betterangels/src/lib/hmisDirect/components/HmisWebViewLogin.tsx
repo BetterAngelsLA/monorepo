@@ -1,9 +1,10 @@
 import { useApiConfig } from '@monorepo/ba-platform';
 import { MODERN_BROWSER_USER_AGENT } from '@monorepo/expo/shared/clients';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { resolveHmisBaseUrl } from '../api/resolveHmisBaseUrl';
+import { isSignedInUrlHmis } from '../utils/isSignedInUrlHmis';
 import {
   ActivityIndicator,
   Modal,
@@ -47,13 +48,17 @@ export function HmisWebViewLogin({
   onSignedIn,
 }: TProps) {
   const signedIn = useRef(false);
+
+  // Re-opening after closing must be able to sign in again: the guard is per
+  // attempt, not per mount, and the modal stays mounted while it is hidden.
+  useEffect(() => {
+    if (!visible) signedIn.current = false;
+  }, [visible]);
   const { apiUrl } = useApiConfig();
   const clarityBaseUrl = baseUrl ?? resolveHmisBaseUrl(apiUrl);
 
   const handleNavigationChange = (navigation: WebViewNavigation) => {
-    // Clarity lands on `/horizon/...` once the session is established; before
-    // that every page stays on /login.
-    if (navigation.url.includes('/horizon') && !signedIn.current) {
+    if (!signedIn.current && isSignedInUrlHmis(navigation.url)) {
       signedIn.current = true;
       onSignedIn();
     }
