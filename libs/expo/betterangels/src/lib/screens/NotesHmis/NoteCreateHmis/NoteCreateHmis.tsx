@@ -13,7 +13,10 @@ import {
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
-import { buildCreateNoteBodyHmis } from './buildCreateNoteBodyHmis';
+import {
+  buildCreateNoteBodyHmis,
+  createdNoteIdHmis,
+} from './buildCreateNoteBodyHmis';
 import {
   NoteFormHmis,
   NoteFormSchemaHmis,
@@ -113,6 +116,17 @@ export function NoteCreateHmis(props: TProps) {
   // attach the rest to that note, not create a duplicate.
   const createdNoteHmisIdRef = useRef<string | null>(null);
 
+  // Which steps already finished. A retry replays only what failed: tasks and
+  // services are created without a dedupe key, so re-running a completed step
+  // would duplicate them. A failure part-way through a step can still repeat
+  // that step's earlier rows.
+  const appliedStepsRef = useRef({
+    location: false,
+    tasks: false,
+    [ServiceRequestTypeEnum.Provided]: false,
+    [ServiceRequestTypeEnum.Requested]: false,
+  });
+
   const methods = useForm<TNoteFormInputsHmis>({
     resolver: zodResolver(NoteFormSchemaHmis),
     defaultValues: getNoteFormEmptyStateHmis(),
@@ -148,8 +162,7 @@ export function NoteCreateHmis(props: TProps) {
           clientProgramId,
         );
 
-        createdHmisId =
-          String((createdNote as { id?: string | number }).id ?? '') || null;
+        createdHmisId = createdNoteIdHmis(createdNote);
 
         if (!createdHmisId) {
           throw new Error('Clarity did not return a note id');
@@ -164,7 +177,7 @@ export function NoteCreateHmis(props: TProps) {
       const hmisNoteId = createdHmisId;
 
       // Everything below names the note by the id Clarity returned.
-      if (location) {
+      if (location && !appliedStepsRef.current.location) {
         const locationResponse = await upsertHmisNoteLocation({
           variables: {
             data: {
@@ -185,26 +198,31 @@ export function NoteCreateHmis(props: TProps) {
         if (locationResponse.error) {
           throw new Error(locationResponse.error.message);
         }
+
+        appliedStepsRef.current.location = true;
       }
       // 4. Create Tasks (Link to the new Note)
 
       // Tasks carry the same Clarity client id the note does, so they need no
       // local client row either.
-      await applyTasks(tasks, hmisNoteId, clientHmisId);
+      if (!appliedStepsRef.current.tasks) {
+        await applyTasks(tasks, hmisNoteId, clientHmisId);
+
+        appliedStepsRef.current.tasks = true;
+      }
 
       const draftServices = services ?? {};
 
-      await applyBucket(
-        hmisNoteId,
+      for (const type of [
         ServiceRequestTypeEnum.Provided,
-        draftServices[ServiceRequestTypeEnum.Provided],
-      );
-
-      await applyBucket(
-        hmisNoteId,
         ServiceRequestTypeEnum.Requested,
-        draftServices[ServiceRequestTypeEnum.Requested],
-      );
+      ]) {
+        if (!appliedStepsRef.current[type]) {
+          await applyBucket(hmisNoteId, type, draftServices[type]);
+
+          appliedStepsRef.current[type] = true;
+        }
+      }
 
       // The Interactions tab reads Clarity through react-query, not Apollo,
       // so the new note appears by invalidating that key.
