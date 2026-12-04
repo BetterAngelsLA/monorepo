@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Form } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
+import { useRef } from 'react';
 import { ServiceRequestTypeEnum } from '../../../apollo';
 import {
   createApiClientHmis,
@@ -113,6 +114,10 @@ export function NoteCreateHmis(props: TProps) {
     }
   }
 
+  // Set once Clarity has the note: a retry after a later step failed must
+  // attach the rest to that note, not create a duplicate.
+  const createdNoteHmisIdRef = useRef<string | null>(null);
+
   const methods = useForm<TNoteFormInputsHmis>({
     resolver: zodResolver(NoteFormSchemaHmis),
     defaultValues: getNoteFormEmptyStateHmis(),
@@ -136,28 +141,7 @@ export function NoteCreateHmis(props: TProps) {
         resolveHmisBaseUrl(apiUrl),
       );
 
-      const { data: createdNote } = await apiClient.createNote(
-        clientHmisId,
-        {
-          clientNote: {
-            title: rest.title,
-            note: rest.note,
-            date: toClarityNoteDate(rest.date, !!clientProgramId),
-            ref_client_program: clientProgramId ?? null,
-            category: { code: 1 },
-            ref_category: '1',
-            private: '0',
-            tracking_hour: null,
-            tracking_minute: null,
-          },
-          fields: 'id',
-        },
-        clientProgramId,
-      );
-
-      const createdHmisId = String(
-        (createdNote as { id?: string | number }).id ?? '',
-      );
+      let createdHmisId = createdNoteHmisIdRef.current;
 
       if (!createdHmisId) {
         const { data: createdNote } = await apiClient.createNote(
