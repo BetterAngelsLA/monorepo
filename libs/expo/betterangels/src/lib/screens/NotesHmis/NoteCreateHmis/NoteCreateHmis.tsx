@@ -43,20 +43,6 @@ type TProps = {
   arrivedFrom?: string;
 };
 
-/**
- * Clarity takes the program-scoped note date as `yyyy-MM-dd` but the plain
- * client-note date as `MM/dd/yyyy`.
- */
-function toClarityNoteDate(date: string, isProgramNote: boolean) {
-  if (isProgramNote) {
-    return date;
-  }
-
-  const [year, month, day] = date.split('-');
-
-  return `${month}/${day}/${year}`;
-}
-
 export function NoteCreateHmis(props: TProps) {
   const { clientId, clientHmisId } = props;
 
@@ -168,7 +154,9 @@ export function NoteCreateHmis(props: TProps) {
             clientNote: {
               title: rest.title,
               note: rest.note,
-              date: toClarityNoteDate(rest.date, !!clientProgramId),
+              // Clarity takes `yyyy-MM-dd` for both note kinds: converting a
+              // plain note to `MM/dd/yyyy` is rejected with "Date: is not a date!".
+              date: rest.date,
               ref_client_program: clientProgramId ?? null,
               category: { code: 1 },
               ref_category: '1',
