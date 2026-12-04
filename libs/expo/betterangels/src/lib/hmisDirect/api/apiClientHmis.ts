@@ -32,9 +32,6 @@ import type {
   SearchClientsResponseHmisDirect,
 } from './types';
 import {
-  logHmisDirectError,
-  logHmisDirectRequest,
-  logHmisDirectResponse,
 } from './utils';
 import { getHmisAuthDomainHost } from './utils/getHmisAuthDomainHost';
 import { parseHmisBody } from './utils/parseHmisBody';
@@ -315,9 +312,6 @@ class ApiClient {
       authDomain: await getHmisAuthDomainHost(),
     };
 
-    logHmisDirectRequest(init.method ?? 'GET', url);
-
-    const startedAt = Date.now();
     const { response, responseText } = await this.fetchWithBody(
       url,
       init,
@@ -332,14 +326,10 @@ class ApiClient {
     };
 
     if (!response.ok) {
-      logHmisDirectError(url, response.status);
-
       throw this.buildApiError(response, responseText, debugInfo);
     }
 
     const data = parseHmisBody(responseText) as T;
-
-    logHmisDirectResponse(url, response.status, Date.now() - startedAt);
 
     return { data, debugInfo };
   }
@@ -365,8 +355,6 @@ class ApiClient {
       return { response, responseText: await response.text() };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-
-      logHmisDirectError(url, 0);
 
       throw new ErrorHmisDirect(message, 0, {
         ...requestContext,

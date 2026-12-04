@@ -43,9 +43,6 @@ vi.mock('@monorepo/expo/shared/clients', () => ({
   },
   HMIS_AUTH_DOMAIN_STORAGE_KEY: 'hmis_auth_domain',
   MODERN_BROWSER_USER_AGENT: 'Mozilla/5.0 (test)',
-  isApiDebug: false,
-  formatDataForLog: (value: unknown) => value,
-  formatResponseForLog: (value: unknown) => value,
 }));
 
 vi.mock('@monorepo/ba-platform', () => ({
