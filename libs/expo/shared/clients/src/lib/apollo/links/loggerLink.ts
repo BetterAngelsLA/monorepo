@@ -10,7 +10,7 @@ import { formatDataForLog, formatResponseForLog } from '../../common/apiDebug';
  */
 const REDACTED_VARIABLES = new Set(['cookies']);
 
-const redactVariables = (
+export const redactVariables = (
   variables: Record<string, unknown> | undefined,
 ): Record<string, unknown> | undefined => {
   if (!variables) return variables;

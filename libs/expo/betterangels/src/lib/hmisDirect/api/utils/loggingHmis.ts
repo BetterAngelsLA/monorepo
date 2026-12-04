@@ -1,5 +1,7 @@
 import { isApiDebug } from '@monorepo/expo/shared/clients';
 
+import { formatLogUrl } from './formatLogUrl';
+
 /**
  * Dev-console logging for `ApiClient`.
  *
@@ -8,18 +10,7 @@ import { isApiDebug } from '@monorepo/expo/shared/clients';
  * it went, nothing about who it was about.
  */
 
-/**
- * Percent-decoded URL for logs — keeps the encoded `fields` list readable
- * (e.g. `?fields=*,id,screenValues.*`); falls back to the raw URL if
- * decoding fails.
- */
-const formatLogUrl = (url: string): string => {
-  try {
-    return decodeURIComponent(url);
-  } catch {
-    return url;
-  }
-};
+export { formatLogUrl };
 
 export const logHmisDirectRequest = (method: string, url: string): void => {
   if (!isApiDebug) {
