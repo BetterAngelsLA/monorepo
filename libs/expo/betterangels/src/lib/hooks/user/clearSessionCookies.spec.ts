@@ -7,7 +7,7 @@ vi.mock('@preeternal/react-native-cookie-manager', () => ({
   default: {
     clearAllStores: vi.fn(() => Promise.resolve(true)),
     getAllAsArray: vi.fn(),
-    clearByName: vi.fn(() => Promise.resolve(true)),
+    set: vi.fn(() => Promise.resolve(true)),
   },
 }));
 
@@ -26,11 +26,11 @@ describe('clearSessionCookies', () => {
     await clearSessionCookies();
 
     expect(vi.mocked(CookieManager.clearAllStores)).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(CookieManager.clearByName)).not.toHaveBeenCalled();
+    expect(vi.mocked(CookieManager.set)).not.toHaveBeenCalled();
   });
 
-  it('keeps the device-trust cookies but drops every session cookie', async () => {
-    // The Clarity cookies live in the WebKit store; the native one is empty.
+  it('wipes both stores, then puts only the device-trust cookies back', async () => {
+    // The Clarity cookies live in the WebKit store; the native one has none.
     vi.mocked(CookieManager.getAllAsArray).mockImplementation((useWebKit) =>
       Promise.resolve(
         useWebKit
@@ -46,15 +46,18 @@ describe('clearSessionCookies', () => {
 
     await clearSessionCookies({ keepDeviceTrust: true });
 
-    expect(vi.mocked(CookieManager.clearAllStores)).not.toHaveBeenCalled();
+    // The wipe is unconditional — `clearByName` did not reach the WebKit store,
+    // which let a live Clarity session survive the teardown.
+    expect(vi.mocked(CookieManager.clearAllStores)).toHaveBeenCalledTimes(1);
 
-    const cleared = vi
-      .mocked(CookieManager.clearByName)
-      .mock.calls.map(([, name]) => name);
+    const restored = vi
+      .mocked(CookieManager.set)
+      .mock.calls.map(([url, restored]) => `${restored.name}@${url}`);
 
-    expect(cleared).toEqual(['auth0_session_0', 'clarity_session']);
-    expect(cleared).not.toContain('did');
-    expect(cleared).not.toContain('did_compat');
+    expect(restored).toEqual([
+      'did@https://auth.clarityhs.com',
+      'did_compat@https://auth.clarityhs.com',
+    ]);
   });
 
   it('clears both the native and the WebKit store when keeping device trust', async () => {

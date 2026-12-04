@@ -19,18 +19,45 @@ type ClearOptions = {
   keepDeviceTrust?: boolean;
 };
 
-const clearStoreExceptDeviceTrust = async (useWebKit: boolean): Promise<void> => {
-  const cookies = await CookieManager.getAllAsArray(useWebKit);
+type StoredDeviceCookie = {
+  cookie: { name: string; value: string; domain?: string };
+  useWebKit: boolean;
+};
 
-  for (const cookie of cookies) {
-    if (DEVICE_TRUST_COOKIE_NAMES.includes(cookie.name)) {
-      continue;
+const isDeviceTrustCookie = (name: string): boolean =>
+  DEVICE_TRUST_COOKIE_NAMES.includes(name);
+
+/**
+ * Reads the device-trust cookies out of both stores.
+ *
+ * `clearByName` is not reliable against the WKWebView store — the Clarity
+ * session survived it — so the wipe below is a full `clearAllStores` and these
+ * are put back afterwards.
+ */
+const readDeviceTrustCookies = async (): Promise<StoredDeviceCookie[]> => {
+  const found: StoredDeviceCookie[] = [];
+
+  for (const useWebKit of [false, true]) {
+    const cookies = await CookieManager.getAllAsArray(useWebKit);
+
+    for (const cookie of cookies) {
+      if (isDeviceTrustCookie(cookie.name)) {
+        found.push({ cookie, useWebKit });
+      }
     }
+  }
 
+  return found;
+};
+
+const restoreDeviceTrustCookies = async (
+  cookies: StoredDeviceCookie[]
+): Promise<void> => {
+  for (const { cookie, useWebKit } of cookies) {
     const domain = cookie.domain ?? 'localhost';
     const url = domain.includes('://') ? domain : `https://${domain}`;
 
-    await CookieManager.clearByName(url, cookie.name, useWebKit);
+    await CookieManager.set(url, cookie, useWebKit);
   }
 };
 
@@ -57,15 +84,16 @@ export async function clearSessionCookies({
   keepDeviceTrust = false,
 }: ClearOptions = {}): Promise<void> {
   try {
-    if (!keepDeviceTrust) {
-      // Both stores: foundation (native requests) and WebKit (the HMIS sign-in).
-      await CookieManager.clearAllStores();
+    const deviceCookies = keepDeviceTrust
+      ? await readDeviceTrustCookies()
+      : [];
 
-      return;
+    // Both stores: foundation (native requests) and WebKit (the HMIS sign-in).
+    await CookieManager.clearAllStores();
+
+    if (deviceCookies.length > 0) {
+      await restoreDeviceTrustCookies(deviceCookies);
     }
-
-    await clearStoreExceptDeviceTrust(false);
-    await clearStoreExceptDeviceTrust(true);
   } catch (err) {
     console.error(err);
   }
