@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Any, Dict, Optional
 from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
@@ -51,14 +51,17 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
     same and nothing may be minted from a payload that is not a session.
     """
 
-    def _link(self, cookies: str = COOKIE_HEADER) -> dict:
+    def _link(self, cookies: str = COOKIE_HEADER) -> Dict[str, Any]:
         response = self.execute_graphql(SESSION_LINK_MUTATION, variables={"cookies": cookies})
         self.assertIsNone(response.get("errors"))
-        return response["data"]["hmisSessionLink"]
+        payload: Dict[str, Any] = response["data"]["hmisSessionLink"]
 
-    def _with_clarity(self, response: Optional[Mock] = None, **kwargs: Any):
-        response = response or _clarity_response(**kwargs)
-        return patch("hmis.schema.requests.get", return_value=response)
+        return payload
+
+    def _with_clarity(self, response: Optional[Mock] = None, **kwargs: Any) -> Any:
+        resolved = response or _clarity_response(**kwargs)
+
+        return patch("hmis.schema.requests.get", return_value=resolved)
 
     def test_the_clarity_url_under_test_is_patched(self) -> None:
         # `hmis.schema` reads the settings module, so a test that forgets the

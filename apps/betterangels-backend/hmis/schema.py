@@ -249,7 +249,7 @@ class Mutation:
                 # A body without an id is not a session. Treating it as id 0
                 # would mint a link nobody owns and hand it to the next caller.
                 return HmisLoginError(message=INVALID_HMIS_SESSION)
-        except (ValueError, TypeError, AttributeError):
+        except ValueError, TypeError, AttributeError:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
         email = (payload.get("email") or "").strip()
