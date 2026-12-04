@@ -264,6 +264,12 @@ export interface HmisDirectRequestDebugInfo extends HmisDirectRequestContext {
   response: string | null;
   /** Failure message when the request never received an HTTP response. */
   requestError?: string;
+  /**
+   * Set when Clarity answered a write with a CSRF mismatch and the retry with a
+   * freshly seeded token failed too. Such a 403 is not proof the session is
+   * dead, so it must not sign the user out.
+   */
+  csrfRetried?: boolean;
 }
 
 /** Client method result — parsed `data` plus its raw debug payload. */

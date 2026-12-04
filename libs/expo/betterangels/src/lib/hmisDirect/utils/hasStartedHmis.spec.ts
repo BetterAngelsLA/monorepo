@@ -11,6 +11,12 @@ describe('hasStartedHmis', () => {
     expect(hasStartedHmis('2026-01-15', NOW)).toBe(true);
   });
 
+  it('starts today even when the timestamp is later today', () => {
+    // 23:00 today is in the future as an instant but the same calendar day —
+    // this is the case that tells calendar-day math from a plain `date <= now`.
+    expect(hasStartedHmis('2026-09-28 23:00:00', NOW)).toBe(true);
+  });
+
   it('returns false for future dates', () => {
     expect(hasStartedHmis('2026-09-29', NOW)).toBe(false);
     expect(hasStartedHmis('2026-10-05', NOW)).toBe(false);

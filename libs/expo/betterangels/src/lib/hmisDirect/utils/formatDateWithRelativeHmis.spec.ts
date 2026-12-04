@@ -22,6 +22,14 @@ describe('formatDateWithRelativeHmis', () => {
     );
   });
 
+  it('treats a late timestamp today as today, not as elapsed hours', () => {
+    // NOW is 15:30; 23:00 is seven and a half hours in the future, so an
+    // elapsed-hours implementation would call it anything but "today".
+    expect(formatDateWithRelativeHmis('2026-09-30 23:00:00', NOW)).toBe(
+      '09/30/2026 (today)',
+    );
+  });
+
   it('falls back to the raw value when the date cannot be parsed', () => {
     expect(formatDateWithRelativeHmis('not a date', NOW)).toBe(
       'not a date',

@@ -287,7 +287,15 @@ class ApiClient {
         throw error;
       }
 
-      return send(refreshed);
+      try {
+        return await send(refreshed);
+      } catch (retryError) {
+        if (retryError instanceof ErrorHmisDirect) {
+          retryError.debugInfo.csrfRetried = true;
+        }
+
+        throw retryError;
+      }
     }
   }
 

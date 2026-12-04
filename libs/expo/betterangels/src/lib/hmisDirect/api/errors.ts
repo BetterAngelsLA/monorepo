@@ -35,8 +35,12 @@ export const isAuthErrorHmisDirect = (error: unknown): boolean => {
   // mismatch that survived one retry, must not sign the user out.
   if (error.status === 401) return true;
 
-  return (
-    error.status === 403 &&
-    CSRF_MISMATCH_PATTERN.test(error.debugInfo.response ?? '')
-  );
+  if (error.status !== 403) return false;
+
+  // A mismatch that already survived a retry with a freshly seeded token says
+  // nothing about the session — treat it as an ordinary failure so a transient
+  // CSRF problem cannot sign the user out.
+  if (error.debugInfo.csrfRetried) return false;
+
+  return CSRF_MISMATCH_PATTERN.test(error.debugInfo.response ?? '');
 };
