@@ -4,9 +4,9 @@
  * Not re-exported from the `lib/hmisDirect` barrel — feature-private by design;
  * delete alongside the feature.
  */
-export * from './apiClient';
+export * from './apiClientHmis';
 export * from './constants';
 export * from './errors';
-export * from './resolveBaseUrl';
+export * from './resolveHmisBaseUrl';
 export * from './types';
 export * from './utils';

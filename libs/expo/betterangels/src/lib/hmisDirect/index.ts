@@ -5,8 +5,8 @@
  * Internal screens/components/api/hooks added under this folder should stay
  * unexported unless deliberately made public.
  */
-export { ClientHmisDirect } from './ClientHmisDirect';
-export { ClientsScreen } from './ClientsScreen';
-export { Relink } from './components/Relink';
+export { HmisClient } from './HmisClient';
+export { ClientsScreenHmis } from './ClientsScreenHmis';
+export { HmisRelink } from './components/HmisRelink';
 export { HmisWebViewLogin } from './components/HmisWebViewLogin';
 export { useLinkHmisSession } from './hooks/useLinkHmisSession';

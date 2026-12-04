@@ -1,13 +1,13 @@
 /**
  * Root of every React Query key owned by the direct-HMIS (hmisDirect) feature.
  *
- * `useSessionWatch` relies on this root to react to auth failures on
+ * `useHmisSessionWatch` relies on this root to react to auth failures on
  * any feature query, so key factories must always build from it.
  */
 export const HMIS_DIRECT_QUERY_KEY_ROOT = 'hmisDirect';
 
 /** Clarity answers unauthenticated web-style POSTs with its Yii CSRF guard. */
-export const CSRF_MISMATCH_PATTERN = /csrf token mismatch/i;
+export const CSRF_MISMATCH_PATTERN = /csrfHmis token mismatch/i;
 
 /**
  * HMIS (Clarity) web hosts — `/api1/*` is served by the web host, not the
@@ -25,7 +25,7 @@ export const HMIS_DIRECT_CLIENTS_LONG_PATH = `${HMIS_DIRECT_CLIENTS_PATH}/long`;
 
 /**
  * Authenticated "who am I" probe served by the web host (like the rest of
- * `/api1/*`). Used by `useSessionWatch` — Clarity answers `401` when
+ * `/api1/*`). Used by `useHmisSessionWatch` — Clarity answers `401` when
  * the stored HMIS token is missing or expired (verified against sandbox), so
  * a successful response means the session can still reach Clarity.
  */

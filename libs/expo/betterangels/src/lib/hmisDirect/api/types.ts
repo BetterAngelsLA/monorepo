@@ -194,7 +194,7 @@ export interface GetClientProgramsResponseHmisDirect {
  *
  * Enum-ish values (`gender`, `race_ethnicity`, `veteran`, `name_suffix`) come
  * back as the ordinal codes from the HMIS data model, not labels — see
- * `enumOrdinalMaps` in the adapters.
+ * `enumOrdinalMapsHmis` in the adapters.
  */
 export interface HmisDirectClientScreenValues {
   age?: number | null;

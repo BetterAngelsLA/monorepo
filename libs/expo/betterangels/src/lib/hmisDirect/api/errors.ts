@@ -24,7 +24,7 @@ export class ErrorHmisDirect extends ErrorHmis {
 
 /**
  * Whether the error means the HMIS session is missing or invalid — i.e. the
- * remedy is logging in to HMIS again. Covers server 401s, our no-token
+ * remedy is loggingHmis in to HMIS again. Covers server 401s, our no-token
  * fast-fail, and Clarity's CSRF-guard rejections (403).
  */
 export const isAuthErrorHmisDirect = (error: unknown): boolean => {
