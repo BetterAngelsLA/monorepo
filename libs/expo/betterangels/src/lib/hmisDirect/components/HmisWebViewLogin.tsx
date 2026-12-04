@@ -26,20 +26,13 @@ type TProps = {
 };
 
 /**
- * Clarity's own login page, rendered as-is.
+ * Clarity's own login page, shown as-is as the credential exchange — never as
+ * the app's UI. The user signs in there; `onSignedIn` reports that Clarity
+ * established a session, and the caller trades the cookies for a BetterAngels
+ * one.
  *
- * This replaces reimplementing their form post. That imitation kept breaking —
- * a correct password, body and cookie still came back as the login page, while
- * the same browser flow succeeded — and it would break again on any change
- * Clarity makes to their sign-in (extra fields, MFA, a different redirect).
- *
- * The WebView is only ever the credential exchange: the user signs in, we detect
- * the session, and the caller reads the cookies and trades them for a
- * BetterAngels session. It never becomes the app's UI.
- *
- * `sharedCookiesEnabled` is what makes that possible: on iOS a WKWebView keeps
- * its own cookie store, separate from the one `CookieManager` reads, and without
- * it the session would be invisible to us.
+ * `sharedCookiesEnabled` is required: on iOS a WKWebView keeps its own cookie
+ * store, separate from the one `CookieManager` reads.
  */
 export function HmisWebViewLogin({
   visible,

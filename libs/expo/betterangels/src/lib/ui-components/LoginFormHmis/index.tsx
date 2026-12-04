@@ -8,11 +8,8 @@ import { useLinkHmisSession } from '../../hmisDirect/hooks';
 /**
  * HMIS sign-in.
  *
- * Clarity's own login page runs in a WebView rather than a reimplementation of
- * their form post, so any change they make to sign-in (extra fields, MFA, a
- * different redirect) keeps working. The password goes to Clarity and nowhere
- * else; what comes back is the session cookie, which `useLinkHmisSession`
- * trades for a Django session.
+ * The HMIS password goes to Clarity, never to BetterAngels. What comes back is
+ * the session cookie, which `useLinkHmisSession` trades for a Django session.
  */
 export default function LoginFormHmis() {
   const linkHmisSession = useLinkHmisSession();
