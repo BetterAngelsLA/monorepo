@@ -76,19 +76,20 @@ class HmisClientProfileLinkTests(HmisClientProfileBaseTestCase):
     ) -> None:
         """`hmisId` wins over a colliding identifier.
 
-        A combined lookup could match the row that owns `unique_identifier`
-        first, permanently blocking a client that already has its own row.
+        The retrying client has the *higher* id, so a combined lookup ordered by
+        id matches the other client's row first — which was the bug.
         """
         self._link({"hmisId": "9006", "uniqueIdentifier": "UNIQ-FIRST"})
         self._link({"hmisId": "9007", "uniqueIdentifier": "UNIQ-SECOND"})
 
-        # 9006 retries with an identifier that now belongs to 9007's row.
-        response = self._link({"hmisId": "9006", "uniqueIdentifier": "UNIQ-SECOND"})
+        # 9007 (created second, higher id) retries with the identifier that
+        # belongs to 9006's row.
+        response = self._link({"hmisId": "9007", "uniqueIdentifier": "UNIQ-FIRST"})
 
         payload = response["data"]["createHmisClientProfile"]
 
-        self.assertEqual(payload["hmisId"], "9006")
-        self.assertEqual(HmisClientProfile.objects.filter(hmis_id="9006").count(), 1)
+        self.assertEqual(payload["hmisId"], "9007")
+        self.assertEqual(HmisClientProfile.objects.filter(hmis_id="9007").count(), 1)
 
     def test_an_identifier_belonging_to_another_client_is_rejected(self) -> None:
         """A reused identifier must not point this client at another's data."""

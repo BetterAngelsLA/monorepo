@@ -263,20 +263,18 @@ class Mutation:
             # let the first client through and fail every client after it.
             raise ValidationError("Missing Client unique_identifier")
 
-        # Idempotent, and honest about a reused identifier: the device retries
-        # this after a Clarity write that already succeeded, but an identifier
-        # owned by a different client must not silently repoint that client's
-        # notes and tasks at this one.
-        existing = (
-            HmisClientProfile.objects.filter(models.Q(hmis_id=hmis_id) | models.Q(unique_identifier=unique_identifier))
-            .order_by("id")
-            .first()
-        )
+        # Idempotent: the device retries this after a Clarity write that already
+        # succeeded, and a second row would be a duplicate client. Look it up by
+        # `hmis_id` alone — a combined lookup can match the row that owns
+        # `unique_identifier` first and block a client that already has a row.
+        existing = HmisClientProfile.objects.filter(hmis_id=hmis_id).first()
         if existing is not None:
-            if existing.hmis_id != hmis_id:
-                raise ValidationError("Client identifier already linked")
-
             return cast(HmisClientProfileType, existing)
+
+        # An identifier owned by a different client must not silently repoint
+        # that client's notes and tasks at this one.
+        if HmisClientProfile.objects.filter(unique_identifier=unique_identifier).exists():
+            raise ValidationError("Client identifier already linked")
 
         try:
             # The savepoint matters: catching IntegrityError without one would

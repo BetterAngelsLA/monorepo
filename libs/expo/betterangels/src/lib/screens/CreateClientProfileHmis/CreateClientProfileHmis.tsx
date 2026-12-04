@@ -1,14 +1,19 @@
+import { CombinedGraphQLErrors } from '@apollo/client';
+import { useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useApiConfig } from '@monorepo/ba-platform';
 import { Form } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
-import { useSnackbar } from '../../hooks';
 
-import { CombinedGraphQLErrors } from '@apollo/client';
-import { useMutation } from '@apollo/client/react';
-import { useApiConfig } from '@monorepo/ba-platform';
 import { extractExtensionFieldErrors } from '../../apollo/graphql/response/extractExtensionFieldErrors';
 import { applyManualFormErrors } from '../../errors';
+import { createApiClientHmis, resolveHmisBaseUrl } from '../../hmisDirect/api';
+import {
+  nameQualityEnumNameToOrdinalHmisDirect,
+  suffixEnumNameToOrdinalHmisDirect,
+} from '../../hmisDirect/adapters';
+import { useSnackbar } from '../../hooks';
 import {
   FullNameFormFieldNames,
   FullNameFormHmis,
@@ -20,14 +25,6 @@ import {
   FALLBACK_NAME_DATA_QUALITY,
   FALLBACK_NAME_SUFFIX,
 } from '../ClientEditHmis/constants';
-import {
-  createApiClientHmis,
-  resolveHmisBaseUrl,
-} from '../../hmisDirect/api';
-import {
-  nameQualityEnumNameToOrdinalHmisDirect,
-  suffixEnumNameToOrdinalHmisDirect,
-} from '../../hmisDirect/adapters';
 import { CreateClientProfileHmisDocument } from './__generated__/createClientHmis.generated';
 
 /** Default program every new client is enrolled into, mirroring the old bridge. */
@@ -148,7 +145,7 @@ export function CreateClientProfileHmis() {
         variables: {
           data: {
             hmisId: String(created.id),
-            uniqueIdentifier: created.unique_identifier ?? '',
+            uniqueIdentifier: created.unique_identifier,
           },
         },
         errorPolicy: 'all',
