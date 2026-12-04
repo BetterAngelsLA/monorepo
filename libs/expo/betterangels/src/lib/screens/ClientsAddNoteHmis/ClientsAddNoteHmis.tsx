@@ -4,14 +4,14 @@ import {
   TextBold,
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
-import { useMutation } from '@apollo/client/react';
 import { router } from 'expo-router';
-import { ElementType, useCallback, useMemo, useState } from 'react';
+import { ElementType, useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { clientSearchItemToHmisClientProfileType } from '../../hmisDirect/adapters';
-import { useSearchClientsHmis } from '../../hmisDirect/hooks';
+import {
+  useClientSearchResultsHmis,
+  useLinkHmisClientHmis,
+} from '../../hmisDirect/hooks';
 import { pagePaddingHorizontal } from '../../static';
-import { CreateClientProfileHmisDocument } from '../CreateClientProfileHmis/__generated__/createClientHmis.generated';
 import { ClientCardHmis, Header, HorizontalContainer } from '../../ui-components';
 import { noteCreateRouteHmis } from './noteCreateRouteHmis';
 
@@ -30,18 +30,10 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
   const [linkingClientId, setLinkingClientId] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
 
-  const { data, error, isFetching, isError, isSuccess } =
-    useSearchClientsHmis(search);
+  const { clients, isFetching, isError, isEmpty, hasSearched } =
+    useClientSearchResultsHmis(search);
 
-  const clients = useMemo(
-    () => (data?.items ?? []).map(clientSearchItemToHmisClientProfileType),
-    [data]
-  );
-
-  const [createHmisClientProfile] = useMutation(
-    CreateClientProfileHmisDocument,
-    { errorPolicy: 'all' }
-  );
+  const linkClient = useLinkHmisClientHmis();
 
   const handleClientPress = useCallback(
     async (hmisId: string, uniqueIdentifier?: string | null) => {
@@ -61,21 +53,15 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
           return;
         }
 
-        const { data: linked } = await createHmisClientProfile({
-          variables: {
-            data: { hmisId, uniqueIdentifier },
-          },
-        });
+        const linked = await linkClient(hmisId, uniqueIdentifier);
 
-        const profile = linked?.createHmisClientProfile;
-
-        if (!profile || !('id' in profile)) {
+        if (!linked) {
           setLinkError('Sorry, something went wrong linking this client.');
 
           return;
         }
 
-        const route = noteCreateRouteHmis(profile.id, hmisId);
+        const route = noteCreateRouteHmis(linked.id, hmisId);
 
         if (route) {
           router.navigate(route);
@@ -86,13 +72,8 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
         setLinkingClientId(null);
       }
     },
-    [createHmisClientProfile, linkingClientId]
+    [linkClient, linkingClientId]
   );
-
-  // The search is disabled under two characters, so an empty result before
-  // then is not an answer — say nothing rather than "no clients found".
-  const hasSearched = isFetching || isSuccess || isError;
-  const isEmpty = hasSearched && !isFetching && !isError && clients.length === 0;
 
   return (
     <View style={styles.container}>
@@ -132,9 +113,7 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
 
           {isError && (
             <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-              {error instanceof Error
-                ? error.message
-                : 'Sorry, something went wrong loading clients.'}
+              Sorry, something went wrong loading clients.
             </TextRegular>
           )}
 

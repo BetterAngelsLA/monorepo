@@ -59,9 +59,11 @@ export function ClientInteractionsViewHmis(props: TProps) {
             accessibilityLabel="create an interaction"
             accessibilityHint="create new interaction"
             onPress={() => {
-              const route = clientId
-                ? noteCreateRouteHmis(clientId, clientHmisId)
-                : null;
+              if (!clientId) {
+                return;
+              }
+
+              const route = noteCreateRouteHmis(clientId, clientHmisId);
 
               if (route) {
                 router.navigate(route);

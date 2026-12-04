@@ -60,6 +60,17 @@ INVALID_HMIS_SESSION = "Invalid credentials or HMIS login failed"
 #: Width of the identifier columns on `HmisClientProfile`.
 HMIS_IDENTIFIER_MAX_LENGTH = 50
 
+
+def _raise_if_identifier_too_long(value: str, field: str) -> None:
+    """Reject an id the column cannot hold.
+
+    The device sends Clarity ids before we know their width; without this the
+    insert raises `DataError` after Clarity already has the record, which the
+    caller cannot recover from.
+    """
+    if len(value) > HMIS_IDENTIFIER_MAX_LENGTH:
+        raise ValidationError(f"{field} is too long")
+
 # Clarity answers `Vary: User-Agent` and serves an "unsupported browser" page to
 # unfamiliar agents, so the verification request has to look like the client
 # that signed in. This is the same string the app's WebView sends.
@@ -265,10 +276,8 @@ class Mutation:
         # The columns are 50 characters. Over-long input would raise DataError
         # after the client already exists in Clarity, which the caller cannot
         # recover from.
-        if len(hmis_id) > HMIS_IDENTIFIER_MAX_LENGTH:
-            raise ValidationError("Client hmis_id is too long")
-        if len(unique_identifier) > HMIS_IDENTIFIER_MAX_LENGTH:
-            raise ValidationError("Client unique_identifier is too long")
+        _raise_if_identifier_too_long(hmis_id, "Client hmis_id")
+        _raise_if_identifier_too_long(unique_identifier, "Client unique_identifier")
 
         # Idempotent: the device retries this after a Clarity write that already
         # succeeded, and a second row would be a duplicate client. Look it up by
@@ -367,10 +376,7 @@ class Mutation:
         if not data.hmis_id:
             raise ValidationError("Missing Note hmis_id")
 
-        # The column is 50 characters; over-long input would raise DataError
-        # after the note already exists in Clarity.
-        if len(data.hmis_id) > HMIS_IDENTIFIER_MAX_LENGTH:
-            raise ValidationError("Note hmis_id is too long")
+        _raise_if_identifier_too_long(data.hmis_id, "Note hmis_id")
 
         # A retry after a later step failed re-sends the same Clarity note id,
         # and the column is unique. A note linked to a different client must
