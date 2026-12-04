@@ -29,7 +29,7 @@ export const getClientNoteHmisDirectQueryKey = (
  * The note is Clarity's, so this is the only place its title, body and date
  * come from. Our own attachments to it are a separate query.
  */
-export function useClientNoteHmisHmis(
+export function useClientNoteHmis(
   clientHmisId: string,
   noteHmisId: string,
 ) {
