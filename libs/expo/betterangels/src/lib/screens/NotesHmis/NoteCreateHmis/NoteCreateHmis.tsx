@@ -8,6 +8,7 @@ import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import { ServiceRequestTypeEnum } from '../../../apollo';
 import {
   createApiClientHmis,
+  HMIS_QUERY_KEY_ROOT,
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
@@ -228,7 +229,7 @@ export function NoteCreateHmis(props: TProps) {
       // The Interactions tab reads Clarity through react-query, not Apollo,
       // so the new note appears by invalidating that key.
       queryClient.invalidateQueries({
-        queryKey: [HMIS_DIRECT_QUERY_KEY_ROOT, 'clientNotes'],
+        queryKey: [HMIS_QUERY_KEY_ROOT, 'clientNotes'],
       });
 
       // 5. Success - Redirect. The Clarity screen, for the same reason the

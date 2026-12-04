@@ -2,23 +2,23 @@ import { useApiConfig } from '@monorepo/ba-platform';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import {
-  createApiClientHmisDirect,
+  createApiClientHmis,
   ErrorHmisDirect,
-  HMIS_DIRECT_QUERY_KEY_ROOT,
-  resolveHmisDirectBaseUrl,
+  HMIS_QUERY_KEY_ROOT,
+  resolveHmisBaseUrl,
   type HmisDirectRequestDebugInfo,
 } from '../api';
 
-export const getClientNotesHmisDirectQueryKey = (
+export const getClientNotesHmisQueryKey = (
   baseUrl: string,
   id: string,
-) => [HMIS_DIRECT_QUERY_KEY_ROOT, 'clientNotes', baseUrl, id] as const;
+) => [HMIS_QUERY_KEY_ROOT, 'clientNotes', baseUrl, id] as const;
 
 /**
  * Fetch a client's notes directly against Clarity
  * (`GET /api1/clients/{id}/client-notes`).
  *
- * Same conventions as `useClientProgramsHmisDirect`: picks the HMIS host from
+ * Same conventions as `useClientProgramsHmis`: picks the HMIS host from
  * the BA backend the app is talking to, no retries (failures here are
  * deterministic), `data` unwrapped and `debugInfo` exposed for the debug row.
  *
@@ -27,15 +27,15 @@ export const getClientNotesHmisDirectQueryKey = (
  */
 export function useClientNotesHmis(id: string) {
   const { apiUrl: baEnvApiUrl } = useApiConfig();
-  const baseUrl = resolveHmisDirectBaseUrl(baEnvApiUrl);
+  const baseUrl = resolveHmisBaseUrl(baEnvApiUrl);
 
   const apiClient = useMemo(
-    () => createApiClientHmisDirect(baseUrl),
+    () => createApiClientHmis(baseUrl),
     [baseUrl],
   );
 
   const query = useQuery({
-    queryKey: getClientNotesHmisDirectQueryKey(baseUrl, id),
+    queryKey: getClientNotesHmisQueryKey(baseUrl, id),
     queryFn: () => apiClient.getClientNotes(id),
     enabled: !!id,
     retry: false,

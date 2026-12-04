@@ -16,6 +16,7 @@ import type {
   GetClientHistoryResponseHmisDirect,
   GetClientPayloadHmisDirect,
   GetClientProgramsPayloadHmisDirect,
+  GetClientNotesResponseHmisDirect,
   HmisDirectClientNoteItem,
   GetClientProgramsResponseHmisDirect,
   HmisDirectClientDetail,
@@ -252,6 +253,26 @@ class ApiClient {
   }
 
   /**
+   * Fetch a client's notes via Clarity's client-notes endpoint.
+   *
+   * GET /api1/clients/{id}/client-notes
+   *
+   * Bodies come back as HTML and authors as a ``ref_user`` id — see
+   * ``HmisDirectClientNoteItem``.
+   */
+  getClientNotes(
+    id: string,
+    payload?: { fields?: string[] },
+  ): Promise<HmisDirectRequestResult<GetClientNotesResponseHmisDirect>> {
+    const { fields } = payload ?? {};
+
+    return this.transport.get<GetClientNotesResponseHmisDirect>(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(id)}/client-notes`,
+      fields ? { fields: fields.join(',') } : {},
+    );
+  }
+
+  /**
    * Fetch one client note.
    *
    * GET /api1/clients/{id}/client-notes/{noteId}
@@ -263,7 +284,7 @@ class ApiClient {
     clientId: string,
     noteId: string,
   ): Promise<HmisDirectRequestResult<HmisDirectClientNoteItem>> {
-    return this.get<HmisDirectClientNoteItem>(
+    return this.transport.get<HmisDirectClientNoteItem>(
       `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
         clientId,
       )}/client-notes/${encodeURIComponent(noteId)}`,

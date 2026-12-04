@@ -7,7 +7,7 @@ import { useUser } from '../../providers/user/UserProvider';
 import { FeatureFlags } from '../../static';
 import {
   createApiClientHmis,
-  HMIS_DIRECT_QUERY_KEY_ROOT,
+  HMIS_QUERY_KEY_ROOT,
   isAuthErrorHmisDirect,
   resolveHmisBaseUrl,
 } from '../api';
@@ -34,7 +34,7 @@ const SESSION_CHECK_TIMEOUT_MS = 10 * 1000;
  * stored `auth_token`.
  *
  * Also reacts to the feature's own requests: any direct-HMIS query (rooted
- * at `HMIS_DIRECT_QUERY_KEY_ROOT`) that fails with a definite session error
+ * at `HMIS_QUERY_KEY_ROOT`) that fails with a definite session error
  * funnels into the same forced sign-out, so views never handle a dead
  * session themselves.
  *
@@ -152,7 +152,7 @@ export function useHmisSessionWatch(): void {
 
       const { query } = event;
 
-      if (query.queryKey[0] !== HMIS_DIRECT_QUERY_KEY_ROOT) {
+      if (query.queryKey[0] !== HMIS_QUERY_KEY_ROOT) {
         return;
       }
 

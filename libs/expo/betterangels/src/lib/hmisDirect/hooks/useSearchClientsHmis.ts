@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import {
   createApiClientHmis,
   ErrorHmisDirect,
-  HMIS_DIRECT_QUERY_KEY_ROOT,
+  HMIS_QUERY_KEY_ROOT,
   resolveHmisBaseUrl,
   type HmisDirectRequestDebugInfo,
 } from '../api';
@@ -15,7 +15,7 @@ const SEARCH_DEBOUNCE_MS = 200;
 export const getSearchClientsHmisDirectQueryKey = (
   baseUrl: string,
   search: string,
-) => [HMIS_DIRECT_QUERY_KEY_ROOT, 'searchClients', baseUrl, search] as const;
+) => [HMIS_QUERY_KEY_ROOT, 'searchClients', baseUrl, search] as const;
 
 /**
  * Search clients directly against HMIS (Clarity `/api1/clients/long`).

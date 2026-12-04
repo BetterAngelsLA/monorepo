@@ -4,13 +4,13 @@ import { useMemo } from 'react';
 import {
   createApiClientHmis,
   ErrorHmisDirect,
-  HMIS_DIRECT_QUERY_KEY_ROOT,
+  HMIS_QUERY_KEY_ROOT,
   resolveHmisBaseUrl,
   type HmisDirectRequestDebugInfo,
 } from '../api';
 
 export const getClientQueryKey = (baseUrl: string, id: string) =>
-  [HMIS_DIRECT_QUERY_KEY_ROOT, 'client', baseUrl, id] as const;
+  [HMIS_QUERY_KEY_ROOT, 'client', baseUrl, id] as const;
 
 /**
  * Fetch a single HMIS client directly against Clarity

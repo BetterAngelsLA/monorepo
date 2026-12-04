@@ -4,7 +4,7 @@
  * `useHmisSessionWatch` relies on this root to react to auth failures on
  * any feature query, so key factories must always build from it.
  */
-export const HMIS_DIRECT_QUERY_KEY_ROOT = 'hmisDirect';
+export const HMIS_QUERY_KEY_ROOT = 'hmisDirect';
 
 /** Clarity answers unauthenticated web-style POSTs with its Yii CSRF guard. */
 export const CSRF_MISMATCH_PATTERN = /csrf token mismatch/i;

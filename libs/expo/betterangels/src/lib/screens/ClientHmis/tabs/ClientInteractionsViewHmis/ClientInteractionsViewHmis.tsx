@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 import { HmisClientProfileType } from '../../../../apollo';
-import { useClientNotesHmisDirect } from '../../../../hmisDirect/hooks';
+import { useClientNotesHmis } from '../../../../hmisDirect/hooks';
 import { stripHtml } from '../../../../hmisDirect/utils';
 import { MainScrollContainer, NoteCardHmis } from '../../../../ui-components';
 
@@ -28,7 +28,7 @@ export function ClientInteractionsViewHmis(props: TProps) {
 
   const clientHmisId = client?.hmisId;
 
-  const { data, isFetching, isError, error } = useClientNotesHmisDirect(
+  const { data, isFetching, isError, error } = useClientNotesHmis(
     clientHmisId ?? '',
   );
 

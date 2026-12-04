@@ -4,13 +4,13 @@ import { useMemo } from 'react';
 import {
   createApiClientHmis,
   ErrorHmisDirect,
-  HMIS_DIRECT_QUERY_KEY_ROOT,
+  HMIS_QUERY_KEY_ROOT,
   resolveHmisBaseUrl,
   type HmisDirectRequestDebugInfo,
 } from '../api';
 
-export const getClientHistoryHmisDirectQueryKey = (baseUrl: string, id: string) =>
-  [HMIS_DIRECT_QUERY_KEY_ROOT, 'clientHistory', baseUrl, id] as const;
+export const getClientHistoryHmisQueryKey = (baseUrl: string, id: string) =>
+  [HMIS_QUERY_KEY_ROOT, 'clientHistory', baseUrl, id] as const;
 
 /**
  * Fetch a client's history directly against Clarity
@@ -33,7 +33,7 @@ export function useClientHistoryHmis(id: string) {
   const apiClientHmis = useMemo(() => createApiClientHmis(baseUrl), [baseUrl]);
 
   const query = useQuery({
-    queryKey: getClientHistoryHmisDirectQueryKey(baseUrl, id),
+    queryKey: getClientHistoryHmisQueryKey(baseUrl, id),
     queryFn: () => apiClientHmis.getClientHistory(id),
     enabled: !!id,
     retry: false,

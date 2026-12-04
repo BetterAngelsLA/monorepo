@@ -1,6 +1,6 @@
 import { useQuery } from '@apollo/client/react';
 import { useMemo } from 'react';
-import { useClientNotesHmisDirect } from '../../../../../../hmisDirect/hooks';
+import { useClientNotesHmis } from '../../../../../../hmisDirect/hooks';
 import { HmisNoteLocationsDocument } from '../__generated__/locations.generated';
 
 /**
@@ -20,7 +20,7 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
     fetchPolicy: 'cache-and-network',
   });
 
-  const { data: notesResponse } = useClientNotesHmisDirect(clientHmisId);
+  const { data: notesResponse } = useClientNotesHmis(clientHmisId);
 
   const datesByNoteId = useMemo(() => {
     const dates = new Map<string, string | null>();

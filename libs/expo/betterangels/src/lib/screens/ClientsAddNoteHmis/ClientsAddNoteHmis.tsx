@@ -8,7 +8,7 @@ import { router } from 'expo-router';
 import { ElementType, useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { clientSearchItemToHmisClientProfileType } from '../../hmisDirect/adapters';
-import { useSearchClientsHmisDirect } from '../../hmisDirect/hooks';
+import { useSearchClientsHmis } from '../../hmisDirect/hooks';
 import { pagePaddingHorizontal } from '../../static';
 import { noteCreateRouteHmis } from './noteCreateRouteHmis';
 import {

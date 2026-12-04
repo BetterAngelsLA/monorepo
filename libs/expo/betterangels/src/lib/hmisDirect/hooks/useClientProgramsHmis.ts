@@ -4,15 +4,15 @@ import { useMemo } from 'react';
 import {
   createApiClientHmis,
   ErrorHmisDirect,
-  HMIS_DIRECT_QUERY_KEY_ROOT,
+  HMIS_QUERY_KEY_ROOT,
   resolveHmisBaseUrl,
   type HmisDirectRequestDebugInfo,
 } from '../api';
 
-export const getClientProgramsHmisDirectQueryKey = (
+export const getClientProgramsHmisQueryKey = (
   baseUrl: string,
   id: string,
-) => [HMIS_DIRECT_QUERY_KEY_ROOT, 'clientPrograms', baseUrl, id] as const;
+) => [HMIS_QUERY_KEY_ROOT, 'clientPrograms', baseUrl, id] as const;
 
 /**
  * Fetch a client's program enrollments directly against Clarity
@@ -35,7 +35,7 @@ export function useClientProgramsHmis(id: string) {
   const apiClientHmis = useMemo(() => createApiClientHmis(baseUrl), [baseUrl]);
 
   const query = useQuery({
-    queryKey: getClientProgramsHmisDirectQueryKey(baseUrl, id),
+    queryKey: getClientProgramsHmisQueryKey(baseUrl, id),
     queryFn: () => apiClientHmis.getClientPrograms(id),
     enabled: !!id,
     retry: false,
