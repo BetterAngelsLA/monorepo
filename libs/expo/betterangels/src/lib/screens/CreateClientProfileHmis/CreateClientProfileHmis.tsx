@@ -21,8 +21,8 @@ import {
   FALLBACK_NAME_SUFFIX,
 } from '../ClientEditHmis/constants';
 import {
-  createApiClientHmisDirect,
-  resolveHmisDirectBaseUrl,
+  createApiClientHmis,
+  resolveHmisBaseUrl,
 } from '../../hmisDirect/api';
 import { CreateClientProfileHmisDocument } from './__generated__/createClientHmis.generated';
 
@@ -59,8 +59,8 @@ export function CreateClientProfileHmis() {
         nameSuffix,
       } = formData;
 
-      const apiClient = createApiClientHmisDirect(
-        resolveHmisDirectBaseUrl(apiUrl),
+      const apiClient = createApiClientHmis(
+        resolveHmisBaseUrl(apiUrl),
       );
       const effectiveSuffix = nameSuffix ?? FALLBACK_NAME_SUFFIX;
       const effectiveQuality =
