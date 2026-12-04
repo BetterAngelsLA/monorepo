@@ -282,7 +282,7 @@ class ApiClient {
       }
 
       // Retrying with the same token would just POST the body twice.
-      const refreshed = await readCsrfToken(this.baseUrl);
+      const refreshed = await readCsrfToken(this.baseUrl, { refresh: true });
       if (!refreshed || refreshed === token) {
         throw error;
       }

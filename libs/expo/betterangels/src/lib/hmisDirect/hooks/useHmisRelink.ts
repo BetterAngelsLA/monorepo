@@ -1,5 +1,5 @@
 import { useMutation } from '@apollo/client/react';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useUser } from '../../providers/user/UserProvider';
 import { HmisSessionLinkDocument } from '../api/__generated__/HmisSessionLink.generated';
 import { readClarityCookieHeaderHmis } from '../api/readClarityCookieHeaderHmis';
@@ -17,13 +17,27 @@ import { readClarityCookieHeaderHmis } from '../api/readClarityCookieHeaderHmis'
  *
  * Resolves `true` when a Django session was re-established.
  */
+/** Minimum gap between relink attempts, in milliseconds. */
+export const RELINK_COOLDOWN_MS = 5 * 60 * 1000;
+
 export function useHmisRelink(
   baseUrl: string,
 ): () => Promise<boolean> {
   const [linkHmisSession] = useMutation(HmisSessionLinkDocument);
   const { refetchUser } = useUser();
 
+  // Foregrounding is frequent; a relink that just failed should not be retried
+  // on the next swipe home. Five minutes is far shorter than either session's
+  // lifetime, so a genuinely expired Django session is still restored promptly.
+  const lastAttemptAt = useRef(0);
+
   return useCallback(async (): Promise<boolean> => {
+    if (Date.now() - lastAttemptAt.current < RELINK_COOLDOWN_MS) {
+      return false;
+    }
+
+    lastAttemptAt.current = Date.now();
+
     try {
       const cookies = await readClarityCookieHeaderHmis(baseUrl);
 

@@ -17,19 +17,35 @@ export const CSRF_HEADER_NAME = 'X-YII-XSRF-TOKEN';
 /**
  * Seeds the CSRF cookie if needed and returns its value.
  *
- * `CookieManager.get` only reads the native store — the cookie has to be set
- * by a real request first, which is why this hits `csrf-cookie` every time.
+ * `CookieManager.get` only reads the native store, so the cookie has to exist
+ * before it can be read. Reading first means a live token costs nothing; only a
+ * missing one pays for `csrf-cookie`, which is what every write used to do.
  */
-export const readCsrfToken = async (baseUrl: string): Promise<string | null> => {
+const readStoredToken = async (baseUrl: string): Promise<string | null> => {
+  const cookies = await CookieManager.get(baseUrl);
+
+  return cookies[CSRF_COOKIE_NAME]?.value ?? null;
+};
+
+export const readCsrfToken = async (
+  baseUrl: string,
+  options: { refresh?: boolean } = {}
+): Promise<string | null> => {
   try {
+    if (!options.refresh) {
+      const stored = await readStoredToken(baseUrl);
+
+      if (stored) {
+        return stored;
+      }
+    }
+
     await fetch(`${baseUrl}${CSRF_COOKIE_PATH}`, {
       headers: { Accept: 'application/json, text/plain, */*' },
       credentials: 'include',
     });
 
-    const cookies = await CookieManager.get(baseUrl);
-
-    return cookies[CSRF_COOKIE_NAME]?.value ?? null;
+    return await readStoredToken(baseUrl);
   } catch {
     return null;
   }
