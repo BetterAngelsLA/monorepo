@@ -5,6 +5,7 @@ import { useApiConfig } from '@monorepo/ba-platform';
 import { Form } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
+import { useRef } from 'react';
 import {
   extractExtensionFieldErrors,
   ServiceRequestTypeEnum,
@@ -69,6 +70,10 @@ export function NoteCreateHmis(props: TProps) {
   const [createServiceRequest] = useMutation(CreateServiceRequestHmisDocument);
 
   const { applyTasks } = useApplyTasks();
+
+  // Set once Clarity has the note. A retry after a later step failed must
+  // attach the rest to that note, not create a second one.
+  const createdNoteHmisIdRef = useRef<string | null>(null);
 
   async function applyBucket(
     id: string,
@@ -154,31 +159,36 @@ export function NoteCreateHmis(props: TProps) {
         resolveHmisBaseUrl(apiUrl),
       );
 
-      const { data: createdNote } = await apiClient.createNote(
-        clientHmisId,
-        {
-          clientNote: {
-            title: rest.title,
-            note: rest.note,
-            date: toClarityNoteDate(rest.date, !!clientProgramId),
-            ref_client_program: clientProgramId ?? null,
-            category: { code: 1 },
-            ref_category: '1',
-            private: '0',
-            tracking_hour: null,
-            tracking_minute: null,
-          },
-          fields: 'id',
-        },
-        clientProgramId,
-      );
-
-      const createdHmisId = String(
-        (createdNote as { id?: string | number }).id ?? '',
-      );
+      let createdHmisId = createdNoteHmisIdRef.current;
 
       if (!createdHmisId) {
-        throw new Error('Clarity did not return a note id');
+        const { data: createdNote } = await apiClient.createNote(
+          clientHmisId,
+          {
+            clientNote: {
+              title: rest.title,
+              note: rest.note,
+              date: toClarityNoteDate(rest.date, !!clientProgramId),
+              ref_client_program: clientProgramId ?? null,
+              category: { code: 1 },
+              ref_category: '1',
+              private: '0',
+              tracking_hour: null,
+              tracking_minute: null,
+            },
+            fields: 'id',
+          },
+          clientProgramId,
+        );
+
+        createdHmisId =
+          String((createdNote as { id?: string | number }).id ?? '') || null;
+
+        if (!createdHmisId) {
+          throw new Error('Clarity did not return a note id');
+        }
+
+        createdNoteHmisIdRef.current = createdHmisId;
       }
 
       // 4. Link the Clarity note locally so tasks, service requests and a

@@ -367,6 +367,12 @@ class Mutation:
         if not data.hmis_id:
             raise ValidationError("Missing Note hmis_id")
 
+        # A retry after a later step failed re-sends the same Clarity note id,
+        # and the column is unique.
+        existing = HmisNote.objects.filter(hmis_id=data.hmis_id).first()
+        if existing is not None:
+            return cast(HmisNoteType, existing)
+
         hmis_note = resolvers.create(
             info,
             HmisNote,
@@ -477,7 +483,14 @@ class Mutation:
             # service; a standard service carries its own OrganizationService.
             # Resolving the user's own org rather than their Caseworker group
             # matters because an HMIS user holds no Caseworker role.
-            organization = user.organizations_organization.first()
+            # Prefer the organization that mirrors a Clarity agency: a user can
+            # belong to several, and `first()` over an unordered relation would
+            # namespace the same free-text label under a different organization
+            # from run to run.
+            organization = (
+                user.organizations_organization.filter(profile__hmis_agency_id__isnull=False).order_by("id").first()
+                or user.organizations_organization.order_by("id").first()
+            )
             if organization is None:
                 raise ValidationError("No organization to attach the service to")
 
