@@ -178,7 +178,13 @@ export function CreateClientProfileHmis() {
       const result = data?.createHmisClientProfile;
 
       if (result?.__typename !== 'HmisClientProfileType') {
-        throw new Error('typename is not HmisClientProfileType');
+        // An `OperationInfo` rejection carries the reason ("Client identifier
+        // already linked", a missing id). Surface it instead of a generic
+        // message: the client exists in Clarity, so the user needs to know why
+        // the link did not happen.
+        const reason = result?.messages?.[0]?.message;
+
+        throw new Error(reason ?? 'typename is not HmisClientProfileType');
       }
 
       router.replace(`/client/${result.id}`);
@@ -193,9 +199,12 @@ export function CreateClientProfileHmis() {
       if (clarityClientId) {
         // The client is already in Clarity; only the local link failed.
         // Re-submitting would create a duplicate, so open what exists instead.
+        const reason = error instanceof Error ? error.message : '';
+
         showSnackbar({
-          message:
-            'Client created in Clarity, but linking it here failed. It is open now — try again from there.',
+          message: reason
+            ? `Client created in Clarity. Linking failed: ${reason}`
+            : 'Client created in Clarity, but linking it here failed.',
           type: 'error',
         });
         router.replace(`/hmis-direct-client/${clarityClientId}`);
