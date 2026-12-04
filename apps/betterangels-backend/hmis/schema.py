@@ -383,15 +383,26 @@ class Mutation:
 
             return cast(HmisNoteType, existing)
 
-        hmis_note = resolvers.create(
-            info,
-            HmisNote,
-            {
-                "hmis_id": data.hmis_id,
-                "hmis_client_profile": hmis_client_profile,
-                "created_by": get_current_user(info),
-            },
-        )
+        try:
+            # The savepoint matters: two concurrent retries both pass the
+            # lookup above, and catching the loser's IntegrityError without one
+            # would leave the surrounding transaction unusable.
+            with transaction.atomic():
+                hmis_note = resolvers.create(
+                    info,
+                    HmisNote,
+                    {
+                        "hmis_id": data.hmis_id,
+                        "hmis_client_profile": hmis_client_profile,
+                        "created_by": get_current_user(info),
+                    },
+                )
+        except IntegrityError:
+            raced = HmisNote.objects.filter(hmis_id=data.hmis_id).first()
+            if raced is None or raced.hmis_client_profile_id != hmis_client_profile.pk:
+                raise ValidationError("Note is linked to a different client")
+
+            return cast(HmisNoteType, raced)
 
         return cast(HmisNoteType, hmis_note)
 

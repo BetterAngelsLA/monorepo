@@ -1,4 +1,7 @@
-import { buildCreateNoteBodyHmis } from './buildCreateNoteBodyHmis';
+import {
+  buildCreateNoteBodyHmis,
+  createdNoteIdHmis,
+} from './buildCreateNoteBodyHmis';
 
 const fields = {
   title: 'QA note',
@@ -18,5 +21,22 @@ describe('buildCreateNoteBodyHmis', () => {
 
   it('sends null for a note with no program', () => {
     expect(buildCreateNoteBodyHmis(fields).ref_client_program).toBeNull();
+  });
+});
+
+describe('createdNoteIdHmis', () => {
+  it('reads a top-level id', () => {
+    expect(createdNoteIdHmis({ id: 703 })).toBe('703');
+  });
+
+  it('reads a namespaced id', () => {
+    // Clarity wraps the note under `clientNote` on some responses.
+    expect(createdNoteIdHmis({ clientNote: { id: '703' } })).toBe('703');
+  });
+
+  it('returns null when there is no id', () => {
+    expect(createdNoteIdHmis({})).toBeNull();
+    expect(createdNoteIdHmis(null)).toBeNull();
+    expect(createdNoteIdHmis({ id: '' })).toBeNull();
   });
 });

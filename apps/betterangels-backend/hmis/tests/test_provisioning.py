@@ -1,6 +1,9 @@
 from typing import Optional
+from unittest.mock import Mock
 
 from django.test import TestCase
+from model_bakery import baker
+from organizations.models import Organization
 
 from accounts.models import OrganizationProfile, PermissionGroup
 from accounts.services import (
@@ -12,10 +15,11 @@ from common.models import Attachment
 from hmis.models import HmisUserLink
 from hmis.services import (
     CannotProvisionHmisUser,
+    _member_template_for,
     ensure_hmis_user,
     organization_for_agency,
 )
-from notes.groups import HMIS_MEMBER
+from notes.groups import CASEWORKER, HMIS_MEMBER
 from notes.models import Note
 from tasks.models import Task
 
@@ -152,3 +156,32 @@ class EnsureHmisUserTestCase(TestCase):
 
         # What the HMIS screens do write locally still works.
         self.assertIn(Task.perms.ADD, granted)
+
+    def test_the_member_role_follows_the_organization_org_type(self) -> None:
+        """Which role an agency's users get is the org type's decision.
+
+        The HMIS org type grants HMIS Member, an organization deliberately left
+        on outreach grants Caseworker, and an organization with no registered
+        type falls back to the default.
+        """
+
+        def template_for(org_types: list[str]) -> str:
+            organization = baker.make(Organization)
+            OrganizationProfile.objects.create(
+                organization=organization,
+                org_types=org_types,
+            )
+
+            return _member_template_for(organization).name
+
+        self.assertEqual(template_for(["hmis"]), HMIS_MEMBER.name)
+        self.assertEqual(template_for(["outreach"]), CASEWORKER.name)
+
+        # An organization carrying a type the registry no longer knows (a
+        # renamed or retired type) falls back to the default template. The
+        # profile constraint forbids an empty list, so this is the shape that
+        # path actually sees.
+        stale = Mock()
+        stale.profile = Mock(org_types=["retired-type"])
+
+        self.assertEqual(_member_template_for(stale).name, HMIS_MEMBER.name)

@@ -28,3 +28,24 @@ export function buildCreateNoteBodyHmis(
     tracking_minute: null,
   };
 }
+
+/**
+ * The Clarity note id from a create response.
+ *
+ * Clarity answers with the note at the top level or namespaced under
+ * `clientNote`, depending on the endpoint. Missing both after a successful
+ * write throws in the screen — after Clarity already holds the note — so the
+ * shape is read defensively rather than assumed.
+ */
+export function createdNoteIdHmis(response: unknown): string | null {
+  if (!response || typeof response !== 'object') {
+    return null;
+  }
+
+  const topLevel = (response as { id?: unknown }).id;
+  const namespaced = (response as { clientNote?: { id?: unknown } }).clientNote
+    ?.id;
+  const id = topLevel ?? namespaced;
+
+  return id === undefined || id === null || id === '' ? null : String(id);
+}
