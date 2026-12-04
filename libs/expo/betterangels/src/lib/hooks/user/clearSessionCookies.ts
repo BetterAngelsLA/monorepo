@@ -1,20 +1,31 @@
 import CookieManager from '@preeternal/react-native-cookie-manager';
 
 /**
- * Auth0's device-trust cookies. They are what "Remember this device for 30
- * days" sets, and they only skip the second factor — the next sign-in still
- * needs the password.
+ * The identity provider's host — Auth0 in front of Clarity.
+ *
+ * Its cookies are what "Remember this device for 30 days" needs: `did` /
+ * `did_compat` identify the device, and the `auth0*` cookies carry the SSO
+ * session that lets Clarity re-issue its own session without a password.
+ * Nothing on this host can read client data; the HMIS host holds that, and its
+ * cookies are always cleared.
  */
-export const DEVICE_TRUST_COOKIE_NAMES = ['did', 'did_compat'];
+export const IDENTITY_PROVIDER_HOST_PREFIX = 'auth.';
 
 type ClearOptions = {
   /**
-   * Keep the device-trust cookies, dropping everything else.
+   * Keep the identity provider's cookies, dropping everything else.
    *
-   * Used by the `/auth` screen, which runs on every cold start: wiping the
-   * device cookie there made Clarity ask for an MFA code on every launch, so
-   * the checkbox never worked. An explicit sign-out still clears it — "sign
-   * out" means forget this device.
+   * Used by the `/auth` screen, which runs on every cold start. Wiping that
+   * host there made Clarity ask for a password and an MFA code on every
+   * launch, so "Remember this device" never worked.
+   *
+   * What this does *not* keep is the Clarity session itself: the HMIS host's
+   * cookies (`clarity_session` and friends) are cleared either way, so opening
+   * the sign-in page cannot relink as the previous worker. The window in which
+   * the WebView can re-authenticate silently is therefore the identity
+   * provider's SSO session — about a day — not the 30-day device cookie.
+   *
+   * An explicit sign-out clears this host too: "sign out" means forget it.
    */
   keepDeviceTrust?: boolean;
 };
@@ -24,24 +35,24 @@ type StoredDeviceCookie = {
   useWebKit: boolean;
 };
 
-const isDeviceTrustCookie = (name: string): boolean =>
-  DEVICE_TRUST_COOKIE_NAMES.includes(name);
+const isIdentityProviderCookie = (domain: string | undefined): boolean =>
+  !!domain && domain.startsWith(IDENTITY_PROVIDER_HOST_PREFIX);
 
 /**
- * Reads the device-trust cookies out of both stores.
+ * Reads the identity provider's cookies out of both stores.
  *
  * `clearByName` is not reliable against the WKWebView store — the Clarity
  * session survived it — so the wipe below is a full `clearAllStores` and these
  * are put back afterwards.
  */
-const readDeviceTrustCookies = async (): Promise<StoredDeviceCookie[]> => {
+const readIdentityProviderCookies = async (): Promise<StoredDeviceCookie[]> => {
   const found: StoredDeviceCookie[] = [];
 
   for (const useWebKit of [false, true]) {
     const cookies = await CookieManager.getAllAsArray(useWebKit);
 
     for (const cookie of cookies) {
-      if (isDeviceTrustCookie(cookie.name)) {
+      if (isIdentityProviderCookie(cookie.domain)) {
         found.push({ cookie, useWebKit });
       }
     }
@@ -50,7 +61,7 @@ const readDeviceTrustCookies = async (): Promise<StoredDeviceCookie[]> => {
   return found;
 };
 
-const restoreDeviceTrustCookies = async (
+const restoreIdentityProviderCookies = async (
   cookies: StoredDeviceCookie[]
 ): Promise<void> => {
   for (const { cookie, useWebKit } of cookies) {
@@ -84,15 +95,15 @@ export async function clearSessionCookies({
   keepDeviceTrust = false,
 }: ClearOptions = {}): Promise<void> {
   try {
-    const deviceCookies = keepDeviceTrust
-      ? await readDeviceTrustCookies()
+    const keptCookies = keepDeviceTrust
+      ? await readIdentityProviderCookies()
       : [];
 
     // Both stores: foundation (native requests) and WebKit (the HMIS sign-in).
     await CookieManager.clearAllStores();
 
-    if (deviceCookies.length > 0) {
-      await restoreDeviceTrustCookies(deviceCookies);
+    if (keptCookies.length > 0) {
+      await restoreIdentityProviderCookies(keptCookies);
     }
   } catch (err) {
     console.error(err);

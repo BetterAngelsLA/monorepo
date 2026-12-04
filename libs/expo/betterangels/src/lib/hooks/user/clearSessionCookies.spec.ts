@@ -29,8 +29,8 @@ describe('clearSessionCookies', () => {
     expect(vi.mocked(CookieManager.set)).not.toHaveBeenCalled();
   });
 
-  it('wipes both stores, then puts only the device-trust cookies back', async () => {
-    // The Clarity cookies live in the WebKit store; the native one has none.
+  it('wipes both stores, then puts the identity provider cookies back', async () => {
+    // The identity provider's cookies live in the WebKit store.
     vi.mocked(CookieManager.getAllAsArray).mockImplementation((useWebKit) =>
       Promise.resolve(
         useWebKit
@@ -39,6 +39,7 @@ describe('clearSessionCookies', () => {
               cookie('did_compat'),
               cookie('auth0_session_0'),
               cookie('clarity_session', 'betterangels-sandbox.clarityhs.com'),
+              cookie('sessionid', 'localhost'),
             ]
           : []
       )
@@ -54,9 +55,12 @@ describe('clearSessionCookies', () => {
       .mocked(CookieManager.set)
       .mock.calls.map(([url, restored]) => `${restored.name}@${url}`);
 
+    // Everything on the identity provider's host survives; the Clarity session
+    // and the app's own cookies do not.
     expect(restored).toEqual([
       'did@https://auth.clarityhs.com',
       'did_compat@https://auth.clarityhs.com',
+      'auth0_session_0@https://auth.clarityhs.com',
     ]);
   });
 
