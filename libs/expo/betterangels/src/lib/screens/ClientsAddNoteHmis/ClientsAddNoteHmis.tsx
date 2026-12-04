@@ -5,10 +5,9 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { router } from 'expo-router';
-import { ElementType, useCallback, useMemo, useState } from 'react';
+import { ElementType, useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { clientSearchItemToHmisClientProfileType } from '../../hmisDirect/adapters';
-import { useSearchClientsHmis } from '../../hmisDirect/hooks';
+import { useClientSearchResultsHmis } from '../../hmisDirect/hooks';
 import { pagePaddingHorizontal } from '../../static';
 import { noteCreateRouteHmis } from './noteCreateRouteHmis';
 import {
@@ -28,13 +27,8 @@ import {
 export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
   const [search, setSearch] = useState('');
 
-  const { data, error, isFetching, isError, isSuccess } =
-    useSearchClientsHmis(search);
-
-  const clients = useMemo(
-    () => (data?.items ?? []).map(clientSearchItemToHmisClientProfileType),
-    [data],
-  );
+  const { clients, isFetching, isError, isEmpty, hasSearched } =
+    useClientSearchResultsHmis(search);
 
   const handleClientPress = useCallback((hmisId?: string | null) => {
     const route = noteCreateRouteHmis(hmisId);
@@ -43,12 +37,6 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
       router.navigate(route);
     }
   }, []);
-
-  // The search is disabled under two characters, so an empty result before
-  // then is not an answer — say nothing rather than "no clients found".
-  const hasSearched = isFetching || isSuccess || isError;
-  const isEmpty =
-    hasSearched && !isFetching && !isError && clients.length === 0;
 
   return (
     <View style={styles.container}>
@@ -89,9 +77,7 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
 
           {isError && (
             <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-              {error instanceof Error
-                ? error.message
-                : 'Sorry, something went wrong loading clients.'}
+              Sorry, something went wrong loading clients.
             </TextRegular>
           )}
 

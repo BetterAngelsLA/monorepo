@@ -11,11 +11,10 @@ import {
   Header,
   HorizontalContainer,
 } from '../../ui-components';
-import { clientSearchItemToHmisClientProfileType } from '../adapters';
 import { isAuthErrorHmisDirect } from '../api';
 import { DebugRow } from '../components';
 import { HmisSessionWatcher } from '../HmisSessionWatcher';
-import { useSearchClientsHmis } from '../hooks';
+import { useClientSearchResultsHmis } from '../hooks';
 import { ClientsScreenHmisError } from './ClientsScreenHmisError';
 
 const SEARCH_ERROR_TITLE = 'HMIS search failed';
@@ -27,7 +26,7 @@ const SEARCH_ERROR_TITLE = 'HMIS search failed';
  * Feature-private: nothing else under `lib/hmisDirect` is exported publicly.
  *
  * Searches clients directly against HMIS (`/api1/clients/long`) via
- * `useSearchClientsHmis`; tapping a result opens the feature's own
+ * `useClientSearchResultsHmis`; tapping a result opens the feature's own
  * read-only `Client` detail screen. With `HMIS_DIRECT_DEMO_DEBUG_MODE` on, a
  * "Debug Info" row offers the request URL, status, and auth context for
  * copy/paste — the raw response body is included only for failures, since
@@ -46,6 +45,7 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
   const { signOut } = useSignOut();
 
   const {
+    clients,
     data,
     debugInfo,
     error,
@@ -54,15 +54,10 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
     isRefetching,
     isSuccess,
     refetch,
-  } = useSearchClientsHmis(search);
+  } = useClientSearchResultsHmis(search);
 
   const errorMessage = error instanceof Error ? error.message : undefined;
   const isAuthError = isAuthErrorHmisDirect(error);
-
-  const clients = useMemo(
-    () => (data?.items ?? []).map(clientSearchItemToHmisClientProfileType),
-    [data],
-  );
 
   const handleClientPress = useCallback(
     (id: string) => {
