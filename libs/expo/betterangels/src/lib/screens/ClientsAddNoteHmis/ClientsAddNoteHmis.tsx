@@ -11,9 +11,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { clientSearchItemToHmisClientProfileType } from '../../hmisDirect/adapters';
 import { useSearchClientsHmis } from '../../hmisDirect/hooks';
 =======
-import { clientSearchItemToClientProfile } from '../../hmisDirect/adapters';
-import { useSearchClients } from '../../hmisDirect/hooks';
->>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
+import { clientSearchItemToHmisClientProfileType } from '../../hmisDirect/adapters';
+import { useSearchClientsHmis } from '../../hmisDirect/hooks';
+>>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
 import { pagePaddingHorizontal } from '../../static';
 import { noteCreateRouteHmis } from './noteCreateRouteHmis';
 import {
@@ -37,11 +37,11 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
 <<<<<<< HEAD
     useSearchClientsHmis(search);
 =======
-    useSearchClients(search);
->>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
+    useSearchClientsHmis(search);
+>>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
 
   const clients = useMemo(
-    () => (data?.items ?? []).map(clientSearchItemToClientProfile),
+    () => (data?.items ?? []).map(clientSearchItemToHmisClientProfileType),
     [data],
   );
 

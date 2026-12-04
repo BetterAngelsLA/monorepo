@@ -19,12 +19,12 @@ import {
   useClientNoteHmis,
   useHmisRelink,
 =======
-  resolveBaseUrl,
+  resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
 import {
-  useClientNote,
-  useRelink,
->>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
+  useClientNoteHmis,
+  useHmisRelink,
+>>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
 } from '../../../hmisDirect/hooks';
 import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
 import { HeaderSlot } from '../../../navigation';
@@ -50,10 +50,10 @@ export function NoteViewHmis(props: TProps) {
 
   const { data: note, isLoading, error } = useClientNoteHmis(
 =======
-  const relink = useRelink(resolveBaseUrl(apiUrl));
+  const relink = useHmisRelink(resolveHmisBaseUrl(apiUrl));
 
-  const { data: note, isLoading, error } = useClientNote(
->>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
+  const { data: note, isLoading, error } = useClientNoteHmis(
+>>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
     clientHmisId,
     noteHmisId,
   );

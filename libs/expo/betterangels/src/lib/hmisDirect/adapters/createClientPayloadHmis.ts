@@ -7,7 +7,7 @@ import {
   nameQualityToOrdinal,
   ordinal,
   suffixToOrdinal,
-} from './enumOrdinalLookup';
+} from './enumOrdinalLookupHmis';
 
 /**
  * The body Clarity expects when a client is created from the device.

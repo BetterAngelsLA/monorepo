@@ -3,8 +3,8 @@ import { useMemo } from 'react';
 <<<<<<< HEAD
 import { useClientNotesHmis } from '../../../../../../hmisDirect/hooks';
 =======
-import { useClientNotes } from '../../../../../../hmisDirect/hooks';
->>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
+import { useClientNotesHmis } from '../../../../../../hmisDirect/hooks';
+>>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
 import { HmisNoteLocationsDocument } from '../__generated__/locations.generated';
 
 /**
@@ -27,8 +27,8 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
 <<<<<<< HEAD
   const { data: notesResponse } = useClientNotesHmis(clientHmisId);
 =======
-  const { data: notesResponse } = useClientNotes(clientHmisId);
->>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
+  const { data: notesResponse } = useClientNotesHmis(clientHmisId);
+>>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
 
   const datesByNoteId = useMemo(() => {
     const dates = new Map<string, string | null>();

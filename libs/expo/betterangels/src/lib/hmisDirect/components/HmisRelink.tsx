@@ -2,8 +2,8 @@ import { useApiConfig } from '@monorepo/ba-platform';
 import { useEffect, useRef } from 'react';
 import useAppState from '../../hooks/appState/useAppState';
 import { useUser } from '../../providers/user/UserProvider';
-import { resolveBaseUrl } from '../api/resolveHmisBaseUrl';
-import { useRelink } from '../hooks/useHmisRelink';
+import { resolveHmisBaseUrl } from '../api/resolveHmisBaseUrl';
+import { useHmisRelink } from '../hooks/useHmisRelink';
 
 /**
  * Restores an HMIS-capable Django session from the device's Clarity session

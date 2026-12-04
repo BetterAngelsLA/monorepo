@@ -15,13 +15,13 @@ import {
  * Map a Clarity client detail payload to the shape the HMIS UI components
  * (`ClientProfileHeaderHmis`, profile cards) expect.
  *
- * Same cast pattern as `clientSearchItemToClientProfile`: only the
+ * Same cast pattern as `clientSearchItemToHmisClientProfileType`: only the
  * subset the rendered components consume is mapped. BA-only fields (CA ID,
  * living situation, pronouns, …) don't exist in Clarity and stay unset.
  * Enum ordinals are converted to the GraphQL enum names the existing display
  * maps key on.
  */
-export const clientDetailToClientProfile = (
+export const clientDetailToHmisClientProfileType = (
   detail: HmisDirectClientDetail,
 ): HmisClientProfileType => {
   const sub = detail.screenValues ?? {};

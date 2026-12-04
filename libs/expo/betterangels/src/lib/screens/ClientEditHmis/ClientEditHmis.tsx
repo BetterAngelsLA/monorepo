@@ -13,9 +13,9 @@ import {
 } from '../../hmisDirect/adapters';
 import {
   createApiClient,
-  resolveBaseUrl,
+  resolveHmisBaseUrl,
 } from '../../hmisDirect/api';
-import { useClient } from '../../hmisDirect/hooks';
+import { useClientHmis } from '../../hmisDirect/hooks';
 import { formConfigHmis, parseAsSectionKeyHmis } from './basicForms/config';
 import { toUpdateClientProfileInputHmis } from './toClientProfileInputsHmis';
 
@@ -73,12 +73,12 @@ export function ClientEditHmis(props: TProps) {
     data: clientDetail,
     isLoading: clientDataLoading,
     refetch,
-  } = useClient(id);
+  } = useClientHmis(id);
 
   const client = useMemo(
     () =>
       clientDetail
-        ? clientDetailToClientProfile(clientDetail)
+        ? clientDetailToHmisClientProfileType(clientDetail)
         : undefined,
     [clientDetail],
   );
@@ -116,7 +116,7 @@ export function ClientEditHmis(props: TProps) {
       setIsUpdating(true);
 
       const apiClient = createApiClient(
-        resolveBaseUrl(apiUrl),
+        resolveHmisBaseUrl(apiUrl),
       );
 
       // Clarity only takes the columns and screen answers it owns; the

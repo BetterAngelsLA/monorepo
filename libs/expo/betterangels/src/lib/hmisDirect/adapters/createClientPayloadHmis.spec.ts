@@ -1,5 +1,5 @@
 import { HmisNameQualityEnum, HmisSuffixEnum } from '@monorepo/ba-platform/types';
-import { createClientPayload } from './createClientPayload';
+import { createClientPayload } from './createClientPayloadHmis';
 
 describe('createClientPayload', () => {
   it('sends name quality as the ordinal Clarity accepts, not the enum name', () => {

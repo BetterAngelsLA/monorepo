@@ -16,15 +16,13 @@ import {
   FALLBACK_NAME_SUFFIX,
 } from '../ClientEditHmis/constants';
 import {
-<<<<<<< HEAD
   createApiClientHmis,
   resolveHmisBaseUrl,
 =======
-  createApiClient,
-  resolveBaseUrl,
->>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
+  resolveHmisBaseUrl,
+>>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
 } from '../../hmisDirect/api';
-import { createClientPayload } from '../../hmisDirect/adapters/createClientPayload';
+import { createClientPayload } from '../../hmisDirect/adapters/createClientPayloadHmis';
 
 /** Default program every new client is enrolled into, mirroring the old bridge. */
 const DEFAULT_PROGRAM_HMIS_ID = 2;
@@ -54,13 +52,11 @@ export function CreateClientProfileHmis() {
         nameSuffix,
       } = formData;
 
-<<<<<<< HEAD
       const apiClient = createApiClientHmis(
         resolveHmisBaseUrl(apiUrl),
 =======
-      const apiClient = createApiClient(
-        resolveBaseUrl(apiUrl),
->>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
+        resolveHmisBaseUrl(apiUrl),
+>>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
       );
 
       // 1. Create the client in Clarity from the device. The backend is not

@@ -99,8 +99,8 @@ export enum HmisVeteranStatusEnum {
  * What the HMIS client screens render.
  *
  * Deliberately not a GraphQL type any more: the client's profile lives in
- * Clarity, and this is the view model `clientDetailToClientProfile` and
- * `clientSearchItemToClientProfile` build from Clarity's payload. The
+ * Clarity, and this is the view model `clientDetailToHmisClientProfileType` and
+ * `clientSearchItemToHmisClientProfileType` build from Clarity's payload. The
  * field names are kept as they were so the existing cards and forms read the
  * same object.
  */

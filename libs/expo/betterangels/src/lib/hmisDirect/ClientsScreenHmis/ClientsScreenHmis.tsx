@@ -11,7 +11,7 @@ import {
   Header,
   HorizontalContainer,
 } from '../../ui-components';
-import { clientSearchItemToClientProfile } from '../adapters';
+import { clientSearchItemToHmisClientProfileType } from '../adapters';
 import { isAuthErrorHmisDirect } from '../api';
 import { DebugRow } from '../components';
 import { HmisSessionWatcher } from '../HmisSessionWatcher';
@@ -60,7 +60,7 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
   const isAuthError = isAuthErrorHmisDirect(error);
 
   const clients = useMemo(
-    () => (data?.items ?? []).map(clientSearchItemToClientProfile),
+    () => (data?.items ?? []).map(clientSearchItemToHmisClientProfileType),
     [data],
   );
 

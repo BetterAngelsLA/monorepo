@@ -22,7 +22,6 @@ import { useRef } from 'react';
 <<<<<<< HEAD
 import { ServiceRequestTypeEnum } from '../../../apollo';
 import {
-<<<<<<< HEAD
   createApiClientHmis,
   HMIS_QUERY_KEY_ROOT,
 =======
@@ -35,11 +34,6 @@ import {
   createApiClientHmis,
 >>>>>>> 2f39bbedb (refactor(hmis)!: link notes instead of mirroring them (#2741))
   resolveHmisBaseUrl,
-=======
-  createApiClient,
-  resolveBaseUrl,
-  HMIS_DIRECT_QUERY_KEY_ROOT,
->>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
 } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
 import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
@@ -230,13 +224,11 @@ export function NoteCreateHmis(props: TProps) {
       // 3. Create the note in Clarity from the device. The backend is not
       //    involved and never sees the HMIS session.
       const clientProgramId = rest.refClientProgram || undefined;
-<<<<<<< HEAD
       const apiClient = createApiClientHmis(
         resolveHmisBaseUrl(apiUrl),
 =======
-      const apiClient = createApiClient(
-        resolveBaseUrl(apiUrl),
->>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
+        resolveHmisBaseUrl(apiUrl),
+>>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
       );
 
       let createdHmisId = createdNoteHmisIdRef.current;

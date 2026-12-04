@@ -17,8 +17,8 @@ import {
   isClientViewTabEnum,
 } from '../Client/clientViewTab';
 import { ClientProfileHeaderHmis } from './ClientProfileHeaderHmis';
-import { clientDetailToClientProfile } from '../../hmisDirect/adapters';
-import { useClient } from '../../hmisDirect/hooks';
+import { clientDetailToHmisClientProfileType } from '../../hmisDirect/adapters';
+import { useClientHmis } from '../../hmisDirect/hooks';
 import { renderTabComponent } from './tabs/utils/renderTabComponent';
 
 const tabsHmis: ClientViewTabEnum[] = [
@@ -68,12 +68,12 @@ export function ClientHmis(props: TProps) {
     data: clientDetail,
     isLoading: loading,
     error,
-  } = useClient(id);
+  } = useClientHmis(id);
 
   const client = useMemo(
     () =>
       clientDetail
-        ? clientDetailToClientProfile(clientDetail)
+        ? clientDetailToHmisClientProfileType(clientDetail)
         : undefined,
     [clientDetail],
   );

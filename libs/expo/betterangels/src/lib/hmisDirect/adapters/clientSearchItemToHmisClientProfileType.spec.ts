@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { clientSearchItemToClientProfile } from './clientSearchItemToClientProfile';
+import { clientSearchItemToHmisClientProfileType } from './clientSearchItemToHmisClientProfileType';
 
 const itemFor = (overrides: Record<string, unknown> = {}) =>
   ({
@@ -9,13 +9,13 @@ const itemFor = (overrides: Record<string, unknown> = {}) =>
     ...overrides,
   }) as never;
 
-describe('clientSearchItemToClientProfile', () => {
+describe('clientSearchItemToHmisClientProfileType', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
 
   it("prefers Clarity's age when it is present", () => {
-    const client = clientSearchItemToClientProfile(
+    const client = clientSearchItemToHmisClientProfileType(
       itemFor({ age: 41, birth_date: '1985-01-01' })
     );
 
@@ -25,7 +25,7 @@ describe('clientSearchItemToClientProfile', () => {
   it('derives the age when Clarity omits it', () => {
     vi.useFakeTimers().setSystemTime(new Date(2026, 11, 3));
 
-    const client = clientSearchItemToClientProfile(
+    const client = clientSearchItemToHmisClientProfileType(
       itemFor({ birth_date: '2000-06-15' })
     );
 
@@ -35,7 +35,7 @@ describe('clientSearchItemToClientProfile', () => {
   it('counts a birthday that has not been reached yet as one year younger', () => {
     vi.useFakeTimers().setSystemTime(new Date(2026, 5, 1));
 
-    const client = clientSearchItemToClientProfile(
+    const client = clientSearchItemToHmisClientProfileType(
       itemFor({ birth_date: '2000-06-15' })
     );
 
@@ -45,7 +45,7 @@ describe('clientSearchItemToClientProfile', () => {
   it('counts the birthday itself as the new age', () => {
     vi.useFakeTimers().setSystemTime(new Date(2026, 5, 15));
 
-    const client = clientSearchItemToClientProfile(
+    const client = clientSearchItemToHmisClientProfileType(
       itemFor({ birth_date: '2000-06-15' })
     );
 
@@ -53,7 +53,7 @@ describe('clientSearchItemToClientProfile', () => {
   });
 
   it('has no age without a birth date', () => {
-    const client = clientSearchItemToClientProfile(itemFor());
+    const client = clientSearchItemToHmisClientProfileType(itemFor());
 
     expect(client.age).toBeNull();
   });
@@ -61,7 +61,7 @@ describe('clientSearchItemToClientProfile', () => {
   it('does not report a negative age for a future birth date', () => {
     vi.useFakeTimers().setSystemTime(new Date(2026, 0, 1));
 
-    const client = clientSearchItemToClientProfile(
+    const client = clientSearchItemToHmisClientProfileType(
       itemFor({ birth_date: '2030-01-01' })
     );
 
@@ -71,7 +71,7 @@ describe('clientSearchItemToClientProfile', () => {
   it('derives the age from the dob column when birth_date is absent', () => {
     vi.useFakeTimers().setSystemTime(new Date(2026, 11, 3));
 
-    const client = clientSearchItemToClientProfile(
+    const client = clientSearchItemToHmisClientProfileType(
       itemFor({ dob: '2000-06-15' })
     );
 
@@ -80,7 +80,7 @@ describe('clientSearchItemToClientProfile', () => {
   });
 
   it('maps the Clarity id onto both id fields the card reads', () => {
-    const client = clientSearchItemToClientProfile(itemFor());
+    const client = clientSearchItemToHmisClientProfileType(itemFor());
 
     expect(client.id).toBe('32');
     expect(client.hmisId).toBe('32');
