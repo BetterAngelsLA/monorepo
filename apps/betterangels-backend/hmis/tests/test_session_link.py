@@ -37,10 +37,11 @@ def _clarity_response(
     return response
 
 
-@override_settings(
-    AUTHENTICATION_BACKENDS=["django.contrib.auth.backends.ModelBackend"],
-    HMIS_REST_URL=HMIS_REST_URL,
-)
+# `hmis.schema` reads the settings module, so the value has to be patched
+# there; `override_settings` only reaches `django.conf.settings`. CI has no
+# HMIS_REST_URL in its environment, hence `create=True`.
+@patch.object(settings, "HMIS_REST_URL", HMIS_REST_URL, create=True)
+@override_settings(AUTHENTICATION_BACKENDS=["django.contrib.auth.backends.ModelBackend"])
 class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
     """The endpoint trades a Clarity session for a Django session.
 
@@ -56,6 +57,11 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
     def _with_clarity(self, response: Optional[Mock] = None, **kwargs: Any):
         response = response or _clarity_response(**kwargs)
         return patch("hmis.schema.requests.get", return_value=response)
+
+    def test_the_clarity_url_under_test_is_patched(self) -> None:
+        # `hmis.schema` reads the settings module, so a test that forgets the
+        # class-level patch silently exercises the real environment instead.
+        self.assertEqual(settings.HMIS_REST_URL, HMIS_REST_URL)
 
     # --- rejections -------------------------------------------------------
 
@@ -118,6 +124,8 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
         link = HmisUserLink.objects.select_related("user").get(hmis_user_id=91)
         self.assertEqual(link.user.email, "new@example.com")
         self.assertEqual(self.graphql_client.session["_auth_user_id"], str(link.user.pk))
+        # The flag the HMIS-scoped permissions read.
+        self.assertTrue(self.graphql_client.session[HMIS_SESSION_KEY_NAME])
 
     def test_deactivated_user_cannot_come_back_through_a_first_login(self) -> None:
         """`member_add` reactivates the users it re-adds, so this must refuse
