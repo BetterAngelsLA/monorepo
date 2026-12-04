@@ -253,18 +253,42 @@ class Mutation:
         the client's details live. This stores the identifiers that let
         BetterAngels data hang off the client.
         """
-        if not data.hmis_id:
-            raise ValidationError("Missing Client hmis_id")
+        hmis_id = data.hmis_id.strip()
+        unique_identifier = data.unique_identifier.strip()
 
-        hmis_client_profile = resolvers.create(
-            info,
-            HmisClientProfile,
-            {
-                "hmis_id": data.hmis_id,
-                "unique_identifier": data.unique_identifier,
-                "created_by": get_current_user(info),
-            },
-        )
+        if not hmis_id:
+            raise ValidationError("Missing Client hmis_id")
+        if not unique_identifier:
+            # Both columns are unique and non-null: an empty identifier would
+            # let the first client through and fail every client after it.
+            raise ValidationError("Missing Client unique_identifier")
+
+        # Idempotent. The device retries this after a Clarity write that
+        # already succeeded, and a second row would be a duplicate client.
+        existing = HmisClientProfile.objects.filter(hmis_id=hmis_id).first()
+        if existing is not None:
+            return cast(HmisClientProfileType, existing)
+
+        try:
+            # The savepoint matters: catching IntegrityError without one would
+            # leave the surrounding transaction unusable.
+            with transaction.atomic():
+                hmis_client_profile = resolvers.create(
+                    info,
+                    HmisClientProfile,
+                    {
+                        "hmis_id": hmis_id,
+                        "unique_identifier": unique_identifier,
+                        "created_by": get_current_user(info),
+                    },
+                )
+        except IntegrityError:
+            # A concurrent retry won the race; hand back its row.
+            raced = HmisClientProfile.objects.filter(hmis_id=hmis_id).first()
+            if raced is None:
+                raise
+
+            return cast(HmisClientProfileType, raced)
 
         return cast(HmisClientProfileType, hmis_client_profile)
 

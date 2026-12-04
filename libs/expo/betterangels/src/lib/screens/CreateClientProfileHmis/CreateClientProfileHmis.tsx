@@ -49,6 +49,11 @@ export function CreateClientProfileHmis() {
   } = methods;
 
   const onSubmit: SubmitHandler<TFullNameFormSchema> = async (formData) => {
+    // Set as soon as Clarity returns: from that moment the client exists there,
+    // so a failure below must not put the user back on a form that would create
+    // a second one.
+    let clarityClientId: string | undefined;
+
     try {
       const {
         firstName,
@@ -88,6 +93,8 @@ export function CreateClientProfileHmis() {
         fields: 'id,unique_identifier',
       });
 
+      clarityClientId = String(created.id);
+
       // 2. Enrol in the default program. Best-effort: a missing program must
       //    not discard a client that already exists in Clarity.
       try {
@@ -108,11 +115,24 @@ export function CreateClientProfileHmis() {
           },
         });
       } catch (enrolError) {
-        console.error('[createClientProgram]', enrolError);
+        // No payload: the debug info on these errors carries the response body,
+        // and that body names the client. Status only.
+        console.error(
+          '[createClientProgram] enrolment failed',
+          enrolError instanceof Error ? enrolError.message : 'unknown error'
+        );
       }
 
       // 3. Link the Clarity client locally so notes, tasks and service
       //    requests have a row to attach to. The values stay in Clarity.
+      //
+      //    Clarity must give us both ids: `unique_identifier` is a non-null
+      //    unique column, so an empty one would link the first client and fail
+      //    everyone after it.
+      if (!created.unique_identifier) {
+        throw new Error('Clarity did not return a unique identifier');
+      }
+
       const createResponse = await createHmisClientProfileMutation({
         variables: {
           data: {
@@ -152,7 +172,25 @@ export function CreateClientProfileHmis() {
 
       router.replace(`/client/${result.id}`);
     } catch (error) {
-      console.error('[createHmisClientProfileMutation] error:', error);
+      // No payload here either: these errors carry request debug info that can
+      // include the response body.
+      console.error(
+        '[createHmisClientProfileMutation] failed',
+        error instanceof Error ? error.message : 'unknown error'
+      );
+
+      if (clarityClientId) {
+        // The client is already in Clarity; only the local link failed.
+        // Re-submitting would create a duplicate, so open what exists instead.
+        showSnackbar({
+          message:
+            'Client created in Clarity, but linking it here failed. It is open now — try again from there.',
+          type: 'error',
+        });
+        router.replace(`/hmis-direct-client/${clarityClientId}`);
+
+        return;
+      }
 
       showSnackbar({
         message: 'Something went wrong. Please try again.',
