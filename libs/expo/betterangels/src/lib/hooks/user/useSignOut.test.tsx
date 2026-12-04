@@ -118,7 +118,13 @@ describe('useSignOut', () => {
       await result.current.signOut();
     });
 
+    // The claim in the name is that the *whole* local sign-out still happens,
+    // so every step has to be asserted, not just the first two.
+    expect(mocks.logout).toHaveBeenCalledTimes(1);
     expect(mocks.clearStore).toHaveBeenCalledTimes(1);
+    expect(mocks.clearQueries).toHaveBeenCalledTimes(1);
+    expect(mocks.clearActiveOrgId).toHaveBeenCalledTimes(1);
+    expect(mocks.clearReferralDraft).toHaveBeenCalledTimes(1);
     expect(mocks.setUser).toHaveBeenCalledWith(undefined);
     // The draft wipe runs before any await that can reject, so a failed native
     // cleanup cannot skip it.

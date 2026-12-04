@@ -10,6 +10,7 @@ from common.constants import HMIS_SESSION_KEY_NAME
 from common.tests.utils import GraphQLBaseTestCase
 from hmis import schema as schema_module
 from hmis.models import HmisUserLink
+from hmis.services import CannotProvisionHmisUser
 
 User = get_user_model()
 
@@ -189,10 +190,56 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
         self.assertEqual(payload["user"]["id"], str(user.pk))
         self.assertEqual(HmisUserLink.objects.filter(hmis_user_id=93).count(), 1)
 
-    def test_every_rejection_reports_the_same_message(self) -> None:
-        with self._with_clarity(status=401):
-            unverifiable = self._link()
-        with self._with_clarity(payload={"id": 94}):  # no email to link with
-            unlinkable = self._link()
+    def test_every_authentication_rejection_reports_the_same_message(self) -> None:
+        """Every way *in* has to collapse to one message.
 
-        self.assertEqual(unverifiable["message"], unlinkable["message"])
+        A distinct message on any single path is an enumeration oracle: it tells
+        an anonymous caller which check they tripped. Comparing two paths cannot
+        prove that, so this walks all of them.
+
+        A Clarity outage is excluded on purpose — it is not a fact about the
+        account, and telling the user their session is invalid because the
+        network blipped would be wrong. The next test pins that exception.
+        """
+        messages: list[str] = []
+
+        def record(response: Mock) -> None:
+            with patch("hmis.schema.requests.get", return_value=response):
+                messages.append(self._link()["message"])
+
+        not_json = Mock(status_code=200)
+        not_json.json.side_effect = ValueError("not json")
+
+        with patch("hmis.schema.requests.get"):
+            messages.append(self._link(cookies="   ")["message"])
+
+        record(_clarity_response(status=401))  # Clarity rejects the cookie
+        record(not_json)  # an HTML error page, not a body
+        record(_clarity_response(payload=["not", "an", "object"]))
+        record(_clarity_response(payload={}))  # no id at all
+        record(_clarity_response(payload={"id": 0}))  # an id nobody owns
+        record(_clarity_response(payload={"id": -1}))  # and its negative twin
+        record(_clarity_response(payload={"id": 94, "email": 42}))  # no email to link with
+
+        with self._with_clarity(payload={"id": 94, "email": "a@example.com"}):
+            with patch("hmis.schema.ensure_hmis_user", side_effect=CannotProvisionHmisUser):
+                messages.append(self._link()["message"])
+
+        self.assertEqual(len(set(messages)), 1, messages)
+        self.assertGreaterEqual(len(messages), 8)
+
+    def test_an_unreachable_clarity_is_reported_as_such(self) -> None:
+        """The one rejection that stays distinct: it is not about the account."""
+        import requests
+
+        # An instance, so the mock raises it rather than calling the class with
+        # the call's kwargs (which would surface as a TypeError).
+        with patch(
+            "hmis.schema.requests.get",
+            side_effect=requests.ConnectionError("clarity unreachable"),
+        ):
+            response = self.execute_graphql(SESSION_LINK_MUTATION, variables={"cookies": COOKIE_HEADER})
+
+        errors = response.get("errors") or []
+        self.assertEqual(len(errors), 1)
+        self.assertIn("Could not reach HMIS", errors[0]["message"])

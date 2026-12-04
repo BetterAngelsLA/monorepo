@@ -100,7 +100,10 @@ class EnsureHmisUserTestCase(TestCase):
         link = self._login(101, "noagency@example.com", agency_id=None, agency_name="")
 
         self.assertIsNotNone(link.user)
-        self.assertFalse(OrganizationProfile.objects.filter(hmis_agency_id__isnull=False).exists())
+        # The claim is about this user, so assert on this user: a global "no
+        # mapped organizations exist" would also pass if none were created at
+        # all, for anyone.
+        self.assertFalse(link.user.organizations_organization.exists())
 
     def test_a_deactivated_user_cannot_come_back_through_clarity(self) -> None:
         link = self._login(101, "gone@example.com")
