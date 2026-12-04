@@ -1,8 +1,8 @@
-import { clientDetailToHmisClientProfileType } from './clientDetailToHmisClientProfileType';
+import { clientDetailToClientProfile } from './clientDetailToClientProfile';
 
-describe('clientDetailToHmisClientProfileType', () => {
+describe('clientDetailToClientProfile', () => {
   it('maps a Clarity detail payload to the HMIS profile shape', () => {
-    const client = clientDetailToHmisClientProfileType({
+    const client = clientDetailToClientProfile({
       id: 468,
       unique_identifier: '69E44770D',
       alias: null,
@@ -46,7 +46,7 @@ describe('clientDetailToHmisClientProfileType', () => {
   });
 
   it('falls back to top-level values when a sub-field is not nested', () => {
-    const client = clientDetailToHmisClientProfileType({
+    const client = clientDetailToClientProfile({
       id: '42',
       gender: [9],
       name_suffix: 2,
@@ -57,7 +57,7 @@ describe('clientDetailToHmisClientProfileType', () => {
   });
 
   it('returns null for unset or unknown values', () => {
-    const client = clientDetailToHmisClientProfileType({
+    const client = clientDetailToClientProfile({
       id: 1,
       veteran: 55,
     });

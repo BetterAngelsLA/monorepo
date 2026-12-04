@@ -12,11 +12,19 @@ import { useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   isAuthErrorHmisDirect,
+<<<<<<< HEAD
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
 import {
   useClientNoteHmis,
   useHmisRelink,
+=======
+  resolveBaseUrl,
+} from '../../../hmisDirect/api';
+import {
+  useClientNote,
+  useRelink,
+>>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
 } from '../../../hmisDirect/hooks';
 import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
 import { HeaderSlot } from '../../../navigation';
@@ -37,9 +45,15 @@ export function NoteViewHmis(props: TProps) {
   const navigation = useNavigation();
   const router = useRouter();
   const { apiUrl } = useApiConfig();
+<<<<<<< HEAD
   const relink = useHmisRelink(resolveHmisBaseUrl(apiUrl));
 
   const { data: note, isLoading, error } = useClientNoteHmis(
+=======
+  const relink = useRelink(resolveBaseUrl(apiUrl));
+
+  const { data: note, isLoading, error } = useClientNote(
+>>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
     clientHmisId,
     noteHmisId,
   );

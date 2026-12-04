@@ -7,7 +7,7 @@ import {
   nameQualityToOrdinal,
   ordinal,
   suffixToOrdinal,
-} from './enumOrdinalLookupHmisDirect';
+} from './enumOrdinalLookup';
 
 /**
  * The body Clarity expects when a client is created from the device.
@@ -36,7 +36,7 @@ export type TCreateClientPayloadHmisDirect = {
 /** HUD 99: data not collected. */
 const NOT_COLLECTED = 99;
 
-export function createClientPayloadHmisDirect(
+export function createClientPayload(
   input: TCreateClientPayloadHmisDirectInput,
 ): TCreateClientPayloadHmisDirect {
   return {

@@ -14,6 +14,7 @@ import { View } from 'react-native';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useSnackbar } from '../../../hooks';
 import {
+<<<<<<< HEAD
   createApiClientHmis,
   isAuthErrorHmisDirect,
   resolveHmisBaseUrl,
@@ -21,6 +22,15 @@ import {
 import {
   useClientNoteHmis,
   useHmisRelink,
+=======
+  createApiClient,
+  isAuthErrorHmisDirect,
+  resolveBaseUrl,
+} from '../../../hmisDirect/api';
+import {
+  useClientNote,
+  useRelink,
+>>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
 } from '../../../hmisDirect/hooks';
 import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
 import { MainScrollContainer } from '../../../ui-components';
@@ -42,7 +52,11 @@ export function NoteEditHmis(props: TProps) {
   const router = useRouter();
   const { apiUrl } = useApiConfig();
   const { showSnackbar } = useSnackbar();
+<<<<<<< HEAD
   const relink = useHmisRelink(resolveHmisBaseUrl(apiUrl));
+=======
+  const relink = useRelink(resolveBaseUrl(apiUrl));
+>>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
 
   const methods = useForm<TForm>({ defaultValues: { title: '', note: '' } });
   const { handleSubmit, reset, formState } = methods;
@@ -50,11 +64,19 @@ export function NoteEditHmis(props: TProps) {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const apiClient = useMemo(
+<<<<<<< HEAD
     () => createApiClientHmis(resolveHmisBaseUrl(apiUrl)),
     [apiUrl],
   );
 
   const { data: note, isLoading, error } = useClientNoteHmis(
+=======
+    () => createApiClient(resolveBaseUrl(apiUrl)),
+    [apiUrl],
+  );
+
+  const { data: note, isLoading, error } = useClientNote(
+>>>>>>> b2aa882e (refactor(hmis): finish dropping the Direct suffix on the cutover screens)
     clientHmisId,
     noteHmisId,
   );

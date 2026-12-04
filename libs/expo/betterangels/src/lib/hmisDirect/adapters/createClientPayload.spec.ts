@@ -1,9 +1,9 @@
 import { HmisNameQualityEnum, HmisSuffixEnum } from '@monorepo/ba-platform/types';
-import { createClientPayloadHmisDirect } from './createClientPayloadHmisDirect';
+import { createClientPayload } from './createClientPayload';
 
-describe('createClientPayloadHmisDirect', () => {
+describe('createClientPayload', () => {
   it('sends name quality as the ordinal Clarity accepts, not the enum name', () => {
-    const payload = createClientPayloadHmisDirect({
+    const payload = createClientPayload({
       firstName: 'Smoke',
       lastName: 'Testclient',
       nameQuality: HmisNameQualityEnum.Full,
@@ -14,7 +14,7 @@ describe('createClientPayloadHmisDirect', () => {
 
   it('maps every name quality ordinal', () => {
     const ordinalFor = (nameQuality: HmisNameQualityEnum) =>
-      createClientPayloadHmisDirect({
+      createClientPayload({
         firstName: 'A',
         lastName: 'B',
         nameQuality,
@@ -28,7 +28,7 @@ describe('createClientPayloadHmisDirect', () => {
   });
 
   it('maps the suffix ordinal', () => {
-    const payload = createClientPayloadHmisDirect({
+    const payload = createClientPayload({
       firstName: 'A',
       lastName: 'B',
       nameSuffix: HmisSuffixEnum.Jr,
@@ -38,7 +38,7 @@ describe('createClientPayloadHmisDirect', () => {
   });
 
   it('falls back to valid ordinals when the form leaves them empty', () => {
-    const payload = createClientPayloadHmisDirect({
+    const payload = createClientPayload({
       firstName: 'A',
       lastName: 'B',
     });
@@ -51,7 +51,7 @@ describe('createClientPayloadHmisDirect', () => {
   });
 
   it('never sends an enum name anywhere in the body', () => {
-    const payload = createClientPayloadHmisDirect({
+    const payload = createClientPayload({
       firstName: 'A',
       lastName: 'B',
       nameQuality: HmisNameQualityEnum.Full,

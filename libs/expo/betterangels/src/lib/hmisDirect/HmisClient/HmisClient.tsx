@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { useSnackbar } from '../../hooks';
 import { ClientProfileHeaderHmis } from '../../screens/ClientHmis/ClientProfileHeaderHmis';
 import { MainContainer } from '../../ui-components';
-import { clientDetailToHmisClientProfileType } from '../adapters';
+import { clientDetailToClientProfile } from '../adapters';
 import { ErrorHmisDirect } from '../api';
 import { DebugRow } from '../components';
 import { useClientHmis } from '../hooks';
@@ -104,7 +104,7 @@ export function HmisClient(props: TProps) {
     return null;
   }
 
-  const client = clientDetailToHmisClientProfileType(detail);
+  const client = clientDetailToClientProfile(detail);
 
   const screenTitle =
     client.firstName || client.lastName

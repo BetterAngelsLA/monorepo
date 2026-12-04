@@ -39,7 +39,7 @@ const deriveAge = (birthDate?: string | null): number | null => {
   return years >= 0 ? years : null;
 };
 
-export const clientSearchItemToHmisClientProfileType = (
+export const clientSearchItemToClientProfile = (
   item: HmisDirectClientSearchItem,
 ): HmisClientProfileType =>
   ({

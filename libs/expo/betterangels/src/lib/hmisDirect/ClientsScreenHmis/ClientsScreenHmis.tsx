@@ -11,10 +11,11 @@ import {
   Header,
   HorizontalContainer,
 } from '../../ui-components';
+import { clientSearchItemToClientProfile } from '../adapters';
 import { isAuthErrorHmisDirect } from '../api';
 import { DebugRow } from '../components';
 import { HmisSessionWatcher } from '../HmisSessionWatcher';
-import { useClientSearchResultsHmis } from '../hooks';
+import { useSearchClientsHmis } from '../hooks';
 import { ClientsScreenHmisError } from './ClientsScreenHmisError';
 
 const SEARCH_ERROR_TITLE = 'HMIS search failed';
@@ -45,7 +46,6 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
   const { signOut } = useSignOut();
 
   const {
-    clients,
     data,
     debugInfo,
     error,
@@ -54,10 +54,15 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
     isRefetching,
     isSuccess,
     refetch,
-  } = useClientSearchResultsHmis(search);
+  } = useSearchClientsHmis(search);
 
   const errorMessage = error instanceof Error ? error.message : undefined;
   const isAuthError = isAuthErrorHmisDirect(error);
+
+  const clients = useMemo(
+    () => (data?.items ?? []).map(clientSearchItemToClientProfile),
+    [data],
+  );
 
   const handleClientPress = useCallback(
     (id: string) => {

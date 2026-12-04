@@ -10,7 +10,7 @@ import {
   ssnQualityToOrdinal,
   suffixToOrdinal,
   veteranToOrdinal,
-} from './enumOrdinalLookupHmisDirect';
+} from './enumOrdinalLookup';
 
 export type TUpdateClientPayloadHmisDirect = {
   client: Record<string, unknown>;

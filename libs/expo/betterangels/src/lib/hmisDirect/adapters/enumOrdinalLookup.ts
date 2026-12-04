@@ -15,7 +15,7 @@ import {
   ssnQualityOrdinalToEnumNameHmisDirect,
   suffixOrdinalToEnumNameHmisDirect,
   veteranOrdinalToEnumNameHmisDirect,
-} from './enumOrdinalMapsHmisDirect';
+} from './enumOrdinalMaps';
 
 /**
  * The reverse of the read-path maps: GraphQL enum name -> Clarity's ordinal.
