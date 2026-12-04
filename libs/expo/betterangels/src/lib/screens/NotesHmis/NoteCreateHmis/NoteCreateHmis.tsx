@@ -13,12 +13,7 @@ import {
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
-import {
-  buildCreateNoteBodyHmis,
-  createdNoteIdHmis,
-} from './buildCreateNoteBodyHmis';
-import { InteractionListHmisDocument } from '../../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
-import { ClientViewTabEnum } from '../../Client/clientViewTab';
+import { buildCreateNoteBodyHmis } from './buildCreateNoteBodyHmis';
 import {
   NoteFormHmis,
   NoteFormSchemaHmis,
@@ -153,7 +148,8 @@ export function NoteCreateHmis(props: TProps) {
           clientProgramId,
         );
 
-        createdHmisId = createdNoteIdHmis(createdNote);
+        createdHmisId =
+          String((createdNote as { id?: string | number }).id ?? '') || null;
 
         if (!createdHmisId) {
           throw new Error('Clarity did not return a note id');

@@ -64,18 +64,6 @@ INVALID_HMIS_SESSION = "Invalid credentials or HMIS login failed"
 #: Width of the identifier columns on `HmisClientProfile`.
 HMIS_IDENTIFIER_MAX_LENGTH = 50
 
-
-def _raise_if_identifier_too_long(value: str, field: str) -> None:
-    """Reject an id the column cannot hold.
-
-    The device sends Clarity ids before we know their width; without this the
-    insert raises `DataError` after Clarity already has the record, which the
-    caller cannot recover from.
-    """
-    if len(value) > HMIS_IDENTIFIER_MAX_LENGTH:
-        raise ValidationError(f"{field} is too long")
-
-
 # Clarity answers `Vary: User-Agent` and serves an "unsupported browser" page to
 # unfamiliar agents, so the verification request has to look like the client
 # that signed in. This is the same string the app's WebView sends.
@@ -284,8 +272,10 @@ class Mutation:
         # The columns are 50 characters. Over-long input would raise DataError
         # after the client already exists in Clarity, which the caller cannot
         # recover from.
-        _raise_if_identifier_too_long(hmis_id, "Client hmis_id")
-        _raise_if_identifier_too_long(unique_identifier, "Client unique_identifier")
+        if len(hmis_id) > HMIS_IDENTIFIER_MAX_LENGTH:
+            raise ValidationError("Client hmis_id is too long")
+        if len(unique_identifier) > HMIS_IDENTIFIER_MAX_LENGTH:
+            raise ValidationError("Client unique_identifier is too long")
 
         # Idempotent: the device retries this after a Clarity write that already
         # succeeded, and a second row would be a duplicate client. Look it up by
@@ -376,95 +366,6 @@ class Mutation:
         create first and no reason for a second call to fail: saving the same
         note's location twice should update it.
         """
-        if not data.hmis_id:
-            raise ValidationError("Missing Note hmis_id")
-
-        _raise_if_identifier_too_long(data.hmis_id, "Note hmis_id")
-
-        # A retry after a later step failed re-sends the same Clarity note id,
-        # and the column is unique. A note linked to a different client must
-        # not be handed back, or its location, tasks and services would attach
-        # to the wrong client.
-        existing = HmisNote.objects.filter(hmis_id=data.hmis_id).first()
-        if existing is not None:
-            if existing.hmis_client_profile_id != hmis_client_profile.pk:
-                raise ValidationError("Note is linked to a different client")
-
-            return cast(HmisNoteType, existing)
-
-        if not data.client_hmis_id:
-            raise ValidationError("Missing Client hmis_id")
-
-        hmis_note = resolvers.create(
-            info,
-            HmisNote,
-            {
-                "hmis_id": data.hmis_id,
-                "client_hmis_id": data.client_hmis_id,
-                "created_by": get_current_user(info),
-            },
-        )
-
-        return cast(HmisNoteType, hmis_note)
-
-    @strawberry_django.mutation
-    def update_hmis_note(self, info: Info, data: UpdateHmisNoteInput) -> HmisNoteType:
-        try:
-            hmis_note = HmisNote.objects.get(pk=data.id)
-        except HmisNote.DoesNotExist:
-            raise ObjectDoesNotExist(f"Note matching ID {id} could not be found.")
-
-        # The edit screen still prefills from the local row, which no longer
-        # holds note content, so a blank body here means "unknown", not "clear
-        # it" — writing it would wipe the note in Clarity. Refuse until the
-        # edit screen reads its content from Clarity.
-        if data.note is not None and not data.note.strip():
-            raise ValidationError("Refusing to replace a note body with an empty one")
-
-        hmis_api_bridge = HmisApiBridge(info=info)
-
-        if not hmis_note.client_hmis_id:
-            raise ValidationError("Missing Client hmis_id")
-
-        note_data = hmis_api_bridge.update_note(
-            client_hmis_id=hmis_note.client_hmis_id,
-            note_hmis_id=hmis_note.hmis_id,
-            data=data,
-        )
-
-        client_program = (
-            _get_client_program(program_data) if (program_data := note_data.pop("client_program", None)) else None
-        )
-
-        hmis_note = resolvers.update(info, hmis_note, {**note_data})
-
-        hmis_note.client_program = client_program  # type: ignore
-
-        return cast(HmisNoteType, hmis_note)
-
-    @strawberry_django.mutation
-    def delete_hmis_note(self, info: Info, id: ID) -> DeletedObjectType:
-        try:
-            hmis_note = HmisNote.objects.get(pk=id)
-        except HmisNote.DoesNotExist:
-            raise ObjectDoesNotExist(f"Note matching ID {id} could not be found.")
-
-        if not hmis_note.client_hmis_id:
-            raise ValidationError("Missing Client hmis_id")
-
-        hmis_api_bridge = HmisApiBridge(info=info)
-        hmis_api_bridge.delete_note(
-            client_hmis_id=hmis_note.client_hmis_id,
-            note_hmis_id=hmis_note.hmis_id,
-        )
-
-        note_id = hmis_note.id
-        hmis_note.delete()
-
-        return DeletedObjectType(id=note_id)
-
-    @strawberry_django.mutation
-    def update_hmis_note_location(self, info: Info, data: UpdateHmisNoteLocationInput) -> HmisNoteType:
         with transaction.atomic():
             location_data = cast(dict[str, Any], asdict(data)["location"])
             location = Location.get_or_create_location(location_data)

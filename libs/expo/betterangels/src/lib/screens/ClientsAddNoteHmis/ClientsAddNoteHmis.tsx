@@ -28,6 +28,14 @@ import {
 export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
   const [search, setSearch] = useState('');
 
+  const { data, error, isFetching, isError, isSuccess } =
+    useSearchClientsHmis(search);
+
+  const clients = useMemo(
+    () => (data?.items ?? []).map(clientSearchItemToHmisClientProfileType),
+    [data],
+  );
+
   const handleClientPress = useCallback(
     (id: string, hmisId?: string | null, uniqueIdentifier?: string | null) => {
       const route = noteCreateRouteHmis(id, hmisId, uniqueIdentifier);
