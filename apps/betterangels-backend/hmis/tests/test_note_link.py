@@ -1,5 +1,7 @@
 from typing import Any, Dict
+from unittest import mock
 
+import django.db
 from django.test import override_settings
 
 from hmis.models import HmisClientProfile, HmisNote
@@ -61,3 +63,19 @@ class HmisNoteLinkTests(HmisNoteBaseTestCase):
         payload = response["data"]["createHmisNote"]
 
         self.assertEqual(payload["messages"][0]["message"], "Note hmis_id is too long")
+
+    def test_the_race_re_read_returns_the_existing_row(self) -> None:
+        first = self._link("note-race-3")
+
+        # Force the lookup to miss, so the code takes the create path and meets
+        # the already-written row through the IntegrityError branch.
+        with (
+            mock.patch(
+                "hmis.schema.HmisNote.objects.filter",
+                side_effect=[mock.Mock(first=lambda: None), HmisNote.objects.filter(hmis_id="note-race-3")],
+            ),
+            mock.patch("hmis.schema.resolvers.create", side_effect=django.db.IntegrityError("duplicate key")),
+        ):
+            second = self._link("note-race-3")
+
+        self.assertEqual(second["data"]["createHmisNote"]["id"], first["data"]["createHmisNote"]["id"])

@@ -10,6 +10,7 @@ here under its org type.  No ``ready()`` side-effects needed.
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -75,7 +76,18 @@ class Registry:
         by_name: dict[str, OrgTypeConfig] = {}
         templates_by_name: dict[str, TemplateConfig] = {}
         invitable_templates_by_name: dict[str, TemplateConfig] = {}
-        for org_config in (self.outreach, self.shelter, self.hmis):
+        # Derived from the dataclass fields rather than a hand-kept tuple: a
+        # new org type must not be able to exist without an index entry.
+        # The declared fields, not a hand-kept tuple: a new org type cannot
+        # exist without an index entry.  The index fields are skipped because
+        # they are still unset while this runs.
+        org_configs = [
+            value
+            for field in dataclasses.fields(self)
+            if not field.name.startswith("_") and isinstance(value := getattr(self, field.name, None), OrgTypeConfig)
+        ]
+
+        for org_config in org_configs:
             by_name[org_config.name] = org_config
             for template_config in org_config.templates:
                 templates_by_name[template_config.name] = template_config

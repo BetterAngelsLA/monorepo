@@ -1,5 +1,5 @@
 import { CombinedGraphQLErrors } from '@apollo/client';
-import { useApolloClient, useMutation } from '@apollo/client/react';
+import { useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useApiConfig } from '@monorepo/ba-platform';
 import { Form } from '@monorepo/expo/shared/ui-components';
@@ -20,7 +20,6 @@ import {
   buildCreateNoteBodyHmis,
   createdNoteIdHmis,
 } from './buildCreateNoteBodyHmis';
-import { InteractionListHmisDocument } from '../../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
 import {
   NoteFormHmis,
   NoteFormSchemaHmis,
@@ -51,7 +50,6 @@ export function NoteCreateHmis(props: TProps) {
 
   const router = useRouter();
   const { apiUrl } = useApiConfig();
-  const apolloClient = useApolloClient();
   const { showSnackbar } = useSnackbar();
   const [createHmisNote] = useMutation(CreateNoteHmisDocument);
   const [updateHmisNoteLocation] = useMutation(UpdateNoteLocationHmisDocument);
@@ -240,10 +238,6 @@ export function NoteCreateHmis(props: TProps) {
         ServiceRequestTypeEnum.Requested,
         draftServices[ServiceRequestTypeEnum.Requested],
       );
-
-      await apolloClient.refetchQueries({
-        include: [InteractionListHmisDocument],
-      });
 
       // 5. Success - Redirect. The Clarity-backed screen, the same one the
       //    client list opens: `/client/{id}` is the BetterAngels screen, which
