@@ -1,4 +1,7 @@
-import { NoteCreateHmis } from '@monorepo/expo/betterangels';
+import {
+  NoteCreateHmis,
+  readNoteCreateParamsHmis,
+} from '@monorepo/expo/betterangels';
 import { useLocalSearchParams } from 'expo-router';
 
 type TSearchParams = {
@@ -9,11 +12,7 @@ type TSearchParams = {
 
 export default function InteractionsCreateScreenHmis() {
   const { clientId, clientHmisId, arrivedFrom } =
-    useLocalSearchParams<TSearchParams>();
-
-  if (!clientId || !clientHmisId) {
-    throw new Error('Something went wrong. Please try again.');
-  }
+    readNoteCreateParamsHmis(useLocalSearchParams<TSearchParams>());
 
   return (
     <NoteCreateHmis

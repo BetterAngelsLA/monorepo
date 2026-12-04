@@ -1,4 +1,5 @@
 import { CombinedGraphQLErrors } from '@apollo/client';
+import { clientDetailRouteHmis } from './clientDetailRouteHmis';
 import { useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useApiConfig } from '@monorepo/ba-platform';
@@ -184,9 +185,7 @@ export function CreateClientProfileHmis() {
         throw new Error(reason ?? 'typename is not HmisClientProfileType');
       }
 
-      // The Clarity-backed screen: `/client/{id}` reads through the backend
-      // bridge, which holds no HMIS credentials after a device login.
-      router.replace(`/hmis-direct-client/${clarityClientId}`);
+      router.replace(clientDetailRouteHmis(clarityClientId));
     } catch (error) {
       // No payload here either: these errors carry request debug info that can
       // include the response body.
