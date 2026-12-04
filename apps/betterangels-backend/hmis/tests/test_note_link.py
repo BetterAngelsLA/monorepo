@@ -37,3 +37,27 @@ class HmisNoteLinkTests(HmisNoteBaseTestCase):
             first["data"]["createHmisNote"]["id"],
         )
         self.assertEqual(HmisNote.objects.filter(hmis_id="note-1").count(), 1)
+
+    def test_a_note_linked_to_another_client_is_rejected(self) -> None:
+        """A retry must not hand back a note that belongs to someone else."""
+        other_client = HmisClientProfile.objects.create(
+            hmis_id="456",
+            unique_identifier="UNIQ-456",
+            created_by=self.org_1_case_manager_1,
+        )
+        self._link("note-2")
+
+        response = self._create_hmis_note_fixture({"hmisId": "note-2", "hmisClientProfileId": str(other_client.pk)})
+
+        payload = response["data"]["createHmisNote"]
+
+        self.assertEqual(payload["messages"][0]["message"], "Note is linked to a different client")
+
+    def test_a_note_id_over_the_column_length_is_rejected(self) -> None:
+        response = self._create_hmis_note_fixture(
+            {"hmisId": "9" * 51, "hmisClientProfileId": str(self.client_profile.pk)}
+        )
+
+        payload = response["data"]["createHmisNote"]
+
+        self.assertEqual(payload["messages"][0]["message"], "Note hmis_id is too long")

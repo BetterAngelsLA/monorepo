@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { ElementType, useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { pagePaddingHorizontal } from '../../static';
+import { noteCreateRouteHmis } from './noteCreateRouteHmis';
 import {
   ClientCardHmis,
   Header,
@@ -19,15 +20,11 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
   const [search, setSearch] = useState('');
 
   const handleClientPress = useCallback((id: string, hmisId?: string | null) => {
-    if (!hmisId) {
-      return;
-    }
+    const route = noteCreateRouteHmis(id, hmisId);
 
-    router.navigate(
-      `/notes-hmis/create?clientId=${id}&clientHmisId=${encodeURIComponent(
-        hmisId,
-      )}`,
-    );
+    if (route) {
+      router.navigate(route);
+    }
   }, []);
 
   const renderClientItemHmis = useCallback(

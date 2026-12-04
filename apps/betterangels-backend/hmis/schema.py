@@ -367,10 +367,20 @@ class Mutation:
         if not data.hmis_id:
             raise ValidationError("Missing Note hmis_id")
 
+        # The column is 50 characters; over-long input would raise DataError
+        # after the note already exists in Clarity.
+        if len(data.hmis_id) > HMIS_IDENTIFIER_MAX_LENGTH:
+            raise ValidationError("Note hmis_id is too long")
+
         # A retry after a later step failed re-sends the same Clarity note id,
-        # and the column is unique.
+        # and the column is unique. A note linked to a different client must
+        # not be handed back, or its location, tasks and services would attach
+        # to the wrong client.
         existing = HmisNote.objects.filter(hmis_id=data.hmis_id).first()
         if existing is not None:
+            if existing.hmis_client_profile_id != hmis_client_profile.pk:
+                raise ValidationError("Note is linked to a different client")
+
             return cast(HmisNoteType, existing)
 
         hmis_note = resolvers.create(

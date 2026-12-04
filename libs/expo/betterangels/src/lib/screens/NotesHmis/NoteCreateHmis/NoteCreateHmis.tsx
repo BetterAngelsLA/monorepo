@@ -16,6 +16,7 @@ import {
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
+import { buildCreateNoteBodyHmis } from './buildCreateNoteBodyHmis';
 import { InteractionListHmisDocument } from '../../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
 import { ClientViewTabEnum } from '../../Client/clientViewTab';
 import {
@@ -151,19 +152,7 @@ export function NoteCreateHmis(props: TProps) {
         const { data: createdNote } = await apiClient.createNote(
           clientHmisId,
           {
-            clientNote: {
-              title: rest.title,
-              note: rest.note,
-              // Clarity takes `yyyy-MM-dd` for both note kinds: converting a
-              // plain note to `MM/dd/yyyy` is rejected with "Date: is not a date!".
-              date: rest.date,
-              ref_client_program: clientProgramId ?? null,
-              category: { code: 1 },
-              ref_category: '1',
-              private: '0',
-              tracking_hour: null,
-              tracking_minute: null,
-            },
+            clientNote: buildCreateNoteBodyHmis(rest, clientProgramId),
             fields: 'id',
           },
           clientProgramId,
