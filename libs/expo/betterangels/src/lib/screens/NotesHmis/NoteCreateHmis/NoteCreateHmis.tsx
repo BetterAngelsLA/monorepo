@@ -16,6 +16,7 @@ import {
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
+import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
 import {
   buildCreateNoteBodyHmis,
   createdNoteIdHmis,
@@ -253,7 +254,7 @@ export function NoteCreateHmis(props: TProps) {
       //    client list opens: `/client/{id}` is the BetterAngels screen, which
       //    reads through the backend bridge and cannot load without an HMIS
       //    token stored server-side.
-      router.replace(`/hmis-direct-client/${clientHmisId}`);
+      router.replace(clientDetailRouteHmis(clientHmisId));
     } catch (error) {
       console.error('[HmisNoteCreate] error:', error);
       showSnackbar({

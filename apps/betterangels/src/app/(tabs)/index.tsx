@@ -4,6 +4,7 @@ import {
   ClientsAddNoteHmis,
   ClientsScreenHmis,
   InteractionOriginScreen,
+  resolveHomeScreenHmis,
   isFlowId,
   isInteractionOriginScreen,
   useUser,
@@ -23,15 +24,16 @@ export default function HomeScreen() {
   // The direct screens talk to Clarity with the user's HMIS token, so they
   // need an HMIS-authenticated session — a BA-credential login keeps the
   // regular clients flow.
-  const isHmisUser = user?.isHmisUser === true;
+  const screen = resolveHomeScreenHmis({
+    hasCreateInteraction: !!createInteraction,
+    isHmisUser: user?.isHmisUser === true,
+  });
 
-  // Before the HMIS short-circuit: "Add note" arrives as this same route with
-  // `createInteraction`, and the client picker it opens is Clarity-backed.
-  if (createInteraction) {
-    if (isHmisUser) {
-      return <ClientsAddNoteHmis Logo={Logo} />;
-    }
+  if (screen === 'hmisNoteClientPicker') {
+    return <ClientsAddNoteHmis Logo={Logo} />;
+  }
 
+  if (screen === 'interactionFlow') {
     return (
       <ClientsAddInteraction
         Logo={Logo}
@@ -47,9 +49,7 @@ export default function HomeScreen() {
     );
   }
 
-  // HMIS users search Clarity directly; the local client table holds links
-  // only, so it cannot answer a search.
-  if (isHmisUser) {
+  if (screen === 'hmisClients') {
     return <ClientsScreenHmis Logo={Logo} />;
   }
 

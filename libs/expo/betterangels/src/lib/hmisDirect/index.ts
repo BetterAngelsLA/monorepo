@@ -7,6 +7,7 @@
  */
 export { HmisClient } from './HmisClient';
 export { ClientsScreenHmis } from './ClientsScreenHmis';
+export { resolveHomeScreenHmis } from './resolveHomeScreenHmis';
 export { HmisRelink } from './components/HmisRelink';
 export { HmisWebViewLogin } from './components/HmisWebViewLogin';
 export { useLinkHmisSession } from './hooks/useLinkHmisSession';

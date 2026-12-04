@@ -1,5 +1,5 @@
 import { CombinedGraphQLErrors } from '@apollo/client';
-import { clientDetailRouteHmis } from './clientDetailRouteHmis';
+import { clientDetailRouteHmis } from '../../hmisDirect/clientDetailRouteHmis';
 import { useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useApiConfig } from '@monorepo/ba-platform';
@@ -205,7 +205,7 @@ export function CreateClientProfileHmis() {
             : 'Client created in Clarity, but linking it here failed.',
           type: 'error',
         });
-        router.replace(`/hmis-direct-client/${clarityClientId}`);
+        router.replace(clientDetailRouteHmis(clarityClientId));
 
         return;
       }
