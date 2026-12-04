@@ -3,7 +3,7 @@ import { CSRF_MISMATCH_PATTERN } from './constants';
 import type { HmisDirectRequestDebugInfo } from './types';
 
 /**
- * Error thrown by `ApiClientHmisDirect` — same shape as the shared `ErrorHmis`,
+ * Error thrown by `ApiClient` — same shape as the shared `ErrorHmis`,
  * plus the raw debug payload (full URL + response body) so the debug UI can
  * offer it for copy/paste.
  */

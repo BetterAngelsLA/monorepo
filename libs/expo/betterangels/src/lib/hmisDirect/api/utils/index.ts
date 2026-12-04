@@ -1,2 +1,2 @@
-export * from './getDebugCopyTextHmisDirect';
-export * from './loggingHmisDirect';
+export * from './getDebugCopyText';
+export * from './logging';

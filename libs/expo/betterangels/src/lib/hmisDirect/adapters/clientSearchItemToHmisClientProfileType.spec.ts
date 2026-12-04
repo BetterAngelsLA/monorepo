@@ -68,6 +68,17 @@ describe('clientSearchItemToHmisClientProfileType', () => {
     expect(client.age).toBeNull();
   });
 
+  it('derives the age from the dob column when birth_date is absent', () => {
+    vi.useFakeTimers().setSystemTime(new Date(2026, 11, 3));
+
+    const client = clientSearchItemToHmisClientProfileType(
+      itemFor({ dob: '2000-06-15' })
+    );
+
+    expect(client.age).toBe(26);
+    expect(client.birthDate).toBe('2000-06-15');
+  });
+
   it('maps the Clarity id onto both id fields the card reads', () => {
     const client = clientSearchItemToHmisClientProfileType(itemFor());
 

@@ -1,3 +1,3 @@
-export * from './formatDateWithRelativeHmisDirect';
-export * from './hasStartedHmisDirect';
-export * from './humanizeDateHmisDirect';
+export * from './formatDateWithRelative';
+export * from './hasStarted';
+export * from './humanizeDate';

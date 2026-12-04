@@ -4,7 +4,7 @@ import CookieManager from '@preeternal/react-native-cookie-manager';
 import { useCallback } from 'react';
 import { useUser } from '../../providers/user/UserProvider';
 import { HmisSessionLinkDocument } from '../api/__generated__/HmisSessionLink.generated';
-import { resolveHmisDirectBaseUrl } from '../api/resolveHmisDirectBaseUrl';
+import { resolveBaseUrl } from '../api/resolveBaseUrl';
 
 /**
  * Trades the Clarity session on the device for a BetterAngels session.
@@ -20,7 +20,7 @@ export function useLinkHmisSession(): () => Promise<void> {
   const { refetchUser } = useUser();
 
   return useCallback(async () => {
-    const baseUrl = resolveHmisDirectBaseUrl(apiUrl);
+    const baseUrl = resolveBaseUrl(apiUrl);
     // `true` selects WKWebView's cookie store. Clarity's session cookie is set
     // inside the WebView and lives only there; the default (foundation) store
     // never sees it, so reading that one hands the backend a jar containing the

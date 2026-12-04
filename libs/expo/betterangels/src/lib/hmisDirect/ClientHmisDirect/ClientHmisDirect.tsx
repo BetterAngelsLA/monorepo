@@ -12,17 +12,17 @@ import { MainContainer } from '../../ui-components';
 import { clientDetailToHmisClientProfileType } from '../adapters';
 import { ErrorHmisDirect } from '../api';
 import { DebugRow } from '../components';
-import { useClientHmisDirect } from '../hooks';
+import { useClient } from '../hooks';
 import {
-  ClientHistoryViewHmisDirect,
-  ClientProfileViewHmisDirect,
-  ClientProgramsViewHmisDirect,
+  ClientHistoryView,
+  ClientProfileView,
+  ClientProgramsView,
 } from './tabs';
 
 // Feature-local tabs: the shared `ClientViewTabEnum` renders through
 // exhaustive maps in the GraphQL client screens and has no equivalents for
 // prod-only tabs like History.
-enum ClientHmisDirectTabEnum {
+enum ClientTabEnum {
   Profile = 'Profile',
   History = 'History',
   Programs = 'Programs',
@@ -30,10 +30,10 @@ enum ClientHmisDirectTabEnum {
 
 // Profile + History + Programs — more prod tabs land here as their data
 // sources are built.
-const tabsHmisDirect: ClientHmisDirectTabEnum[] = [
-  ClientHmisDirectTabEnum.Profile,
-  ClientHmisDirectTabEnum.History,
-  ClientHmisDirectTabEnum.Programs,
+const tabsHmisDirect: ClientTabEnum[] = [
+  ClientTabEnum.Profile,
+  ClientTabEnum.History,
+  ClientTabEnum.Programs,
 ];
 
 type TProps = {
@@ -44,7 +44,7 @@ type TProps = {
 /**
  * Detail screen for the HMIS prod feature (experimental).
  *
- * Reads the client straight from Clarity (`useClientHmisDirect`) instead of the
+ * Reads the client straight from Clarity (`useClient`) instead of the
  * BA GraphQL backend, so the profile is read-only: edit routes and the photo
  * uploader are GraphQL-backed and stay off. With
  * `HMIS_DIRECT_DEMO_DEBUG_MODE` on, a "Debug Info" row offers the request URL,
@@ -64,9 +64,9 @@ export function ClientHmisDirect(props: TProps) {
     debugInfo,
     isLoading,
     error,
-  } = useClientHmisDirect(hmisClientId);
+  } = useClient(hmisClientId);
 
-  const [currentTab, setCurrentTab] = useState(ClientHmisDirectTabEnum.Profile);
+  const [currentTab, setCurrentTab] = useState(ClientTabEnum.Profile);
 
   // Note: useEffect for showSnackbar and router to avoid render side effects
   // (same pattern as ClientHmis).
@@ -92,7 +92,7 @@ export function ClientHmisDirect(props: TProps) {
 
   if (error) {
     console.error(
-      `[ClientHmisDirect] error for client id [${hmisClientId}]:`,
+      `[Client] error for client id [${hmisClientId}]:`,
       error,
     );
 
@@ -135,7 +135,7 @@ export function ClientHmisDirect(props: TProps) {
           onTabPress={setCurrentTab}
         />
 
-        {currentTab === ClientHmisDirectTabEnum.Profile && (
+        {currentTab === ClientTabEnum.Profile && (
           <>
             <DebugRow
               debugInfo={debugInfo}
@@ -143,16 +143,16 @@ export function ClientHmisDirect(props: TProps) {
               label="client debug info"
             />
 
-            <ClientProfileViewHmisDirect client={client} />
+            <ClientProfileView client={client} />
           </>
         )}
 
-        {currentTab === ClientHmisDirectTabEnum.History && (
-          <ClientHistoryViewHmisDirect hmisClientId={hmisClientId} />
+        {currentTab === ClientTabEnum.History && (
+          <ClientHistoryView hmisClientId={hmisClientId} />
         )}
 
-        {currentTab === ClientHmisDirectTabEnum.Programs && (
-          <ClientProgramsViewHmisDirect hmisClientId={hmisClientId} />
+        {currentTab === ClientTabEnum.Programs && (
+          <ClientProgramsView hmisClientId={hmisClientId} />
         )}
       </MainContainer>
     </>

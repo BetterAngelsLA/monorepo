@@ -52,7 +52,7 @@ export default function TabLayout() {
   const [tosModalIsOpen, setTosModalIsOpen] = useState(false);
   const router = useRouter();
   const { user, isLoading } = useUser();
-  // Same gate as `useHmisDirectSessionWatch`: the HMIS shell and its screens
+  // Same gate as `useSessionWatch`: the HMIS shell and its screens
   // only make sense for sessions authenticated via HMIS — the flag alone can
   // be active for a BA-credential login, which must keep the regular tabs.
   const hmisDirectDemoEnabled =

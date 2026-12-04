@@ -1,2 +1,2 @@
 export { DebugRow } from './DebugRow';
-export { HmisDirectRelink } from './HmisDirectRelink';
+export { Relink } from './Relink';
