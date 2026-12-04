@@ -11,8 +11,8 @@ import {
 } from '../../../apollo';
 import { applyManualFormErrors } from '../../../errors';
 import {
-  createApiClientHmisDirect,
-  resolveHmisDirectBaseUrl,
+  createApiClientHmis,
+  resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
 import { InteractionListHmisDocument } from '../../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
@@ -150,8 +150,8 @@ export function NoteCreateHmis(props: TProps) {
       // 3. Create the note in Clarity from the device. The backend is not
       //    involved and never sees the HMIS session.
       const clientProgramId = rest.refClientProgram || undefined;
-      const apiClient = createApiClientHmisDirect(
-        resolveHmisDirectBaseUrl(apiUrl),
+      const apiClient = createApiClientHmis(
+        resolveHmisBaseUrl(apiUrl),
       );
 
       const { data: createdNote } = await apiClient.createNote(
