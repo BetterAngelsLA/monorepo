@@ -184,7 +184,9 @@ export function CreateClientProfileHmis() {
         throw new Error(reason ?? 'typename is not HmisClientProfileType');
       }
 
-      router.replace(`/client/${result.id}`);
+      // The Clarity-backed screen: `/client/{id}` reads through the backend
+      // bridge, which holds no HMIS credentials after a device login.
+      router.replace(`/hmis-direct-client/${clarityClientId}`);
     } catch (error) {
       // No payload here either: these errors carry request debug info that can
       // include the response body.
