@@ -7,7 +7,7 @@
 export const HMIS_DIRECT_QUERY_KEY_ROOT = 'hmisDirect';
 
 /** Clarity answers unauthenticated web-style POSTs with its Yii CSRF guard. */
-export const CSRF_MISMATCH_PATTERN = /csrfHmis token mismatch/i;
+export const CSRF_MISMATCH_PATTERN = /csrf token mismatch/i;
 
 /**
  * HMIS (Clarity) web hosts — `/api1/*` is served by the web host, not the

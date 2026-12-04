@@ -11,7 +11,7 @@ import { readClarityCookieHeaderHmis } from '../api/readClarityCookieHeaderHmis'
  *
  * Call this after Clarity has authenticated — with the WebView that means once
  * `HmisWebViewLogin` reports the `/horizon` transition. The backend replays the
- * cookie against Clarity to confirm the identity before loggingHmis anyone in, so a
+ * cookie against Clarity to confirm the identity before logging anyone in, so a
  * stale or forged cookie signs nobody in.
  */
 export function useLinkHmisSession(): () => Promise<void> {
@@ -28,7 +28,17 @@ export function useLinkHmisSession(): () => Promise<void> {
     // reads the WebView store.
     const cookies = await readClarityCookieHeaderHmis(baseUrl);
 
-    const { data, error } = await linkHmisSession({ variables: { cookies } });
+    let result: Awaited<ReturnType<typeof linkHmisSession>>;
+
+    try {
+      result = await linkHmisSession({ variables: { cookies } });
+    } catch {
+      // A transport failure is still just "we could not sign you in";
+      // Apollo's message can carry the backend's text.
+      throw new Error('Sorry, login failed.');
+    }
+
+    const { data, error } = result;
 
     const res = data?.hmisSessionLink;
 

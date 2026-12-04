@@ -36,7 +36,10 @@ vi.mock('@monorepo/expo/shared/clients', () => ({
 
 vi.mock('@preeternal/react-native-cookie-manager', () => ({
   __esModule: true,
-  default: { clearAll: vi.fn(() => Promise.resolve()) },
+  default: {
+    clearAll: vi.fn(() => Promise.resolve()),
+    clearAllStores: vi.fn(() => Promise.resolve()),
+  },
 }));
 
 vi.mock('@tanstack/react-query', () => ({
@@ -70,7 +73,8 @@ describe('useSignOut', () => {
     });
 
     expect(mocks.logout).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(CookieManager.clearAll)).toHaveBeenCalledTimes(1);
+    // Both stores: the native jar and the WKWebView jar the HMIS sign-in uses.
+    expect(vi.mocked(CookieManager.clearAllStores)).toHaveBeenCalledTimes(1);
     expect(vi.mocked(AsyncStorage.removeItem)).toHaveBeenCalledWith(
       'hmis_api_url',
     );
@@ -104,7 +108,7 @@ describe('useSignOut', () => {
   });
 
   it('still signs the user out locally when clearing cookies fails', async () => {
-    vi.mocked(CookieManager.clearAll).mockRejectedValueOnce(
+    vi.mocked(CookieManager.clearAllStores).mockRejectedValueOnce(
       new Error('cookie store unavailable'),
     );
 

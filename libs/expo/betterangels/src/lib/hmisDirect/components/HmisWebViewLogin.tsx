@@ -1,7 +1,7 @@
 import { useApiConfig } from '@monorepo/ba-platform';
 import { MODERN_BROWSER_USER_AGENT } from '@monorepo/expo/shared/clients';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { resolveHmisBaseUrl } from '../api/resolveHmisBaseUrl';
 import { isSignedInUrlHmis } from '../utils/isSignedInUrlHmis';
@@ -48,6 +48,7 @@ export function HmisWebViewLogin({
   onSignedIn,
 }: TProps) {
   const signedIn = useRef(false);
+  const [loadError, setLoadError] = useState(false);
 
   // Re-opening after closing must be able to sign in again: the guard is per
   // attempt, not per mount, and the modal stays mounted while it is hidden.
@@ -85,8 +86,18 @@ export function HmisWebViewLogin({
           </Pressable>
         </View>
 
+        {loadError && (
+          <Text style={styles.loadError}>
+            Could not reach HMIS. Check your connection and try again.
+          </Text>
+        )}
+
         <WebView
           source={{ uri: `${clarityBaseUrl}/login` }}
+          // The page collects the HMIS password: it must stay on Clarity over
+          // https, and never follow a link somewhere else.
+          originWhitelist={['https://*']}
+          onError={() => setLoadError(true)}
           // Clarity serves an "unsupported browser" page to a WKWebView agent;
           // this is the same browser string the native requests send.
           userAgent={MODERN_BROWSER_USER_AGENT}
@@ -130,6 +141,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: Colors.PRIMARY_EXTRA_DARK,
     borderRadius: Radiuses.xs,
+  },
+  loadError: {
+    color: Colors.ERROR,
+    paddingHorizontal: Spacings.sm,
+    paddingVertical: Spacings.xs,
+    textAlign: 'center',
   },
   loading: {
     position: 'absolute',

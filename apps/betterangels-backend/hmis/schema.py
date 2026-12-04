@@ -1,3 +1,4 @@
+import logging
 from http.cookies import SimpleCookie
 from typing import Any, Dict, Iterable, cast
 
@@ -65,6 +66,8 @@ INVALID_HMIS_SESSION = "Invalid credentials or HMIS login failed"
 # Clarity answers `Vary: User-Agent` and serves an "unsupported browser" page to
 # unfamiliar agents, so the verification request has to look like the client
 # that signed in. This is the same string the app's WebView sends.
+logger = logging.getLogger(__name__)
+
 HMIS_BROWSER_USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/131.0.0.0 Safari/537.36"
@@ -232,6 +235,7 @@ class Mutation:
             raise ValidationError("Could not reach HMIS to verify the session")
 
         if response.status_code != 200:
+            logger.info("HMIS rejected the session: status=%s", response.status_code)
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
         try:
@@ -240,14 +244,24 @@ class Mutation:
             payload = response.json()
             if not isinstance(payload, dict):
                 return HmisLoginError(message=INVALID_HMIS_SESSION)
-            # A missing id reads as 0, which matches no link and returns the
-            # same generic rejection as any other unverifiable session.
             hmis_user_id = int(payload.get("id") or 0)
+            if hmis_user_id <= 0:
+                # A body without an id is not a session. Treating it as id 0
+                # would mint a link nobody owns and hand it to the next caller.
+                return HmisLoginError(message=INVALID_HMIS_SESSION)
         except (ValueError, TypeError, AttributeError):
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
         email = (payload.get("email") or "").strip()
-        agency = payload.get("agency") or {}
+        agency = payload.get("agency")
+        if not isinstance(agency, dict):
+            # Clarity returns an object here; anything else is treated as no
+            # agency rather than raising outside the guard.
+            agency = {}
+
+        agency_id = agency.get("id")
+        if not isinstance(agency_id, int) or agency_id <= 0:
+            agency_id = None
 
         try:
             link = ensure_hmis_user(
@@ -255,7 +269,7 @@ class Mutation:
                 email=email,
                 first_name=payload.get("first_name") or "",
                 last_name=payload.get("last_name") or "",
-                agency_id=agency.get("id"),
+                agency_id=agency_id,
                 agency_name=agency.get("name") or "Better Angels",
             )
         except CannotProvisionHmisUser:

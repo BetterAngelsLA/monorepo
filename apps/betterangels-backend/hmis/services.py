@@ -169,10 +169,17 @@ def ensure_hmis_user(
             # Nothing identifies this Clarity account as a person we can link.
             raise CannotProvisionHmisUser
 
-        user, _ = get_or_create_user_by_email(
+        user, created = get_or_create_user_by_email(
             email,
             defaults={"first_name": first_name, "last_name": last_name},
         )
+
+        if not created and not user.is_active:
+            # `member_add` reactivates the users it re-adds, so this has to be
+            # refused here too — otherwise a deactivated account comes back by
+            # simply signing in to Clarity for the first time.
+            raise CannotProvisionHmisUser
+
         ensure_agency_membership(user=user, agency_id=agency_id, agency_name=agency_name)
 
         return HmisUserLink.objects.create(user=user, hmis_user_id=hmis_user_id)

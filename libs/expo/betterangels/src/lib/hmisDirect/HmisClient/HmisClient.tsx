@@ -91,9 +91,10 @@ export function HmisClient(props: TProps) {
   }
 
   if (error) {
+    // Status only: the error object carries the raw Clarity response body.
     console.error(
-      `[Client] error for client id [${hmisClientId}]:`,
-      error,
+      `[Client] load failed for client id [${hmisClientId}]:`,
+      error instanceof ErrorHmisDirect ? error.status : 'unknown',
     );
 
     return null;

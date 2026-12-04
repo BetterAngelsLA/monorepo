@@ -1,7 +1,7 @@
 import { isApiDebug } from '@monorepo/expo/shared/clients';
 
 /**
- * Dev-console loggingHmis for `ApiClient`.
+ * Dev-console logging for `ApiClient`.
  *
  * Request and response *bodies* are never logged: they carry client names,
  * dates of birth and free-text notes. A log line says what was called and how
