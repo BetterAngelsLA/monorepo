@@ -184,7 +184,7 @@ class Query:
 @apply_schema_directives_and_permissions_to_all_fields(
     directives=[HmisDirective],
     permission_classes=[IsHmisAuthenticated],
-    exclude_permissions=["hmis_login", "hmis_session_link"],
+    exclude_permissions=["hmis_session_link"],
 )
 @strawberry.type
 class Mutation:

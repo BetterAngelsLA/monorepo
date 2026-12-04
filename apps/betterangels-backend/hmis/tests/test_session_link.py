@@ -4,6 +4,8 @@ from unittest.mock import Mock, patch
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 
+from betterangels_backend import settings
+from common.constants import HMIS_SESSION_KEY_NAME
 from common.tests.utils import GraphQLBaseTestCase
 from hmis.models import HmisUserLink
 
