@@ -45,8 +45,12 @@ export function HmisWebViewLogin({
 
   // Re-opening after closing must be able to sign in again: the guard is per
   // attempt, not per mount, and the modal stays mounted while it is hidden.
+  // The load error belongs to the previous attempt, so it goes with it.
   useEffect(() => {
-    if (!visible) signedIn.current = false;
+    if (!visible) {
+      signedIn.current = false;
+      setLoadError(false);
+    }
   }, [visible]);
   const { apiUrl } = useApiConfig();
   const clarityBaseUrl = baseUrl ?? resolveHmisBaseUrl(apiUrl);
