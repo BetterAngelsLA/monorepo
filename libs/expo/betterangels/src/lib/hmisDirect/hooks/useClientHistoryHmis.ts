@@ -7,6 +7,7 @@ import {
   HMIS_QUERY_KEY_ROOT,
   resolveHmisBaseUrl,
   type HmisDirectRequestDebugInfo,
+  HMIS_QUERY_STALE_TIME_MS,
 } from '../api';
 
 export const getClientHistoryHmisQueryKey = (baseUrl: string, id: string) =>
@@ -37,6 +38,7 @@ export function useClientHistoryHmis(id: string) {
     queryFn: () => apiClientHmis.getClientHistory(id),
     enabled: !!id,
     retry: false,
+    staleTime: HMIS_QUERY_STALE_TIME_MS,
   });
 
   const errorDebugInfo =

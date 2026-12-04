@@ -7,6 +7,7 @@ import {
   HMIS_QUERY_KEY_ROOT,
   resolveHmisBaseUrl,
   type HmisDirectRequestDebugInfo,
+  HMIS_QUERY_STALE_TIME_MS,
 } from '../api';
 
 export const getClientNotesHmisQueryKey = (
@@ -39,6 +40,7 @@ export function useClientNotesHmis(id: string) {
     queryFn: () => apiClient.getClientNotes(id),
     enabled: !!id,
     retry: false,
+    staleTime: HMIS_QUERY_STALE_TIME_MS,
   });
 
   const errorDebugInfo =

@@ -145,3 +145,13 @@ export const CLIENT_PROGRAMS_DEFAULT_QUERY = {
   page: '1',
   per_page: '50', // no pagination yet, so setting to large number for now.
 } as const;
+
+/**
+ * How long a Clarity read stays fresh for react-query.
+ *
+ * The default `staleTime: 0` refetches on every mount, so switching tabs
+ * re-requests a client, its history and its programs from Clarity each time.
+ * Writes still invalidate their keys explicitly, so this only removes
+ * redundant reads.
+ */
+export const HMIS_QUERY_STALE_TIME_MS = 30_000;
