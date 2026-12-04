@@ -1,2 +1,1 @@
-export * from './getDebugCopyTextHmisDirect';
-export * from './loggingHmisDirect';
+export * from './getDebugCopyTextHmis';

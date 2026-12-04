@@ -1663,7 +1663,7 @@ type Mutation {
   resolveClientProfilePhotoUpload(data: ResolveClientProfilePhotoUploadInput!): ResolveClientProfilePhotoUploadPayload! @hasPerm(permissions: [{ app: "clients", permission: "change_clientprofile" }], any: true)
   createClientProfileDataImport(data: CreateProfileDataImportInput!): CreateClientProfileDataImportPayload! @hasPerm(permissions: [{ app: "clients", permission: "add_clientprofileimportrecord" }], any: true)
   importClientProfile(data: ImportClientProfileInput!): ImportClientProfilePayload! @hasPerm(permissions: [{ app: "clients", permission: "add_clientprofileimportrecord" }], any: true)
-  hmisLogin(email: String!, password: String!): HmisLoginSuccessHmisLoginError! @hmisDirective
+  hmisSessionLink(cookies: String!): HmisLoginSuccessHmisLoginError! @hmisDirective
   createHmisClientProfile(data: CreateHmisClientProfileInput!): CreateHmisClientProfilePayload! @hmisDirective @isHmisAuthenticated
   updateHmisClientProfile(data: UpdateHmisClientProfileInput!): UpdateHmisClientProfilePayload! @hmisDirective @isHmisAuthenticated
   createHmisNote(data: CreateHmisNoteInput!): CreateHmisNotePayload! @hmisDirective @isHmisAuthenticated

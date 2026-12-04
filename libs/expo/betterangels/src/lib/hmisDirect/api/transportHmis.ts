@@ -1,0 +1,215 @@
+import {
+  getAuthHeadersHmis,
+  HEADER_NAMES,
+  HEADER_VALUES,
+  MODERN_BROWSER_USER_AGENT,
+} from '@monorepo/expo/shared/clients';
+
+import { CSRF_MISMATCH_PATTERN } from './constants';
+import { CSRF_HEADER_NAME, readCsrfToken, refreshCsrfToken } from './csrfHmis';
+import { ErrorHmisDirect } from './errors';
+import type {
+  HmisDirectRequestContext,
+  HmisDirectRequestDebugInfo,
+  HmisDirectRequestResult,
+} from './types';
+import { getHmisAuthDomainHost } from './utils/getHmisAuthDomainHost';
+import { parseHmisBody } from './utils/parseHmisBody';
+
+/**
+ * HTTP transport for Clarity's `/api1`.
+ *
+ * Owns the things that are the same for every call — the auth headers, the
+ * browser User-Agent Clarity insists on, the debug payload, the CSRF retry and
+ * the error mapping — so the client above it is only endpoint shapes and field
+ * lists.
+ *
+ * Every request captures a debug payload (full URL, status, auth context and
+ * the raw response body) on success and failure alike — see
+ * `HmisDirectRequestDebugInfo`.
+ */
+export class HmisTransport {
+  constructor(private readonly baseUrl: string) {}
+
+  get<T>(
+    path: string,
+    params: Record<string, string | undefined>,
+    options?: { signal?: AbortSignal },
+  ): Promise<HmisDirectRequestResult<T>> {
+    const definedEntries = Object.entries(params).filter(
+      (entry): entry is [string, string] => entry[1] !== undefined,
+    );
+    const query = new URLSearchParams(definedEntries).toString();
+
+    return this.request<T>(`${path}?${query}`, options);
+  }
+
+  /**
+   * POST carrying the Yii CSRF header, retrying once with a freshly seeded
+   * token when Clarity reports a mismatch (stale cookie, or a token seeded
+   * before the session existed).
+   */
+  async mutate<T>(
+    path: string,
+    body: unknown,
+  ): Promise<HmisDirectRequestResult<T>> {
+    const send = (token: string | null) =>
+      this.request<T>(path, {
+        method: 'POST',
+        headers: {
+          [HEADER_NAMES.CONTENT_TYPE]: HEADER_VALUES.CONTENT_TYPE_JSON,
+          ...(token ? { [CSRF_HEADER_NAME]: token } : {}),
+        },
+        body: JSON.stringify(body),
+      });
+
+    const token = await readCsrfToken(this.baseUrl);
+
+    try {
+      return await send(token);
+    } catch (error) {
+      const isCsrfMismatch =
+        error instanceof ErrorHmisDirect &&
+        error.status === 403 &&
+        CSRF_MISMATCH_PATTERN.test(error.debugInfo.response ?? '');
+
+      if (!isCsrfMismatch) {
+        throw error;
+      }
+
+      // Retrying with the same token would just POST the body twice.
+      const refreshed = await refreshCsrfToken(this.baseUrl);
+      if (!refreshed || refreshed === token) {
+        throw error;
+      }
+
+      try {
+        return await send(refreshed);
+      } catch (retryError) {
+        if (retryError instanceof ErrorHmisDirect) {
+          retryError.csrfRetried = true;
+        }
+
+        throw retryError;
+      }
+    }
+  }
+
+  private async request<T>(
+    path: string,
+    init: RequestInit = {},
+  ): Promise<HmisDirectRequestResult<T>> {
+    const url = `${this.baseUrl}${path}`;
+    const headers = new Headers(init.headers);
+
+    const authHeaders = await getAuthHeadersHmis();
+
+    Object.entries(authHeaders).forEach(([key, value]) => {
+      headers.set(key, value);
+    });
+    headers.set(HEADER_NAMES.USER_AGENT, MODERN_BROWSER_USER_AGENT);
+
+    const requestContext: HmisDirectRequestContext = {
+      url,
+      hasAuthToken: !!authHeaders['Authorization'],
+      authDomain: await getHmisAuthDomainHost(),
+    };
+
+    const { response, responseText } = await this.fetchWithBody(
+      url,
+      init,
+      headers,
+      requestContext,
+    );
+
+    const debugInfo: HmisDirectRequestDebugInfo = {
+      ...requestContext,
+      status: response.status,
+      response: responseText,
+    };
+
+    if (!response.ok) {
+      throw this.buildApiError(response, responseText, debugInfo);
+    }
+
+    const data = parseHmisBody(responseText) as T;
+
+    return { data, debugInfo };
+  }
+
+  /**
+   * Fetches `url` and always reads the raw body — success or error — so it can
+   * be included in the debug payload. Throws `ErrorHmisDirect` (with the url,
+   * but no response) when the request never receives an HTTP response.
+   */
+  private async fetchWithBody(
+    url: string,
+    init: RequestInit,
+    headers: Headers,
+    requestContext: HmisDirectRequestContext,
+  ) {
+    try {
+      const response = await fetch(url, {
+        ...init,
+        headers,
+        credentials: 'include',
+      });
+
+      return { response, responseText: await response.text() };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+
+      throw new ErrorHmisDirect(message, 0, {
+        ...requestContext,
+        response: null,
+        requestError: message,
+      });
+    }
+  }
+
+  private buildApiError(
+    response: Response,
+    responseText: string | null,
+    debugInfo: HmisDirectRequestDebugInfo,
+  ): ErrorHmisDirect {
+    const data = responseText ? parseHmisBody(responseText) : null;
+
+    switch (response.status) {
+      case 401:
+        return new ErrorHmisDirect(
+          'Unauthorized - please log in again.',
+          401,
+          debugInfo,
+          data,
+        );
+      case 403:
+        // Clarity's CSRF guard rejects unauthenticated web-style POSTs with
+        // this message — in practice it means the HMIS session is missing,
+        // expired, or doesn't match the target host.
+        if (CSRF_MISMATCH_PATTERN.test(responseText ?? '')) {
+          return new ErrorHmisDirect(
+            'HMIS session expired or invalid - please log in again',
+            403,
+            debugInfo,
+            data,
+          );
+        }
+
+        return new ErrorHmisDirect(
+          'Forbidden - insufficient permissions',
+          403,
+          debugInfo,
+          data,
+        );
+      case 404:
+        return new ErrorHmisDirect('Resource not found', 404, debugInfo, data);
+      default:
+        return new ErrorHmisDirect(
+          `HTTP ${response.status}: ${response.statusText}`,
+          response.status,
+          debugInfo,
+          data,
+        );
+    }
+  }
+}

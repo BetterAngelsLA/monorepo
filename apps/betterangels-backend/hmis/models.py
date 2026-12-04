@@ -160,3 +160,21 @@ class HmisNote(BaseModel):
     requested_services = models.ManyToManyField(ServiceRequest, blank=True, related_name="requested_hmis_notes")
 
     objects = models.Manager()
+
+
+class HmisUserLink(models.Model):
+    """Links a BetterAngels user to their Clarity (HMIS) user id.
+
+    Integration state, not profile data: the id is the whole link, it is
+    created on the user's first Clarity login, and it can be revoked without
+    touching the user. Ids are only unique per Clarity instance (sandbox and
+    production share a numeric id space).
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="hmis_links")
+    hmis_user_id = models.PositiveIntegerField(unique=True)
+    verified_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return f"{self.user_id} -> {self.hmis_user_id}"

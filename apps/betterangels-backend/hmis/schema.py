@@ -1,12 +1,13 @@
 from typing import Any, Dict, Iterable, cast
 
+import requests
 import strawberry
 import strawberry_django
 from django.contrib.auth import get_user_model
 from django.contrib.auth import login as django_login
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from strawberry import ID, asdict
 from strawberry.permission import BasePermission
 from strawberry.schema_directive import Location as DirectiveLocation
@@ -27,7 +28,8 @@ from common.graphql.decorators import (
 from common.graphql.types import DeletedObjectType
 from common.models import Location, PhoneNumber
 from common.permissions.utils import IsAuthenticated
-from hmis.models import HmisClientProfile, HmisNote
+from hmis.models import HmisClientProfile, HmisNote, HmisUserLink
+from hmis.services import CannotProvisionHmisUser, ensure_hmis_user, fetch_clarity_identity
 from notes.enums import ServiceRequestStatusEnum, ServiceRequestTypeEnum
 from notes.groups import CASEWORKER
 from notes.models import ServiceRequest
@@ -54,6 +56,14 @@ from .types import (
 )
 
 User = get_user_model()
+
+# One message for every rejection so the endpoint cannot report whether a
+# Clarity user is linked to a BetterAngels account.
+INVALID_HMIS_SESSION = "Invalid credentials or HMIS login failed"
+
+# Clarity answers `Vary: User-Agent` and serves an "unsupported browser" page to
+# unfamiliar agents, so the verification request has to look like the client
+# that signed in. This is the same string the app's WebView sends.
 
 
 # Custom schema directive to mark HMIS operations
@@ -166,39 +176,73 @@ class Query:
 @apply_schema_directives_and_permissions_to_all_fields(
     directives=[HmisDirective],
     permission_classes=[IsHmisAuthenticated],
-    exclude_permissions=["hmis_login"],
+    exclude_permissions=["hmis_session_link"],
 )
 @strawberry.type
 class Mutation:
     """HMIS-scoped mutations. All operations require HMIS authentication."""
 
     @strawberry.mutation
-    def hmis_login(self, info: Info, email: str, password: str) -> HmisLoginResult:
+    def hmis_session_link(self, info: Info, cookies: str) -> HmisLoginResult:
         """
-        Authenticate with HMIS and create Django session.
-        Cookies are automatically forwarded from HMIS via the API bridge.
+        Exchange the Clarity session on the device for a Django session.
+
+        Only the session cookie crosses: the HMIS password never reaches this
+        server, and the backend replays the cookie against Clarity rather than
+        taking the client's word for who is calling.
+
+        Clarity is the identity provider: a Clarity user seen for the first time
+        is provisioned here (a link, a BetterAngels user keyed by Clarity's
+        email, and membership of the organization mirroring their agency).
         """
         request = info.context["request"]
+        hmis_rest_url = getattr(settings, "HMIS_REST_URL", None)
 
-        # Verify user exists in our system before attempting HMIS login
+        if not hmis_rest_url:
+            raise ValidationError("HMIS_REST_URL must be configured in settings")
+
         try:
-            user = User.objects.get(email__iexact=email)
-        except User.DoesNotExist:
-            return HmisLoginError(message="Invalid credentials or HMIS login failed")
+            identity = fetch_clarity_identity(hmis_rest_url, cookies.strip())
+        except requests.RequestException:
+            raise ValidationError("Could not reach HMIS to verify the session")
 
-        # Authenticate with HMIS (cookies are automatically set via bridge)
-        hmis_api_bridge = HmisApiBridge(info=info)
-        hmis_api_bridge.login(email, password)
+        if identity is None:
+            return HmisLoginError(message=INVALID_HMIS_SESSION)
 
-        # Create Django session
+        def provision() -> HmisUserLink:
+            return ensure_hmis_user(
+                hmis_user_id=identity.hmis_user_id,
+                email=identity.email,
+                first_name=identity.first_name,
+                last_name=identity.last_name,
+                agency_id=identity.agency_id,
+                agency_name=identity.agency_name,
+            )
+
+        try:
+            link = provision()
+        except CannotProvisionHmisUser:
+            return HmisLoginError(message=INVALID_HMIS_SESSION)
+        except IntegrityError, ValidationError:
+            # A concurrent first login raced us — for the link row, or for the
+            # organization it creates. Either way the winner has committed by
+            # the time the loser gets here, so one retry joins them instead of
+            # surfacing a 500 for two people signing in at once.
+            try:
+                link = provision()
+            except CannotProvisionHmisUser, IntegrityError, ValidationError:
+                return HmisLoginError(message=INVALID_HMIS_SESSION)
+
+        if not link.user.is_active:
+            return HmisLoginError(message=INVALID_HMIS_SESSION)
+
+        user = link.user
         backend = settings.AUTHENTICATION_BACKENDS[0]
         django_login(request, user, backend=backend)
-
-        # Mark session as HMIS authenticated so isHmisUser resolver returns True
         request.session[HMIS_SESSION_KEY_NAME] = True
-        return HmisLoginSuccess(
-            user=cast(CurrentUserType, user),
-        )
+        link.save(update_fields=["verified_at"])
+
+        return HmisLoginSuccess(user=cast(CurrentUserType, user))
 
     @strawberry_django.mutation
     def create_hmis_client_profile(self, info: Info, data: CreateHmisClientProfileInput) -> HmisClientProfileType:

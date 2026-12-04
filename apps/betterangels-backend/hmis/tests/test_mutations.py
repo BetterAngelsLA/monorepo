@@ -1,11 +1,10 @@
 import datetime
 from unittest import skip
-from unittest.mock import ANY, patch
+from unittest.mock import ANY
 
-from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.gis.geos import Point
-from django.test import TestCase, override_settings
+from django.test import override_settings
 from model_bakery import baker
 
 from clients.enums import (
@@ -19,7 +18,6 @@ from clients.enums import (
     PronounEnum,
 )
 from common.models import Location, PhoneNumber
-from common.tests.utils import GraphQLBaseTestCase
 from hmis.enums import (
     HmisDobQualityEnum,
     HmisGenderEnum,
@@ -33,18 +31,6 @@ from hmis.models import HmisClientProfile, HmisNote
 from hmis.tests.utils import HmisClientProfileBaseTestCase, HmisNoteBaseTestCase
 from notes.models import OrganizationService, ServiceRequest
 from test_utils.vcr_config import scrubbed_vcr
-
-LOGIN_MUTATION = """
-    mutation ($email: String!, $password: String!) {
-        hmisLogin(email: $email, password: $password) {
-            __typename
-            ... on HmisLoginSuccess {
-                user { id }
-            }
-            ... on HmisLoginError { message field }
-        }
-    }
-"""
 
 
 @skip("not implemented")
@@ -600,51 +586,3 @@ class HmisClientProfileMutationTests(HmisClientProfileBaseTestCase):
         }
 
         self.assertEqual(expected, client)
-
-
-@skip("not implemented")
-@override_settings(
-    AUTHENTICATION_BACKENDS=["django.contrib.auth.backends.ModelBackend"],
-    HMIS_REST_URL="https://example.com",
-    HMIS_HOST="example.com",
-)
-class HmisLoginMutationTests(GraphQLBaseTestCase, TestCase):
-    def setUp(self) -> None:
-        super().setUp()
-        self.existing_user = baker.make(get_user_model(), _fill_optional=["email"])
-
-    @override_settings(HMIS_TOKEN_KEY="LeUjRutbzg_txpcdszNmKbpX8rFiMWLnpJtPbF2nsS0=")
-    def test_hmis_login_success(self) -> None:
-        with patch(
-            "hmis.api_bridge.HmisApiBridge.login",
-            autospec=True,
-        ) as mock_login:
-            mock_login.return_value = None
-
-            resp = self.execute_graphql(
-                LOGIN_MUTATION,
-                variables={"email": self.existing_user.email, "password": "anything"},
-            )
-
-        self.assertIsNone(resp.get("errors"))
-        payload = resp["data"]["hmisLogin"]
-        self.assertEqual(payload["__typename"], "HmisLoginSuccess")
-        self.assertEqual(payload["user"]["id"], str(self.existing_user.pk))
-
-        # Session should now contain the logged-in user
-        session = self.graphql_client.session
-        self.assertIn("_auth_user_id", session)
-        self.assertEqual(session["_auth_user_id"], str(self.existing_user.pk))
-        self.assertEqual(
-            session.get("_auth_user_backend"),
-            "django.contrib.auth.backends.ModelBackend",
-        )
-
-    @scrubbed_vcr.use_cassette("test_hmis_login_invalid_credentials.yaml")
-    def test_hmis_login_invalid_credentials(self) -> None:
-        resp = self.execute_graphql(
-            LOGIN_MUTATION,
-            variables={"email": self.existing_user.email, "password": "wrong"},
-        )
-        self.assertEqual(len(resp["errors"]), 1)
-        self.assertIn("Login Failed: Invalid credentials.", resp["errors"][0]["message"])

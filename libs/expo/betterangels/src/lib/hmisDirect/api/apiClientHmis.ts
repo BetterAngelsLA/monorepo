@@ -1,0 +1,247 @@
+import {
+  CLIENT_DETAIL_FIELDS_DEFAULT,
+  CLIENT_HISTORY_DEFAULT_QUERY,
+  CLIENT_PROGRAMS_DEFAULT_QUERY,
+  CLIENT_PROGRAMS_FIELDS_DEFAULT,
+  CLIENT_SEARCH_FIELDS_DEFAULT,
+  DEFAULT_SEARCH_PAYLOAD,
+  HMIS_DIRECT_CLIENTS_LONG_PATH,
+  HMIS_DIRECT_CLIENTS_PATH,
+  HMIS_DIRECT_CURRENT_USER_PATH,
+} from './constants';
+import type {
+  GetClientHistoryPayloadHmisDirect,
+  GetClientHistoryResponseHmisDirect,
+  GetClientPayloadHmisDirect,
+  GetClientProgramsPayloadHmisDirect,
+  GetClientProgramsResponseHmisDirect,
+  HmisDirectClientDetail,
+  HmisDirectRequestResult,
+  SearchClientsPayloadHmisDirect,
+  SearchClientsResponseHmisDirect,
+} from './types';
+import { ErrorHmisDirect } from './errors';
+import { HmisTransport } from './transportHmis';
+
+/**
+ * Direct HMIS ("prod") REST client — experimental, gated by
+ * `FeatureFlags.HMIS_DIRECT_DEMO`. Named `Api…` so the transport class isn't
+ * confused with an HMIS client (person) record.
+ *
+ * Feature-private: not exported from the `lib/hmisDirect` barrel, so it can't
+ * leak into other screens and goes away with the feature.
+ *
+ * Auth reuses the shared HMIS plumbing: `getAuthHeadersHmis` reads the
+ * `auth_token` cookie from the native jar captured at HMIS login, so whichever
+ * environment the user logged into (sandbox / LA prod) is the one we talk to.
+ *
+ * Every request captures a debug payload (full URL, status, auth context and
+ * the raw response body) on success and failure alike — see
+ * `HmisDirectRequestDebugInfo`.
+ *
+ * TODO: replace once Clarity ships their new REST API.
+ */
+
+class ApiClient {
+  private readonly transport: HmisTransport;
+
+  constructor(baseUrl: string) {
+    this.transport = new HmisTransport(baseUrl);
+  }
+
+  /**
+   * Search clients via Clarity's "long" endpoint.
+   *
+   * POST /api1/clients/long
+   *
+   * `payload.fields` overrides `CLIENT_SEARCH_FIELDS_DEFAULT`; the client
+   * joins it into Clarity's comma-separated `fields` value.
+   */
+  searchClients(
+    payload: SearchClientsPayloadHmisDirect,
+  ): Promise<HmisDirectRequestResult<SearchClientsResponseHmisDirect>> {
+    const { fields = CLIENT_SEARCH_FIELDS_DEFAULT, ...rest } = payload;
+
+    return this.transport.mutate<SearchClientsResponseHmisDirect>(
+      HMIS_DIRECT_CLIENTS_LONG_PATH,
+      {
+        ...DEFAULT_SEARCH_PAYLOAD,
+        ...rest,
+        fields: fields.join(','),
+        as_array: '1',
+      },
+    );
+  }
+
+  /**
+   * Fetch a single client via Clarity's client endpoint.
+   *
+   * GET /api1/clients/{id}?fields=...
+   *
+   * Defaults to the fields the Profile tab renders (see
+   * `CLIENT_DETAIL_FIELDS_DEFAULT`) — pass `payload.fields` to override;
+   * the client joins it into Clarity's comma-separated `fields` value.
+   * Sub-fields are requested through `screenValues.*` and read back from the
+   * nested `screenValues` object.
+   */
+  async getClient(
+    id: string,
+    payload?: GetClientPayloadHmisDirect,
+  ): Promise<HmisDirectRequestResult<HmisDirectClientDetail>> {
+    const fields = payload?.fields ?? CLIENT_DETAIL_FIELDS_DEFAULT;
+
+    const { data, debugInfo } = await this.transport.get<
+      HmisDirectClientDetail | HmisDirectClientDetail[]
+    >(`${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(id)}`, {
+      // Deliberately no `as_array` param
+      fields: fields.join(','),
+    });
+
+    // Unwrap defensively in case the response comes back as a one-item list.
+    const client = Array.isArray(data) ? data[0] : data;
+
+    if (!client) {
+      throw new ErrorHmisDirect('Resource not found', 404, debugInfo);
+    }
+
+    return { data: client, debugInfo };
+  }
+
+  /**
+   * Lightweight authenticated session check — `GET /api1/current-user?fields=id`.
+   *
+   * Used by `useHmisSessionWatch` when the app returns to the foreground: it
+   * resolves while the Clarity cookie session still works, and throws
+   * `ErrorHmisDirect` when Clarity answers 401 or its CSRF guard, which
+   * `isAuthErrorHmisDirect` classifies as a dead session. The response is
+   * intentionally discarded — this is simply the cheapest authenticated call;
+   * a dedicated session endpoint would only change this method.
+   *
+   * Accepts an optional `AbortSignal` so callers can bound how long the check
+   * may take — a request that never settles must not wedge its caller.
+   */
+  async checkSession(options?: { signal?: AbortSignal }): Promise<void> {
+    await this.transport.get<unknown>(
+      HMIS_DIRECT_CURRENT_USER_PATH,
+      { fields: 'id' },
+      options,
+    );
+  }
+
+  /**
+   * Fetch a client's history entries via Clarity's history endpoint.
+   *
+   * GET /api1/clients/{id}/history
+   *
+   * Defaults to the first page the Clarity web app requests (see
+   * `CLIENT_HISTORY_DEFAULT_QUERY`) — pass `payload` to move through pages;
+   * pagination isn't wired to the UI yet.
+   *
+   * Entries explicitly set to `undefined` are treated as absent, so the
+   * default for that key still applies instead of being clobbered.
+   */
+  getClientHistory(
+    id: string,
+    payload?: GetClientHistoryPayloadHmisDirect,
+  ): Promise<HmisDirectRequestResult<GetClientHistoryResponseHmisDirect>> {
+    const overrides = Object.fromEntries(
+      Object.entries(payload ?? {}).filter(([, value]) => value !== undefined),
+    );
+
+    return this.transport.get<GetClientHistoryResponseHmisDirect>(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(id)}/history`,
+      { ...CLIENT_HISTORY_DEFAULT_QUERY, ...overrides },
+    );
+  }
+
+  /**
+   * Fetch a client's program enrollments via Clarity's client-programs
+   * endpoint.
+   *
+   * GET /api1/clients/{id}/client-programs
+   *
+   * Defaults to the query the Clarity web app makes for a client's programs
+   * (see `CLIENT_PROGRAMS_DEFAULT_QUERY` + `CLIENT_PROGRAMS_FIELDS_DEFAULT`)
+   * — pass `payload` to move through pages; pagination isn't wired to the UI
+   * yet.
+   *
+   * Query entries explicitly set to `undefined` are treated as absent, so the
+   * default for that key still applies instead of being clobbered.
+   */
+  getClientPrograms(
+    id: string,
+    payload?: GetClientProgramsPayloadHmisDirect,
+  ): Promise<HmisDirectRequestResult<GetClientProgramsResponseHmisDirect>> {
+    const { fields = CLIENT_PROGRAMS_FIELDS_DEFAULT, ...queryOverrides } =
+      payload ?? {};
+
+    const definedOverrides = Object.fromEntries(
+      Object.entries(queryOverrides).filter(([, value]) => value !== undefined),
+    );
+
+    return this.transport.get<GetClientProgramsResponseHmisDirect>(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(id)}/client-programs`,
+      {
+        ...CLIENT_PROGRAMS_DEFAULT_QUERY,
+        ...definedOverrides,
+        fields: fields.join(','),
+      },
+    );
+  }
+
+  /**
+   * Create a client.
+   *
+   * POST /api1/clients
+   *
+   * The payload mirrors Clarity's own shape: `{ client: {...}, screenValues: {...} }`.
+   */
+  createClient(
+    payload: Record<string, unknown>,
+  ): Promise<HmisDirectRequestResult<HmisDirectClientDetail>> {
+    return this.transport.mutate<HmisDirectClientDetail>(
+      HMIS_DIRECT_CLIENTS_PATH,
+      payload,
+    );
+  }
+
+  /**
+   * Enrol a client in a program.
+   *
+   * POST /api1/clients/{id}/client-programs/enroll
+   */
+  createClientProgram(
+    clientId: string,
+    payload: Record<string, unknown>,
+  ): Promise<HmisDirectRequestResult<unknown>> {
+    return this.transport.mutate(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-programs/enroll`,
+      payload,
+    );
+  }
+
+  /**
+   * Create a client note.
+   *
+   * POST /api1/clients/{id}/client-notes
+   */
+  createNote(
+    clientId: string,
+    payload: Record<string, unknown>,
+  ): Promise<HmisDirectRequestResult<unknown>> {
+    return this.transport.mutate(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-notes`,
+      payload,
+    );
+  }
+}
+
+// Factory function to create ApiClient
+export const createApiClientHmis = (baseUrl: string) =>
+  new ApiClient(baseUrl);
+
+export { ApiClient };

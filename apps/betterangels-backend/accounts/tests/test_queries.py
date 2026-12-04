@@ -1,8 +1,7 @@
-from unittest.mock import ANY, patch
+from unittest.mock import ANY
 
 import time_machine
-from django.contrib.auth import get_user_model
-from django.test import ignore_warnings, override_settings
+from django.test import ignore_warnings
 from model_bakery import baker
 from organizations.models import OrganizationUser
 from unittest_parametrize import ParametrizedTestCase, parametrize
@@ -13,7 +12,6 @@ from accounts.models import User
 from accounts.permissions import UserOrganizationPermissions
 from accounts.role_manager import OrgRoleManager
 from common.tests.utils import GraphQLBaseTestCase
-from hmis.tests.test_mutations import LOGIN_MUTATION
 from notes.groups import CASEWORKER
 from shelters.groups import SHELTER_OPERATOR
 
@@ -157,24 +155,9 @@ class CurrentUserGraphQLTests(GraphQLBaseTestCase, ParametrizedTestCase):
         )
         self.assertCountEqual(response["data"]["currentUser"]["organizations"], expected_organizations)
 
-    @override_settings(
-        HMIS_TOKEN_KEY="LeUjRutbzg_txpcdszNmKbpX8rFiMWLnpJtPbF2nsS0=",
-        HMIS_REST_URL="https://example.com",
-        HMIS_HOST="example.com",
-    )
     def test_logged_in_hmis_user_query(self) -> None:
-        hmis_user = baker.make(get_user_model(), _fill_optional=["email"])
-
-        with patch(
-            "hmis.api_bridge.HmisApiBridge.login",
-            autospec=True,
-        ) as mock_login:
-            mock_login.return_value = None
-
-            self.execute_graphql(
-                LOGIN_MUTATION,
-                variables={"email": hmis_user.email, "password": "anything"},
-            )
+        self.graphql_client.force_login(self.user_map["org_1_case_manager_1"])
+        self._setup_hmis_session()
 
         query = """
             query {

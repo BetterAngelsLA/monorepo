@@ -463,6 +463,8 @@ class OrganizationProfile(BaseModel):
             "e.g. America/Los_Angeles. Blank falls back to the site's TIME_ZONE."
         ),
     )
+    # Clarity agency this organization mirrors; unique, null when unmapped.
+    hmis_agency_id = models.PositiveIntegerField(unique=True, blank=True, null=True)
 
     objects = models.Manager()
 

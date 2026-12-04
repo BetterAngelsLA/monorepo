@@ -2,7 +2,7 @@ import {
   Clients,
   ClientsAddInteraction,
   ClientsAddNoteHmis,
-  ClientsScreenHmisDirect,
+  ClientsScreenHmis,
   FeatureFlags,
   InteractionOriginScreen,
   isFlowId,
@@ -31,7 +31,7 @@ export default function HomeScreen() {
 
   // HMIS Prod demo test: short-circuit all else
   if (hmisDirectDemoEnabled) {
-    return <ClientsScreenHmisDirect Logo={Logo} />;
+    return <ClientsScreenHmis Logo={Logo} />;
   }
 
   if (createInteraction) {

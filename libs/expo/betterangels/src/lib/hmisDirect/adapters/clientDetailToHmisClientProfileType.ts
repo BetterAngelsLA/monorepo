@@ -9,7 +9,7 @@ import {
   raceOrdinalToEnumNameHmisDirect,
   suffixOrdinalToEnumNameHmisDirect,
   veteranOrdinalToEnumNameHmisDirect,
-} from './enumOrdinalMapsHmisDirect';
+} from './enumOrdinalMapsHmis';
 
 /**
  * Map a Clarity client detail payload to the shape the HMIS UI components
