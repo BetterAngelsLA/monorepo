@@ -2,7 +2,7 @@ import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import { SearchBar, TextRegular } from '@monorepo/expo/shared/ui-components';
 import { FocusedInfiniteList } from '../../ui-components/InfiniteList/FocusedInfiniteList';
 import { useRouter } from 'expo-router';
-import { ElementType, useCallback, useMemo, useState } from 'react';
+import { ElementType, useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSignOut } from '../../hooks';
 import { pagePaddingHorizontal } from '../../static';
