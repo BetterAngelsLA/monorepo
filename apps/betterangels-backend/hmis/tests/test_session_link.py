@@ -64,7 +64,7 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
     def _with_clarity(self, response: Optional[Mock] = None, **kwargs: Any) -> Any:
         resolved = response or _clarity_response(**kwargs)
 
-        return patch("hmis.schema.requests.get", return_value=resolved)
+        return patch("hmis.services.requests.get", return_value=resolved)
 
     def test_the_clarity_url_under_test_is_patched(self) -> None:
         # `hmis.schema` reads the settings module, so a test that forgets the
@@ -74,7 +74,7 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
     # --- rejections -------------------------------------------------------
 
     def test_empty_cookie_header_is_rejected_without_calling_clarity(self) -> None:
-        with patch("hmis.schema.requests.get") as get:
+        with patch("hmis.services.requests.get") as get:
             payload = self._link(cookies="   ")
 
         self.assertEqual(payload["__typename"], "HmisLoginError")
@@ -91,7 +91,7 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
         response = Mock(status_code=200)
         response.json.side_effect = ValueError("not json")
 
-        with patch("hmis.schema.requests.get", return_value=response):
+        with patch("hmis.services.requests.get", return_value=response):
             payload = self._link()
 
         self.assertEqual(payload["__typename"], "HmisLoginError")
@@ -204,13 +204,13 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
         messages: list[str] = []
 
         def record(response: Mock) -> None:
-            with patch("hmis.schema.requests.get", return_value=response):
+            with patch("hmis.services.requests.get", return_value=response):
                 messages.append(self._link()["message"])
 
         not_json = Mock(status_code=200)
         not_json.json.side_effect = ValueError("not json")
 
-        with patch("hmis.schema.requests.get"):
+        with patch("hmis.services.requests.get"):
             messages.append(self._link(cookies="   ")["message"])
 
         record(_clarity_response(status=401))  # Clarity rejects the cookie

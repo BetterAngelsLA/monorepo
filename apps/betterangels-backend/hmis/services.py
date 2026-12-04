@@ -18,8 +18,10 @@ being let in without one.
 """
 
 import logging
-from typing import Optional
+from http.cookies import SimpleCookie
+from typing import Any, Dict, Optional
 
+import requests
 from django.db import IntegrityError, transaction
 from organizations.models import Organization
 
@@ -39,6 +41,14 @@ logger = logging.getLogger(__name__)
 #: does not classify its agencies, so every auto-created organization is an
 #: outreach org; an admin can change it afterwards.
 DEFAULT_ORG_TYPE = "outreach"
+
+# Clarity serves their own app only to a browser-like client; an unfamiliar
+# agent gets the login page instead of JSON. The verification request has to
+# look like the client that signed in.
+HMIS_BROWSER_USER_AGENT = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36"
+)
 
 
 class CannotProvisionHmisUser(Exception):
@@ -192,3 +202,57 @@ def ensure_hmis_user(
     ensure_agency_membership(user=link.user, agency_id=agency_id, agency_name=agency_name)
 
     return link
+
+
+def fetch_clarity_identity(base_url: str, cookie_header: str) -> Optional[Dict[str, Any]]:
+    """Who this Clarity cookie belongs to, or ``None`` when it is not a session.
+
+    The HMIS password never reaches this server: the client sends only the
+    cookie, and we replay it against Clarity so the identity is Clarity's answer
+    rather than the client's claim.
+
+    Every rejection — an empty or unparseable header, a non-200, a body that is
+    not the object we expect, an id nobody owns — is ``None``. Only a transport
+    failure raises, so the caller can tell an outage from a rejected session.
+    """
+    cookie_dict = {key: morsel.value for key, morsel in SimpleCookie(cookie_header).items()}
+    if not cookie_dict:
+        return None
+
+    response = requests.get(
+        f"{base_url.rstrip('/')}/api1/current-user",
+        params={"fields": "id,email,first_name,last_name,agency.id,agency.name"},
+        headers={
+            "Accept": "application/json, text/plain, */*",
+            "User-Agent": HMIS_BROWSER_USER_AGENT,
+        },
+        cookies=cookie_dict,
+        timeout=10,
+        # A redirect would replay the manually supplied session cookie to
+        # whatever host the redirect names.
+        allow_redirects=False,
+    )
+
+    if response.status_code != 200:
+        logger.info("HMIS rejected the session: status=%s", response.status_code)
+        return None
+
+    try:
+        payload = response.json()
+    except ValueError:
+        return None
+
+    if not isinstance(payload, dict):
+        return None
+
+    try:
+        hmis_user_id = int(payload.get("id") or 0)
+    except ValueError, TypeError:
+        return None
+
+    # A body without an id is not a session. Treating it as id 0 would mint a
+    # link nobody owns and hand it to the next caller.
+    if hmis_user_id <= 0:
+        return None
+
+    return payload

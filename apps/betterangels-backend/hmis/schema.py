@@ -1,5 +1,3 @@
-import logging
-from http.cookies import SimpleCookie
 from typing import Any, Dict, Iterable, cast
 
 import requests
@@ -31,7 +29,7 @@ from common.graphql.types import DeletedObjectType
 from common.models import Location, PhoneNumber
 from common.permissions.utils import IsAuthenticated
 from hmis.models import HmisClientProfile, HmisNote, HmisUserLink
-from hmis.services import CannotProvisionHmisUser, ensure_hmis_user
+from hmis.services import CannotProvisionHmisUser, ensure_hmis_user, fetch_clarity_identity
 from notes.enums import ServiceRequestStatusEnum, ServiceRequestTypeEnum
 from notes.groups import CASEWORKER
 from notes.models import ServiceRequest
@@ -66,12 +64,6 @@ INVALID_HMIS_SESSION = "Invalid credentials or HMIS login failed"
 # Clarity answers `Vary: User-Agent` and serves an "unsupported browser" page to
 # unfamiliar agents, so the verification request has to look like the client
 # that signed in. This is the same string the app's WebView sends.
-logger = logging.getLogger(__name__)
-
-HMIS_BROWSER_USER_AGENT = (
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
-    "Chrome/131.0.0.0 Safari/537.36"
-)
 
 
 # Custom schema directive to mark HMIS operations
@@ -209,47 +201,12 @@ class Mutation:
         if not hmis_rest_url:
             raise ValidationError("HMIS_REST_URL must be configured in settings")
 
-        cookie_header = cookies.strip()
-        if not cookie_header:
-            return HmisLoginError(message=INVALID_HMIS_SESSION)
-
-        cookie_dict = {key: morsel.value for key, morsel in SimpleCookie(cookie_header).items()}
-        if not cookie_dict:
-            return HmisLoginError(message=INVALID_HMIS_SESSION)
-
         try:
-            response = requests.get(
-                f"{hmis_rest_url.rstrip('/')}/api1/current-user",
-                params={"fields": "id,email,first_name,last_name,agency.id,agency.name"},
-                headers={
-                    "Accept": "application/json, text/plain, */*",
-                    "User-Agent": HMIS_BROWSER_USER_AGENT,
-                },
-                cookies=cookie_dict,
-                timeout=10,
-                # A redirect would replay the manually supplied session cookie
-                # to whatever host the redirect names.
-                allow_redirects=False,
-            )
+            payload = fetch_clarity_identity(hmis_rest_url, cookies.strip())
         except requests.RequestException:
             raise ValidationError("Could not reach HMIS to verify the session")
 
-        if response.status_code != 200:
-            logger.info("HMIS rejected the session: status=%s", response.status_code)
-            return HmisLoginError(message=INVALID_HMIS_SESSION)
-
-        try:
-            # A 200 whose body is not the object we expect (HTML, a list, null)
-            # must read as a rejected session, not an unhandled 500.
-            payload = response.json()
-            if not isinstance(payload, dict):
-                return HmisLoginError(message=INVALID_HMIS_SESSION)
-            hmis_user_id = int(payload.get("id") or 0)
-            if hmis_user_id <= 0:
-                # A body without an id is not a session. Treating it as id 0
-                # would mint a link nobody owns and hand it to the next caller.
-                return HmisLoginError(message=INVALID_HMIS_SESSION)
-        except ValueError, TypeError, AttributeError:
+        if payload is None:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
         def text(value: object) -> str:
@@ -266,6 +223,9 @@ class Mutation:
         agency_id = agency.get("id")
         if not isinstance(agency_id, int) or agency_id <= 0:
             agency_id = None
+
+        # `fetch_clarity_identity` already proved this is a positive int.
+        hmis_user_id = int(payload["id"])
 
         def provision() -> HmisUserLink:
             return ensure_hmis_user(

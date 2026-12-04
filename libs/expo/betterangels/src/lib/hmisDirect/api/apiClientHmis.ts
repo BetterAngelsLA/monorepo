@@ -17,7 +17,11 @@ import {
   HMIS_DIRECT_CURRENT_USER_PATH,
 } from './constants';
 import { ErrorHmisDirect } from './errors';
-import { CSRF_HEADER_NAME, readCsrfToken } from './csrfHmis';
+import {
+  CSRF_HEADER_NAME,
+  readCsrfToken,
+  refreshCsrfToken,
+} from './csrfHmis';
 import type {
   GetClientHistoryPayloadHmisDirect,
   GetClientHistoryResponseHmisDirect,
@@ -282,7 +286,7 @@ class ApiClient {
       }
 
       // Retrying with the same token would just POST the body twice.
-      const refreshed = await readCsrfToken(this.baseUrl, { refresh: true });
+      const refreshed = await refreshCsrfToken(this.baseUrl);
       if (!refreshed || refreshed === token) {
         throw error;
       }
