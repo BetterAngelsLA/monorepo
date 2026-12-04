@@ -61,6 +61,9 @@ User = get_user_model()
 # Clarity user is linked to a BetterAngels account.
 INVALID_HMIS_SESSION = "Invalid credentials or HMIS login failed"
 
+#: Width of the identifier columns on `HmisClientProfile`.
+HMIS_IDENTIFIER_MAX_LENGTH = 50
+
 # Clarity answers `Vary: User-Agent` and serves an "unsupported browser" page to
 # unfamiliar agents, so the verification request has to look like the client
 # that signed in. This is the same string the app's WebView sends.
@@ -263,12 +266,26 @@ class Mutation:
             # let the first client through and fail every client after it.
             raise ValidationError("Missing Client unique_identifier")
 
+        # The columns are 50 characters. Over-long input would raise DataError
+        # after the client already exists in Clarity, which the caller cannot
+        # recover from.
+        if len(hmis_id) > HMIS_IDENTIFIER_MAX_LENGTH:
+            raise ValidationError("Client hmis_id is too long")
+        if len(unique_identifier) > HMIS_IDENTIFIER_MAX_LENGTH:
+            raise ValidationError("Client unique_identifier is too long")
+
         # Idempotent: the device retries this after a Clarity write that already
         # succeeded, and a second row would be a duplicate client. Look it up by
         # `hmis_id` alone — a combined lookup can match the row that owns
         # `unique_identifier` first and block a client that already has a row.
         existing = HmisClientProfile.objects.filter(hmis_id=hmis_id).first()
         if existing is not None:
+            # A retry has to send the pair it linked with. Accepting a different
+            # identifier would record the wrong one and break every note keyed
+            # on the real Clarity identifier.
+            if existing.unique_identifier != unique_identifier:
+                raise ValidationError("Client identifier does not match the linked client")
+
             return cast(HmisClientProfileType, existing)
 
         # An identifier owned by a different client must not silently repoint

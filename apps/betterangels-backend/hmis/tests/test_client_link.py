@@ -71,25 +71,34 @@ class HmisClientProfileLinkTests(HmisClientProfileBaseTestCase):
         )
         self.assertEqual(HmisClientProfile.objects.filter(hmis_id="9003").count(), 1)
 
-    def test_a_link_with_its_own_row_is_not_blocked_by_a_stale_identifier(
-        self,
-    ) -> None:
-        """`hmisId` wins over a colliding identifier.
+    def test_a_retry_with_a_different_identifier_is_rejected(self) -> None:
+        """The pair has to match what was linked.
 
-        The retrying client has the *higher* id, so a combined lookup ordered by
-        id matches the other client's row first — which was the bug.
+        Accepting a different identifier would store the wrong one and break
+        every note keyed on the real Clarity identifier.
         """
         self._link({"hmisId": "9006", "uniqueIdentifier": "UNIQ-FIRST"})
-        self._link({"hmisId": "9007", "uniqueIdentifier": "UNIQ-SECOND"})
 
-        # 9007 (created second, higher id) retries with the identifier that
-        # belongs to 9006's row.
-        response = self._link({"hmisId": "9007", "uniqueIdentifier": "UNIQ-FIRST"})
+        response = self._link({"hmisId": "9006", "uniqueIdentifier": "UNIQ-OTHER"})
 
         payload = response["data"]["createHmisClientProfile"]
 
-        self.assertEqual(payload["hmisId"], "9007")
-        self.assertEqual(HmisClientProfile.objects.filter(hmis_id="9007").count(), 1)
+        self.assertEqual(
+            payload["messages"][0]["message"],
+            "Client identifier does not match the linked client",
+        )
+        self.assertEqual(HmisClientProfile.objects.get(hmis_id="9006").unique_identifier, "UNIQ-FIRST")
+
+    def test_identifiers_longer_than_the_column_are_rejected(self) -> None:
+        """Over-long input is a 400, not a DataError after the Clarity write."""
+        too_long = "9" * 51
+
+        response = self._link({"hmisId": too_long, "uniqueIdentifier": "UNIQ-1"})
+
+        payload = response["data"]["createHmisClientProfile"]
+
+        self.assertEqual(payload["messages"][0]["message"], "Client hmis_id is too long")
+        self.assertFalse(HmisClientProfile.objects.exists())
 
     def test_an_identifier_belonging_to_another_client_is_rejected(self) -> None:
         """A reused identifier must not point this client at another's data."""
