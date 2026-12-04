@@ -38,7 +38,9 @@ export default function Auth() {
     // revoke loaded scoped draft callbacks before async cleanup. Scoped disk
     // records can only be reopened by their authenticated account/environment.
     endReferralDraftSession();
-    void clearLocalSession();
+    // Keep Auth0's device-trust cookie: this screen also runs on every cold
+    // start, and wiping it made Clarity ask for an MFA code on each launch.
+    void clearLocalSession({ keepDeviceTrust: true });
   }, [clearLocalSession]);
 
   return (
