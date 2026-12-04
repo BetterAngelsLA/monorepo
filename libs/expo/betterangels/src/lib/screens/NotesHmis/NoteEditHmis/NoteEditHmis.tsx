@@ -46,11 +46,7 @@ export function NoteEditHmis(props: TProps) {
   const router = useRouter();
   const { apiUrl } = useApiConfig();
   const { showSnackbar } = useSnackbar();
-<<<<<<< HEAD
   const relink = useHmisRelink(resolveHmisBaseUrl(apiUrl));
-=======
-  const relink = useHmisRelink(resolveHmisBaseUrl(apiUrl));
->>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
 
   const methods = useForm<TForm>({ defaultValues: { title: '', note: '' } });
   const { handleSubmit, reset, formState } = methods;
@@ -64,8 +60,6 @@ export function NoteEditHmis(props: TProps) {
   );
 
   const { data: note, isLoading, error } = useClientNoteHmis(
-=======
-    () => createApiClient(resolveHmisBaseUrl(apiUrl)),
     [apiUrl],
   );
 

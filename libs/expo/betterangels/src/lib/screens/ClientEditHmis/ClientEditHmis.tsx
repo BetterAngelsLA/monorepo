@@ -12,7 +12,7 @@ import {
   updateClientPayloadHmis,
 } from '../../hmisDirect/adapters';
 import {
-  createApiClient,
+  createApiClientHmis,
   resolveHmisBaseUrl,
 } from '../../hmisDirect/api';
 import { useClientHmis } from '../../hmisDirect/hooks';
@@ -115,7 +115,7 @@ export function ClientEditHmis(props: TProps) {
     try {
       setIsUpdating(true);
 
-      const apiClient = createApiClient(
+      const apiClient = createApiClientHmis(
         resolveHmisBaseUrl(apiUrl),
       );
 
