@@ -2,11 +2,13 @@ from typing import Any, Dict, Optional
 from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError
 from django.test import TestCase, override_settings
 
 from betterangels_backend import settings
 from common.constants import HMIS_SESSION_KEY_NAME
 from common.tests.utils import GraphQLBaseTestCase
+from hmis import schema as schema_module
 from hmis.models import HmisUserLink
 
 User = get_user_model()
@@ -112,6 +114,30 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
 
         self.assertEqual(payload["__typename"], "HmisLoginError")
         self.assertFalse(HmisUserLink.objects.exists())
+
+    def test_a_non_string_email_is_rejected_not_a_500(self) -> None:
+        with self._with_clarity(payload={"id": 95, "email": 42}):
+            payload = self._link()
+
+        self.assertEqual(payload["__typename"], "HmisLoginError")
+        self.assertFalse(HmisUserLink.objects.filter(hmis_user_id=95).exists())
+
+    def test_a_concurrent_first_login_retries_instead_of_failing(self) -> None:
+        """Two people from a new agency signing in at once: the loser's first
+        attempt hits the winner's unique constraint, and the retry joins it."""
+        user = User.objects.create(username="raced", email="raced@example.com", is_active=True)
+        link = HmisUserLink.objects.create(user=user, hmis_user_id=96)
+
+        with self._with_clarity(payload={"id": 96, "email": "raced@example.com"}):
+            with patch.object(
+                schema_module,
+                "ensure_hmis_user",
+                side_effect=[IntegrityError("duplicate key"), link],
+            ) as ensure:
+                payload = self._link()
+
+        self.assertEqual(payload["__typename"], "HmisLoginSuccess")
+        self.assertEqual(ensure.call_count, 2)
 
     def test_agency_that_is_not_an_object_does_not_raise(self) -> None:
         with self._with_clarity(payload={"id": 91, "email": "agency@example.com", "agency": "nope"}):

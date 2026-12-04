@@ -252,7 +252,11 @@ class Mutation:
         except ValueError, TypeError, AttributeError:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
-        email = (payload.get("email") or "").strip()
+        def text(value: object) -> str:
+            """A Clarity string field, or empty when it is not a string."""
+            return value.strip() if isinstance(value, str) else ""
+
+        email = text(payload.get("email"))
         agency = payload.get("agency")
         if not isinstance(agency, dict):
             # Clarity returns an object here; anything else is treated as no
@@ -263,24 +267,29 @@ class Mutation:
         if not isinstance(agency_id, int) or agency_id <= 0:
             agency_id = None
 
-        try:
-            link = ensure_hmis_user(
+        def provision() -> HmisUserLink:
+            return ensure_hmis_user(
                 hmis_user_id=hmis_user_id,
                 email=email,
-                first_name=payload.get("first_name") or "",
-                last_name=payload.get("last_name") or "",
+                first_name=text(payload.get("first_name")),
+                last_name=text(payload.get("last_name")),
                 agency_id=agency_id,
-                agency_name=agency.get("name") or "Better Angels",
+                agency_name=text(agency.get("name")) or "Better Angels",
             )
+
+        try:
+            link = provision()
         except CannotProvisionHmisUser:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
-        except IntegrityError:
-            # A concurrent login won the race to create this link or its
-            # organization; read back what it wrote.
-            raced_link = HmisUserLink.objects.select_related("user").filter(hmis_user_id=hmis_user_id).first()
-            if raced_link is None:
-                raise
-            link = raced_link
+        except IntegrityError, ValidationError:
+            # A concurrent first login raced us — for the link row, or for the
+            # organization it creates. Either way the winner has committed by
+            # the time the loser gets here, so one retry joins them instead of
+            # surfacing a 500 for two people signing in at once.
+            try:
+                link = provision()
+            except CannotProvisionHmisUser, IntegrityError, ValidationError:
+                return HmisLoginError(message=INVALID_HMIS_SESSION)
 
         if not link.user.is_active:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
