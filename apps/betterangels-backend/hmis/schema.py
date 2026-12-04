@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth import login as django_login
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, models, transaction
 from strawberry import ID, asdict
 from strawberry.permission import BasePermission
 from strawberry.schema_directive import Location as DirectiveLocation
@@ -263,10 +263,19 @@ class Mutation:
             # let the first client through and fail every client after it.
             raise ValidationError("Missing Client unique_identifier")
 
-        # Idempotent. The device retries this after a Clarity write that
-        # already succeeded, and a second row would be a duplicate client.
-        existing = HmisClientProfile.objects.filter(hmis_id=hmis_id).first()
+        # Idempotent, and honest about a reused identifier: the device retries
+        # this after a Clarity write that already succeeded, but an identifier
+        # owned by a different client must not silently repoint that client's
+        # notes and tasks at this one.
+        existing = (
+            HmisClientProfile.objects.filter(models.Q(hmis_id=hmis_id) | models.Q(unique_identifier=unique_identifier))
+            .order_by("id")
+            .first()
+        )
         if existing is not None:
+            if existing.hmis_id != hmis_id:
+                raise ValidationError("Client identifier already linked")
+
             return cast(HmisClientProfileType, existing)
 
         try:
@@ -283,10 +292,18 @@ class Mutation:
                     },
                 )
         except IntegrityError:
-            # A concurrent retry won the race; hand back its row.
-            raced = HmisClientProfile.objects.filter(hmis_id=hmis_id).first()
+            # Either a concurrent retry won the race, or Clarity handed us a
+            # `unique_identifier` that already belongs to a different link.
+            raced = HmisClientProfile.objects.filter(
+                models.Q(hmis_id=hmis_id) | models.Q(unique_identifier=unique_identifier)
+            ).first()
             if raced is None:
-                raise
+                raise ValidationError("Could not link the client")
+
+            if raced.hmis_id != hmis_id:
+                # The identifier is taken by another client: returning that row
+                # would silently point this client's notes at someone else.
+                raise ValidationError("Client identifier already linked")
 
             return cast(HmisClientProfileType, raced)
 

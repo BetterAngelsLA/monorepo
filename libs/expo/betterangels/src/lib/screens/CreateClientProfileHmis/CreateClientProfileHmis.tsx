@@ -24,6 +24,10 @@ import {
   createApiClientHmis,
   resolveHmisBaseUrl,
 } from '../../hmisDirect/api';
+import {
+  nameQualityEnumNameToOrdinalHmisDirect,
+  suffixEnumNameToOrdinalHmisDirect,
+} from '../../hmisDirect/adapters';
 import { CreateClientProfileHmisDocument } from './__generated__/createClientHmis.generated';
 
 /** Default program every new client is enrolled into, mirroring the old bridge. */
@@ -67,9 +71,16 @@ export function CreateClientProfileHmis() {
       const apiClient = createApiClientHmis(
         resolveHmisBaseUrl(apiUrl),
       );
-      const effectiveSuffix = nameSuffix ?? FALLBACK_NAME_SUFFIX;
+      // Clarity stores HUD ordinals, not the enum names the form holds: sending
+      // 'PARTIAL' is accepted and saved as "not collected".
+      const effectiveSuffix =
+        suffixEnumNameToOrdinalHmisDirect[
+          nameSuffix ?? FALLBACK_NAME_SUFFIX
+        ] ?? 99;
       const effectiveQuality =
-        nameQuality ?? FALLBACK_NAME_DATA_QUALITY;
+        nameQualityEnumNameToOrdinalHmisDirect[
+          nameQuality ?? FALLBACK_NAME_DATA_QUALITY
+        ] ?? 99;
 
       // 1. Create the client in Clarity from the device. The backend is not
       //    involved and never sees the HMIS session.

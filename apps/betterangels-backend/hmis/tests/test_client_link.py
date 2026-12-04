@@ -64,3 +64,14 @@ class HmisClientProfileLinkTests(HmisClientProfileBaseTestCase):
             first["data"]["createHmisClientProfile"]["id"],
         )
         self.assertEqual(HmisClientProfile.objects.filter(hmis_id="9003").count(), 1)
+
+    def test_an_identifier_belonging_to_another_client_is_rejected(self) -> None:
+        """A reused identifier must not point this client at another's data."""
+        self._link({"hmisId": "9004", "uniqueIdentifier": "UNIQ-SHARED"})
+
+        response = self._link({"hmisId": "9005", "uniqueIdentifier": "UNIQ-SHARED"})
+
+        payload = response["data"]["createHmisClientProfile"]
+
+        self.assertEqual(payload["messages"][0]["message"], "Client identifier already linked")
+        self.assertFalse(HmisClientProfile.objects.filter(hmis_id="9005").exists())

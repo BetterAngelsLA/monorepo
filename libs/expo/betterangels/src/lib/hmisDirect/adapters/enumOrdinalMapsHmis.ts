@@ -124,3 +124,33 @@ export const mapOrdinalListToEnumNamesHmisDirect = <T extends string>(
     .map((item) => mapOrdinalToEnumNameHmisDirect(ordinalMap, item))
     .filter((item): item is T => item !== null);
 };
+
+/** Reverse of an ordinal map: the enum name a write has to send. */
+const invertOrdinalMap = <T extends string>(
+  ordinalMap: Partial<Record<number, T>>
+): Partial<Record<T, number>> => {
+  const inverted: Partial<Record<T, number>> = {};
+
+  for (const [ordinal, name] of Object.entries(ordinalMap)) {
+    if (name !== undefined) {
+      inverted[name] = Number(ordinal);
+    }
+  }
+
+  return inverted;
+};
+
+/**
+ * Enum name to the ordinal Clarity expects on a write.
+ *
+ * The maps above read Clarity's ordinals back into enum names; creating a
+ * client goes the other way, and sending the name (`'PARTIAL'`) instead of the
+ * code (`2`) is accepted by the API and stored as "not collected".
+ */
+export const nameQualityEnumNameToOrdinalHmisDirect = invertOrdinalMap(
+  nameQualityOrdinalToEnumNameHmisDirect
+);
+
+export const suffixEnumNameToOrdinalHmisDirect = invertOrdinalMap(
+  suffixOrdinalToEnumNameHmisDirect
+);
