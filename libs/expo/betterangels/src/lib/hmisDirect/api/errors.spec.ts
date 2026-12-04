@@ -12,14 +12,20 @@ vi.mock('@monorepo/expo/shared/clients', () => ({
   },
 }));
 
-const debugInfo = (response: string, csrfRetried = false) => ({
+const debugInfo = (response: string) => ({
   url: 'https://hmis.example.com/api1/clients',
   hasAuthToken: true,
   authDomain: 'hmis.example.com',
   status: 403,
   response,
-  csrfRetried,
 });
+
+const retried = (response: string) => {
+  const error = new ErrorHmisDirect('CSRF token mismatch.', 403, debugInfo(response));
+  error.csrfRetried = true;
+
+  return error;
+};
 
 describe('isAuthErrorHmisDirect', () => {
   it('treats a 401 as a dead session', () => {
@@ -43,15 +49,7 @@ describe('isAuthErrorHmisDirect', () => {
   });
 
   it('does not sign out on a mismatch that survived the retry', () => {
-    expect(
-      isAuthErrorHmisDirect(
-        new ErrorHmisDirect(
-          'CSRF token mismatch.',
-          403,
-          debugInfo('CSRF token mismatch.', true)
-        )
-      )
-    ).toBe(false);
+    expect(isAuthErrorHmisDirect(retried('CSRF token mismatch.'))).toBe(false);
   });
 
   it('does not sign out on an ordinary permission 403', () => {

@@ -10,6 +10,16 @@ import type { HmisDirectRequestDebugInfo } from './types';
 export class ErrorHmisDirect extends ErrorHmis {
   readonly debugInfo: HmisDirectRequestDebugInfo;
 
+  /**
+   * Set when Clarity answered a write with a CSRF mismatch and the retry with
+   * a freshly seeded token failed too.
+   *
+   * Control flow, not diagnostics — which is why it lives here and not in
+   * `debugInfo`: such a 403 is not proof the session is dead, so it must not
+   * sign the user out.
+   */
+  csrfRetried = false;
+
   constructor(
     message: string,
     status: number,
@@ -40,7 +50,7 @@ export const isAuthErrorHmisDirect = (error: unknown): boolean => {
   // A mismatch that already survived a retry with a freshly seeded token says
   // nothing about the session — treat it as an ordinary failure so a transient
   // CSRF problem cannot sign the user out.
-  if (error.debugInfo.csrfRetried) return false;
+  if (error.csrfRetried) return false;
 
   return CSRF_MISMATCH_PATTERN.test(error.debugInfo.response ?? '');
 };
