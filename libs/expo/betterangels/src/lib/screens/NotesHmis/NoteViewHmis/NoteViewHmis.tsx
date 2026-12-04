@@ -12,19 +12,11 @@ import { useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   isAuthErrorHmisDirect,
-<<<<<<< HEAD
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
 import {
   useClientNoteHmis,
   useHmisRelink,
-=======
-  resolveHmisBaseUrl,
-} from '../../../hmisDirect/api';
-import {
-  useClientNoteHmis,
-  useHmisRelink,
->>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
 } from '../../../hmisDirect/hooks';
 import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
 import { HeaderSlot } from '../../../navigation';
@@ -45,15 +37,9 @@ export function NoteViewHmis(props: TProps) {
   const navigation = useNavigation();
   const router = useRouter();
   const { apiUrl } = useApiConfig();
-<<<<<<< HEAD
   const relink = useHmisRelink(resolveHmisBaseUrl(apiUrl));
 
   const { data: note, isLoading, error } = useClientNoteHmis(
-=======
-  const relink = useHmisRelink(resolveHmisBaseUrl(apiUrl));
-
-  const { data: note, isLoading, error } = useClientNoteHmis(
->>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
     clientHmisId,
     noteHmisId,
   );

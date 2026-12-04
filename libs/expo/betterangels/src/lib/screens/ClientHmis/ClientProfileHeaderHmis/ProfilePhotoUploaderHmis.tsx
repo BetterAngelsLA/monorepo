@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSnackbar } from '../../../hooks';
-import { HMIS_DIRECT_QUERY_KEY_ROOT } from '../../../hmisDirect/api/constants';
+import { HMIS_QUERY_KEY_ROOT } from '../../../hmisDirect/api/constants';
 import { useClientHmis } from '../../../hooks/useClientHmis';
 import { ProfilePhotoModalHmis } from './ProfilePhotoModalHmis';
 
@@ -50,7 +50,7 @@ export function ProfilePhotoUploaderHmis({
       await uploadClientPhoto(clientId, formData);
       // The profile is a Clarity-backed react-query now, not an Apollo one.
       await queryClient.invalidateQueries({
-        queryKey: [HMIS_DIRECT_QUERY_KEY_ROOT, 'client'],
+        queryKey: [HMIS_QUERY_KEY_ROOT, 'client'],
       });
       incrementClientPhotoVersion(clientId);
       setModalType(null);

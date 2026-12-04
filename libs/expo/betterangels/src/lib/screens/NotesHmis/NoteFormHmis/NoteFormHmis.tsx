@@ -8,11 +8,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { ServiceRequestTypeEnum } from '../../../apollo';
-<<<<<<< HEAD
 import { useClientProgramsHmis } from '../../../hmisDirect/hooks';
-=======
-import { useClientProgramsHmis } from '../../../hmisDirect/hooks';
->>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
 import { useModalScreen } from '../../../providers';
 import { GirpNoteForm } from '../../../ui-components';
 import LocationComponentHmis from '../LocationHmis';
@@ -61,11 +57,7 @@ export function NoteFormHmis(props: TProps) {
     data: clientProgramsResponse,
     isLoading: programsLoading,
     error: programEnrollmentError,
-<<<<<<< HEAD
   } = useClientProgramsHmis(clientHmisId);
-=======
-  } = useClientProgramsHmis(clientHmisId);
->>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
 
   // Clarity's enrollment ids are what the note carries as `refClientProgram`,
   // so they stay strings here and are never converted to numbers.

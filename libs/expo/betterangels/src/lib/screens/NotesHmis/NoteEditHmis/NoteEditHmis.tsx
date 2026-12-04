@@ -21,10 +21,6 @@ import {
 import {
   useClientNoteHmis,
   useHmisRelink,
-=======
-  useClientNoteHmis,
-  useHmisRelink,
->>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
 } from '../../../hmisDirect/hooks';
 import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
 import { MainScrollContainer } from '../../../ui-components';
@@ -54,17 +50,11 @@ export function NoteEditHmis(props: TProps) {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const apiClient = useMemo(
-<<<<<<< HEAD
     () => createApiClientHmis(resolveHmisBaseUrl(apiUrl)),
     [apiUrl],
   );
 
   const { data: note, isLoading, error } = useClientNoteHmis(
-    [apiUrl],
-  );
-
-  const { data: note, isLoading, error } = useClientNoteHmis(
->>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
     clientHmisId,
     noteHmisId,
   );

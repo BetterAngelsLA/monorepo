@@ -7,13 +7,8 @@ import {
 import { router } from 'expo-router';
 import { ElementType, useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-<<<<<<< HEAD
 import { clientSearchItemToHmisClientProfileType } from '../../hmisDirect/adapters';
 import { useSearchClientsHmis } from '../../hmisDirect/hooks';
-=======
-import { clientSearchItemToHmisClientProfileType } from '../../hmisDirect/adapters';
-import { useSearchClientsHmis } from '../../hmisDirect/hooks';
->>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
 import { pagePaddingHorizontal } from '../../static';
 import { noteCreateRouteHmis } from './noteCreateRouteHmis';
 import {
@@ -34,11 +29,7 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
   const [search, setSearch] = useState('');
 
   const { data, error, isFetching, isError, isSuccess } =
-<<<<<<< HEAD
     useSearchClientsHmis(search);
-=======
-    useSearchClientsHmis(search);
->>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
 
   const clients = useMemo(
     () => (data?.items ?? []).map(clientSearchItemToHmisClientProfileType),

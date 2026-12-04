@@ -18,9 +18,6 @@ import {
 import {
   createApiClientHmis,
   resolveHmisBaseUrl,
-=======
-  resolveHmisBaseUrl,
->>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
 } from '../../hmisDirect/api';
 import { createClientPayload } from '../../hmisDirect/adapters/createClientPayloadHmis';
 
@@ -54,9 +51,6 @@ export function CreateClientProfileHmis() {
 
       const apiClient = createApiClientHmis(
         resolveHmisBaseUrl(apiUrl),
-=======
-        resolveHmisBaseUrl(apiUrl),
->>>>>>> 0e45aa7d (refactor(hmis): finish the Hmis naming on the files this branch adds)
       );
 
       // 1. Create the client in Clarity from the device. The backend is not
