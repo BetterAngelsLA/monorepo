@@ -6,7 +6,7 @@
  * unexported unless deliberately made public.
  */
 export { ClientHmisDirect } from './ClientHmisDirect';
-export { ClientsScreenHmisDirect } from './ClientsScreenHmisDirect';
-export { HmisDirectRelink } from './components/HmisDirectRelink';
+export { ClientsScreen } from './ClientsScreen';
+export { Relink } from './components/Relink';
 export { HmisWebViewLogin } from './components/HmisWebViewLogin';
 export { useLinkHmisSession } from './hooks/useLinkHmisSession';

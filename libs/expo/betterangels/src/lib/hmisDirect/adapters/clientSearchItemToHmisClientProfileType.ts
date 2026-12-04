@@ -12,9 +12,10 @@ import { HmisDirectClientSearchItem } from '../api';
  * exists.
  */
 /**
- * Clarity's search endpoint often omits `age` even when `birth_date` is
- * present, which rendered as an empty pair of parentheses on the client card.
- * Derive it from the date of birth instead of trusting the field.
+ * Clarity's search response can omit `age` even though the field is requested —
+ * their own client list falls back to computing it from `birth_date ?? dob`
+ * when the value is not present. Do the same rather than rendering an empty
+ * pair of parentheses on the card.
  */
 const deriveAge = (birthDate?: string | null): number | null => {
   if (!birthDate) return null;
@@ -47,8 +48,8 @@ export const clientSearchItemToHmisClientProfileType = (
     firstName: item.first_name ?? null,
     lastName: item.last_name ?? null,
     alias: item.alias ?? null,
-    birthDate: item.birth_date ?? null,
-    age: item.age ?? deriveAge(item.birth_date),
+    birthDate: item.birth_date ?? item.dob ?? null,
+    age: item.age ?? deriveAge(item.birth_date ?? item.dob),
     nameSuffix: item.name_suffix ?? null,
     uniqueIdentifier: item.unique_identifier ?? null,
   }) as unknown as HmisClientProfileType;

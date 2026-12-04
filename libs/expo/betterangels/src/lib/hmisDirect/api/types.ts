@@ -57,6 +57,8 @@ export interface HmisDirectClientSearchItem {
   fullName?: string | null;
   alias?: string | null;
   birth_date?: string | null;
+  /** Clarity's older name for the same column; their app checks both. */
+  dob?: string | null;
   age?: number | null;
   name_suffix?: string | null;
   unique_identifier?: string | null;
@@ -192,7 +194,7 @@ export interface GetClientProgramsResponseHmisDirect {
  *
  * Enum-ish values (`gender`, `race_ethnicity`, `veteran`, `name_suffix`) come
  * back as the ordinal codes from the HMIS data model, not labels — see
- * `enumOrdinalMapsHmisDirect` in the adapters.
+ * `enumOrdinalMaps` in the adapters.
  */
 export interface HmisDirectClientScreenValues {
   age?: number | null;

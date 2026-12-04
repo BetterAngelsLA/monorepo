@@ -6,7 +6,7 @@ type TSearchParams = {
   arrivedFrom?: string;
 };
 
-export default function ClientHmisDirectScreen() {
+export default function ClientScreen() {
   const { id, arrivedFrom } = useLocalSearchParams<TSearchParams>();
 
   if (!id) {
