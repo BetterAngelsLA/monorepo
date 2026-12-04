@@ -88,10 +88,3 @@ class HmisNoteLocationInput:
     client_hmis_id: str
     note_hmis_id: str
     location: LocationInput
-
-
-@strawberry.type
-class ProgramEnrollmentType:
-    id: str
-    client_id: str
-    ref_client_program: str
