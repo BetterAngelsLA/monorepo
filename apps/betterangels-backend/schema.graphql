@@ -621,44 +621,8 @@ input CreateClientProfileInput {
 union CreateClientProfilePayload = ClientProfileType | OperationInfo
 
 input CreateHmisClientProfileInput {
-  alias: String
-  birthDate: Date
-  dobQuality: HmisDobQualityEnum
-  firstName: NonBlankString!
-  lastName: NonBlankString!
-  nameQuality: HmisNameQualityEnum!
-  ssn1: String
-  ssn2: String
-  ssn3: String
-  ssnQuality: HmisSsnQualityEnum
-  gender: [HmisGenderEnum!]
-  genderIdentityText: String
-  nameMiddle: NonBlankString
-  nameSuffix: HmisSuffixEnum
-  raceEthnicity: [HmisRaceEnum!]
-  additionalRaceEthnicityDetail: String
-  veteran: HmisVeteranStatusEnum
-  adaAccommodation: [AdaAccommodationEnum!]
-  address: String
-  californiaId: String
-  email: NonBlankString
-  eyeColor: EyeColorEnum
-  hairColor: HairColorEnum
-  heightInInches: Float
-  importantNotes: String
-  livingSituation: LivingSituationEnum
-  mailingAddress: String
-  maritalStatus: MaritalStatusEnum
-  physicalDescription: String
-  placeOfBirth: String
-  preferredCommunication: [PreferredCommunicationEnum!]
-  preferredLanguage: LanguageEnum
-  pronouns: PronounEnum
-  pronounsOther: String
-  residenceAddress: String
-  residenceGeolocation: Point
-  spokenLanguages: [LanguageEnum!]
-  unhousedStartDate: Date
+  hmisId: String!
+  uniqueIdentifier: String!
 }
 
 union CreateHmisClientProfilePayload = HmisClientProfileType | OperationInfo
