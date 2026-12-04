@@ -199,34 +199,33 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
 
         A Clarity outage is excluded on purpose — it is not a fact about the
         account, and telling the user their session is invalid because the
-        network blipped would be wrong. The next test pins that exception.
+        network blipped would be wrong. The next two tests pin that exception.
         """
-        messages: list[str] = []
-
-        def record(response: Mock) -> None:
-            with patch("hmis.services.requests.get", return_value=response):
-                messages.append(self._link()["message"])
-
         not_json = Mock(status_code=200)
         not_json.json.side_effect = ValueError("not json")
 
-        with patch("hmis.services.requests.get"):
-            messages.append(self._link(cookies="   ")["message"])
+        rejections = {
+            "Clarity rejects the cookie": _clarity_response(status=401),
+            "an HTML error page": not_json,
+            "a body that is not an object": _clarity_response(payload=["a"]),
+            "no id": _clarity_response(payload={}),
+            "an id nobody owns": _clarity_response(payload={"id": 0}),
+            "a negative id": _clarity_response(payload={"id": -1}),
+            "no email to link with": _clarity_response(payload={"id": 94, "email": 42}),
+        }
 
-        record(_clarity_response(status=401))  # Clarity rejects the cookie
-        record(not_json)  # an HTML error page, not a body
-        record(_clarity_response(payload=["not", "an", "object"]))
-        record(_clarity_response(payload={}))  # no id at all
-        record(_clarity_response(payload={"id": 0}))  # an id nobody owns
-        record(_clarity_response(payload={"id": -1}))  # and its negative twin
-        record(_clarity_response(payload={"id": 94, "email": 42}))  # no email to link with
+        messages = [self._link(cookies="   ")["message"]]
+
+        for label, response in rejections.items():
+            with self.subTest(label), patch("hmis.services.requests.get", return_value=response):
+                messages.append(self._link()["message"])
 
         with self._with_clarity(payload={"id": 94, "email": "a@example.com"}):
             with patch("hmis.schema.ensure_hmis_user", side_effect=CannotProvisionHmisUser):
                 messages.append(self._link()["message"])
 
         self.assertEqual(len(set(messages)), 1, messages)
-        self.assertGreaterEqual(len(messages), 8)
+        self.assertEqual(len(messages), 9)
 
     def test_an_unreachable_clarity_is_reported_as_such(self) -> None:
         """The one rejection that stays distinct: it is not about the account."""

@@ -202,39 +202,21 @@ class Mutation:
             raise ValidationError("HMIS_REST_URL must be configured in settings")
 
         try:
-            payload = fetch_clarity_identity(hmis_rest_url, cookies.strip())
+            identity = fetch_clarity_identity(hmis_rest_url, cookies.strip())
         except requests.RequestException:
             raise ValidationError("Could not reach HMIS to verify the session")
 
-        if payload is None:
+        if identity is None:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
-
-        def text(value: object) -> str:
-            """A Clarity string field, or empty when it is not a string."""
-            return value.strip() if isinstance(value, str) else ""
-
-        email = text(payload.get("email"))
-        agency = payload.get("agency")
-        if not isinstance(agency, dict):
-            # Clarity returns an object here; anything else is treated as no
-            # agency rather than raising outside the guard.
-            agency = {}
-
-        agency_id = agency.get("id")
-        if not isinstance(agency_id, int) or agency_id <= 0:
-            agency_id = None
-
-        # `fetch_clarity_identity` already proved this is a positive int.
-        hmis_user_id = int(payload["id"])
 
         def provision() -> HmisUserLink:
             return ensure_hmis_user(
-                hmis_user_id=hmis_user_id,
-                email=email,
-                first_name=text(payload.get("first_name")),
-                last_name=text(payload.get("last_name")),
-                agency_id=agency_id,
-                agency_name=text(agency.get("name")) or "Better Angels",
+                hmis_user_id=identity.hmis_user_id,
+                email=identity.email,
+                first_name=identity.first_name,
+                last_name=identity.last_name,
+                agency_id=identity.agency_id,
+                agency_name=identity.agency_name,
             )
 
         try:

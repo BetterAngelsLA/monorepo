@@ -18,8 +18,9 @@ being let in without one.
 """
 
 import logging
+from dataclasses import dataclass
 from http.cookies import SimpleCookie
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 import requests
 from django.db import IntegrityError, transaction
@@ -204,7 +205,29 @@ def ensure_hmis_user(
     return link
 
 
-def fetch_clarity_identity(base_url: str, cookie_header: str) -> Optional[Dict[str, Any]]:
+@dataclass(frozen=True)
+class HmisIdentity:
+    """Who a Clarity session belongs to, as Clarity reported it.
+
+    A value object rather than the raw response: the resolver should not be
+    re-parsing Clarity's JSON for a string it might be a number, or an agency
+    that might be a list.
+    """
+
+    hmis_user_id: int
+    email: str
+    first_name: str
+    last_name: str
+    agency_id: Optional[int]
+    agency_name: str
+
+
+def _text(value: Any) -> str:
+    """A Clarity string field, or empty when it is not a string."""
+    return value.strip() if isinstance(value, str) else ""
+
+
+def fetch_clarity_identity(base_url: str, cookie_header: str) -> Optional[HmisIdentity]:
     """Who this Clarity cookie belongs to, or ``None`` when it is not a session.
 
     The HMIS password never reaches this server: the client sends only the
@@ -255,4 +278,21 @@ def fetch_clarity_identity(base_url: str, cookie_header: str) -> Optional[Dict[s
     if hmis_user_id <= 0:
         return None
 
-    return payload
+    # Clarity returns an object here; anything else is treated as no agency
+    # rather than raising on a payload shape we did not expect.
+    agency = payload.get("agency")
+    if not isinstance(agency, dict):
+        agency = {}
+
+    agency_id = agency.get("id") if isinstance(agency.get("id"), int) else None
+    if agency_id is not None and agency_id <= 0:
+        agency_id = None
+
+    return HmisIdentity(
+        hmis_user_id=hmis_user_id,
+        email=_text(payload.get("email")),
+        first_name=_text(payload.get("first_name")),
+        last_name=_text(payload.get("last_name")),
+        agency_id=agency_id,
+        agency_name=_text(agency.get("name")) or "Better Angels",
+    )
