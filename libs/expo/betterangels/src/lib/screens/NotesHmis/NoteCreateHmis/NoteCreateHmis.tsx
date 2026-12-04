@@ -62,6 +62,17 @@ export function NoteCreateHmis(props: TProps) {
   // attach the rest to that note, not create a second one.
   const createdNoteHmisIdRef = useRef<string | null>(null);
 
+  // Which steps already finished. A retry replays only what failed: tasks and
+  // services are created without a dedupe key, so re-running a completed step
+  // would duplicate them. A failure part-way through a step can still repeat
+  // that step's earlier rows.
+  const appliedStepsRef = useRef({
+    location: false,
+    tasks: false,
+    [ServiceRequestTypeEnum.Provided]: false,
+    [ServiceRequestTypeEnum.Requested]: false,
+  });
+
   async function applyBucket(
     id: string,
     type: ServiceRequestTypeEnum,
@@ -227,17 +238,16 @@ export function NoteCreateHmis(props: TProps) {
 
       const draftServices = services ?? {};
 
-      await applyBucket(
-        hmisNoteId,
+      for (const type of [
         ServiceRequestTypeEnum.Provided,
-        draftServices[ServiceRequestTypeEnum.Provided],
-      );
-
-      await applyBucket(
-        hmisNoteId,
         ServiceRequestTypeEnum.Requested,
-        draftServices[ServiceRequestTypeEnum.Requested],
-      );
+      ]) {
+        if (!appliedStepsRef.current[type]) {
+          await applyBucket(hmisNoteId, type, draftServices[type]);
+
+          appliedStepsRef.current[type] = true;
+        }
+      }
 
       // 5. Success - Redirect. The Clarity-backed screen, the same one the
       //    client list opens: `/client/{id}` is the BetterAngels screen, which

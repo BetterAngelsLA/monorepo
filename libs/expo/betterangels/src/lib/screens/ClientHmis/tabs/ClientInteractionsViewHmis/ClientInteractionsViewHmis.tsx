@@ -2,6 +2,7 @@ import { PlusIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import { IconButton, TextRegular } from '@monorepo/expo/shared/ui-components';
 import { router } from 'expo-router';
+import { noteCreateRouteHmis } from '../../../ClientsAddNoteHmis/noteCreateRouteHmis';
 import { useCallback } from 'react';
 import { View } from 'react-native';
 import { HmisClientProfileType, HmisNoteType } from '../../../../apollo';
@@ -58,15 +59,13 @@ export function ClientInteractionsViewHmis(props: TProps) {
             accessibilityLabel="create an interaction"
             accessibilityHint="create new interaction"
             onPress={() => {
-              if (!clientHmisId) {
-                return;
-              }
+              const route = clientId
+                ? noteCreateRouteHmis(clientId, clientHmisId)
+                : null;
 
-              router.navigate(
-                `/notes-hmis/create?clientId=${clientId}&clientHmisId=${encodeURIComponent(
-                  clientHmisId,
-                )}`,
-              );
+              if (route) {
+                router.navigate(route);
+              }
             }}
           >
             <PlusIcon />

@@ -3,7 +3,9 @@ from unittest.mock import ANY
 
 from django.test import override_settings
 from model_bakery import baker
+from organizations.models import Organization
 
+from accounts.models import OrganizationProfile
 from common.models import Location
 from hmis.models import HmisClientProfile, HmisNote
 from hmis.tests.utils import HmisNoteBaseTestCase
@@ -303,3 +305,62 @@ class HmisNoteMutationTests(HmisNoteBaseTestCase):
         self.assertIn(requested_services[0], hmis_note.requested_services.all())
         self.assertEqual(hmis_note.provided_services.count(), 0)
         self.assertEqual(hmis_note.requested_services.count(), 1)
+
+
+@override_settings(HMIS_HOST="example.com", HMIS_REST_URL="https://example.com")
+class HmisNoteServiceRequestOrganizationTests(HmisNoteBaseTestCase):
+    """A free-text service is namespaced under one of the caller's organizations.
+
+    Workers can belong to several; the one that mirrors a Clarity agency is the
+    one HMIS work belongs to, whatever order the memberships come back in.
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+
+        self.graphql_client.force_login(self.org_1_case_manager_1)
+
+    def _mapped_organization(self) -> Organization:
+        # Created after org_1, so a naive "first membership" would pick org_1.
+        organization = baker.make(Organization)
+        OrganizationProfile.objects.create(
+            organization=organization,
+            org_types=["hmis"],
+            hmis_agency_id=1,
+        )
+        organization.add_user(self.org_1_case_manager_1)
+
+        return organization
+
+    def test_the_mapped_organization_wins_over_an_earlier_membership(self) -> None:
+        mapped = self._mapped_organization()
+        hmis_note = baker.make(HmisNote, _fill_optional=True)
+
+        response = self._create_hmis_note_service_request_fixture(
+            {
+                "serviceOther": "Bus pass",
+                "hmisNoteId": str(hmis_note.id),
+                "serviceRequestType": "PROVIDED",
+            }
+        )
+
+        service_request = ServiceRequest.objects.get(id=response["data"]["createHmisNoteServiceRequest"]["id"])
+
+        assert service_request.service is not None
+        self.assertEqual(service_request.service.organization, mapped)
+
+    def test_a_caller_without_an_organization_is_rejected(self) -> None:
+        hmis_note = baker.make(HmisNote, _fill_optional=True)
+        for organization in self.org_1_case_manager_1.organizations_organization.all():
+            organization.remove_user(self.org_1_case_manager_1)
+
+        response = self._create_hmis_note_service_request_fixture(
+            {
+                "serviceOther": "Bus pass",
+                "hmisNoteId": str(hmis_note.id),
+                "serviceRequestType": "PROVIDED",
+            }
+        )
+        payload = response["data"]["createHmisNoteServiceRequest"]
+
+        self.assertEqual(payload["messages"][0]["message"], "No organization to attach the service to")
