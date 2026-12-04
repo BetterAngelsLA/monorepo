@@ -7,7 +7,7 @@ import useSignOut from '../../hooks/user/useSignOut';
  * 403 — see `isAuthErrorHmisDirect`). Clears the session and lands on `/auth`
  * even from stack positions the guarded layouts can't reset on their own.
  *
- * Shared by `useSessionWatch` (dead session found on foreground or
+ * Shared by `useHmisSessionWatch` (dead session found on foreground or
  * cold start) and by data views whose requests report a session failure, so
  * both react to the same failure the same way.
  */

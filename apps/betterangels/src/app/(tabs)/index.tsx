@@ -2,7 +2,7 @@ import {
   Clients,
   ClientsAddInteraction,
   ClientsAddNoteHmis,
-  ClientsScreen,
+  ClientsScreenHmis,
   FeatureFlags,
   useUser,
 } from '@monorepo/expo/betterangels';
@@ -23,7 +23,7 @@ export default function HomeScreen() {
 
   // HMIS Prod demo test: short-circuit all else
   if (hmisDirectDemoEnabled) {
-    return <ClientsScreen Logo={Logo} />;
+    return <ClientsScreenHmis Logo={Logo} />;
   }
 
   if (createInteraction) {

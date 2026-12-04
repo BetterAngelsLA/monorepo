@@ -1,4 +1,4 @@
-import { ClientHmisDirect } from '@monorepo/expo/betterangels';
+import { HmisClient } from '@monorepo/expo/betterangels';
 import { useLocalSearchParams } from 'expo-router';
 
 type TSearchParams = {
@@ -13,5 +13,5 @@ export default function ClientScreen() {
     throw new Error('Something went wrong. Please try again.');
   }
 
-  return <ClientHmisDirect id={id} arrivedFrom={arrivedFrom} />;
+  return <HmisClient id={id} arrivedFrom={arrivedFrom} />;
 }

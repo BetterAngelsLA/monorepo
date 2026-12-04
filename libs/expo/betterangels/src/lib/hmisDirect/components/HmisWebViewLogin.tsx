@@ -3,7 +3,7 @@ import { MODERN_BROWSER_USER_AGENT } from '@monorepo/expo/shared/clients';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { useRef } from 'react';
 
-import { resolveBaseUrl } from '../api/resolveBaseUrl';
+import { resolveHmisBaseUrl } from '../api/resolveHmisBaseUrl';
 import {
   ActivityIndicator,
   Modal,
@@ -48,7 +48,7 @@ export function HmisWebViewLogin({
 }: TProps) {
   const signedIn = useRef(false);
   const { apiUrl } = useApiConfig();
-  const clarityBaseUrl = baseUrl ?? resolveBaseUrl(apiUrl);
+  const clarityBaseUrl = baseUrl ?? resolveHmisBaseUrl(apiUrl);
 
   const handleNavigationChange = (navigation: WebViewNavigation) => {
     // Clarity lands on `/horizon/...` once the session is established; before

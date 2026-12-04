@@ -4,14 +4,14 @@ import CookieManager from '@preeternal/react-native-cookie-manager';
 import { useCallback } from 'react';
 import { useUser } from '../../providers/user/UserProvider';
 import { HmisSessionLinkDocument } from '../api/__generated__/HmisSessionLink.generated';
-import { resolveBaseUrl } from '../api/resolveBaseUrl';
+import { resolveHmisBaseUrl } from '../api/resolveHmisBaseUrl';
 
 /**
  * Trades the Clarity session on the device for a BetterAngels session.
  *
  * Call this after Clarity has authenticated — with the WebView that means once
  * `HmisWebViewLogin` reports the `/horizon` transition. The backend replays the
- * cookie against Clarity to confirm the identity before logging anyone in, so a
+ * cookie against Clarity to confirm the identity before loggingHmis anyone in, so a
  * stale or forged cookie signs nobody in.
  */
 export function useLinkHmisSession(): () => Promise<void> {
@@ -20,7 +20,7 @@ export function useLinkHmisSession(): () => Promise<void> {
   const { refetchUser } = useUser();
 
   return useCallback(async () => {
-    const baseUrl = resolveBaseUrl(apiUrl);
+    const baseUrl = resolveHmisBaseUrl(apiUrl);
     // `true` selects WKWebView's cookie store. Clarity's session cookie is set
     // inside the WebView and lives only there; the default (foundation) store
     // never sees it, so reading that one hands the backend a jar containing the
