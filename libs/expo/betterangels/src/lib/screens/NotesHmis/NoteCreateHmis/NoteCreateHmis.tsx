@@ -21,7 +21,6 @@ import {
   createdNoteIdHmis,
 } from './buildCreateNoteBodyHmis';
 import { InteractionListHmisDocument } from '../../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
-import { ClientViewTabEnum } from '../../Client/clientViewTab';
 import {
   NoteFormHmis,
   NoteFormSchemaHmis,
@@ -246,10 +245,11 @@ export function NoteCreateHmis(props: TProps) {
         include: [InteractionListHmisDocument],
       });
 
-      // 5. Success - Redirect
-      router.replace(
-        `/client/${clientId}?activeTab=${ClientViewTabEnum.Interactions}`,
-      );
+      // 5. Success - Redirect. The Clarity-backed screen, the same one the
+      //    client list opens: `/client/{id}` is the BetterAngels screen, which
+      //    reads through the backend bridge and cannot load without an HMIS
+      //    token stored server-side.
+      router.replace(`/hmis-direct-client/${clientHmisId}`);
     } catch (error) {
       console.error('[HmisNoteCreate] error:', error);
       showSnackbar({
