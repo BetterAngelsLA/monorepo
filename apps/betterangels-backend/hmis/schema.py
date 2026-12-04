@@ -71,6 +71,7 @@ def _raise_if_identifier_too_long(value: str, field: str) -> None:
     if len(value) > HMIS_IDENTIFIER_MAX_LENGTH:
         raise ValidationError(f"{field} is too long")
 
+
 # Clarity answers `Vary: User-Agent` and serves an "unsupported browser" page to
 # unfamiliar agents, so the verification request has to look like the client
 # that signed in. This is the same string the app's WebView sends.
