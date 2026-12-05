@@ -21,6 +21,22 @@ type TProps = { client?: HmisClientProfileType };
  *
  * Cards open the note's own screen, which reads and writes Clarity directly.
  */
+/**
+ * The list fetches one page, so a client with more notes must not be told the
+ * page is all of them.
+ */
+function countLabel(isFetching: boolean, shown: number, total: number): string {
+  if (isFetching) {
+    return 'Loading notes';
+  }
+
+  if (shown < total) {
+    return `Showing the ${shown} most recent of ${total} notes`;
+  }
+
+  return `Displaying ${shown} of ${total} notes`;
+}
+
 export function ClientInteractionsViewHmis(props: TProps) {
   const { client } = props;
 
@@ -68,11 +84,11 @@ export function ClientInteractionsViewHmis(props: TProps) {
         }}
       >
         <TextRegular size="sm">
-          {isFetching
-            ? 'Loading notes'
-            : notes.length < total
-              ? `Showing the ${notes.length} most recent of ${total} notes`
-              : `Displaying ${notes.length} of ${total} notes`}
+          {countLabel(
+            isFetching,
+            notes.length,
+            total,
+          )}
         </TextRegular>
 
         <IconButton
