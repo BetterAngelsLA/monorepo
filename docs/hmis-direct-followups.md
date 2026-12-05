@@ -79,10 +79,13 @@ These predate the direct-read work but are load-bearing for it.
 - **Remember-device does not stick.** The app sends it, but Auth0 still
   challenges MFA. Confirm the IdP's policy; if it cannot remember the device,
   drop the parameter rather than implying it works.
-- **`Task.hmis_note_hmis_id` attach.** `unlinkHmisNote` scopes task deletion to
-  the caller's organizations, but creating a task for an arbitrary Clarity client
-  id is not rejected. Validate the client id against Clarity (or against a link
-  row) before the task is written.
+- **Client attach on a Clarity id.** Tasks and service requests are refused when
+  another organization holds the client's linkage rows (`hmis/tenancy.py`), and
+  a client we hold nothing about is left to Clarity, which scopes what a session
+  may see. What remains is the client we have never written anything about: an
+  agency could still attach a task to it. Closing that needs either a client
+  mirror with tenancy or a Clarity-side check per call — decide which before
+  opening the next PR.
 
 **Done when.** Each bullet has a test that fails against the current behaviour.
 
