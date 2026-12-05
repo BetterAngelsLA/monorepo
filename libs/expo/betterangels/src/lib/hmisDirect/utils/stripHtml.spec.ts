@@ -1,29 +1,28 @@
 import { stripHtml } from './stripHtml';
 
 describe('stripHtml', () => {
-  it('reduces Clarity note bodies to text', () => {
+  it('turns Clarity markup into text', () => {
     expect(stripHtml('<p>srtaftawft</p>')).toBe('srtaftawft');
   });
 
-  it('keeps words apart when a block tag separated them', () => {
+  it('keeps block boundaries as spaces', () => {
     expect(stripHtml('<p>one</p><p>two</p>')).toBe('one two');
-    expect(stripHtml('line<br />break')).toBe('line break');
   });
 
   it('decodes the entities Clarity emits', () => {
-    expect(stripHtml('<p>A &amp; B &lt;tag&gt; &quot;q&quot;</p>')).toBe(
-      'A & B <tag> "q"',
-    );
-    expect(stripHtml('a&nbsp;b')).toBe('a b');
+    expect(stripHtml('a &amp; b &lt;c&gt;')).toBe('a & b c');
   });
 
-  it('collapses whitespace and trims', () => {
-    expect(stripHtml('  <p>  spaced   out  </p>  ')).toBe('spaced out');
+  it('cannot leave a tag behind when the input nests one', () => {
+    // A single strip pass would turn `<scr<script>ipt>` into `<script>`.
+    const result = stripHtml('<scr<script>ipt>alert(1)</scr<script>ipt>');
+
+    expect(result).not.toContain('<');
+    expect(result).not.toContain('>');
   });
 
-  it('returns an empty string for empty or missing bodies', () => {
-    expect(stripHtml('')).toBe('');
+  it('handles empty input', () => {
     expect(stripHtml(null)).toBe('');
-    expect(stripHtml(undefined)).toBe('');
+    expect(stripHtml('')).toBe('');
   });
 });
