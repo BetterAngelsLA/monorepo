@@ -29,10 +29,9 @@ export function ClientDocsViewHmis({
 
   useEffect(() => {
     if (meta.error) {
-      console.error(
-        '[ClientDocsViewHmis] File categories/names failed to load:',
-        meta.error,
-      );
+      console.error('[ClientDocsViewHmis] file categories/names failed', {
+        name: meta.error instanceof Error ? meta.error.name : 'unknown',
+      });
     }
   }, [meta.error]);
 

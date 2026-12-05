@@ -78,7 +78,7 @@ export function ClientTasksViewHmis(props: TProps) {
   const onSubmit = async (task: TaskFormData, closeForm: () => void) => {
     if (!client?.hmisId || !activeOrgId) return;
     try {
-      const result = await createTask({
+      await createTask({
         variables: {
           data: {
             summary: task.summary ?? '',
@@ -93,17 +93,17 @@ export function ClientTasksViewHmis(props: TProps) {
         awaitRefetchQueries: true,
       });
 
-      if (result.data?.createTask.__typename === 'OperationInfo') {
-        console.log(result.data.createTask.messages);
-      }
-
       closeForm();
-    } catch (e) {
+    } catch (taskError) {
       showSnackbar({
         message: 'Error creating a task.',
         type: 'error',
       });
-      console.error(e);
+      // GraphQL errors can echo client and note ids; log the failure, not the
+      // payload.
+      console.error('[ClientTasksViewHmis] createTask failed', {
+        name: taskError instanceof Error ? taskError.name : 'unknown',
+      });
     }
   };
 

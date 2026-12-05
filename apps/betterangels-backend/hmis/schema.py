@@ -56,9 +56,6 @@ from .types import (
 # Clarity user is linked to a BetterAngels account.
 INVALID_HMIS_SESSION = "Invalid credentials or HMIS login failed"
 
-#: Width of the identifier columns on `HmisClientProfile`.
-HMIS_IDENTIFIER_MAX_LENGTH = 50
-
 # Clarity answers `Vary: User-Agent` and serves an "unsupported browser" page to
 # unfamiliar agents, so the verification request has to look like the client
 # that signed in. This is the same string the app's WebView sends.

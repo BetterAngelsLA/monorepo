@@ -13,7 +13,7 @@ from django.conf import settings
 from django.db import migrations, models
 
 
-# The client-profile table this migration creates is dropped in 0008, so these
+# The client-profile table this migration creates is dropped in 0009, so these
 # live here rather than in ``hmis.models``: nothing in the app defines the table
 # any more, but a fresh database still replays this migration.
 def client_profile_photo_path(instance: models.Model, filename: str) -> str:
@@ -28,7 +28,6 @@ def default_race_list() -> list[int]:
 
 def default_gender_list() -> list[int]:
     return [99]
-
 
 
 class Migration(migrations.Migration):
