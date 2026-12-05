@@ -2,26 +2,26 @@ import { Colors } from '@monorepo/expo/shared/static';
 import { TextRegular } from '@monorepo/expo/shared/ui-components';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { pagePaddingHorizontal } from '../../../../static';
-import { DebugRow } from '../../../components';
-import { useClientProgramsHmis } from '../../../hooks';
-import { ProgramCard } from './components';
+import { DebugRow } from '../../../../hmisDirect/components';
+import { useClientHistoryHmis } from '../../../../hmisDirect/hooks';
+import { HistoryCard } from './components';
 
-const PROGRAMS_ERROR_TITLE = 'HMIS programs failed';
+const HISTORY_ERROR_TITLE = 'HMIS history failed';
 
 type TProps = {
   hmisClientId: string;
 };
 
 /**
- * Programs tab for the hmisDirect demo — Clarity's client program enrollments
- * as plain read-only cards in Clarity's default ordering (newest start date
- * first). Not paginated yet: fetches the first page only.
+ * History tab — Clarity's client history entries
+ * (demographic / service / program) as plain read-only cards in Clarity's
+ * default ordering. Not paginated yet: fetches the first page only.
  */
-export function ClientProgramsViewHmis(props: TProps) {
+export function ClientHistoryViewHmis(props: TProps) {
   const { hmisClientId } = props;
 
   const { data, debugInfo, error, isFetching, isError, isRefetching, refetch } =
-    useClientProgramsHmis(hmisClientId);
+    useClientHistoryHmis(hmisClientId);
 
   const items = data?.items ?? [];
   const errorMessage = error instanceof Error ? error.message : undefined;
@@ -30,25 +30,25 @@ export function ClientProgramsViewHmis(props: TProps) {
     <>
       <DebugRow
         debugInfo={debugInfo}
-        testID="hmis-direct-programs-copy-debug-info"
-        label="programs debug info"
+        testID="hmis-direct-history-copy-debug-info"
+        label="history debug info"
       />
 
       <FocusedInfiniteList
         data={items}
         keyExtractor={(item) => String(item.id)}
         renderResultsHeader={null}
-        renderItem={(item) => <ProgramCard item={item} />}
+        renderItem={(item) => <HistoryCard item={item} />}
         loading={isFetching}
         error={isError}
-        errorTitle={PROGRAMS_ERROR_TITLE}
+        errorTitle={HISTORY_ERROR_TITLE}
         errorMessage={errorMessage}
         refreshing={isRefetching}
         onRefresh={refetch}
         hasMore={false}
         ListEmptyComponent={
           <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-            No programs found.
+            No history found.
           </TextRegular>
         }
         style={{ paddingHorizontal: pagePaddingHorizontal }}

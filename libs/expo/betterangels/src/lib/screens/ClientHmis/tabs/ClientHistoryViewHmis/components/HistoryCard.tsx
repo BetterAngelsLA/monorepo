@@ -2,11 +2,11 @@ import { CircleSolidIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { TextBold, TextRegular } from '@monorepo/expo/shared/ui-components';
 import { StyleSheet, View } from 'react-native';
-import { HmisDirectClientHistoryItem } from '../../../../api';
+import { HmisDirectClientHistoryItem } from '../../../../../hmisDirect/api';
 import {
   formatDateWithRelativeHmis,
   hasStartedHmis,
-} from '../../../../utils';
+} from '../../../../../hmisDirect/utils';
 
 const TYPE_LABELS: Record<string, string> = {
   demographic: 'Demographic',
