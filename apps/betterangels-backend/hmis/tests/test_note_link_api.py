@@ -328,6 +328,48 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         self.assertEqual(link.organization_id, self.org_2.id)
         self.assertIsNone(link.location)
 
+    def test_a_location_cannot_be_written_for_another_organizations_client(self) -> None:
+        """Knowing the client id must not be enough to plant a row on it.
+
+        The note id column is unique, so a planted row would also keep the real
+        agency from ever linking that note.
+        """
+        baker.make(
+            HmisNoteLocation,
+            note_hmis_id="9001",
+            client_hmis_id="2",
+            organization=self.org_2,
+        )
+
+        response = self.execute_graphql(
+            """
+            mutation ($data: HmisNoteLocationInput!) {
+                upsertHmisNoteLocation(data: $data) {
+                    __typename
+                    ... on OperationInfo { messages { message } }
+                }
+            }
+            """,
+            {
+                "data": {
+                    "clientHmisId": "2",
+                    "noteHmisId": "9002",
+                    "location": {
+                        "point": [-118.25, 34.05],
+                        "address": {
+                            "formattedAddress": "123 Main St",
+                            "addressComponents": "[]",
+                        },
+                    },
+                }
+            },
+        )
+
+        payload = response["data"]["upsertHmisNoteLocation"]
+        self.assertEqual(payload["__typename"], "OperationInfo")
+        self.assertIn("another organization", payload["messages"][0]["message"])
+        self.assertFalse(HmisNoteLocation.objects.filter(note_hmis_id="9002").exists())
+
     def test_unlinking_leaves_another_organizations_linkages_alone(self) -> None:
         baker.make(
             HmisNoteLocation,

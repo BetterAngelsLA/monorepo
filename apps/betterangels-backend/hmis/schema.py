@@ -434,6 +434,14 @@ class Mutation:
 
         with transaction.atomic():
             organization = _hmis_organization(info)
+            user = cast(User, get_current_user(info))
+
+            # A client another agency has already written about is theirs. Without
+            # this, any session that knew the client id could plant a location row
+            # against one of that agency's note ids, and the unique note id would
+            # then keep the real owner from ever linking that note.
+            if client_is_linked_to_another_organization(user, data.client_hmis_id):
+                raise ValidationError("Client is linked to another organization")
 
             existing = HmisNoteLocation.objects.select_for_update().filter(note_hmis_id=data.note_hmis_id).first()
 
@@ -459,7 +467,7 @@ class Mutation:
                         note_hmis_id=data.note_hmis_id,
                         client_hmis_id=data.client_hmis_id,
                         location=location,
-                        created_by=cast(User, get_current_user(info)),
+                        created_by=user,
                     )
                 except IntegrityError:
                     # Two first saves for the same note can both see no row; the
