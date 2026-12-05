@@ -11,6 +11,7 @@
     "ba:build-dev": "nx build betterangels --profile development",
     "ba:e2e": "nx e2e betterangels -c ios",
     "ba:e2e:android": "nx e2e betterangels -c android",
+    "ba:e2e:web": "nx run betterangels-web-e2e:e2e",
     "shelter": "nx serve shelter-web --port 8083",
     "shelter:e2e": "nx run shelter-e2e:e2e",
     "fires": "nx serve wildfires --port 8200",
