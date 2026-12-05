@@ -379,12 +379,18 @@ class Mutation:
             location = Location.get_or_create_location(location_data)
 
             if existing is None:
-                HmisNoteLocation.objects.create(
-                    note_hmis_id=data.note_hmis_id,
-                    client_hmis_id=data.client_hmis_id,
-                    location=location,
-                    created_by=cast(User, get_current_user(info)),
-                )
+                try:
+                    HmisNoteLocation.objects.create(
+                        note_hmis_id=data.note_hmis_id,
+                        client_hmis_id=data.client_hmis_id,
+                        location=location,
+                        created_by=cast(User, get_current_user(info)),
+                    )
+                except IntegrityError:
+                    # Two first saves for the same note can both see no row; the
+                    # unique note id rejects the loser, which then becomes an
+                    # update rather than a 500.
+                    HmisNoteLocation.objects.filter(note_hmis_id=data.note_hmis_id).update(location=location)
             else:
                 existing.location = location
                 existing.save(update_fields=["location", "updated_at"])

@@ -254,3 +254,77 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         self.assertEqual(linkages["providedServices"], [])
         self.assertEqual(linkages["requestedServices"], [])
         self.assertEqual(linkages["tasks"], [])
+
+    # -- query cost --------------------------------------------------------
+    def test_the_location_list_does_not_query_per_row(self) -> None:
+        """The map renders one pin per row, including its address.
+
+        `select_related("location", "location__address")` is what keeps this
+        constant; without it each pin costs its own address query.
+        """
+        for note_id in ("418", "419", "420"):
+            baker.make(
+                HmisNoteLocation,
+                note_hmis_id=note_id,
+                client_hmis_id=CLIENT_HMIS_ID,
+                location=baker.make(
+                    "common.Location",
+                    address=baker.make("common.Address"),
+                ),
+            )
+
+        query = """
+            query ($clientHmisId: String!) {
+                hmisNoteLocations(clientHmisId: $clientHmisId) {
+                    noteHmisId
+                    location { id address { street } }
+                }
+            }
+        """
+        variables = {"clientHmisId": CLIENT_HMIS_ID}
+
+        # Warm the permission caches: the assertions below are about the list.
+        self.execute_graphql(query, variables)
+
+        # Two: the list itself, and the session row `IsHmisAuthenticated` reads
+        # on every HMIS request. The pin count must not appear here.
+        with self.assertNumQueries(2):
+            response = self.execute_graphql(query, variables)
+
+        self.assertEqual(len(response["data"]["hmisNoteLocations"]), 3)
+
+    def test_the_linkage_query_does_not_query_per_service_or_task(self) -> None:
+        """One location, two services and two tasks must not cost five queries."""
+        baker.make(
+            HmisNoteLocation,
+            note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
+            location=baker.make(
+                "common.Location", address=baker.make("common.Address")
+            ),
+        )
+        for _ in range(2):
+            baker.make(
+                HmisNoteServiceRequest,
+                note_hmis_id=NOTE_HMIS_ID,
+                service_request=baker.make(ServiceRequest),
+                service_request_type=ServiceRequestTypeEnum.PROVIDED,
+            )
+            baker.make(Task, hmis_note_hmis_id=NOTE_HMIS_ID)
+
+        query = """
+            query ($clientHmisId: String!, $noteHmisId: String!) {
+                hmisNoteLinkages(clientHmisId: $clientHmisId, noteHmisId: $noteHmisId) {
+                    location { id address { street } }
+                    providedServices { id service { id label } }
+                    requestedServices { id }
+                    tasks { id summary organization { id } createdBy { id } }
+                }
+            }
+        """
+        variables = {"clientHmisId": CLIENT_HMIS_ID, "noteHmisId": NOTE_HMIS_ID}
+
+        self.execute_graphql(query, variables)
+
+        with self.assertNumQueries(5):
+            self.execute_graphql(query, variables)
