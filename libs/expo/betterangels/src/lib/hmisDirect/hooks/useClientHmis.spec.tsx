@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { HMIS_DIRECT_BASE_URLS } from '../api/constants';
 import { ErrorHmisDirect, type HmisDirectRequestDebugInfo } from '../api';
 import { useClientHmis } from './useClientHmis';
 
@@ -40,14 +39,17 @@ vi.mock('./useHmisApiClient', () => ({
   }),
 }));
 
-const SANDBOX_BASE_URL = HMIS_DIRECT_BASE_URLS.sandbox;
+// The literal sandbox host, not `HMIS_DIRECT_BASE_URLS.sandbox`: reading the
+// expected value from the constant the resolver reads would pass even if that
+// bucket pointed at production.
+const SANDBOX_BASE_URL = 'https://betterangels-sandbox.clarityhs.com';
 
 const debugInfo = (
   overrides: Partial<HmisDirectRequestDebugInfo> = {},
 ): HmisDirectRequestDebugInfo => ({
   url: `${SANDBOX_BASE_URL}/api1/clients/client-1`,
   hasAuthToken: true,
-  authDomain: 'hmis.test.invalid',
+  authDomain: 'betterangels-sandbox.clarityhs.com',
   response: null,
   ...overrides,
 });

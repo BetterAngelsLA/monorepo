@@ -23,7 +23,10 @@ import {
   useHmisRelink,
 } from '../../../hmisDirect/hooks';
 import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
-import { toClarityHtmlHmis } from '../../../hmisDirect/utils/toClarityHtmlHmis';
+import {
+  buildUpdateNoteBodyHmis,
+  deleteNoteWithUnlinkHmis,
+} from './noteEditActionsHmis';
 import { MainScrollContainer } from '../../../ui-components';
 import { NoteHmisLoadState } from '../NoteHmisLoadState';
 import { UnlinkHmisNoteDocument } from '../graphql/__generated__/unlinkHmisNote.generated';
@@ -69,34 +72,17 @@ export function NoteEditHmis(props: TProps) {
 
   const onSubmit = async (values: TForm) => {
     try {
-      // The form holds plain text because the field is a text input, but
-      // Clarity's body is HTML. Sending the stripped text back would drop its
-      // paragraphs on an unedited save, so the original body is kept unless the
-      // text actually changed; an edited body is rebuilt as the block markup
-      // Clarity round-trips.
-      const originalBody = note?.note ?? '';
-      const bodyUnchanged = stripHtml(originalBody) === values.note;
-
-      // Clarity's write is a replace, not a patch: a field left out of the
-      // body is a field cleared. The program is sent back whenever Clarity
-      // returned it, so saving an edit cannot move the note out of its program.
-      // Absent from the response, it is omitted rather than nulled — this
-      // screen never had the value and must not claim the note has none.
-      const clientProgramId = note?.ref_client_program ?? null;
-
-      await apiClient.updateNote(clientHmisId, noteHmisId, {
-        clientNote: {
+      await apiClient.updateNote(
+        clientHmisId,
+        noteHmisId,
+        buildUpdateNoteBodyHmis({
           title: values.title,
-          note: bodyUnchanged
-            ? originalBody
-            : toClarityHtmlHmis(values.note),
-          // The date is Clarity's; this screen does not change it.
-          date: note?.date ?? null,
-          ...(clientProgramId === null
-            ? {}
-            : { ref_client_program: clientProgramId }),
-        },
-      });
+          noteText: values.note,
+          originalBody: note?.note,
+          date: note?.date,
+          refClientProgram: note?.ref_client_program,
+        }),
+      );
 
       // The Interactions tab reads Clarity through react-query, so the list
       // would keep rendering the pre-edit title and body.
@@ -125,28 +111,15 @@ export function NoteEditHmis(props: TProps) {
     setIsDeleting(true);
 
     try {
-      await apiClient.deleteNote(clientHmisId, noteHmisId);
-
-      // Clarity cannot cascade to us: say that everything we held about this
-      // note goes with it, so the map stops drawing it. Best effort on its own,
-      // because the note is already gone from Clarity — a failure here must not
-      // strand the user on an edit screen for a deleted note.
-      try {
-        await unlinkNote({
-          variables: { data: { clientHmisId, noteHmisId } },
-          errorPolicy: 'all',
-        });
-      } catch (unlinkError) {
-        // The Apollo error carries Clarity's response, which can echo the
-        // client and note ids: log the operation and the internal note id only.
-        console.error('[hmis] unlink after delete failed', {
-          operation: 'unlinkHmisNote',
-          noteHmisId,
-          failed: unlinkError instanceof Error ? unlinkError.name : 'unknown',
-        });
-      }
-
-      router.replace(clientDetailRouteHmis(clientHmisId));
+      await deleteNoteWithUnlinkHmis({
+        deleteNote: () => apiClient.deleteNote(clientHmisId, noteHmisId),
+        unlink: () =>
+          unlinkNote({
+            variables: { data: { clientHmisId, noteHmisId } },
+            errorPolicy: 'all',
+          }).then(() => undefined),
+        onDeleted: () => router.replace(clientDetailRouteHmis(clientHmisId)),
+      });
     } catch (deleteError) {
       if (isAuthErrorHmisDirect(deleteError)) {
         showSnackbar({

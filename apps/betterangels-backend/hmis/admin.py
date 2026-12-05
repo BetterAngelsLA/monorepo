@@ -18,4 +18,7 @@ class HmisNoteLocationAdmin(admin.ModelAdmin):
 @admin.register(HmisNoteServiceRequest)
 class HmisNoteServiceRequestAdmin(admin.ModelAdmin):
     list_display = ("note_hmis_id", "service_request", "service_request_type", "created_at")
+    # `service_request` and `service_request_type` both read through the FK;
+    # without this a page costs one query per row.
+    list_select_related = ("service_request",)
     search_fields = ("note_hmis_id",)

@@ -476,10 +476,20 @@ class Mutation:
                 except IntegrityError:
                     # Two first saves for the same note can both see no row; the
                     # unique note id rejects the loser, which then becomes an
-                    # update rather than a 500.
-                    HmisNoteLocation.objects.filter(note_hmis_id=data.note_hmis_id, organization=organization).update(
-                        location=location
-                    )
+                    # update rather than a 500. The winner is re-read without an
+                    # organization filter: a filter that matched nothing would
+                    # report success for a location that was never written, and
+                    # the winner may be another agency's row.
+                    winner = HmisNoteLocation.objects.filter(note_hmis_id=data.note_hmis_id).first()
+
+                    if winner is None:
+                        raise
+
+                    if winner.organization_id != organization.id:
+                        raise ValidationError("Note is linked to another organization")
+
+                    winner.location = location
+                    winner.save(update_fields=["location", "updated_at"])
             else:
                 existing.location = location
                 existing.save(update_fields=["location", "updated_at"])
