@@ -477,4 +477,9 @@ class Mutation:
             HmisNoteServiceRequest.objects.filter(note_hmis_id=data.note_hmis_id).delete()
             Task.objects.filter(hmis_note_hmis_id=data.note_hmis_id).delete()
 
-        return DeletedObjectType(id=int(data.note_hmis_id))
+        # `DeletedObject.id` is an Int, and the Clarity note id is an opaque
+        # string: casting it here would raise after the delete committed, so a
+        # non-numeric id reports 0 rather than failing a completed unlink.
+        deleted_id = int(data.note_hmis_id) if data.note_hmis_id.isdigit() else 0
+
+        return DeletedObjectType(id=deleted_id)

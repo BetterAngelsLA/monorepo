@@ -1,4 +1,5 @@
 import { useApiConfig } from '@monorepo/ba-platform';
+import { useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@apollo/client/react';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import {
@@ -15,9 +16,11 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useSnackbar } from '../../../hooks';
 import {
   createApiClientHmis,
+  HMIS_QUERY_KEY_ROOT,
   isAuthErrorHmisDirect,
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
+import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
 import {
   useClientNoteHmis,
   useHmisRelink,
@@ -42,6 +45,7 @@ export function NoteEditHmis(props: TProps) {
   const router = useRouter();
   const { apiUrl } = useApiConfig();
   const { showSnackbar } = useSnackbar();
+  const queryClient = useQueryClient();
   const relink = useHmisRelink(resolveHmisBaseUrl(apiUrl));
 
   const methods = useForm<TForm>({ defaultValues: { title: '', note: '' } });
@@ -78,6 +82,12 @@ export function NoteEditHmis(props: TProps) {
         },
       });
 
+      // The Interactions tab reads Clarity through react-query, so the list
+      // would keep rendering the pre-edit title and body.
+      queryClient.invalidateQueries({
+        queryKey: [HMIS_QUERY_KEY_ROOT, 'clientNotes'],
+      });
+
       router.back();
     } catch (submitError) {
       if (isAuthErrorHmisDirect(submitError)) {
@@ -102,13 +112,19 @@ export function NoteEditHmis(props: TProps) {
       await apiClient.deleteNote(clientHmisId, noteHmisId);
 
       // Clarity cannot cascade to us: say that everything we held about this
-      // note goes with it, so the map stops drawing it.
-      await unlinkNote({
-        variables: { data: { clientHmisId, noteHmisId } },
-        errorPolicy: 'all',
-      });
+      // note goes with it, so the map stops drawing it. Best effort on its own,
+      // because the note is already gone from Clarity — a failure here must not
+      // strand the user on an edit screen for a deleted note.
+      try {
+        await unlinkNote({
+          variables: { data: { clientHmisId, noteHmisId } },
+          errorPolicy: 'all',
+        });
+      } catch (unlinkError) {
+        console.error('[hmis] unlink after delete failed', unlinkError);
+      }
 
-      router.replace(`/hmis-direct-client/${clientHmisId}`);
+      router.replace(clientDetailRouteHmis(clientHmisId));
     } catch (deleteError) {
       if (isAuthErrorHmisDirect(deleteError)) {
         showSnackbar({

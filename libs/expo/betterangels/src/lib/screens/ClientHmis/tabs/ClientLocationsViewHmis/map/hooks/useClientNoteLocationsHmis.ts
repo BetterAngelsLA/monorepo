@@ -38,8 +38,16 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
         date: datesByNoteId.get(entry.noteHmisId) ?? null,
         location: entry.location ?? null,
       }))
-      .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
-      .reverse();
+      // Newest first when the date is known — the backend already sends its
+      // rows newest first, so missing dates keep that order instead of being
+      // reversed into "oldest is most recent".
+      .sort((a, b) => {
+        if (!a.date || !b.date) {
+          return 0;
+        }
+
+        return b.date.localeCompare(a.date);
+      });
   }, [data, datesByNoteId]);
 
   const fetchedNotes = notesResponse?.items?.length ?? 0;

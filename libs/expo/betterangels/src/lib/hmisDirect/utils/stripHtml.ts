@@ -6,6 +6,14 @@ const ENTITIES: Record<string, string> = {
   '&nbsp;': ' ',
 };
 
+/** Matches exactly the entities the map knows, so the two cannot drift. */
+const entityPattern = new RegExp(
+  `(${Object.keys(ENTITIES)
+    .map((entity) => entity.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|')})`,
+  'g',
+);
+
 /**
  * Walks the markup and keeps only what sits outside a tag.
  *
@@ -55,10 +63,7 @@ export const stripHtml = (html?: string | null): string => {
   if (!html) return '';
 
   const decoded = textOutsideTags(html)
-    .replace(
-      /&(amp|quot|#39|apos|nbsp);/g,
-      (entity) => ENTITIES[entity] ?? entity,
-    )
+    .replace(entityPattern, (entity) => ENTITIES[entity])
     // Dropped, not decoded: these would put the delimiters back.
     .replace(/&(lt|gt);/g, '');
 

@@ -76,7 +76,10 @@ export function NoteFormHmis(props: TProps) {
     [clientProgramsResponse],
   );
 
-  const totalPrograms = clientProgramsResponse?.items?.length ?? 0;
+  // Counted from the offered options, not the raw enrollments: an enrollment
+  // into a note-disabled program is not a choice, so it must not make the
+  // picker look non-empty while it renders nothing.
+  const totalPrograms = clientPrograms.length;
 
   const getProgramNameByEnrollmentId = useMemo(
     () => (enrollmentId: string) =>
