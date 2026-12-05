@@ -299,9 +299,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
             HmisNoteLocation,
             note_hmis_id=NOTE_HMIS_ID,
             client_hmis_id=CLIENT_HMIS_ID,
-            location=baker.make(
-                "common.Location", address=baker.make("common.Address")
-            ),
+            location=baker.make("common.Location", address=baker.make("common.Address")),
         )
         for _ in range(2):
             baker.make(
