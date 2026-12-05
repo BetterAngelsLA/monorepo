@@ -7,6 +7,7 @@ from django.contrib.auth import login as django_login
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import IntegrityError, models, transaction
+from organizations.models import Organization
 from strawberry import ID, asdict
 from strawberry.permission import BasePermission
 from strawberry.schema_directive import Location as DirectiveLocation
@@ -94,6 +95,37 @@ def _require_clarity_id(value: str, what: str) -> None:
         raise ValidationError(f"{what} is too long")
 
 
+def _hmis_organization_ids(info: Info) -> list[int]:
+    """The organizations whose linkage rows this session can reach.
+
+    HMIS users are members of the organization that mirrors their Clarity
+    agency, so a caller's own memberships are the tenant boundary: a row can
+    only be read or changed by a session that could have written it.
+    """
+    user = cast(User, get_current_user(info))
+
+    return list(user.organizations_organization.values_list("id", flat=True))
+
+
+def _hmis_organization(info: Info) -> Organization:
+    """The organization to stamp on a new linkage row.
+
+    Prefer the organization that mirrors a Clarity agency: a user can belong to
+    several, and `first()` over an unordered relation would stamp the same note
+    under a different organization from run to run.
+    """
+    user = cast(User, get_current_user(info))
+
+    organization = (
+        user.organizations_organization.filter(profile__hmis_agency_id__isnull=False).order_by("id").first()
+        or user.organizations_organization.order_by("id").first()
+    )
+    if organization is None:
+        raise ValidationError("No organization to attach the link to")
+
+    return organization
+
+
 class IsHmisAuthenticated(BasePermission):
     message: str = "You must be logged in to HMIS to access this resource."
 
@@ -148,7 +180,10 @@ class Query:
         return cast(
             list[HmisNoteLocationType],
             list(
-                HmisNoteLocation.objects.filter(client_hmis_id=client_hmis_id)
+                HmisNoteLocation.objects.filter(
+                    client_hmis_id=client_hmis_id,
+                    organization_id__in=_hmis_organization_ids(info),
+                )
                 .select_related("location", "location__address")
                 .order_by("-created_at")
             ),
@@ -161,14 +196,20 @@ class Query:
         The note itself is Clarity's and is read from Clarity. This is only the
         attachments we own, so a note that has none needs no row anywhere.
         """
+        organization_ids = _hmis_organization_ids(info)
+
         location_link = (
             HmisNoteLocation.objects.select_related("location")
-            .filter(client_hmis_id=client_hmis_id, note_hmis_id=note_hmis_id)
+            .filter(
+                client_hmis_id=client_hmis_id,
+                note_hmis_id=note_hmis_id,
+                organization_id__in=organization_ids,
+            )
             .first()
         )
 
         links = list(
-            HmisNoteServiceRequest.objects.filter(note_hmis_id=note_hmis_id)
+            HmisNoteServiceRequest.objects.filter(note_hmis_id=note_hmis_id, organization_id__in=organization_ids)
             .select_related("service_request", "service_request__service")
             .order_by("created_at")
         )
@@ -191,7 +232,11 @@ class Query:
             ],
             tasks=cast(
                 list[TaskType],
-                list(Task.objects.filter(hmis_note_hmis_id=note_hmis_id).order_by("created_at")),
+                list(
+                    Task.objects.filter(hmis_note_hmis_id=note_hmis_id, organization_id__in=organization_ids).order_by(
+                        "created_at"
+                    )
+                ),
             ),
         )
 
@@ -384,11 +429,19 @@ class Mutation:
         note's location twice should update it.
         """
         with transaction.atomic():
+            organization = _hmis_organization(info)
+
             existing = HmisNoteLocation.objects.select_for_update().filter(note_hmis_id=data.note_hmis_id).first()
 
-            # Note ids are Clarity-wide, so a row that already exists belongs to
-            # the client it was written for; accepting a different one here would
-            # move another client's note to this caller's client.
+            # Note ids are Clarity-wide and the note id column is unique, so a row
+            # that already exists is another agency's; adopting it would hand them
+            # this caller's location.
+            if existing is not None and existing.organization_id != organization.id:
+                raise ValidationError("Note is linked to another organization")
+
+            # A row that already exists belongs to the client it was written for;
+            # accepting a different one here would move another client's note to
+            # this caller's client.
             if existing is not None and existing.client_hmis_id != data.client_hmis_id:
                 raise ValidationError("Note is linked to a different client")
 
@@ -398,6 +451,7 @@ class Mutation:
             if existing is None:
                 try:
                     HmisNoteLocation.objects.create(
+                        organization=organization,
                         note_hmis_id=data.note_hmis_id,
                         client_hmis_id=data.client_hmis_id,
                         location=location,
@@ -407,7 +461,9 @@ class Mutation:
                     # Two first saves for the same note can both see no row; the
                     # unique note id rejects the loser, which then becomes an
                     # update rather than a 500.
-                    HmisNoteLocation.objects.filter(note_hmis_id=data.note_hmis_id).update(location=location)
+                    HmisNoteLocation.objects.filter(note_hmis_id=data.note_hmis_id, organization=organization).update(
+                        location=location
+                    )
             else:
                 existing.location = location
                 existing.save(update_fields=["location", "updated_at"])
@@ -417,7 +473,9 @@ class Mutation:
     @strawberry_django.mutation
     def delete_hmis_note_location(self, info: Info, data: HmisNoteLinkInput) -> DeletedObjectType:
         link = HmisNoteLocation.objects.filter(
-            client_hmis_id=data.client_hmis_id, note_hmis_id=data.note_hmis_id
+            client_hmis_id=data.client_hmis_id,
+            note_hmis_id=data.note_hmis_id,
+            organization_id__in=_hmis_organization_ids(info),
         ).first()
 
         if link is None:
@@ -436,8 +494,12 @@ class Mutation:
 
         # The note id is Clarity-wide, so a location link already records which
         # client the note belongs to; a different client id is a caller mistake,
-        # not a second attachment.
+        # not a second attachment. A link owned by another organization means
+        # the note is not this caller's to attach services to.
         location_link = HmisNoteLocation.objects.filter(note_hmis_id=data.note_hmis_id).first()
+
+        if location_link is not None and location_link.organization_id not in _hmis_organization_ids(info):
+            raise ValidationError("Note is linked to another organization")
 
         if location_link is not None and location_link.client_hmis_id != data.client_hmis_id:
             raise ValidationError("Note is linked to a different client")
@@ -445,20 +507,12 @@ class Mutation:
         with transaction.atomic():
             user = cast(User, get_current_user(info))
 
-            # The organization is only used to namespace a free-text "other"
-            # service; a standard service carries its own OrganizationService.
-            # Resolving the user's own org rather than their Caseworker group
-            # matters because an HMIS user holds no Caseworker role.
-            # Prefer the organization that mirrors a Clarity agency: a user can
-            # belong to several, and `first()` over an unordered relation would
-            # namespace the same free-text label under a different organization
-            # from run to run.
-            organization = (
-                user.organizations_organization.filter(profile__hmis_agency_id__isnull=False).order_by("id").first()
-                or user.organizations_organization.order_by("id").first()
-            )
-            if organization is None:
-                raise ValidationError("No organization to attach the service to")
+            # The organization namespaces a free-text "other" service and is the
+            # tenant of the link row; a standard service carries its own
+            # OrganizationService. Resolving the user's own org rather than their
+            # Caseworker group matters because an HMIS user holds no Caseworker
+            # role.
+            organization = _hmis_organization(info)
 
             service_request_data = asdict(data)
             service_request_type = str(service_request_data.pop("service_request_type"))
@@ -483,6 +537,7 @@ class Mutation:
             )
 
             HmisNoteServiceRequest.objects.create(
+                organization=organization,
                 note_hmis_id=note_hmis_id,
                 service_request=service_request,
                 service_request_type=ServiceRequestTypeEnum(service_request_type),
@@ -502,6 +557,7 @@ class Mutation:
         link = HmisNoteServiceRequest.objects.filter(
             note_hmis_id=data.note_hmis_id,
             service_request_id=int(data.service_request_id),
+            organization_id__in=_hmis_organization_ids(info),
         ).first()
 
         if link is None:
@@ -524,17 +580,23 @@ class Mutation:
         _require_clarity_id(data.note_hmis_id, "Note hmis_id")
         _require_clarity_id(data.client_hmis_id, "Client hmis_id")
 
-        user = cast(User, get_current_user(info))
+        organization_ids = _hmis_organization_ids(info)
 
         with transaction.atomic():
-            HmisNoteLocation.objects.filter(client_hmis_id=data.client_hmis_id, note_hmis_id=data.note_hmis_id).delete()
-            HmisNoteServiceRequest.objects.filter(note_hmis_id=data.note_hmis_id).delete()
+            HmisNoteLocation.objects.filter(
+                client_hmis_id=data.client_hmis_id,
+                note_hmis_id=data.note_hmis_id,
+                organization_id__in=organization_ids,
+            ).delete()
+            HmisNoteServiceRequest.objects.filter(
+                note_hmis_id=data.note_hmis_id, organization_id__in=organization_ids
+            ).delete()
             # Tasks are org-scoped BetterAngels records, so only the caller's own
             # organizations' tasks go with the note; the note id alone would let
             # any HMIS session delete another agency's work.
             Task.objects.filter(
                 hmis_note_hmis_id=data.note_hmis_id,
-                organization__in=user.organizations_organization.all(),
+                organization_id__in=organization_ids,
             ).delete()
 
         # `DeletedObject.id` is an Int, and the Clarity note id is an opaque

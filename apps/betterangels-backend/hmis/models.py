@@ -8,6 +8,7 @@ from django.db import models
 from django.db.models import Field, Model
 from django.utils.encoding import force_str
 from django_choices_field import IntegerChoicesField, TextChoicesField
+from organizations.models import Organization
 from strawberry_django.descriptors import model_property
 
 from accounts.models import User
@@ -141,11 +142,6 @@ class HmisClientProfile(AbstractClientProfile):
         super().save(*args, **kwargs)
 
 
-@pghistory.track(
-    pghistory.InsertEvent("hmisnotelocation.add"),
-    pghistory.UpdateEvent("hmisnotelocation.update"),
-    pghistory.DeleteEvent("hmisnotelocation.remove"),
-)
 class HmisNoteLocation(BaseModel):
     """Where a Clarity note was recorded, which is the only part we own.
 
@@ -160,8 +156,13 @@ class HmisNoteLocation(BaseModel):
 
     The client id is kept because the map asks "which of this client's notes have
     a location", and only Clarity knows which notes belong to a client.
+
+    ``organization`` is the tenant: the BetterAngels organization that mirrors the
+    Clarity agency the caller is signed in to. Clarity note ids are Clarity-wide,
+    so without it any HMIS session could read or rewrite another agency's pin.
     """
 
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="hmis_note_locations")
     note_hmis_id = models.CharField(max_length=50, unique=True)
     client_hmis_id = models.CharField(max_length=50, db_index=True)
     location = models.ForeignKey(
@@ -174,11 +175,6 @@ class HmisNoteLocation(BaseModel):
     objects = models.Manager()
 
 
-@pghistory.track(
-    pghistory.InsertEvent("hmisnoteservicerequest.add"),
-    pghistory.UpdateEvent("hmisnoteservicerequest.update"),
-    pghistory.DeleteEvent("hmisnoteservicerequest.remove"),
-)
 class HmisNoteServiceRequest(BaseModel):
     """A service recorded against a Clarity note.
 
@@ -188,8 +184,12 @@ class HmisNoteServiceRequest(BaseModel):
     It carries ``service_request_type`` because a ``ServiceRequest`` does not:
     that table has no notion of provided-versus-requested, which is a fact about
     the note's use of the service, not about the request.
+
+    It carries ``organization`` for the same reason the location link does: the
+    Clarity note id is not scoped to an agency.
     """
 
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="hmis_note_service_requests")
     note_hmis_id = models.CharField(max_length=50, db_index=True)
     service_request = models.ForeignKey(ServiceRequest, on_delete=models.CASCADE, related_name="hmis_note_links")
     service_request_type = TextChoicesField(choices_enum=ServiceRequestTypeEnum)
