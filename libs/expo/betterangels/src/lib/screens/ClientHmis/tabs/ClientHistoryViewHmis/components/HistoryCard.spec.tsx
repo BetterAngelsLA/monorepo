@@ -2,7 +2,7 @@ import { render } from '@testing-library/react-native';
 import { ReactNode } from 'react';
 import { Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HmisDirectClientHistoryItem } from '../../../../api';
+import type { HmisDirectClientHistoryItem } from '../../../../../hmisDirect/api';
 import { HistoryCard } from './HistoryCard';
 
 vi.mock('@monorepo/expo/shared/icons', () => ({
