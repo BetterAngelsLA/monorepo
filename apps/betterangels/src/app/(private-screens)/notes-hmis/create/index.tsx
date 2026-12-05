@@ -1,17 +1,24 @@
-import { NoteCreateHmis } from '@monorepo/expo/betterangels';
+import {
+  NoteCreateHmis,
+  readNoteCreateParamsHmis,
+} from '@monorepo/expo/betterangels';
 import { useLocalSearchParams } from 'expo-router';
 
 type TSearchParams = {
   clientId: string;
+  clientHmisId: string;
   arrivedFrom?: string;
 };
 
 export default function InteractionsCreateScreenHmis() {
-  const { clientId, arrivedFrom } = useLocalSearchParams<TSearchParams>();
+  const { clientId, clientHmisId, arrivedFrom } =
+    readNoteCreateParamsHmis(useLocalSearchParams<TSearchParams>());
 
-  if (!clientId) {
-    throw new Error('Something went wrong. Please try again.');
-  }
-
-  return <NoteCreateHmis clientId={clientId} arrivedFrom={arrivedFrom} />;
+  return (
+    <NoteCreateHmis
+      clientId={clientId}
+      clientHmisId={clientHmisId}
+      arrivedFrom={arrivedFrom}
+    />
+  );
 }

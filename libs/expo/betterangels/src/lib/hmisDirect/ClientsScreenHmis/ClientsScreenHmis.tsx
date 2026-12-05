@@ -2,7 +2,7 @@ import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import { SearchBar, TextRegular } from '@monorepo/expo/shared/ui-components';
 import { FocusedInfiniteList } from '../../ui-components/InfiniteList/FocusedInfiniteList';
 import { useRouter } from 'expo-router';
-import { ElementType, useCallback, useMemo, useState } from 'react';
+import { ElementType, useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSignOut } from '../../hooks';
 import { pagePaddingHorizontal } from '../../static';
@@ -11,11 +11,10 @@ import {
   Header,
   HorizontalContainer,
 } from '../../ui-components';
-import { clientSearchItemToHmisClientProfileType } from '../adapters';
 import { isAuthErrorHmisDirect } from '../api';
 import { DebugRow } from '../components';
 import { HmisSessionWatcher } from '../HmisSessionWatcher';
-import { useSearchClientsHmis } from '../hooks';
+import { useClientSearchResultsHmis } from '../hooks';
 import { ClientsScreenHmisError } from './ClientsScreenHmisError';
 
 const SEARCH_ERROR_TITLE = 'HMIS search failed';
@@ -46,6 +45,7 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
   const { signOut } = useSignOut();
 
   const {
+    clients,
     data,
     debugInfo,
     error,
@@ -54,15 +54,10 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
     isRefetching,
     isSuccess,
     refetch,
-  } = useSearchClientsHmis(search);
+  } = useClientSearchResultsHmis(search);
 
   const errorMessage = error instanceof Error ? error.message : undefined;
   const isAuthError = isAuthErrorHmisDirect(error);
-
-  const clients = useMemo(
-    () => (data?.items ?? []).map(clientSearchItemToHmisClientProfileType),
-    [data],
-  );
 
   const handleClientPress = useCallback(
     (id: string) => {

@@ -4,5 +4,7 @@ export * from './useClientProgramsHmis';
 export * from './useHmisSessionWatch';
 export * from './useHmisSignOut';
 export * from './useSearchClientsHmis';
+export * from './useClientSearchResultsHmis';
+export * from './useLinkHmisClientHmis';
 export * from './useHmisRelink';
 export * from './useLinkHmisSession';

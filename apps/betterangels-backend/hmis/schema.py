@@ -3,7 +3,6 @@ from typing import Any, Dict, Iterable, cast
 import requests
 import strawberry
 import strawberry_django
-from django.contrib.auth import get_user_model
 from django.contrib.auth import login as django_login
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
@@ -17,7 +16,7 @@ from strawberry_django.auth.utils import get_current_user
 from strawberry_django.mutations import resolvers
 from strawberry_django.pagination import OffsetPaginated
 
-from accounts.selectors import resolve_permission_group
+from accounts.models import User
 from accounts.types import CurrentUserType
 from betterangels_backend import settings
 from common.constants import HMIS_SESSION_KEY_NAME
@@ -31,7 +30,6 @@ from common.permissions.utils import IsAuthenticated
 from hmis.models import HmisClientProfile, HmisNote, HmisUserLink
 from hmis.services import CannotProvisionHmisUser, ensure_hmis_user, fetch_clarity_identity
 from notes.enums import ServiceRequestStatusEnum, ServiceRequestTypeEnum
-from notes.groups import CASEWORKER
 from notes.models import ServiceRequest
 from notes.types import ServiceRequestType
 from notes.utils.note_utils import get_service_args
@@ -55,14 +53,24 @@ from .types import (
     UpdateHmisNoteLocationInput,
 )
 
-User = get_user_model()
-
 # One message for every rejection so the endpoint cannot report whether a
 # Clarity user is linked to a BetterAngels account.
 INVALID_HMIS_SESSION = "Invalid credentials or HMIS login failed"
 
 #: Width of the identifier columns on `HmisClientProfile`.
 HMIS_IDENTIFIER_MAX_LENGTH = 50
+
+
+def _raise_if_identifier_too_long(value: str, field: str) -> None:
+    """Reject an id the column cannot hold.
+
+    The device sends Clarity ids before we know their width; without this the
+    insert raises `DataError` after Clarity already has the record, which the
+    caller cannot recover from.
+    """
+    if len(value) > HMIS_IDENTIFIER_MAX_LENGTH:
+        raise ValidationError(f"{field} is too long")
+
 
 # Clarity answers `Vary: User-Agent` and serves an "unsupported browser" page to
 # unfamiliar agents, so the verification request has to look like the client
@@ -269,10 +277,8 @@ class Mutation:
         # The columns are 50 characters. Over-long input would raise DataError
         # after the client already exists in Clarity, which the caller cannot
         # recover from.
-        if len(hmis_id) > HMIS_IDENTIFIER_MAX_LENGTH:
-            raise ValidationError("Client hmis_id is too long")
-        if len(unique_identifier) > HMIS_IDENTIFIER_MAX_LENGTH:
-            raise ValidationError("Client unique_identifier is too long")
+        _raise_if_identifier_too_long(hmis_id, "Client hmis_id")
+        _raise_if_identifier_too_long(unique_identifier, "Client unique_identifier")
 
         # Idempotent: the device retries this after a Clarity write that already
         # succeeded, and a second row would be a duplicate client. Look it up by
@@ -357,34 +363,53 @@ class Mutation:
 
     @strawberry_django.mutation
     def create_hmis_note(self, info: Info, data: CreateHmisNoteInput) -> HmisNoteType:
+        """Mirror a note the device already created directly in Clarity.
+
+        No outbound call: the device owns the Clarity write. This only stores
+        the local record that tasks, service requests and a location attach to,
+        keyed by the Clarity note id the create response returned.
+        """
         try:
             hmis_client_profile = HmisClientProfile.objects.get(pk=data.hmis_client_profile_id)
         except HmisClientProfile.DoesNotExist:
-            raise ObjectDoesNotExist(f"Client Profile matching ID {id} could not be found.")
+            raise ObjectDoesNotExist(f"Client Profile matching ID {data.hmis_client_profile_id} could not be found.")
 
-        if not hmis_client_profile.hmis_id:
-            raise ValidationError("Missing Client hmis_id")
+        if not data.hmis_id:
+            raise ValidationError("Missing Note hmis_id")
 
-        hmis_api_bridge = HmisApiBridge(info=info)
+        _raise_if_identifier_too_long(data.hmis_id, "Note hmis_id")
 
-        note_data = hmis_api_bridge.create_note(client_hmis_id=hmis_client_profile.hmis_id, data=data)
-        current_user = get_current_user(info)
+        # A retry after a later step failed re-sends the same Clarity note id,
+        # and the column is unique. A note linked to a different client must
+        # not be handed back, or its location, tasks and services would attach
+        # to the wrong client.
+        existing = HmisNote.objects.filter(hmis_id=data.hmis_id).first()
+        if existing is not None:
+            if existing.hmis_client_profile_id != hmis_client_profile.pk:
+                raise ValidationError("Note is linked to a different client")
 
-        client_program = (
-            _get_client_program(program_data) if (program_data := note_data.pop("client_program", None)) else None
-        )
+            return cast(HmisNoteType, existing)
 
-        hmis_note = resolvers.create(
-            info,
-            HmisNote,
-            {
-                **note_data,
-                "created_by": current_user,
-                "hmis_client_profile": hmis_client_profile,
-            },
-        )
+        try:
+            # The savepoint matters: two concurrent retries both pass the
+            # lookup above, and catching the loser's IntegrityError without one
+            # would leave the surrounding transaction unusable.
+            with transaction.atomic():
+                hmis_note = resolvers.create(
+                    info,
+                    HmisNote,
+                    {
+                        "hmis_id": data.hmis_id,
+                        "hmis_client_profile": hmis_client_profile,
+                        "created_by": get_current_user(info),
+                    },
+                )
+        except IntegrityError:
+            raced = HmisNote.objects.filter(hmis_id=data.hmis_id).first()
+            if raced is None or raced.hmis_client_profile_id != hmis_client_profile.pk:
+                raise ValidationError("Note is linked to a different client")
 
-        hmis_note.client_program = client_program  # type: ignore
+            return cast(HmisNoteType, raced)
 
         return cast(HmisNoteType, hmis_note)
 
@@ -480,15 +505,29 @@ class Mutation:
         self, info: Info, data: CreateHmisNoteServiceRequestInput
     ) -> ServiceRequestType:
         with transaction.atomic():
-            user = get_current_user(info)
-            permission_group = resolve_permission_group(user, template=CASEWORKER)
+            user = cast(User, get_current_user(info))
+
+            # The organization is only used to namespace a free-text "other"
+            # service; a standard service carries its own OrganizationService.
+            # Resolving the user's own org rather than their Caseworker group
+            # matters because an HMIS user holds no Caseworker role.
+            # Prefer the organization that mirrors a Clarity agency: a user can
+            # belong to several, and `first()` over an unordered relation would
+            # namespace the same free-text label under a different organization
+            # from run to run.
+            organization = (
+                user.organizations_organization.filter(profile__hmis_agency_id__isnull=False).order_by("id").first()
+                or user.organizations_organization.order_by("id").first()
+            )
+            if organization is None:
+                raise ValidationError("No organization to attach the service to")
 
             service_request_data = asdict(data)
             service_request_type = str(service_request_data.pop("service_request_type"))
             hmis_note_id = str(service_request_data.pop("hmis_note_id"))
             hmis_note = HmisNote.objects.get(pk=hmis_note_id)
 
-            service_args = get_service_args(service_request_data, permission_group.organization)
+            service_args = get_service_args(service_request_data, organization)
 
             service_request = resolvers.create(
                 info,
@@ -501,7 +540,6 @@ class Mutation:
                         if service_request_type == ServiceRequestTypeEnum.REQUESTED
                         else ServiceRequestStatusEnum.COMPLETED
                     ),
-                    "hmis_client_profile": hmis_note.hmis_client_profile,
                     "created_by": user,
                 },
             )

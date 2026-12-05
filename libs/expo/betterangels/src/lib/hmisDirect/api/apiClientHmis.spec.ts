@@ -276,3 +276,44 @@ describe('ApiClient.getClientPrograms (client programs)', () => {
     expect(query.get('fields')).toBe('id,program.name');
   });
 });
+
+describe('ApiClient.createNote (note create)', () => {
+  const payload = {
+    clientNote: { title: 'Title', note: 'Body', date: '2026-12-04' },
+    fields: 'id',
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.hmisToken = 'token-1';
+  });
+
+  it('posts a plain client note when there is no program', async () => {
+    setStoredToken('token-1');
+    fetchMock.mockResolvedValueOnce(responseWith(201, '{"id":703}'));
+
+    const client = createApiClientHmis(BASE_URL);
+
+    await client.createNote('479', payload);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE_URL}/api1/clients/479/client-notes`);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body)).toEqual(payload);
+  });
+
+  it('posts a program-scoped note when a program is selected', async () => {
+    setStoredToken('token-1');
+    fetchMock.mockResolvedValueOnce(responseWith(201, '{"id":704}'));
+
+    const client = createApiClientHmis(BASE_URL);
+
+    await client.createNote('479', payload, '42');
+
+    const [url] = fetchMock.mock.calls[0];
+    expect(url).toBe(
+      `${BASE_URL}/api1/clients/479/client-programs/42/client-notes`
+    );
+  });
+});

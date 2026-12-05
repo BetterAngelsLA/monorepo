@@ -623,11 +623,8 @@ export type CreateHmisClientProfilePayload = HmisClientProfileType | OperationIn
 export type CreateHmisClientProgramPayload = OperationInfo | ProgramEnrollmentType;
 
 export type CreateHmisNoteInput = {
-  date: Scalars['Date']['input'];
   hmisClientProfileId: Scalars['String']['input'];
-  note?: InputMaybe<Scalars['String']['input']>;
-  refClientProgram?: InputMaybe<Scalars['String']['input']>;
-  title?: InputMaybe<Scalars['String']['input']>;
+  hmisId: Scalars['String']['input'];
 };
 
 export type CreateHmisNotePayload = HmisNoteType | OperationInfo;
@@ -2412,6 +2409,7 @@ export enum OrgRoleEnum {
 }
 
 export enum OrgTypeEnum {
+  Hmis = 'HMIS',
   Outreach = 'OUTREACH',
   Shelter = 'SHELTER'
 }
@@ -2560,6 +2558,7 @@ export type PermDefinition = {
 
 export enum PermissionTemplateEnum {
   Caseworker = 'CASEWORKER',
+  HmisMember = 'HMIS_MEMBER',
   ShelterOperator = 'SHELTER_OPERATOR'
 }
 

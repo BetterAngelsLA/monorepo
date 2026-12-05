@@ -226,17 +226,28 @@ class ApiClient {
    * Create a client note.
    *
    * POST /api1/clients/{id}/client-notes
+   * POST /api1/clients/{id}/client-programs/{programId}/client-notes
+   *
+   * Clarity exposes the program-scoped variant only for enrolled programs; a
+   * note carrying a `refClientProgram` must use it, or the response omits the
+   * program the UI then has to render.
    */
   createNote(
     clientId: string,
     payload: Record<string, unknown>,
+    clientProgramId?: string,
   ): Promise<HmisDirectRequestResult<unknown>> {
-    return this.transport.mutate(
-      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
-        clientId,
-      )}/client-notes`,
-      payload,
-    );
+    const clientPath = `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+      clientId,
+    )}`;
+
+    const path = clientProgramId
+      ? `${clientPath}/client-programs/${encodeURIComponent(
+          clientProgramId,
+        )}/client-notes`
+      : `${clientPath}/client-notes`;
+
+    return this.transport.mutate(path, payload);
   }
 }
 

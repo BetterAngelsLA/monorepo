@@ -1,18 +1,27 @@
 from typing import Optional
+from unittest.mock import Mock
 
 from django.test import TestCase
+from model_bakery import baker
+from organizations.models import Organization
 
-from accounts.models import OrganizationProfile
+from accounts.models import OrganizationProfile, PermissionGroup
 from accounts.services import (
     create_organization_with_presets,
     get_or_create_user_by_email,
 )
+from clients.models import ClientProfile
+from common.models import Attachment
 from hmis.models import HmisUserLink
 from hmis.services import (
     CannotProvisionHmisUser,
+    _member_template_for,
     ensure_hmis_user,
     organization_for_agency,
 )
+from notes.groups import CASEWORKER, HMIS_MEMBER
+from notes.models import Note
+from tasks.models import Task
 
 AGENCY_ID = 7
 AGENCY_NAME = "Agency Seven"
@@ -114,3 +123,65 @@ class EnsureHmisUserTestCase(TestCase):
 
         link.user.refresh_from_db()
         self.assertFalse(link.user.is_active)
+
+    def test_an_hmis_user_is_provisioned_with_the_hmis_member_role(self) -> None:
+        self._login(101, "owner@example.com")
+        second = self._login(102, "member@example.com")
+
+        organization = OrganizationProfile.objects.get(hmis_agency_id=AGENCY_ID).organization
+        granted = set(
+            PermissionGroup.objects.filter(organization=organization, user=second.user).values_list(
+                "template__name", flat=True
+            )
+        )
+
+        self.assertEqual(granted, {HMIS_MEMBER.name})
+
+    def test_the_hmis_member_role_cannot_touch_betterangels_notes_or_clients(self) -> None:
+        """The leak this role exists to close.
+
+        With the Caseworker template an HMIS user held these permissions and
+        could call the BetterAngels notes and clients API.
+        """
+        granted = set(HMIS_MEMBER.permissions)
+
+        self.assertNotIn(Note.perms.ADD, granted)
+        self.assertNotIn(Note.perms.VIEW, granted)
+        self.assertNotIn(ClientProfile.perms.ADD, granted)
+        self.assertNotIn(ClientProfile.perms.VIEW, granted)
+
+        # Attachment is Clarity's: holding ``view_attachment`` only opened
+        # BetterAngels' own documents, which the client list gates on it.
+        self.assertNotIn(Attachment.perms.VIEW, granted)
+
+        # What the HMIS screens do write locally still works.
+        self.assertIn(Task.perms.ADD, granted)
+
+    def test_the_member_role_follows_the_organization_org_type(self) -> None:
+        """Which role an agency's users get is the org type's decision.
+
+        The HMIS org type grants HMIS Member, an organization deliberately left
+        on outreach grants Caseworker, and an organization with no registered
+        type falls back to the default.
+        """
+
+        def template_for(org_types: list[str]) -> str:
+            organization = baker.make(Organization)
+            OrganizationProfile.objects.create(
+                organization=organization,
+                org_types=org_types,
+            )
+
+            return _member_template_for(organization).name
+
+        self.assertEqual(template_for(["hmis"]), HMIS_MEMBER.name)
+        self.assertEqual(template_for(["outreach"]), CASEWORKER.name)
+
+        # An organization carrying a type the registry no longer knows (a
+        # renamed or retired type) falls back to the default template. The
+        # profile constraint forbids an empty list, so this is the shape that
+        # path actually sees.
+        stale = Mock()
+        stale.profile = Mock(org_types=["retired-type"])
+
+        self.assertEqual(_member_template_for(stale).name, HMIS_MEMBER.name)

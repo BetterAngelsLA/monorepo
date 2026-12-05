@@ -1,17 +1,26 @@
 import { CombinedGraphQLErrors } from '@apollo/client';
-import { useApolloClient, useMutation } from '@apollo/client/react';
+import { useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useApiConfig } from '@monorepo/ba-platform';
 import { Form } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
+import { useRef } from 'react';
 import {
   extractExtensionFieldErrors,
   ServiceRequestTypeEnum,
 } from '../../../apollo';
 import { applyManualFormErrors } from '../../../errors';
+import {
+  createApiClientHmis,
+  resolveHmisBaseUrl,
+} from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
-import { InteractionListHmisDocument } from '../../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
-import { ClientViewTabEnum } from '../../Client/clientViewTab';
+import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
+import {
+  buildCreateNoteBodyHmis,
+  createdNoteIdHmis,
+} from './buildCreateNoteBodyHmis';
 import {
   NoteFormHmis,
   NoteFormSchemaHmis,
@@ -33,14 +42,15 @@ import { UpdateNoteLocationHmisDocument } from './__generated__/updateNoteLocati
 
 type TProps = {
   clientId: string;
+  clientHmisId: string;
   arrivedFrom?: string;
 };
 
 export function NoteCreateHmis(props: TProps) {
-  const { clientId } = props;
+  const { clientId, clientHmisId } = props;
 
   const router = useRouter();
-  const apolloClient = useApolloClient();
+  const { apiUrl } = useApiConfig();
   const { showSnackbar } = useSnackbar();
   const [createHmisNote] = useMutation(CreateNoteHmisDocument);
   const [updateHmisNoteLocation] = useMutation(UpdateNoteLocationHmisDocument);
@@ -48,6 +58,21 @@ export function NoteCreateHmis(props: TProps) {
   const [createServiceRequest] = useMutation(CreateServiceRequestHmisDocument);
 
   const { applyTasks } = useApplyTasks();
+
+  // Set once Clarity has the note. A retry after a later step failed must
+  // attach the rest to that note, not create a second one.
+  const createdNoteHmisIdRef = useRef<string | null>(null);
+
+  // Which steps already finished. A retry replays only what failed: tasks and
+  // services are created without a dedupe key, so re-running a completed step
+  // would duplicate them. A failure part-way through a step can still repeat
+  // that step's earlier rows.
+  const appliedStepsRef = useRef({
+    location: false,
+    tasks: false,
+    [ServiceRequestTypeEnum.Provided]: false,
+    [ServiceRequestTypeEnum.Requested]: false,
+  });
 
   async function applyBucket(
     id: string,
@@ -126,12 +151,41 @@ export function NoteCreateHmis(props: TProps) {
       const payload = NoteFormSchemaOutputHmis.parse(noteFields);
       const { location, services, ...rest } = payload;
 
-      // 3. Create Note
+      // 3. Create the note in Clarity from the device. The backend is not
+      //    involved and never sees the HMIS session.
+      const clientProgramId = rest.refClientProgram || undefined;
+      const apiClient = createApiClientHmis(
+        resolveHmisBaseUrl(apiUrl),
+      );
+
+      let createdHmisId = createdNoteHmisIdRef.current;
+
+      if (!createdHmisId) {
+        const { data: createdNote } = await apiClient.createNote(
+          clientHmisId,
+          {
+            clientNote: buildCreateNoteBodyHmis(rest, clientProgramId),
+            fields: 'id',
+          },
+          clientProgramId,
+        );
+
+        createdHmisId = createdNoteIdHmis(createdNote);
+
+        if (!createdHmisId) {
+          throw new Error('Clarity did not return a note id');
+        }
+
+        createdNoteHmisIdRef.current = createdHmisId;
+      }
+
+      // 4. Link the Clarity note locally so tasks, service requests and a
+      //    location have a row to attach to. The content stays in Clarity.
       const createResponse = await createHmisNote({
         variables: {
           data: {
             hmisClientProfileId: clientId,
-            ...rest,
+            hmisId: createdHmisId,
           },
         },
         errorPolicy: 'all',
@@ -185,26 +239,22 @@ export function NoteCreateHmis(props: TProps) {
 
       const draftServices = services ?? {};
 
-      await applyBucket(
-        hmisNoteId,
+      for (const type of [
         ServiceRequestTypeEnum.Provided,
-        draftServices[ServiceRequestTypeEnum.Provided],
-      );
-
-      await applyBucket(
-        hmisNoteId,
         ServiceRequestTypeEnum.Requested,
-        draftServices[ServiceRequestTypeEnum.Requested],
-      );
+      ]) {
+        if (!appliedStepsRef.current[type]) {
+          await applyBucket(hmisNoteId, type, draftServices[type]);
 
-      await apolloClient.refetchQueries({
-        include: [InteractionListHmisDocument],
-      });
+          appliedStepsRef.current[type] = true;
+        }
+      }
 
-      // 5. Success - Redirect
-      router.replace(
-        `/client/${clientId}?activeTab=${ClientViewTabEnum.Interactions}`,
-      );
+      // 5. Success - Redirect. The Clarity-backed screen, the same one the
+      //    client list opens: `/client/{id}` is the BetterAngels screen, which
+      //    reads through the backend bridge and cannot load without an HMIS
+      //    token stored server-side.
+      router.replace(clientDetailRouteHmis(clientHmisId));
     } catch (error) {
       console.error('[HmisNoteCreate] error:', error);
       showSnackbar({

@@ -631,10 +631,7 @@ union CreateHmisClientProgramPayload = ProgramEnrollmentType | OperationInfo
 
 input CreateHmisNoteInput {
   hmisClientProfileId: String!
-  title: String
-  note: String
-  date: Date!
-  refClientProgram: String
+  hmisId: String!
 }
 
 union CreateHmisNotePayload = HmisNoteType | OperationInfo
@@ -1966,6 +1963,7 @@ enum OrgRoleEnum {
 }
 
 enum OrgTypeEnum {
+  HMIS
   OUTREACH
   SHELTER
 }
@@ -2112,6 +2110,7 @@ input PermDefinition {
 
 enum PermissionTemplateEnum {
   CASEWORKER
+  HMIS_MEMBER
   SHELTER_OPERATOR
 }
 

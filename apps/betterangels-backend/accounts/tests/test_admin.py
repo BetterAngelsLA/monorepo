@@ -30,7 +30,7 @@ from accounts.models import (
 from accounts.seed import seed_permission_templates
 from accounts.services import invitation_role, member_add, reconcile_org_groups
 from common.permissions.config import TemplateConfig
-from notes.groups import CASEWORKER
+from notes.groups import CASEWORKER, HMIS_MEMBER
 from shelters.groups import GLOBAL_SHELTER_OPERATOR, SHELTER_OPERATOR
 
 from .baker_recipes import organization_recipe, permission_group_recipe
@@ -524,7 +524,7 @@ class OrganizationUserAddViewTestCase(TestCase):
         self.assertIn("organization", form.fields)
         self.assertEqual(
             [choice[0] for choice in form.fields["permission_templates"].choices],
-            [CASEWORKER.name, SHELTER_OPERATOR.name],
+            [CASEWORKER.name, HMIS_MEMBER.name, SHELTER_OPERATOR.name],
         )
 
     def test_adding_a_member_assigns_only_the_chosen_role(self) -> None:
