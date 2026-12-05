@@ -101,3 +101,11 @@ describe('hasClarityOwnedFields', () => {
     expect(hasClarityOwnedFields({ firstName: 'Ada' })).toBe(true);
   });
 });
+
+describe('toUpdateClientProfileInputHmis alias clearing', () => {
+  it('clears an alias the section emptied instead of keeping the stored one', () => {
+    const merged = toUpdateClientProfileInputHmis(client, { alias: null });
+
+    expect(merged.alias).toBe('');
+  });
+});
