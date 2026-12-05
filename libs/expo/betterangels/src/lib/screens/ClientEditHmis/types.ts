@@ -1,9 +1,7 @@
 import { ComponentType } from 'react';
 import { z } from 'zod';
-import {
-  HmisClientProfileType,
-  UpdateHmisClientProfileInput,
-} from '../../apollo';
+import type { THmisClientUpdateInput } from '@monorepo/ba-platform/types';
+import { THmisClientProfile } from '../../apollo';
 import { formConfigHmis } from './basicForms/config';
 
 export type TSectionConfig<TSchema extends z.ZodTypeAny> = {
@@ -12,14 +10,15 @@ export type TSectionConfig<TSchema extends z.ZodTypeAny> = {
   schema: TSchema;
   // Optional “output schema” that takes the form input type (TInput)
   // and returns a value that is safe to send to the API.
-  schemaOutput?: {
-    parse: (input: z.input<TSchema>) => Partial<UpdateHmisClientProfileInput>;
+  schemaOutput: {
+    parse: (input: z.input<TSchema>) => Partial<THmisClientUpdateInput>;
   };
   // RHF default values — same type as the schema input.
   emptyState: z.input<TSchema>;
   // Maps the GraphQL client profile into form values (same as schema input type).
-  dataMapper: (client: HmisClientProfileType) => z.input<TSchema>;
+  dataMapper: (client: THmisClientProfile) => z.input<TSchema>;
 };
 
 export type TFormSectionKeyHmis = keyof typeof formConfigHmis;
+
 export type TSectionConfigRecord = TSectionConfig<z.ZodTypeAny>;

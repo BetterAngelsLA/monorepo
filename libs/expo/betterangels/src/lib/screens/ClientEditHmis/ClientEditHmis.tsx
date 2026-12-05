@@ -1,37 +1,42 @@
-import { CombinedGraphQLErrors } from '@apollo/client';
-import { useMutation, useQuery } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Form, LoadingView } from '@monorepo/expo/shared/ui-components';
 import { useNavigation, useRouter } from 'expo-router';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import {
-  HmisClientProfileType,
-  UpdateHmisClientProfileInput,
-  extractExtensionFieldErrors,
-  extractOperationFieldErrors,
-} from '../../apollo';
-import { applyManualFormErrors, applyOperationFieldErrors } from '../../errors';
 import { useSnackbar } from '../../hooks';
-import { ClientProfileHmisDocument } from '../ClientHmis/__generated__/getClientHmis.generated';
-import { UpdateClientProfileHmisDocument } from './__generated__/updateClientHmis.generated';
+import {
+  updateClientPayloadHmis,
+} from '../../hmisDirect/adapters';
+import { clientDetailRouteHmis } from '../../hmisDirect/clientDetailRouteHmis';
+import {
+  useClientProfileHmis,
+  useHmisApiClient,
+} from '../../hmisDirect/hooks';
 import { formConfigHmis, parseAsSectionKeyHmis } from './basicForms/config';
-import { toUpdateClientProfileInputHmis } from './toClientProfileInputsHmis';
+import { submitClientEditHmis } from './submitClientEditHmis';
 
 type TProps = {
   id: string;
   componentName: string;
 };
 
+/**
+ * Edit one section of an HMIS client.
+ *
+ * The client lives in Clarity, so this reads the profile from Clarity and
+ * writes the change straight back to it (`PUT /api1/clients/{id}`); BetterAngels
+ * is not involved. The form contracts are unchanged — only the transport is.
+ */
 export function ClientEditHmis(props: TProps) {
   const { componentName, id } = props;
 
   const router = useRouter();
   const navigation = useNavigation();
   const { showSnackbar } = useSnackbar();
+  const { apiClient } = useHmisApiClient();
 
-  const [client, setClient] = useState<HmisClientProfileType>();
+  const [isUpdating, setIsUpdating] = useState(false);
 
   const sectionName = parseAsSectionKeyHmis(componentName);
 
@@ -49,10 +54,6 @@ export function ClientEditHmis(props: TProps) {
   } = formConfigHmis[sectionName];
 
   type TFormValues = z.input<typeof sectionSchema>;
-  const sectionFormKeys = Object.keys(sectionSchema.shape);
-
-  const [updateHmisClientProfileMutation, { loading: isUpdating }] =
-    useMutation(UpdateClientProfileHmisDocument);
 
   useLayoutEffect(() => {
     if (screenTitle) {
@@ -66,94 +67,81 @@ export function ClientEditHmis(props: TProps) {
   });
 
   const {
-    data: clientData,
-    loading: clientDataLoading,
+    client,
+    isLoading: clientDataLoading,
     refetch,
-  } = useQuery(ClientProfileHmisDocument, {
-    variables: { id },
-  });
+  } = useClientProfileHmis(id);
 
   useEffect(() => {
-    const client = clientData?.hmisClientProfile;
-
-    if (client?.__typename !== 'HmisClientProfileType') {
+    if (!client) {
       return;
     }
 
-    setClient(client);
-
-    const mappedValues = dataMapper(client);
-
     methods.reset({
-      ...mappedValues,
+      ...dataMapper(client),
     });
-  }, [clientData, id, dataMapper, methods]);
+  }, [client, dataMapper, methods]);
 
   if (clientDataLoading) {
     return <LoadingView />;
   }
 
   const onSubmit: SubmitHandler<TFormValues> = async (values) => {
-    try {
-      if (!client) {
-        return;
-      }
+    if (!client) {
+      return;
+    }
 
-      const formValues = schemaOutput
-        ? schemaOutput.parse(values)
-        : (values as Partial<UpdateHmisClientProfileInput>);
+    const formValues = schemaOutput.parse(values);
 
-      const inputs = toUpdateClientProfileInputHmis(client, formValues);
+    setIsUpdating(true);
 
-      if (!inputs) {
-        return;
-      }
+    const result = await submitClientEditHmis({
+      client,
+      formValues,
+      update: async (body) => {
+        await apiClient.updateClient(id, updateClientPayloadHmis(body));
+      },
+    });
 
-      const { data, error } = await updateHmisClientProfileMutation({
-        variables: {
-          data: inputs,
-        },
-        errorPolicy: 'all',
+    setIsUpdating(false);
+
+    if (result.status === 'unsupported') {
+      // A section that edits only BetterAngels fields has nothing Clarity can
+      // store; saying "saved" after a no-op request would be a lie.
+      showSnackbar({
+        message:
+          "This field isn't stored in Clarity, so it can't be saved from here yet.",
+        type: 'error',
       });
 
-      const opsValidationErrors = extractOperationFieldErrors({
-        data,
-        dataKey: 'updateHmisClientProfile',
-        fieldNames: sectionFormKeys,
+      return;
+    }
+
+    if (result.status === 'failed') {
+      // The REST error carries the request and response bodies, which hold the
+      // client's name, date of birth and contact details. Status only.
+      const error = result.error;
+
+      console.error('updateClientHmis failed', {
+        status: (error as { status?: unknown } | null)?.status,
+        name: error instanceof Error ? error.name : 'unknown',
       });
 
-      if (opsValidationErrors.length) {
-        applyOperationFieldErrors(opsValidationErrors, methods.setError);
-        return;
-      }
-
-      if (CombinedGraphQLErrors.is(error)) {
-        const fieldErrors = extractExtensionFieldErrors(error, sectionFormKeys);
-        if (fieldErrors?.length) {
-          applyManualFormErrors(fieldErrors, methods.setError);
-          return;
-        }
-      }
-
-      if (error) {
-        throw error;
-      }
-
-      const result = data?.updateHmisClientProfile;
-
-      if (result?.__typename !== 'HmisClientProfileType') {
-        throw new Error(`Unexpected result: ${result}`);
-      }
-
-      await refetch();
-
-      router.dismissTo(`/client/${result.id}`);
-    } catch (error) {
-      console.error('updateHmisClientProfileMutation error:', error);
       showSnackbar({
         message: 'Something went wrong. Please try again.',
         type: 'error',
       });
+
+      return;
+    }
+
+    if (result.status === 'saved') {
+      await refetch();
+
+      // The Clarity-backed screen, not `/client/{id}`: that one reads through
+      // the backend bridge, which holds no HMIS credentials after a device
+      // login.
+      router.dismissTo(clientDetailRouteHmis(id));
     }
   };
 

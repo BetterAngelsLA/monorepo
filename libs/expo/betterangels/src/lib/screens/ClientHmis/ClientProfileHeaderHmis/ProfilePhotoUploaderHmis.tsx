@@ -1,4 +1,3 @@
-import { useApolloClient } from '@apollo/client/react';
 import {
   incrementClientPhotoVersion,
   ReactNativeFile,
@@ -6,11 +5,12 @@ import {
 import { WFEdit } from '@monorepo/expo/shared/icons';
 import { Spacings } from '@monorepo/expo/shared/static';
 import { Avatar, MediaPicker } from '@monorepo/expo/shared/ui-components';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSnackbar } from '../../../hooks';
+import { HMIS_QUERY_KEY_ROOT } from '../../../hmisDirect/api/constants';
 import { useClientHmis } from '../../../hooks/useClientHmis';
-import { ClientProfileHmisDocument } from '../__generated__/getClientHmis.generated';
 import { ProfilePhotoModalHmis } from './ProfilePhotoModalHmis';
 
 interface ProfilePhotoUploaderHmisProps {
@@ -36,7 +36,7 @@ export function ProfilePhotoUploaderHmis({
   const [uploading, setUploading] = useState(false);
   const { showSnackbar } = useSnackbar();
   const { uploadClientPhoto } = useClientHmis();
-  const apolloClient = useApolloClient();
+  const queryClient = useQueryClient();
 
   const handleUpload = async (file: ReactNativeFile) => {
     // No upload session: this flow is modal and blocking, with the avatar
@@ -48,8 +48,9 @@ export function ProfilePhotoUploaderHmis({
     try {
       const formData = buildFormData(file);
       await uploadClientPhoto(clientId, formData);
-      await apolloClient.refetchQueries({
-        include: [ClientProfileHmisDocument],
+      // The profile is a Clarity-backed react-query now, not an Apollo one.
+      await queryClient.invalidateQueries({
+        queryKey: [HMIS_QUERY_KEY_ROOT, 'client'],
       });
       incrementClientPhotoVersion(clientId);
       setModalType(null);

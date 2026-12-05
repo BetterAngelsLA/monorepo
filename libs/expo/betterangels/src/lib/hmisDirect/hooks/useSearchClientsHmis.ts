@@ -4,6 +4,7 @@ import {
   ErrorHmisDirect,
   HMIS_QUERY_KEY_ROOT,
   type HmisDirectRequestDebugInfo,
+  HMIS_QUERY_STALE_TIME_MS,
 } from '../api';
 import { useHmisApiClient } from './useHmisApiClient';
 
@@ -46,6 +47,7 @@ export function useSearchClientsHmis(search: string) {
     // and sends repeat failed POSTs to Clarity. To retry, pull-to-refresh or
     // change the search term (both create a fresh request).
     retry: false,
+    staleTime: HMIS_QUERY_STALE_TIME_MS,
   });
 
   // Prefer the error payload over any stale success data, so a failed

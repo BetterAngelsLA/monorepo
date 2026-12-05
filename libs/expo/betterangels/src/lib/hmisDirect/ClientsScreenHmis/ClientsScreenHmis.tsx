@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { ElementType, useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSignOut } from '../../hooks';
+import { clientDetailRouteHmis } from '../clientDetailRouteHmis';
 import { pagePaddingHorizontal } from '../../static';
 import {
   ClientCardHmis,
@@ -22,12 +23,12 @@ const SEARCH_ERROR_TITLE = 'HMIS search failed';
 /**
  * Entry screen for the HMIS prod feature (experimental).
  *
- * Rendered by the clients tab when `FeatureFlags.HMIS_DIRECT_DEMO` is active.
+ * Rendered by the clients tab for any HMIS session.
  * Feature-private: nothing else under `lib/hmisDirect` is exported publicly.
  *
  * Searches clients directly against HMIS (`/api1/clients/long`) via
- * `useSearchClientsHmis`; tapping a result opens the feature's own
- * read-only `Client` detail screen. With `HMIS_DIRECT_DEMO_DEBUG_MODE` on, a
+ * `useClientSearchResultsHmis`; tapping a result opens the Clarity-backed
+ * client screen at `/client/{id}`. With `HMIS_DIRECT_DEMO_DEBUG_MODE` on, a
  * "Debug Info" row offers the request URL, status, and auth context for
  * copy/paste — the raw response body is included only for failures, since
  * successful search responses contain client data. Auth failures (401/403)
@@ -62,7 +63,7 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
   const handleClientPress = useCallback(
     (id: string) => {
       router.navigate({
-        pathname: `/hmis-direct-client/${id}`,
+        pathname: clientDetailRouteHmis(id),
         params: { arrivedFrom: '/' },
       });
     },

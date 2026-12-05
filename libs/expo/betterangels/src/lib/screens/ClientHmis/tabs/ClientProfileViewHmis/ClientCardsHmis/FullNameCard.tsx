@@ -1,5 +1,5 @@
 import {
-  HmisClientProfileType,
+  THmisClientProfile,
   HmisNameQualityEnum,
   HmisSuffixEnum,
 } from '../../../../../apollo';
@@ -14,7 +14,7 @@ import {
 } from '../../../../../ui-components';
 
 type TProps = {
-  client?: HmisClientProfileType;
+  client?: THmisClientProfile;
 };
 
 export function FullNameCardHmis(props: TProps) {

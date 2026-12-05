@@ -1,6 +1,6 @@
 import { formatScalarDate } from '@monorepo/shared/scalars';
 import {
-  HmisClientProfileType,
+  THmisClientProfile,
   HmisDobQualityEnum,
   HmisVeteranStatusEnum,
 } from '../../../../../apollo';
@@ -15,7 +15,7 @@ import {
 } from '../../../../../ui-components';
 
 type TProps = {
-  client?: HmisClientProfileType;
+  client?: THmisClientProfile;
 };
 
 /**

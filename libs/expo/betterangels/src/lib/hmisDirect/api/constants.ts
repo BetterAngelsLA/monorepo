@@ -74,6 +74,10 @@ export const CLIENT_DETAIL_FIELDS_DEFAULT = [
   'birth_date',
   'dob_quality',
   'name_quality',
+  'ssn1',
+  'ssn2',
+  'ssn3',
+  'ssn_quality',
   'screenValues.age',
   'screenValues.gender',
   'screenValues.gender_identity_text',
@@ -87,13 +91,13 @@ export const CLIENT_DETAIL_FIELDS_DEFAULT = [
 /**
  * Default query for the client history call (`GET /api1/clients/{id}/history`)
  * — mirrors the first page the Clarity web app requests: deleted entries
- * excluded. Overridable via `GetClientHistoryPayloadHmisDirect`; pagination
- * isn't wired to the UI yet.
+ * excluded. Overridable via `GetClientHistoryPayloadHmisDirect`; the history tab
+ * reads the first page only.
  */
 export const CLIENT_HISTORY_DEFAULT_QUERY = {
   deleted: '0',
   page: '1',
-  per_page: '50', // no pagination yet, so setting to large number for now.
+  per_page: '50', // first page; the history tab does not page further yet.
 } as const;
 
 /**
@@ -143,7 +147,7 @@ export const CLIENT_PROGRAMS_DEFAULT_QUERY = {
   deleted: '0',
   sort: '-start_date',
   page: '1',
-  per_page: '50', // no pagination yet, so setting to large number for now.
+  per_page: '50', // first page; the tab does not page further yet.
 } as const;
 
 /**
@@ -153,6 +157,16 @@ export const CLIENT_PROGRAMS_DEFAULT_QUERY = {
  */
 export const CLIENT_NOTES_DEFAULT_QUERY = {
   page: '1',
-  per_page: '50', // no pagination yet, so setting to large number for now.
+  per_page: '50', // first page; `useInfiniteQuery` follows `_links.next`.
   sort: '-date',
 } as const;
+
+/**
+ * How long a Clarity read stays fresh for react-query.
+ *
+ * The default `staleTime: 0` refetches on every mount, so switching tabs
+ * re-requests a client, its history and its programs from Clarity each time.
+ * Writes still invalidate their keys explicitly, so this only removes
+ * redundant reads.
+ */
+export const HMIS_QUERY_STALE_TIME_MS = 30_000;
