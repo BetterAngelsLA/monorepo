@@ -29,6 +29,7 @@ import {
 } from '../../../hmisDirect/hooks';
 import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
 import { MainScrollContainer } from '../../../ui-components';
+import { NoteHmisLoadState } from '../NoteHmisLoadState';
 import { UnlinkHmisNoteDocument } from '../graphql/__generated__/unlinkHmisNote.generated';
 
 type TProps = {

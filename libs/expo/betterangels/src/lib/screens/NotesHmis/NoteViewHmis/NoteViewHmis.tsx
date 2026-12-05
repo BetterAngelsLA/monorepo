@@ -21,6 +21,7 @@ import {
 import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
 import { HeaderSlot } from '../../../navigation';
 import { MainScrollContainer } from '../../../ui-components';
+import { NoteHmisLoadState } from '../NoteHmisLoadState';
 import { HmisNoteLinkagesDocument } from '../graphql/__generated__/noteLinkages.generated';
 
 type TProps = {
@@ -74,54 +75,22 @@ export function NoteViewHmis(props: TProps) {
     });
   }, [clientHmisId, noteHmisId, navigation, router]);
 
-  if (isAuthErrorHmisDirect(error)) {
-    return (
-      <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT} ref={scrollRef}>
-        <View style={styles.container}>
-          <TextBold size="sm">Your HMIS session has expired.</TextBold>
-          <TextRegular size="sm">
-            Sign in to HMIS again to read this note — it lives in Clarity, not in
-            this app.
-          </TextRegular>
-          <TextButton
-            regular
-            title="Sign in to HMIS"
-            accessibilityHint="sign in to HMIS again"
-            onPress={() => {
-              void relink();
-            }}
-          />
-        </View>
-      </MainScrollContainer>
-    );
-  }
+  const loadState = (
+    <NoteHmisLoadState
+      error={error}
+      isLoading={isLoading}
+      hasNote={!!note}
+      onRelink={() => {
+        void relink();
+      }}
+      onRetry={() => {
+        void refetch();
+      }}
+    />
+  );
 
-  if (isLoading) {
-    return <LoadingView />;
-  }
-
-  // Anything that is not an expired session lands here: a note deleted in
-  // Clarity, a 500, a dropped connection. Saying nothing leaves a blank screen
-  // with no way to try again.
-  if (error || !note) {
-    return (
-      <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT}>
-        <View style={{ gap: Spacings.sm, padding: Spacings.sm }}>
-          <TextBold size="sm">We could not load this note.</TextBold>
-          <TextRegular size="sm">
-            It may have been deleted in Clarity, or the connection dropped.
-          </TextRegular>
-          <TextButton
-            regular
-            title="Try again"
-            accessibilityHint="load the note again"
-            onPress={() => {
-              void refetch();
-            }}
-          />
-        </View>
-      </MainScrollContainer>
-    );
+  if (loadState || !note) {
+    return loadState;
   }
 
   const linkages = linkagesData?.hmisNoteLinkages;
