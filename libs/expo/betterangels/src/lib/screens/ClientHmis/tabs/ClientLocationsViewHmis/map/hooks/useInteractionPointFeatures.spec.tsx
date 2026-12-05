@@ -7,12 +7,26 @@ const mocks = vi.hoisted(() => ({
 }));
 
 /**
- * A spy for the shared `toPointFeature`, not a copy of it: this spec pins what
- * the hook hands it (which coordinate is latitude, which row is most recent),
- * and the geo shape the shared helper builds has its own coverage.
+ * A spy shaped like the shared `toPointFeature`, not a copy of it: this spec
+ * pins what the hook hands it (which coordinate is latitude, which row is most
+ * recent), and the shared helper's own geo shape has its own coverage.
  */
 vi.mock('@monorepo/expo/shared/ui-components', () => ({
-  toPointFeature: (props: Record<string, unknown>) => props,
+  toPointFeature: ({
+    id,
+    latitude,
+    longitude,
+    ...rest
+  }: {
+    id: string;
+    latitude: number;
+    longitude: number;
+    [key: string]: unknown;
+  }) => ({
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates: [longitude, latitude] },
+    properties: { id, ...rest },
+  }),
 }));
 
 vi.mock('./useClientNoteLocationsHmis', () => ({
@@ -51,14 +65,13 @@ describe('useInteractionPointFeatures', () => {
     const { result } = await renderFeatures('client-1');
 
     expect(result.current.pointFeatures[0]).toMatchObject({
-      id: '420',
-      longitude: -118.3,
-      latitude: 34.1,
+      geometry: { coordinates: [-118.3, 34.1] },
+      properties: { id: '420' },
     });
-    expect(result.current.pointFeatures[1]).toMatchObject({
-      latitude: 34.05,
-      longitude: -118.25,
-    });
+    expect(result.current.pointFeatures[1].geometry.coordinates).toEqual([
+      -118.25,
+      34.05,
+    ]);
   });
 
   it('marks only the first, newest interaction as most recent', async () => {
@@ -67,7 +80,7 @@ describe('useInteractionPointFeatures', () => {
     const { result } = await renderFeatures('client-1');
 
     expect(
-      result.current.pointFeatures.map((f) => f.mostRecent),
+      result.current.pointFeatures.map((f) => f.properties.mostRecent),
     ).toEqual([true, false]);
   });
 
@@ -76,7 +89,7 @@ describe('useInteractionPointFeatures', () => {
 
     const { result } = await renderFeatures('client-1');
 
-    expect(result.current.pointFeatures[0].interactedAt).toEqual(
+    expect(result.current.pointFeatures[0].properties.interactedAt).toEqual(
       new Date('2026-12-02'),
     );
   });
@@ -94,7 +107,9 @@ describe('useInteractionPointFeatures', () => {
 
     // `parseDateString` answers `undefined` for a missing value; the point
     // feature carries that through rather than inventing a date.
-    expect(result.current.pointFeatures[0].interactedAt).toBeUndefined();
+    expect(
+      result.current.pointFeatures[0].properties.interactedAt,
+    ).toBeUndefined();
   });
 
   it('passes the list state through', async () => {
