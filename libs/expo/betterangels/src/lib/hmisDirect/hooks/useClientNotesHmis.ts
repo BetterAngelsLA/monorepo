@@ -8,6 +8,7 @@ import {
   type HmisDirectRequestDebugInfo,
   type HmisDirectRequestResult,
   type GetClientNotesResponseHmisDirect,
+  HMIS_QUERY_STALE_TIME_MS,
 } from '../api';
 import { useHmisApiClient } from './useHmisApiClient';
 
@@ -69,6 +70,7 @@ export function useClientNotesHmis(id: string) {
       nextPageHmis(lastPage, lastPageParam),
     enabled: !!id,
     retry: false,
+    staleTime: HMIS_QUERY_STALE_TIME_MS,
   });
 
   const notes = useMemo<HmisDirectClientNoteItem[]>(() => {
