@@ -1,13 +1,14 @@
 # HMIS direct: open follow-ups
 
 Tracking document for work deliberately left out of the direct-HMIS PRs
-(#2741, #2744, #2757). Each section states what exists today, what is missing,
+(#2741, #2744, #2757, #2760, #2761). Each section states what exists today, what is missing,
 and what "done" means, so a follow-up PR can pick an item without re-deriving
 the context.
 
 ## 1. Map pins: bound the query instead of paginating it
 
-**Today.** `hmisNoteLocations(clientHmisId)` returns every note of one client
+**Today.** `hmisNoteLocations(clientHmisId)` — the GraphQL field declared as
+`hmis_note_locations` in `hmis/schema.py` — returns every note of one client
 that has a location recorded against it, unbounded. The map draws all pins at
 once, so a page token would only make the client loop — the set, not the
 request, is what needs bounding.
@@ -16,7 +17,7 @@ request, is what needs bounding.
 - Interim: a server-side cap (newest N) with a documented constant, and map copy
   that says pins are limited when the cap is hit.
 - Real fix: a viewport query — `hmisNoteLocations(clientHmisId, bbox, window)`
-  returning pins inside the map's region, plus a count for what is outside.
+  (`hmis_note_locations` in Python) returning pins inside the map's region, plus a count for what is outside.
   `useClientNoteLocationsHmis` already tracks a `truncated` flag; it will read
   it from that count instead of comparing page size to `total_count`.
 
@@ -79,13 +80,14 @@ These predate the direct-read work but are load-bearing for it.
 - **Remember-device does not stick.** The app sends it, but Auth0 still
   challenges MFA. Confirm the IdP's policy; if it cannot remember the device,
   drop the parameter rather than implying it works.
-- **Client attach on a Clarity id.** Tasks and service requests are refused when
-  another organization holds the client's linkage rows (`hmis/tenancy.py`), and
-  a client we hold nothing about is left to Clarity, which scopes what a session
-  may see. What remains is the client we have never written anything about: an
-  agency could still attach a task to it. Closing that needs either a client
-  mirror with tenancy or a Clarity-side check per call — decide which before
-  opening the next PR.
+- **Client attach on a Clarity id.** `tasks/schema.py` refuses a task when
+  another organization holds the client's linkage rows, through
+  `hmis/tenancy.py`; the HMIS linkage mutations do the same. A client we hold
+  nothing about is left to Clarity, which scopes what a session may see. What
+  remains is the client we have never written anything about: an agency could
+  still attach a task to it. Closing that needs either a client mirror with
+  tenancy or a Clarity-side check per call — decide which before opening the
+  next PR.
 
 **Done when.** Each bullet has a test that fails against the current behaviour.
 
@@ -93,10 +95,10 @@ These predate the direct-read work but are load-bearing for it.
 
 - `IsHmisAuthenticated` reads the session row on every HMIS request. Cache the
   flag on the request object if the cost shows up in a profile.
-- `pghistory` remains on `HmisClientProfile` (and on BA's `ClientProfile` and
-  `Note`). The two HMIS link tables dropped it because nothing reads their
-  events. Decide the same question for the profile table rather than leaving it
-  by default.
+- `pghistory` remains on BA's `ClientProfile` and `Note`. The HMIS link tables
+  dropped it because nothing reads their events, and `HmisClientProfile` went
+  with the mirror (migration 0009), so there is no HMIS profile table left to
+  decide about.
 
 ## 6. Test coverage worth adding
 
@@ -120,39 +122,54 @@ These predate the direct-read work but are load-bearing for it.
 
 Found while reviewing #2760 and walking the client flows.
 
-- **Delete the demo client screen.** `/hmis-direct-client/{id}` (`HmisClient`
-  with Profile/History/Programs tabs) is no longer reached: search, create and
-  the note flows now open `/client/{id}`, which renders the Clarity-backed
-  `ClientHmis`. The demo route, its tabs and the `hmis-file`/`RestDebugHmis`
-  screens it pulls in should go, so there is one HMIS client screen.
-- **Hide BetterAngels-only edit sections in HMIS mode.** Important Notes,
-  pronouns, CA ID and the other fields Clarity does not own have no store once
-  the mirror is gone. Saving one now reports that it cannot be saved; the
-  affordance should be hidden instead. Decide whether those fields move to a
-  BA-owned store.
+- **Demo client screen — done in #2761.** `/hmis-direct-client/{id}`
+  (`HmisClient` with Profile/History/Programs) is gone. `clientDetailRouteHmis`
+  resolves `/client/{id}` for every current caller (search, create, note
+  create), and the Clarity-backed `ClientHmis` now owns History and Programs.
+  `hmis-file` and `RestDebugHmis` are separate screens and were left alone.
+- **BetterAngels-only edit sections — done in #2760/#2761.** Important Notes
+  is gone; Personal Info keeps only date of birth, its quality and veteran
+  status; Demographic keeps gender, identity text and race. The view model has
+  no BA-only fields left, so a stale edit URL is answered by
+  `InvalidSectionHmis` instead of a form. Decide separately whether those
+  fields get a BA-owned store.
 - **Verify the full-PUT update live.** The update body is built from the client
   as Clarity returned it, so an edit does not blank fields. Whether Clarity
   also requires columns it did not return (`personal_id`,
   `unique_identifier`) is unverified — confirm against sandbox before relying
   on partial responses.
 - **The Docs/Files tab is broken after the direct login.** Found on the
-  sandbox (5 Dec), and diagnosed in two layers:
-  1. **Base URL.** The file screens use the older `ClientHmis` REST client,
-     which reads `hmis_api_url` from `AsyncStorage` — a value only the retired
-     login interceptor ever wrote. The direct login instead names the API host
-     in Clarity's `api_url` cookie: sandbox is
-     `https://api-betterangels-sandbox.clarityhs.com` (note the `api-` host,
-     not the web host). Reading that cookie and caching it fixes the URL.
-  2. **Auth.** With the correct host the request answers `401`. The older
-     client sends `Authorization: Bearer <auth_token>`, read from an
-     `auth_token` cookie for that API host; the direct login leaves none there
-     (only the web host's `auth0_session_*` / `YII-XSRF-TOKEN`), because the
-     sign-in WebView closes on the `/horizon` transition before the Clarity
-     dashboard's own API calls can establish the API-host session.
-  Next step: either let the WebView reach the dashboard and wait for the API
-  session, have the login exchange its cookies for an API token, or move the
-  file screens to the direct client (cookies on the web host, which the direct
-  client already uses). The URL half alone is not a fix; do not ship it.
+  sandbox (5 Dec), in two independent layers:
+  1. **The older client expects the API host at its base.** The file screens
+     use `libs/expo/shared/clients`' `ClientHmis`, which reads `hmis_api_url`
+     from `AsyncStorage` and joins *root* paths (`/client-file-categories`,
+     `/clients/{id}/client-files`) onto it. That base is Clarity's API host —
+     sandbox `https://api-betterangels-sandbox.clarityhs.com` — and the only
+     place its name appears is the `api_url` cookie Clarity sets during login.
+     Nothing writes the key since the direct login replaced the interceptor,
+     and `interceptorHmis` does not see the login mutation's traffic. With the
+     API host seeded by hand the tab stops saying "HMIS API URL not found" and
+     answers `401`, which is the second layer.
+  2. **The API host has no session from the WebView login.** The older client
+     sends `Authorization: Bearer <auth_token>` read by `getAuthTokenHmis`
+     from `CookieManager.get(HMIS_AUTH_DOMAIN_STORAGE_KEY)`. The direct login
+     leaves the web host's `auth0_session_*` / `YII-XSRF-TOKEN` and no
+     `auth_token` for the API host, so a request with the right base is still
+     unauthenticated. The 401 is not a missing header but a host/session
+     mismatch: Profile/History work because the direct client talks to the web
+     host, where that session lives.
+  Do **not** simply persist `api_url` for the direct client:
+  `resolveHmisBaseUrl` resolves the web host and `/api1` paths, and the API
+  host does not serve `/api1`. The real choices are:
+  - move the Docs/Files tab to the direct client — its `/api1`
+    `client-file-categories`, `client-file-names` and client-file endpoints
+    are on the web host and use the same cookie session as the other direct
+    reads; or
+  - keep the older client and seed the API host **and** its `auth_token` at
+    login (parse both from `readClarityCookieHeaderHmis`'s raw Cookie header),
+    which also means letting the dashboard establish that session before the
+    WebView closes.
+  The second half is why the URL fix alone must not ship.
 - **Confirm the SSN round-trip.** SSNs are requested with the client detail and
   resent on save when present. Confirm Clarity returns them for a session that
   may read them, and that omitting them (when it does not) leaves them alone.
