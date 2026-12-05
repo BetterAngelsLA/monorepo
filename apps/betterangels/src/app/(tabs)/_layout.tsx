@@ -1,6 +1,5 @@
 import {
   ConsentModal,
-  FeatureFlags,
   MainPlusModal,
   useUser,
 } from '@monorepo/expo/betterangels';
@@ -12,7 +11,6 @@ import {
 } from '@monorepo/expo/shared/icons';
 import { Colors } from '@monorepo/expo/shared/static';
 import { Loading, TextRegular } from '@monorepo/expo/shared/ui-components';
-import { useFeatureFlagActive } from '@monorepo/react/shared';
 import { Redirect, Tabs, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ColorValue, Pressable, StyleSheet, View } from 'react-native';
@@ -53,11 +51,9 @@ export default function TabLayout() {
   const router = useRouter();
   const { user, isLoading } = useUser();
   // Same gate as `useSessionWatch`: the HMIS shell and its screens
-  // only make sense for sessions authenticated via HMIS — the flag alone can
-  // be active for a BA-credential login, which must keep the regular tabs.
-  const hmisDirectDemoEnabled =
-    useFeatureFlagActive(FeatureFlags.HMIS_DIRECT_DEMO) &&
-    user?.isHmisUser === true;
+  // only make sense for sessions authenticated via HMIS — a BA-credential
+  // login keeps the regular tabs.
+  const isHmisUser = user?.isHmisUser === true;
 
   useEffect(() => {
     if (!user) return;
@@ -130,7 +126,7 @@ export default function TabLayout() {
                 color={color}
                 Icon={UsersSolidIcon}
                 InactiveIcon={UsersLineIcon}
-                label={hmisDirectDemoEnabled ? 'HMIS Clients' : 'Clients'}
+                label={isHmisUser ? 'HMIS Clients' : 'Clients'}
               />
             ),
           }}

@@ -6,7 +6,6 @@ export type TModelFilterType =
   | 'assignees'
   | 'organizations'
   | 'clientProfiles'
-  | 'hmisClientProfiles'
   | 'taskStatus';
 
 export type TModelFilterConfig = {

@@ -3,7 +3,6 @@ import { useMemo } from 'react';
 import { ViewStyle } from 'react-native';
 import { useUser } from '../../../hooks';
 import { FilterClients } from '../FilterClients';
-import { FilterClientsHmis } from '../FilterClientsHmis';
 import { FilterOrganizations } from '../FilterOrganizations';
 import { FilterStatic } from '../FilterStatic';
 import { FilterTeams } from '../FilterTeams/FilterTeams';
@@ -154,19 +153,6 @@ export function ModelFilters(props: TProps) {
               buttonLabel={buttonLabel}
               onChange={(next) => onFilterChange('clientProfiles', next)}
               initialSelected={selected.clientProfiles}
-              searchPlaceholder={searchPlaceholder}
-            />
-          );
-        }
-
-        if (type === 'hmisClientProfiles') {
-          return (
-            <FilterClientsHmis
-              key="hmisClients"
-              title={headerTitle}
-              buttonLabel={buttonLabel}
-              onChange={(next) => onFilterChange('hmisClientProfiles', next)}
-              initialSelected={selected.hmisClientProfiles}
               searchPlaceholder={searchPlaceholder}
             />
           );

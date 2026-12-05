@@ -1,4 +1,4 @@
 export * from './NoteCreateHmis';
 export * from './NoteEditHmis';
 export type { DraftTask } from './NoteFormHmis/formSchema';
-export * from './NoteViewHmis';
+export { NoteViewHmis } from './NoteViewHmis';

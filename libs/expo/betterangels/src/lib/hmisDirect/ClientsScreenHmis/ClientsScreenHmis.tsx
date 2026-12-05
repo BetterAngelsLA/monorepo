@@ -22,11 +22,11 @@ const SEARCH_ERROR_TITLE = 'HMIS search failed';
 /**
  * Entry screen for the HMIS prod feature (experimental).
  *
- * Rendered by the clients tab when `FeatureFlags.HMIS_DIRECT_DEMO` is active.
+ * Rendered by the clients tab for any HMIS session.
  * Feature-private: nothing else under `lib/hmisDirect` is exported publicly.
  *
  * Searches clients directly against HMIS (`/api1/clients/long`) via
- * `useSearchClientsHmis`; tapping a result opens the feature's own
+ * `useClientSearchResultsHmis`; tapping a result opens the feature's own
  * read-only `Client` detail screen. With `HMIS_DIRECT_DEMO_DEBUG_MODE` on, a
  * "Debug Info" row offers the request URL, status, and auth context for
  * copy/paste — the raw response body is included only for failures, since

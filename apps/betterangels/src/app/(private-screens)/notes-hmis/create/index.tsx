@@ -14,10 +14,5 @@ export default function InteractionsCreateScreenHmis() {
     throw new Error('Something went wrong. Please try again.');
   }
 
-  return (
-    <NoteCreateHmis
-      clientHmisId={clientHmisId}
-      arrivedFrom={arrivedFrom}
-    />
-  );
+  return <NoteCreateHmis clientHmisId={clientHmisId} arrivedFrom={arrivedFrom} />;
 }

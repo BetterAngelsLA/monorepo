@@ -54,7 +54,11 @@ export default function Clients({ Logo }: { Logo: ElementType }) {
           />
         </HorizontalContainer>
 
-        <ClientProfileList filters={{ search }} renderItem={renderClientItem} />
+        <ClientProfileList
+          filters={{ search }}
+          renderItem={renderClientItem}
+        />
+
       </View>
 
       {currentClient && (

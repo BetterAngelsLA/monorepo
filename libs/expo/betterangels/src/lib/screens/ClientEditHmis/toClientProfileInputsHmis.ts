@@ -1,7 +1,5 @@
-import {
-  HmisClientProfileType,
-  UpdateHmisClientProfileInput,
-} from '../../apollo';
+import type { THmisClientUpdateInput } from '@monorepo/ba-platform/types';
+import { HmisClientProfileType } from '../../apollo';
 import {
   FALLBACK_GENDER,
   FALLBACK_NAME_SUFFIX,
@@ -24,7 +22,7 @@ function firstNonEmptyArray<T>(
 // required due to HMIS api not supporting PATCH
 type TRequiredHmisFields = Required<
   Pick<
-    UpdateHmisClientProfileInput,
+    THmisClientUpdateInput,
     | 'gender'
     | 'raceEthnicity'
     | 'nameSuffix'
@@ -37,8 +35,8 @@ type TRequiredHmisFields = Required<
 
 export function toUpdateClientProfileInputHmis(
   client: HmisClientProfileType,
-  inputs: Partial<UpdateHmisClientProfileInput>,
-): UpdateHmisClientProfileInput | null {
+  inputs: Partial<THmisClientUpdateInput>,
+): THmisClientUpdateInput | null {
   if (!inputs || !client) {
     return null;
   }
@@ -46,7 +44,7 @@ export function toUpdateClientProfileInputHmis(
   // normalize values: hmis API does not support PATCH, so we some values
   // must always be resent, or they can be cleared accidentally.
   const normalizedInputs: TRequiredHmisFields &
-    Partial<UpdateHmisClientProfileInput> = {
+    Partial<THmisClientUpdateInput> = {
     ...inputs,
 
     gender: firstNonEmptyArray(inputs.gender, client.gender) ?? [
@@ -73,8 +71,5 @@ export function toUpdateClientProfileInputHmis(
       '',
   };
 
-  return {
-    id: client.id,
-    ...normalizedInputs,
-  };
+  return normalizedInputs;
 }

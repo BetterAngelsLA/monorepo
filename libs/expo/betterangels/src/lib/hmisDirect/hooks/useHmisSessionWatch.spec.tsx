@@ -23,7 +23,6 @@ const mocks = vi.hoisted(() => {
     user: { id: 'user-1', isHmisUser: true } as
       | { id: string; isHmisUser?: boolean }
       | undefined,
-    flagEnabled: true,
     appBecameActive: false,
     signOut: vi.fn(() => Promise.resolve()),
     checkSession: vi.fn(),
@@ -53,10 +52,6 @@ vi.mock('@monorepo/expo/shared/clients', () => ({
 
 vi.mock('@monorepo/ba-platform', () => ({
   useApiConfig: () => ({ apiUrl: 'https://api.dev.betterangels.la' }),
-}));
-
-vi.mock('@monorepo/react/shared', () => ({
-  useFeatureFlagActive: () => mocks.flagEnabled,
 }));
 
 vi.mock('expo-router', () => ({
@@ -125,7 +120,6 @@ describe('useHmisSessionWatch', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.user = { id: 'user-1', isHmisUser: true };
-    mocks.flagEnabled = true;
     mocks.appBecameActive = false;
     mocks.checkSession.mockResolvedValue(undefined);
   });
@@ -185,15 +179,6 @@ describe('useHmisSessionWatch', () => {
 
     await flushAsyncWork();
     expect(mocks.signOut).not.toHaveBeenCalled();
-  });
-
-  it('does not probe when the feature flag is off', async () => {
-    mocks.flagEnabled = false;
-
-    await renderWatch();
-
-    await flushAsyncWork();
-    expect(mocks.checkSession).not.toHaveBeenCalled();
   });
 
   it('does not probe when the user did not log in via HMIS', async () => {

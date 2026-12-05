@@ -3,7 +3,7 @@ import { ProfilePhotoUploaderHmis } from './ProfilePhotoUploaderHmis';
 
 const mocks = vi.hoisted(() => ({
   uploadClientPhoto: vi.fn(),
-  refetchQueries: vi.fn(),
+  invalidateQueries: vi.fn(),
   incrementClientPhotoVersion: vi.fn(),
   showSnackbar: vi.fn(),
   mediaPickerProps: [] as Array<{
@@ -15,8 +15,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'session-photo' }));
 
-vi.mock('@apollo/client/react', () => ({
-  useApolloClient: () => ({ refetchQueries: mocks.refetchQueries }),
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: mocks.invalidateQueries }),
 }));
 
 // The clients barrel pulls in expo-modules-core, which vitest-native cannot
@@ -71,7 +71,7 @@ async function selectFile(file: unknown) {
 describe('ProfilePhotoUploaderHmis', () => {
   beforeEach(() => {
     mocks.uploadClientPhoto.mockReset();
-    mocks.refetchQueries.mockClear();
+    mocks.invalidateQueries.mockClear();
     mocks.incrementClientPhotoVersion.mockClear();
     mocks.showSnackbar.mockClear();
     mocks.mediaPickerProps.length = 0;
@@ -82,7 +82,7 @@ describe('ProfilePhotoUploaderHmis', () => {
     vi.restoreAllMocks();
   });
 
-  it('uploads the photo and refetches on success', async () => {
+  it('uploads the photo and refreshes the profile on success', async () => {
     mocks.uploadClientPhoto.mockResolvedValue(undefined);
 
     await render(
@@ -97,8 +97,8 @@ describe('ProfilePhotoUploaderHmis', () => {
       'client-1',
       expect.any(FormData),
     );
-    expect(mocks.refetchQueries).toHaveBeenCalledWith({
-      include: [expect.anything()],
+    expect(mocks.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ['hmisDirect', 'client'],
     });
     expect(mocks.incrementClientPhotoVersion).toHaveBeenCalledWith('client-1');
   });
