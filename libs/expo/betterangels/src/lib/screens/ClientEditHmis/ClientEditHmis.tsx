@@ -8,7 +8,6 @@ import { z } from 'zod';
 import { useSnackbar } from '../../hooks';
 import {
   clientDetailToHmisClientProfileType,
-  hasClarityOwnedFields,
   updateClientPayloadHmis,
 } from '../../hmisDirect/adapters';
 import { clientDetailRouteHmis } from '../../hmisDirect/clientDetailRouteHmis';
@@ -17,7 +16,7 @@ import {
   useHmisApiClient,
 } from '../../hmisDirect/hooks';
 import { formConfigHmis, parseAsSectionKeyHmis } from './basicForms/config';
-import { toUpdateClientProfileInputHmis } from './toClientProfileInputsHmis';
+import { submitClientEditHmis } from './submitClientEditHmis';
 
 type TProps = {
   id: string;
@@ -106,10 +105,22 @@ export function ClientEditHmis(props: TProps) {
       ? schemaOutput.parse(values)
       : values) as Partial<THmisClientUpdateInput>;
 
-    // A section that edits only BetterAngels fields (Important Notes) has
-    // nothing Clarity can store; saying "saved" after a no-op request would be
-    // a lie.
-    if (!hasClarityOwnedFields(formValues)) {
+    setIsUpdating(true);
+
+    const result = await submitClientEditHmis({
+      client,
+      formValues,
+      update: async (body) => {
+        await apiClient.updateClient(id, updateClientPayloadHmis(body));
+      },
+    });
+
+    setIsUpdating(false);
+
+    if (result.status === 'unsupported') {
+      // A section that edits only BetterAngels fields (Important Notes) has
+      // nothing Clarity can store; saying "saved" after a no-op request would
+      // be a lie.
       showSnackbar({
         message:
           "This field isn't stored in Clarity, so it can't be saved from here yet.",
@@ -119,28 +130,11 @@ export function ClientEditHmis(props: TProps) {
       return;
     }
 
-    const inputs = toUpdateClientProfileInputHmis(client, formValues);
-
-    if (!inputs) {
-      return;
-    }
-
-    try {
-      setIsUpdating(true);
-
-      // Clarity only takes the columns and screen answers it owns; the
-      // BetterAngels-only fields on the form are Clarity's no-ops.
-      await apiClient.updateClient(id, updateClientPayloadHmis(inputs));
-
-      await refetch();
-
-      // The Clarity-backed screen, not `/client/{id}`: that one reads through
-      // the backend bridge, which holds no HMIS credentials after a device
-      // login.
-      router.dismissTo(clientDetailRouteHmis(id));
-    } catch (error) {
+    if (result.status === 'failed') {
       // The REST error carries the request and response bodies, which hold the
       // client's name, date of birth and contact details. Status only.
+      const error = result.error;
+
       console.error('updateClientHmis failed', {
         status: (error as { status?: unknown } | null)?.status,
         name: error instanceof Error ? error.name : 'unknown',
@@ -150,8 +144,17 @@ export function ClientEditHmis(props: TProps) {
         message: 'Something went wrong. Please try again.',
         type: 'error',
       });
-    } finally {
-      setIsUpdating(false);
+
+      return;
+    }
+
+    if (result.status === 'saved') {
+      await refetch();
+
+      // The Clarity-backed screen, not `/client/{id}`: that one reads through
+      // the backend bridge, which holds no HMIS credentials after a device
+      // login.
+      router.dismissTo(clientDetailRouteHmis(id));
     }
   };
 

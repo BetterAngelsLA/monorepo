@@ -60,9 +60,17 @@ const assigned = <K extends string>(
   }
 };
 
-/** `YYYY-MM-DD`, which is what Clarity stores for a date of birth. */
-const formatDate = (value: string | null | undefined): string | undefined => {
-  if (!value) return undefined;
+/**
+ * `YYYY-MM-DD`, which is what Clarity stores for a date of birth.
+ *
+ * `null` is an explicit clear and is sent as `null`; `undefined` means the
+ * section did not touch the field and is omitted.
+ */
+const formatDate = (
+  value: string | null | undefined,
+): string | null | undefined => {
+  if (value === null) return null;
+  if (value === undefined || value === '') return undefined;
 
   const match = /^\d{4}-\d{2}-\d{2}/.exec(value);
 
@@ -77,6 +85,7 @@ export function updateClientPayloadHmis(
 
   // Plain columns.
   assigned(client, 'first_name', input.firstName ?? undefined);
+  assigned(client, 'alias', input.alias ?? undefined);
   assigned(client, 'last_name', input.lastName ?? undefined);
   assigned(client, 'birth_date', formatDate(input.birthDate));
   assigned(client, 'dob_quality', ordinal(dobQualityToOrdinal, input.dobQuality));

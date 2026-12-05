@@ -45,7 +45,12 @@ export function toUpdateClientProfileInputHmis(
     firstName: inputs.firstName ?? client.firstName ?? '',
     lastName: inputs.lastName ?? client.lastName ?? '',
     alias: inputs.alias ?? client.alias ?? '',
-    birthDate: inputs.birthDate ?? client.birthDate ?? '',
+    // `null` is the user clearing the date; only `undefined` means "not
+    // edited", so a cleared date must not fall back to the client's.
+    birthDate:
+      inputs.birthDate !== undefined
+        ? inputs.birthDate
+        : (client.birthDate ?? null),
     dobQuality: inputs.dobQuality ?? client.dobQuality ?? FALLBACK_DOB_DATA_QUALITY,
     nameQuality:
       inputs.nameQuality ?? client.nameQuality ?? FALLBACK_NAME_DATA_QUALITY,

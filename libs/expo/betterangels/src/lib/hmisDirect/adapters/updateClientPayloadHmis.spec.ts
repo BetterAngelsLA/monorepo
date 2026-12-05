@@ -55,6 +55,17 @@ describe('updateClientPayloadHmis', () => {
     });
   });
 
+  it('sends the alias and an explicitly cleared date', () => {
+    const payload = updateClientPayloadHmis({
+      ...fullInput,
+      alias: 'Enchantress',
+      birthDate: null,
+    });
+
+    expect(payload.client.alias).toBe('Enchantress');
+    expect(payload.client.birth_date).toBeNull();
+  });
+
   it('asks Clarity to return the profile fields the screen renders', () => {
     const { fields } = updateClientPayloadHmis(fullInput);
 
