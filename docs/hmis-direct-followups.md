@@ -161,10 +161,11 @@ Found while reviewing #2760 and walking the client flows.
   Do **not** simply persist `api_url` for the direct client:
   `resolveHmisBaseUrl` resolves the web host and `/api1` paths, and the API
   host does not serve `/api1`. The real choices are:
-  - move the Docs/Files tab to the direct client — its `/api1`
-    `client-file-categories`, `client-file-names` and client-file endpoints
-    are on the web host and use the same cookie session as the other direct
-    reads; or
+  - move the Docs/Files tab to the direct client: add the file-category,
+    file-name and client-file calls to `apiClientHmis` under `/api1` (the
+    routes exist on the web host — they answer 401 unauthenticated — but the
+    direct client has no methods for them yet), so the tab uses the same cookie
+    session as the other direct reads; or
   - keep the older client and seed the API host **and** its `auth_token` at
     login (parse both from `readClarityCookieHeaderHmis`'s raw Cookie header),
     which also means letting the dashboard establish that session before the
