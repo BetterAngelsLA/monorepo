@@ -235,7 +235,11 @@ export function NoteCreateHmis(props: TProps) {
       //    create-client flow uses it: the local row is only a link.
       router.replace(clientDetailRouteHmis(clientHmisId));
     } catch (error) {
-      console.error('[HmisNoteCreate] error:', error);
+      // Status only: the error object carries Clarity's raw response body.
+      console.error(
+        '[HmisNoteCreate] error:',
+        error instanceof Error ? error.name : 'unknown error',
+      );
       showSnackbar({
         message: 'Something went wrong. Please try again.',
         type: 'error',

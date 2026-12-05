@@ -96,9 +96,9 @@ export function NoteEditHmis(props: TProps) {
 
       // The Interactions tab reads Clarity through react-query, so the list
       // would keep rendering the pre-edit title and body.
-      queryClient.invalidateQueries({
-        queryKey: [HMIS_QUERY_KEY_ROOT, 'clientNotes'],
-      });
+      // Root key: the view underneath reads `clientNote`, the list reads
+      // `clientNotes`, and going back does not remount the view.
+      queryClient.invalidateQueries({ queryKey: [HMIS_QUERY_KEY_ROOT] });
 
       router.back();
     } catch (submitError) {

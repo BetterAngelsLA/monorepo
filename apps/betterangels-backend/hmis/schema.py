@@ -77,6 +77,23 @@ class HmisDirective:
     pass
 
 
+HMIS_NOTE_ID_MAX_LENGTH = 50
+
+
+def _require_clarity_id(value: str, what: str) -> None:
+    """Reject an id the link columns cannot hold.
+
+    The ids come from Clarity and are stored in `max_length=50` columns, so an
+    over-long or blank one would reach the INSERT as a `DataError` — a 500 for
+    input the caller can see and fix.
+    """
+    if not value:
+        raise ValidationError(f"Missing {what}")
+
+    if len(value) > HMIS_NOTE_ID_MAX_LENGTH:
+        raise ValidationError(f"{what} is too long")
+
+
 class IsHmisAuthenticated(BasePermission):
     message: str = "You must be logged in to HMIS to access this resource."
 
@@ -415,6 +432,16 @@ class Mutation:
     def create_hmis_note_service_request(
         self, info: Info, data: CreateHmisNoteServiceRequestInput
     ) -> ServiceRequestType:
+        _require_clarity_id(data.note_hmis_id, "Note hmis_id")
+
+        # The note id is Clarity-wide, so a location link already records which
+        # client the note belongs to; a different client id is a caller mistake,
+        # not a second attachment.
+        location_link = HmisNoteLocation.objects.filter(note_hmis_id=data.note_hmis_id).first()
+
+        if location_link is not None and location_link.client_hmis_id != data.client_hmis_id:
+            raise ValidationError("Note is linked to a different client")
+
         with transaction.atomic():
             user = cast(User, get_current_user(info))
 
@@ -467,6 +494,8 @@ class Mutation:
     def remove_hmis_note_service_request(
         self, info: Info, data: RemoveHmisNoteServiceRequestInput
     ) -> DeletedObjectType:
+        _require_clarity_id(data.note_hmis_id, "Note hmis_id")
+
         if not str(data.service_request_id).isdigit():
             raise ValidationError("Invalid service request id")
 
@@ -492,6 +521,9 @@ class Mutation:
         note, as they did when they hung off a note row; the service requests
         themselves stay, because they are real records about the client.
         """
+        _require_clarity_id(data.note_hmis_id, "Note hmis_id")
+        _require_clarity_id(data.client_hmis_id, "Client hmis_id")
+
         user = cast(User, get_current_user(info))
 
         with transaction.atomic():
