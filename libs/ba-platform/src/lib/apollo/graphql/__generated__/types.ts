@@ -620,6 +620,26 @@ export type CreateHmisClientProfileInput = {
 
 export type CreateHmisClientProfilePayload = HmisClientProfileType | OperationInfo;
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+export type CreateHmisClientProgramPayload = OperationInfo | ProgramEnrollmentType;
+
+export type CreateHmisNoteInput = {
+<<<<<<< HEAD
+  clientHmisId: Scalars['String']['input'];
+  clientUniqueIdentifier?: InputMaybe<Scalars['String']['input']>;
+=======
+  hmisClientProfileId: Scalars['String']['input'];
+>>>>>>> 2f39bbedb (refactor(hmis)!: link notes instead of mirroring them (#2741))
+  hmisId: Scalars['String']['input'];
+};
+
+export type CreateHmisNotePayload = HmisNoteType | OperationInfo;
+
+>>>>>>> 39b24f6ab (refactor(hmis)!: identify the client by its Clarity id when linking a note)
+>>>>>>> 5ee0c4835 (refactor(hmis)!: link notes instead of mirroring them (#2741))
 export type CreateHmisNoteServiceRequestInput = {
   clientHmisId: Scalars['String']['input'];
   noteHmisId: Scalars['String']['input'];

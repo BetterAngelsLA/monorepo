@@ -238,6 +238,7 @@ class ApiClient {
     clientId: string,
     payload: Record<string, unknown>,
     clientProgramId?: string,
+<<<<<<< HEAD
   ): Promise<HmisDirectRequestResult<unknown>> {
     const clientPath = `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
       clientId,
@@ -340,6 +341,20 @@ class ApiClient {
       payload,
       'PUT',
     );
+=======
+  ): Promise<HmisDirectRequestResult<unknown>> {
+    const clientPath = `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+      clientId,
+    )}`;
+
+    const path = clientProgramId
+      ? `${clientPath}/client-programs/${encodeURIComponent(
+          clientProgramId,
+        )}/client-notes`
+      : `${clientPath}/client-notes`;
+
+    return this.transport.mutate(path, payload);
+>>>>>>> 2f39bbedb (refactor(hmis)!: link notes instead of mirroring them (#2741))
   }
 }
 

@@ -185,10 +185,14 @@ export function CreateClientProfileHmis() {
         throw new Error(reason ?? 'typename is not HmisClientProfileType');
       }
 
+<<<<<<< HEAD
       // Open the Clarity-backed client screen, keyed by the Clarity id the
       // create returned. `/client/{id}` is the non-HMIS screen, for a
       // different model entirely — the local row here is only a link.
       router.replace(clientDetailRouteHmis(String(created.id)));
+=======
+      router.replace(clientDetailRouteHmis(clarityClientId));
+>>>>>>> 2f39bbedb (refactor(hmis)!: link notes instead of mirroring them (#2741))
     } catch (error) {
       // No payload here either: these errors carry request debug info that can
       // include the response body.

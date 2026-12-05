@@ -2,7 +2,19 @@ import { PlusIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import { IconButton, TextRegular } from '@monorepo/expo/shared/ui-components';
 import { router } from 'expo-router';
+<<<<<<< HEAD
 import { useCallback, useMemo } from 'react';
+=======
+<<<<<<< HEAD
+<<<<<<< HEAD
+import { useCallback, useMemo } from 'react';
+=======
+=======
+import { noteCreateRouteHmis } from '../../../ClientsAddNoteHmis/noteCreateRouteHmis';
+>>>>>>> 2f39bbedb (refactor(hmis)!: link notes instead of mirroring them (#2741))
+import { useCallback } from 'react';
+>>>>>>> 39b24f6ab (refactor(hmis)!: identify the client by its Clarity id when linking a note)
+>>>>>>> 5ee0c4835 (refactor(hmis)!: link notes instead of mirroring them (#2741))
 import { View } from 'react-native';
 import { HmisClientProfileType } from '../../../../apollo';
 import { useClientNotesHmis } from '../../../../hmisDirect/hooks';
@@ -26,7 +38,16 @@ type TProps = { client?: HmisClientProfileType };
 export function ClientInteractionsViewHmis(props: TProps) {
   const { client } = props;
 
+<<<<<<< HEAD
   const clientHmisId = client?.hmisId;
+<<<<<<< HEAD
+=======
+  const clientUniqueIdentifier = client?.uniqueIdentifier;
+=======
+  const clientId = client?.id;
+  const clientHmisId = client?.hmisId;
+>>>>>>> 2f39bbedb (refactor(hmis)!: link notes instead of mirroring them (#2741))
+>>>>>>> 5ee0c4835 (refactor(hmis)!: link notes instead of mirroring them (#2741))
 
   const { data, isFetching, isError, error } = useClientNotesHmis(
     clientHmisId ?? '',
@@ -41,6 +62,72 @@ export function ClientInteractionsViewHmis(props: TProps) {
         bodyText: stripHtml(note.note),
       })),
     [data],
+<<<<<<< HEAD
+=======
+=======
+  const renderHeader = useCallback(
+    (visible: number, total: number | undefined) => {
+      const text =
+        typeof total === 'number'
+          ? `Displaying ${visible} of ${total} notes`
+          : `Displaying ${visible} notes`;
+
+      return (
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: Spacings.xs,
+          }}
+        >
+          <TextRegular size="sm">{text}</TextRegular>
+          <IconButton
+            variant="secondary"
+            borderColor={Colors.WHITE}
+            accessibilityLabel="create an interaction"
+            accessibilityHint="create new interaction"
+            onPress={() => {
+<<<<<<< HEAD
+              if (!clientHmisId) {
+                return;
+              }
+
+              const params = new URLSearchParams({
+                clientId: clientId as string,
+                clientHmisId,
+              });
+
+              if (clientUniqueIdentifier) {
+                params.set('clientUniqueIdentifier', clientUniqueIdentifier);
+              }
+
+              router.navigate(`/notes-hmis/create?${params.toString()}`);
+=======
+              if (!clientId) {
+                return;
+              }
+
+              const route = noteCreateRouteHmis(clientId, clientHmisId);
+
+              if (route) {
+                router.navigate(route);
+              }
+>>>>>>> 2f39bbedb (refactor(hmis)!: link notes instead of mirroring them (#2741))
+            }}
+          >
+            <PlusIcon />
+          </IconButton>
+        </View>
+      );
+    },
+<<<<<<< HEAD
+    [clientId, clientHmisId, clientUniqueIdentifier],
+>>>>>>> 39b24f6ab (refactor(hmis)!: identify the client by its Clarity id when linking a note)
+=======
+    [clientId, clientHmisId],
+>>>>>>> 2f39bbedb (refactor(hmis)!: link notes instead of mirroring them (#2741))
+>>>>>>> 5ee0c4835 (refactor(hmis)!: link notes instead of mirroring them (#2741))
   );
 
   const total = data?._meta?.total_count ?? notes.length;

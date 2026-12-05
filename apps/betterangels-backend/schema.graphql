@@ -627,6 +627,24 @@ input CreateHmisClientProfileInput {
 
 union CreateHmisClientProfilePayload = HmisClientProfileType | OperationInfo
 
+<<<<<<< HEAD
+=======
+union CreateHmisClientProgramPayload = ProgramEnrollmentType | OperationInfo
+
+input CreateHmisNoteInput {
+<<<<<<< HEAD
+  hmisId: String!
+  clientHmisId: String!
+  clientUniqueIdentifier: String = null
+=======
+  hmisClientProfileId: String!
+  hmisId: String!
+>>>>>>> 2f39bbedb (refactor(hmis)!: link notes instead of mirroring them (#2741))
+}
+
+union CreateHmisNotePayload = HmisNoteType | OperationInfo
+
+>>>>>>> 39b24f6ab (refactor(hmis)!: identify the client by its Clarity id when linking a note)
 input CreateHmisNoteServiceRequestInput {
   clientHmisId: String!
   noteHmisId: String!
@@ -3419,7 +3437,6 @@ type UserType {
   hasAcceptedTos: Boolean
   hasAcceptedPrivacyPolicy: Boolean
   username: String
-  isHmisUser: Boolean
   isOutreachAuthorized: Boolean @deprecated(reason: "Use userPermissions check instead.")
 }
 
