@@ -462,13 +462,17 @@ class Mutation:
 
             if existing is None:
                 try:
-                    HmisNoteLocation.objects.create(
-                        organization=organization,
-                        note_hmis_id=data.note_hmis_id,
-                        client_hmis_id=data.client_hmis_id,
-                        location=location,
-                        created_by=user,
-                    )
+                    # Its own savepoint: the failed INSERT aborts the enclosing
+                    # transaction, and the recovery update cannot run inside an
+                    # aborted one.
+                    with transaction.atomic():
+                        HmisNoteLocation.objects.create(
+                            organization=organization,
+                            note_hmis_id=data.note_hmis_id,
+                            client_hmis_id=data.client_hmis_id,
+                            location=location,
+                            created_by=user,
+                        )
                 except IntegrityError:
                     # Two first saves for the same note can both see no row; the
                     # unique note id rejects the loser, which then becomes an
@@ -515,6 +519,17 @@ class Mutation:
 
         if location_link is not None and location_link.client_hmis_id != data.client_hmis_id:
             raise ValidationError("Note is linked to a different client")
+
+        # A note another agency has recorded services against but never gave a
+        # location to would pass the checks above; the service links are the
+        # only tenancy signal it carries.
+        foreign_service_link = (
+            HmisNoteServiceRequest.objects.filter(note_hmis_id=data.note_hmis_id)
+            .exclude(organization_id__in=_hmis_organization_ids(info))
+            .exists()
+        )
+        if foreign_service_link:
+            raise ValidationError("Note is linked to another organization")
 
         with transaction.atomic():
             user = cast(User, get_current_user(info))

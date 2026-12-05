@@ -61,7 +61,8 @@ class Query:
         session = request.session
         is_hmis_user = bool(session.get(HMIS_SESSION_KEY_NAME, False))
 
-        return Task.objects.tasks_for_user(is_hmis_user)  # type: ignore
+        # strawberry_django paginates the queryset the field returns.
+        return Task.objects.tasks_for_user(request.user, is_hmis_user)  # type: ignore[return-value]
 
 
 @strawberry.type

@@ -370,6 +370,42 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         self.assertIn("another organization", payload["messages"][0]["message"])
         self.assertFalse(HmisNoteLocation.objects.filter(note_hmis_id="9002").exists())
 
+    def test_a_service_cannot_be_recorded_on_another_organizations_note(self) -> None:
+        """A note with no location row carries its tenancy in its service links."""
+        baker.make(
+            HmisNoteServiceRequest,
+            note_hmis_id=NOTE_HMIS_ID,
+            service_request=baker.make(ServiceRequest),
+            service_request_type=ServiceRequestTypeEnum.PROVIDED,
+            organization=self.org_2,
+        )
+
+        response = self.execute_graphql(
+            """
+            mutation ($data: CreateHmisNoteServiceRequestInput!) {
+                createHmisNoteServiceRequest(data: $data) {
+                    __typename
+                    ... on OperationInfo { messages { message } }
+                }
+            }
+            """,
+            {
+                "data": {
+                    "clientHmisId": CLIENT_HMIS_ID,
+                    "noteHmisId": NOTE_HMIS_ID,
+                    "serviceOther": "Water bottles",
+                    "serviceRequestType": "PROVIDED",
+                }
+            },
+        )
+
+        payload = response["data"]["createHmisNoteServiceRequest"]
+        self.assertEqual(payload["__typename"], "OperationInfo")
+        self.assertIn("another organization", payload["messages"][0]["message"])
+        self.assertFalse(
+            HmisNoteServiceRequest.objects.filter(note_hmis_id=NOTE_HMIS_ID, organization=self.org_1).exists()
+        )
+
     def test_unlinking_leaves_another_organizations_linkages_alone(self) -> None:
         baker.make(
             HmisNoteLocation,

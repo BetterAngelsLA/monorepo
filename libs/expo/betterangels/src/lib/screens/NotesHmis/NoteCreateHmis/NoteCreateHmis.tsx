@@ -15,6 +15,12 @@ import {
   createdNoteIdHmis,
 } from './buildCreateNoteBodyHmis';
 import {
+  emptySubmitStateHmis,
+  submitCreateNoteHmis,
+  type TSubmitCreateNoteHmisState,
+  type TSubmitCreateNoteHmisStep,
+} from './submitCreateNoteHmis';
+import {
   NoteFormHmis,
   NoteFormSchemaHmis,
   NoteFormSchemaOutputHmis,
@@ -109,20 +115,10 @@ export function NoteCreateHmis(props: TProps) {
     }
   }
 
-  // Set once Clarity has the note: a retry after a later step failed must
-  // attach the rest to that note, not create a duplicate.
-  const createdNoteHmisIdRef = useRef<string | null>(null);
-
-  // Which steps already finished. A retry replays only what failed: tasks and
-  // services are created without a dedupe key, so re-running a completed step
-  // would duplicate them. A failure part-way through a step can still repeat
-  // that step's earlier rows.
-  const appliedStepsRef = useRef({
-    location: false,
-    tasks: false,
-    [ServiceRequestTypeEnum.Provided]: false,
-    [ServiceRequestTypeEnum.Requested]: false,
-  });
+  // The note id and the steps that already finished, shared across retries.
+  const submitStateRef = useRef<TSubmitCreateNoteHmisState>(
+    emptySubmitStateHmis(),
+  );
 
   const methods = useForm<TNoteFormInputsHmis>({
     resolver: zodResolver(NoteFormSchemaHmis),
@@ -132,101 +128,102 @@ export function NoteCreateHmis(props: TProps) {
 
   const onSubmit: SubmitHandler<TNoteFormInputsHmis> = async (values) => {
     try {
-      // 1. Separate Draft Tasks from the Note fields
-      // We do this because 'draftTasks' is not part of the HmisNoteSchemaOutput
+      // 1. Separate Draft Tasks from the Note fields: 'draftTasks' is not part
+      //    of the parsed note.
       const { tasks, ...noteFields } = values;
 
       // 2. Validate/Parse Note fields
       const payload = NoteFormSchemaOutputHmis.parse(noteFields);
       const { location, services, ...rest } = payload;
 
-      // 3. Create the note in Clarity from the device. The backend is not
-      //    involved and never sees the HMIS session.
       const clientProgramId = rest.refClientProgram || undefined;
+      const draftServices = services ?? {};
+      const steps: TSubmitCreateNoteHmisStep[] = [];
 
-      let createdHmisId = createdNoteHmisIdRef.current;
-
-      if (!createdHmisId) {
-        const { data: createdNote } = await apiClient.createNote(
-          clientHmisId,
-          {
-            clientNote: buildCreateNoteBodyHmis(rest, clientProgramId),
-            fields: 'id',
-          },
-          clientProgramId,
-        );
-
-        createdHmisId = createdNoteIdHmis(createdNote);
-
-        if (!createdHmisId) {
-          throw new Error('Clarity did not return a note id');
-        }
-
-        createdNoteHmisIdRef.current = createdHmisId;
-      }
-
-      // 4. Attach what we own to the note Clarity just created. There is no
-      //    local note row: the location, services and tasks name the note by
-      //    its Clarity id.
-      const hmisNoteId = createdHmisId;
-
-      // Everything below names the note by the id Clarity returned.
-      if (location && !appliedStepsRef.current.location) {
-        const locationResponse = await upsertHmisNoteLocation({
-          variables: {
-            data: {
-              clientHmisId,
-              noteHmisId: createdHmisId,
-              location: {
-                point: [location.longitude, location.latitude],
-                address: {
-                  formattedAddress: location.formattedAddress,
-                  addressComponents: JSON.stringify(location.components ?? []),
+      // 3. Attach what we own to the note Clarity creates. There is no local
+      //    note row: the location, services and tasks name the note by its
+      //    Clarity id, and nothing is created until Clarity has that id.
+      if (location) {
+        steps.push({
+          key: 'location',
+          run: async (noteHmisId) => {
+            const locationResponse = await upsertHmisNoteLocation({
+              variables: {
+                data: {
+                  clientHmisId,
+                  noteHmisId,
+                  location: {
+                    point: [location.longitude, location.latitude],
+                    address: {
+                      formattedAddress: location.formattedAddress,
+                      addressComponents: JSON.stringify(
+                        location.components ?? [],
+                      ),
+                    },
+                  },
                 },
               },
-            },
+              errorPolicy: 'all',
+            });
+
+            if (locationResponse.error) {
+              throw new Error(locationResponse.error.message);
+            }
           },
-          errorPolicy: 'all',
         });
-
-        if (locationResponse.error) {
-          throw new Error(locationResponse.error.message);
-        }
-
-        appliedStepsRef.current.location = true;
-      }
-      // 4. Create Tasks (Link to the new Note)
-
-      // Tasks carry the same Clarity client id the note does, so they need no
-      // local client row either.
-      if (!appliedStepsRef.current.tasks) {
-        await applyTasks(tasks, hmisNoteId, clientHmisId);
-
-        appliedStepsRef.current.tasks = true;
       }
 
-      const draftServices = services ?? {};
+      steps.push({
+        key: 'tasks',
+        run: (noteHmisId) => applyTasks(tasks, noteHmisId, clientHmisId),
+      });
 
       for (const type of [
         ServiceRequestTypeEnum.Provided,
         ServiceRequestTypeEnum.Requested,
       ]) {
-        if (!appliedStepsRef.current[type]) {
-          await applyBucket(hmisNoteId, type, draftServices[type]);
-
-          appliedStepsRef.current[type] = true;
-        }
+        steps.push({
+          key: `services-${type}`,
+          run: (noteHmisId) =>
+            applyBucket(noteHmisId, type, draftServices[type]),
+        });
       }
 
-      // The Interactions tab reads Clarity through react-query, not Apollo,
-      // so the new note appears by invalidating that key.
-      queryClient.invalidateQueries({
-        queryKey: [HMIS_QUERY_KEY_ROOT, 'clientNotes'],
-      });
+      // 4. Create the note in Clarity from the device — the backend is not
+      //    involved and never sees the HMIS session — then run the steps.
+      await submitCreateNoteHmis({
+        state: submitStateRef.current,
+        createNote: async () => {
+          const { data: createdNote } = await apiClient.createNote(
+            clientHmisId,
+            {
+              clientNote: buildCreateNoteBodyHmis(rest, clientProgramId),
+              fields: 'id',
+            },
+            clientProgramId,
+          );
 
-      // 5. Success - Redirect. The Clarity screen, for the same reason the
-      //    create-client flow uses it: the local row is only a link.
-      router.replace(clientDetailRouteHmis(clientHmisId));
+          const createdHmisId = createdNoteIdHmis(createdNote);
+
+          if (!createdHmisId) {
+            throw new Error('Clarity did not return a note id');
+          }
+
+          return createdHmisId;
+        },
+        steps,
+        onSaved: () => {
+          // The Interactions tab reads Clarity through react-query, not
+          // Apollo, so the new note appears by invalidating that key.
+          queryClient.invalidateQueries({
+            queryKey: [HMIS_QUERY_KEY_ROOT, 'clientNotes'],
+          });
+
+          // The Clarity screen, for the same reason the create-client flow
+          // uses it: the local row is only a link.
+          router.replace(clientDetailRouteHmis(clientHmisId));
+        },
+      });
     } catch (error) {
       // Status only: the error object carries Clarity's raw response body.
       console.error(
@@ -238,7 +235,7 @@ export function NoteCreateHmis(props: TProps) {
       // own attached. Say so, and let the retry finish the remaining steps
       // against the note that is already there.
       showSnackbar({
-        message: createdNoteHmisIdRef.current
+        message: submitStateRef.current.noteHmisId
           ? 'The note was saved to Clarity, but some of its details were not. Try again to finish.'
           : 'Something went wrong. Please try again.',
         type: 'error',
