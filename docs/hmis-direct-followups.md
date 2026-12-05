@@ -135,6 +135,17 @@ Found while reviewing #2760 and walking the client flows.
   also requires columns it did not return (`personal_id`,
   `unique_identifier`) is unverified — confirm against sandbox before relying
   on partial responses.
+- **The Docs/Files tab is broken after the direct login.** Found on the
+  sandbox (5 Dec): the tab fails with "HMIS API URL not found", and with a host
+  seeded manually it fails with "Resource not found". The file and
+  file-metadata screens use the older `ClientHmis` REST client, which reads
+  `hmis_api_url` from `AsyncStorage` — a value only the old login interceptor
+  ever wrote. The `hmisSessionLink` login never does, so a signed-in device has
+  no base URL for it. Fix by reading Clarity's `api_url` cookie at login and
+  persisting it (plus `hmis_auth_domain`), or by moving those screens to the
+  direct client. Do not ship the persisted value without verifying it against
+  sandbox: the older client joins absolute paths onto the stored base, so the
+  host alone 404s.
 - **Confirm the SSN round-trip.** SSNs are requested with the client detail and
   resent on save when present. Confirm Clarity returns them for a session that
   may read them, and that omitting them (when it does not) leaves them alone.
