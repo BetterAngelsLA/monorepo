@@ -136,16 +136,23 @@ Found while reviewing #2760 and walking the client flows.
   `unique_identifier`) is unverified — confirm against sandbox before relying
   on partial responses.
 - **The Docs/Files tab is broken after the direct login.** Found on the
-  sandbox (5 Dec): the tab fails with "HMIS API URL not found", and with a host
-  seeded manually it fails with "Resource not found". The file and
-  file-metadata screens use the older `ClientHmis` REST client, which reads
-  `hmis_api_url` from `AsyncStorage` — a value only the old login interceptor
-  ever wrote. The `hmisSessionLink` login never does, so a signed-in device has
-  no base URL for it. Fix by reading Clarity's `api_url` cookie at login and
-  persisting it (plus `hmis_auth_domain`), or by moving those screens to the
-  direct client. Do not ship the persisted value without verifying it against
-  sandbox: the older client joins absolute paths onto the stored base, so the
-  host alone 404s.
+  sandbox (5 Dec), and diagnosed in two layers:
+  1. **Base URL.** The file screens use the older `ClientHmis` REST client,
+     which reads `hmis_api_url` from `AsyncStorage` — a value only the retired
+     login interceptor ever wrote. The direct login instead names the API host
+     in Clarity's `api_url` cookie: sandbox is
+     `https://api-betterangels-sandbox.clarityhs.com` (note the `api-` host,
+     not the web host). Reading that cookie and caching it fixes the URL.
+  2. **Auth.** With the correct host the request answers `401`. The older
+     client sends `Authorization: Bearer <auth_token>`, read from an
+     `auth_token` cookie for that API host; the direct login leaves none there
+     (only the web host's `auth0_session_*` / `YII-XSRF-TOKEN`), because the
+     sign-in WebView closes on the `/horizon` transition before the Clarity
+     dashboard's own API calls can establish the API-host session.
+  Next step: either let the WebView reach the dashboard and wait for the API
+  session, have the login exchange its cookies for an API token, or move the
+  file screens to the direct client (cookies on the web host, which the direct
+  client already uses). The URL half alone is not a fix; do not ship it.
 - **Confirm the SSN round-trip.** SSNs are requested with the client detail and
   resent on save when present. Confirm Clarity returns them for a session that
   may read them, and that omitting them (when it does not) leaves them alone.
