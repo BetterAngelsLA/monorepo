@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react-native';
+import { render, waitFor } from '@testing-library/react-native';
 import { View } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HmisRelink } from './HmisRelink';
@@ -125,7 +125,6 @@ describe('HmisRelink', () => {
     );
 
     expect(relink).toHaveBeenCalledTimes(1);
-    expect(screen).toBeTruthy();
 
     resolveRelink();
   });
