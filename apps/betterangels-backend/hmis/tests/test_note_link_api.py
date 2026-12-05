@@ -72,7 +72,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
                     location { id point }
                     providedServices { id }
                     requestedServices { id }
-                    tasks { id summary }
+                    tasks { id summary organization { id } createdBy { id } }
                 }
             }
             """,
@@ -421,7 +421,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
                     location { id address { street } }
                     providedServices { id service { id label } }
                     requestedServices { id }
-                    tasks { id summary }
+                    tasks { id summary organization { id } createdBy { id } }
                 }
             }
         """
@@ -431,8 +431,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
 
         # Six: the caller, the session row, the caller's organizations, the
         # location with its address, the service links with their services, and
-        # the tasks. A per-row query for a service or a task would show up here;
-        # a task's own organization and author are resolved lazily and are not
-        # selected above.
+        # the tasks with their organization and author eagerly loaded. A per-row
+        # query for a service or a task would show up here.
         with self.assertNumQueries(6):
             self.execute_graphql(query, variables)

@@ -5,11 +5,15 @@ from django.test import ignore_warnings
 from model_bakery import baker
 
 from clients.models import ClientProfile
+from common.permissions.utils import PERMISSION_DENIED_MESSAGE
 from common.tests.utils import GraphQLBaseTestCase
+from hmis.models import HmisNoteLocation
 from notes.models import Note
 from tasks.enums import TaskStatusEnum
 from tasks.models import Task
 from tasks.tests.utils import TaskGraphQLUtilsMixin
+
+OTHER_ORG_CLIENT_HMIS_ID = "8201"
 
 
 @ignore_warnings(category=UserWarning)
@@ -172,6 +176,38 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
         self.assertEqual(created_task["description"], "hmis task description")
         self.assertEqual(created_task["status"], TaskStatusEnum.TO_DO.name)
         self.assertEqual(created_task["hmisNoteHmisId"], self.hmis_note_hmis_id)
+
+    def test_create_task_with_another_organizations_client_is_denied(self) -> None:
+        """Clarity scopes which clients a session sees, but our link rows say whose they are.
+
+        A client another agency has written notes about is theirs; a task naming
+        its Clarity id would land in our organization against their client.
+        """
+        self._setup_hmis_session()
+        baker.make(
+            HmisNoteLocation,
+            note_hmis_id="9001",
+            client_hmis_id=OTHER_ORG_CLIENT_HMIS_ID,
+            organization=self.org_2,
+        )
+
+        response = self.create_task_fixture(
+            {
+                "summary": "another agency's client",
+                "clientHmisId": OTHER_ORG_CLIENT_HMIS_ID,
+            }
+        )
+
+        self.assertGraphQLOperationInfo(response, "createTask", PERMISSION_DENIED_MESSAGE, kind="PERMISSION")
+        self.assertFalse(Task.objects.filter(summary="another agency's client").exists())
+
+    def test_create_task_with_a_client_we_hold_nothing_about_is_allowed(self) -> None:
+        """No link rows means no agency has claimed the client; Clarity is the authority."""
+        self._setup_hmis_session()
+
+        response = self.create_task_fixture({"summary": "a new client", "clientHmisId": "another-client"})
+
+        self.assertEqual(response["data"]["createTask"]["summary"], "a new client")
 
     def test_create_task_fails_when_linking_both_note_types(self) -> None:
         """A task links to one note, and ``task_single_parent_check`` is what enforces it.

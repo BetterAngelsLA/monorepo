@@ -77,6 +77,13 @@ export function NoteEditHmis(props: TProps) {
       const originalBody = note?.note ?? '';
       const bodyUnchanged = stripHtml(originalBody) === values.note;
 
+      // Clarity's write is a replace, not a patch: a field left out of the
+      // body is a field cleared. The program is sent back whenever Clarity
+      // returned it, so saving an edit cannot move the note out of its program.
+      // Absent from the response, it is omitted rather than nulled — this
+      // screen never had the value and must not claim the note has none.
+      const clientProgramId = note?.ref_client_program ?? null;
+
       await apiClient.updateNote(clientHmisId, noteHmisId, {
         clientNote: {
           title: values.title,
@@ -85,6 +92,9 @@ export function NoteEditHmis(props: TProps) {
             : toClarityHtmlHmis(values.note),
           // The date is Clarity's; this screen does not change it.
           date: note?.date ?? null,
+          ...(clientProgramId === null
+            ? {}
+            : { ref_client_program: clientProgramId }),
         },
       });
 
@@ -127,7 +137,13 @@ export function NoteEditHmis(props: TProps) {
           errorPolicy: 'all',
         });
       } catch (unlinkError) {
-        console.error('[hmis] unlink after delete failed', unlinkError);
+        // The Apollo error carries Clarity's response, which can echo the
+        // client and note ids: log the operation and the internal note id only.
+        console.error('[hmis] unlink after delete failed', {
+          operation: 'unlinkHmisNote',
+          noteHmisId,
+          failed: unlinkError instanceof Error ? unlinkError.name : 'unknown',
+        });
       }
 
       router.replace(clientDetailRouteHmis(clientHmisId));
@@ -148,22 +164,23 @@ export function NoteEditHmis(props: TProps) {
     }
   };
 
-  const loadState = (
-    <NoteHmisLoadState
-      error={error}
-      isLoading={isLoading}
-      hasNote={!!note}
-      onRelink={() => {
-        void relink();
-      }}
-      onRetry={() => {
-        void refetch();
-      }}
-    />
-  );
-
-  if (loadState || !note) {
-    return loadState;
+  // Gate on the states, not on the element: an element is always truthy, so
+  // testing it would return the component on every render and the form below
+  // would never mount.
+  if (isAuthErrorHmisDirect(error) || isLoading || !note) {
+    return (
+      <NoteHmisLoadState
+        error={error}
+        isLoading={isLoading}
+        hasNote={!!note}
+        onRelink={() => {
+          void relink();
+        }}
+        onRetry={() => {
+          void refetch();
+        }}
+      />
+    );
   }
 
   const disabled = formState.isSubmitting || isDeleting;

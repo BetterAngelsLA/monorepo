@@ -18,6 +18,7 @@ from common.graphql.utils import org_or_deny
 from common.permissions.selectors import can_obj
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE, IsAuthenticated, require_can
 from common.utils import get_or_none
+from hmis.tenancy import client_is_linked_to_another_organization
 from notes.models import Note
 from tasks.models import Task
 from tasks.services import task_create, task_delete, task_update
@@ -91,8 +92,13 @@ class Mutation:
         if client_profile_id := task_data.pop("client_profile", None):
             client_profile = ClientProfile.objects.get(pk=str(client_profile_id))
 
-        # An id, not a row to resolve: the client lives in Clarity.
+        # An id, not a row to resolve: the client lives in Clarity. Clarity
+        # decides who may see a client, but a client another agency has already
+        # written notes about is theirs, and this task would land in our
+        # organization against their client.
         client_hmis_id = str(task_data.pop("client_hmis_id", None) or "")
+        if client_hmis_id and client_is_linked_to_another_organization(current_user, client_hmis_id):
+            raise PermissionDenied(PERMISSION_DENIED_MESSAGE)
 
         # A task may only attach a note from its own org — tasks are readable
         # agency-wide, so a foreign link would plant a task on another org's

@@ -35,6 +35,7 @@ from hmis.models import (
     HmisUserLink,
 )
 from hmis.services import CannotProvisionHmisUser, ensure_hmis_user, fetch_clarity_identity
+from hmis.tenancy import client_is_linked_to_another_organization
 from notes.enums import ServiceRequestStatusEnum, ServiceRequestTypeEnum
 from notes.models import ServiceRequest
 from notes.types import ServiceRequestType
@@ -233,9 +234,9 @@ class Query:
             tasks=cast(
                 list[TaskType],
                 list(
-                    Task.objects.filter(hmis_note_hmis_id=note_hmis_id, organization_id__in=organization_ids).order_by(
-                        "created_at"
-                    )
+                    Task.objects.filter(hmis_note_hmis_id=note_hmis_id, organization_id__in=organization_ids)
+                    .select_related("organization", "created_by", "assignee", "team")
+                    .order_by("created_at")
                 ),
             ),
         )
@@ -428,6 +429,9 @@ class Mutation:
         create first and no reason for a second call to fail: saving the same
         note's location twice should update it.
         """
+        _require_clarity_id(data.note_hmis_id, "Note hmis_id")
+        _require_clarity_id(data.client_hmis_id, "Client hmis_id")
+
         with transaction.atomic():
             organization = _hmis_organization(info)
 
@@ -506,6 +510,11 @@ class Mutation:
 
         with transaction.atomic():
             user = cast(User, get_current_user(info))
+
+            # A note without a location link yet leaves the client the only
+            # tenancy signal we hold.
+            if client_is_linked_to_another_organization(user, data.client_hmis_id):
+                raise ValidationError("Client is linked to another organization")
 
             # The organization namespaces a free-text "other" service and is the
             # tenant of the link row; a standard service carries its own

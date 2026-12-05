@@ -9,7 +9,10 @@ import {
 import { useNavigation, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { resolveHmisBaseUrl } from '../../../hmisDirect/api';
+import {
+  isAuthErrorHmisDirect,
+  resolveHmisBaseUrl,
+} from '../../../hmisDirect/api';
 import {
   useClientNoteHmis,
   useHmisRelink,
@@ -71,22 +74,23 @@ export function NoteViewHmis(props: TProps) {
     });
   }, [clientHmisId, noteHmisId, navigation, router]);
 
-  const loadState = (
-    <NoteHmisLoadState
-      error={error}
-      isLoading={isLoading}
-      hasNote={!!note}
-      onRelink={() => {
-        void relink();
-      }}
-      onRetry={() => {
-        void refetch();
-      }}
-    />
-  );
-
-  if (loadState || !note) {
-    return loadState;
+  // Gate on the states, not on the element: an element is always truthy, so
+  // testing it would return the component on every render and the note below
+  // would never mount.
+  if (isAuthErrorHmisDirect(error) || isLoading || !note) {
+    return (
+      <NoteHmisLoadState
+        error={error}
+        isLoading={isLoading}
+        hasNote={!!note}
+        onRelink={() => {
+          void relink();
+        }}
+        onRetry={() => {
+          void refetch();
+        }}
+      />
+    );
   }
 
   const linkages = linkagesData?.hmisNoteLinkages;
