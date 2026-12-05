@@ -98,7 +98,7 @@ describe('ClientHmis', () => {
 
     expect(view.getByText('client header')).toBeTruthy();
     expect(
-      view.getByText('Profile,Files,Notes,Locations,Tasks'),
+      view.getByText('Profile,Files,Notes,Locations,Tasks,History,Programs'),
     ).toBeTruthy();
     expect(view.getByText('tab content')).toBeTruthy();
   });
