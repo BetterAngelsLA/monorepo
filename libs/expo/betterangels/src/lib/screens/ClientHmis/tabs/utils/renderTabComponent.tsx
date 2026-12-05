@@ -3,12 +3,12 @@ import { THmisClientProfile } from '../../../../apollo';
 import { ClientProfileSectionEnum } from '../../../../screenRouting';
 import { ClientHmisTabEnum, TClientHmisTab } from '../../clientHmisTab';
 import { ClientViewTabEnum } from '../../../Client/clientViewTab';
-import { ClientHistoryViewHmis } from '../../../../hmisDirect/HmisClient/tabs/ClientHistoryViewHmis';
-import { ClientProgramsViewHmis } from '../../../../hmisDirect/HmisClient/tabs/ClientProgramsViewHmis';
 import { ClientDocsViewHmis } from '../ClientDocsViewHmis';
+import { ClientHistoryViewHmis } from '../ClientHistoryViewHmis';
 import { ClientInteractionsViewHmis } from '../ClientInteractionsViewHmis';
 import { ClientLocationsViewHmis } from '../ClientLocationsViewHmis';
 import { ClientProfileViewHmis } from '../ClientProfileViewHmis';
+import { ClientProgramsViewHmis } from '../ClientProgramsViewHmis';
 import { ClientTasksViewHmis } from '../ClientTasksViewHmis';
 
 type RenderArgs = {
