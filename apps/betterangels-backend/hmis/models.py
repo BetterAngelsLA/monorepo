@@ -1,4 +1,3 @@
-
 from django.db import models
 from django_choices_field import TextChoicesField
 from organizations.models import Organization
