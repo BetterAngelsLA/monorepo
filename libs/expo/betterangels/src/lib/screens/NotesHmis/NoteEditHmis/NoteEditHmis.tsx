@@ -5,10 +5,7 @@ import {
   ControlledInput,
   DeleteModal,
   Button,
-  LoadingView,
-  TextBold,
   TextButton,
-  TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -151,53 +148,22 @@ export function NoteEditHmis(props: TProps) {
     }
   };
 
-  if (isAuthErrorHmisDirect(error)) {
-    return (
-      <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT}>
-        <View style={{ gap: Spacings.sm, padding: Spacings.sm }}>
-          <TextBold size="sm">Your HMIS session has expired.</TextBold>
-          <TextRegular size="sm">
-            Sign in to HMIS again to edit this note — it lives in Clarity, not in
-            this app.
-          </TextRegular>
-          <TextButton
-            regular
-            title="Sign in to HMIS"
-            accessibilityHint="sign in to HMIS again"
-            onPress={() => {
-              void relink();
-            }}
-          />
-        </View>
-      </MainScrollContainer>
-    );
-  }
+  const loadState = (
+    <NoteHmisLoadState
+      error={error}
+      isLoading={isLoading}
+      hasNote={!!note}
+      onRelink={() => {
+        void relink();
+      }}
+      onRetry={() => {
+        void refetch();
+      }}
+    />
+  );
 
-  if (isLoading) {
-    return <LoadingView />;
-  }
-
-  // Non-auth failures (deleted in Clarity, a 500, a dropped connection) used to
-  // render nothing at all.
-  if (error || !note) {
-    return (
-      <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT}>
-        <View style={{ gap: Spacings.sm, padding: Spacings.sm }}>
-          <TextBold size="sm">We could not load this note.</TextBold>
-          <TextRegular size="sm">
-            It may have been deleted in Clarity, or the connection dropped.
-          </TextRegular>
-          <TextButton
-            regular
-            title="Try again"
-            accessibilityHint="load the note again"
-            onPress={() => {
-              void refetch();
-            }}
-          />
-        </View>
-      </MainScrollContainer>
-    );
+  if (loadState || !note) {
+    return loadState;
   }
 
   const disabled = formState.isSubmitting || isDeleting;

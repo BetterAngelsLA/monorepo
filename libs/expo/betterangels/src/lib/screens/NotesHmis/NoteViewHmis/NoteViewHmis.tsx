@@ -2,7 +2,6 @@ import { useApiConfig } from '@monorepo/ba-platform';
 import { useQuery } from '@apollo/client/react';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import {
-  LoadingView,
   TextBold,
   TextButton,
   TextRegular,
@@ -10,10 +9,7 @@ import {
 import { useNavigation, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import {
-  isAuthErrorHmisDirect,
-  resolveHmisBaseUrl,
-} from '../../../hmisDirect/api';
+import { resolveHmisBaseUrl } from '../../../hmisDirect/api';
 import {
   useClientNoteHmis,
   useHmisRelink,

@@ -1,6 +1,6 @@
 import { useFeatureFlagActive } from '@monorepo/react/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import useAppState from '../../hooks/appState/useAppState';
 import { useUser } from '../../providers/user/UserProvider';
 import { FeatureFlags } from '../../static';
