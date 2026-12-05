@@ -1,8 +1,7 @@
-import { useApiConfig } from '@monorepo/ba-platform';
 import { useEffect, useRef } from 'react';
 import useAppState from '../../hooks/appState/useAppState';
 import { useUser } from '../../providers/user/UserProvider';
-import { resolveHmisBaseUrl } from '../api/resolveHmisBaseUrl';
+import { useHmisApiClient } from '../hooks/useHmisApiClient';
 import { useHmisRelink } from '../hooks/useHmisRelink';
 
 /**
@@ -12,9 +11,9 @@ import { useHmisRelink } from '../hooks/useHmisRelink';
  */
 export function HmisRelink(): null {
   const { user } = useUser();
-  const { apiUrl } = useApiConfig();
+  const { baseUrl } = useHmisApiClient();
   const { appBecameActive } = useAppState();
-  const relink = useHmisRelink(resolveHmisBaseUrl(apiUrl));
+  const relink = useHmisRelink(baseUrl);
   const inFlight = useRef(false);
 
   useEffect(() => {

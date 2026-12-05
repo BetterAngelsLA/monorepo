@@ -2,7 +2,8 @@ import type {
   HmisNameQualityEnum,
   HmisSuffixEnum,
 } from '@monorepo/ba-platform/types';
-import { CLIENT_DETAIL_FIELDS_DEFAULT } from '../api/constants';
+import type { TCreateClientPayloadHmisDirect } from '../api';
+import { HUD_NOT_COLLECTED } from './constantsHmis';
 import {
   nameQualityToOrdinal,
   ordinal,
@@ -12,11 +13,10 @@ import {
 /**
  * The body Clarity expects when a client is created from the device.
  *
- * `name_quality` and `name_suffix` are ordinals, not GraphQL enum names: the
+ * `name_quality` and `name_suffix` are ordinals, not enum names: the
  * form works in names ("FULL", "NO_ANSWER") and Clarity rejects anything but
  * the ordinal with "Quality of Name is invalid". The remaining fields are the
- * defaults the retired backend bridge sent, which Clarity accepts for a client
- * with no supplementary answers.
+ * defaults Clarity accepts for a client with no supplementary answers.
  */
 export type TCreateClientPayloadHmisDirectInput = {
   firstName: string;
@@ -26,15 +26,6 @@ export type TCreateClientPayloadHmisDirectInput = {
   alias?: string | null;
   nameSuffix?: HmisSuffixEnum | null;
 };
-
-export type TCreateClientPayloadHmisDirect = {
-  client: Record<string, unknown>;
-  screenValues: Record<string, unknown>;
-  fields: string;
-};
-
-/** HUD 99: data not collected. */
-const NOT_COLLECTED = 99;
 
 export function createClientPayload(
   input: TCreateClientPayloadHmisDirectInput,
@@ -48,17 +39,19 @@ export function createClientPayload(
       // was given, and 2 ("partial, street name, or code name reported") is the
       // same fallback the edit form uses.
       name_quality: ordinal(nameQualityToOrdinal, input.nameQuality) ?? 2,
-      dob_quality: NOT_COLLECTED,
-      ssn_quality: NOT_COLLECTED,
+      dob_quality: HUD_NOT_COLLECTED,
+      ssn_quality: HUD_NOT_COLLECTED,
     },
     screenValues: {
       alias: input.alias ?? null,
-      gender: [NOT_COLLECTED],
+      gender: [HUD_NOT_COLLECTED],
       name_middle: input.nameMiddle ?? null,
       name_suffix: ordinal(suffixToOrdinal, input.nameSuffix) ?? 9,
-      race_ethnicity: [NOT_COLLECTED],
-      veteran: NOT_COLLECTED,
+      race_ethnicity: [HUD_NOT_COLLECTED],
+      veteran: HUD_NOT_COLLECTED,
     },
-    fields: CLIENT_DETAIL_FIELDS_DEFAULT.join(','),
+    // Only the id is read back; asking for the profile would put SSNs in a
+    // response nobody uses.
+    fields: 'id',
   };
 }

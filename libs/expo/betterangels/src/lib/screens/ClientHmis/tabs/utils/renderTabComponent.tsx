@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { HmisClientProfileType } from '../../../../apollo';
+import { THmisClientProfile } from '../../../../apollo';
 import { ClientProfileSectionEnum } from '../../../../screenRouting';
 import { ClientViewTabEnum } from '../../../Client/clientViewTab';
 import { ClientDocsViewHmis } from '../ClientDocsViewHmis';
@@ -9,7 +9,7 @@ import { ClientProfileViewHmis } from '../ClientProfileViewHmis';
 import { ClientTasksViewHmis } from '../ClientTasksViewHmis';
 
 type RenderArgs = {
-  client?: HmisClientProfileType;
+  client?: THmisClientProfile;
   openCard?: ClientProfileSectionEnum | null;
 };
 

@@ -1,4 +1,4 @@
-import { HmisClientProfileType } from '@monorepo/ba-platform/types';
+import type { THmisClientProfile } from '@monorepo/ba-platform/types';
 import { HmisDirectClientDetail } from '../api';
 import {
   dobQualityOrdinalToEnumNameHmisDirect,
@@ -16,19 +16,17 @@ import {
  * Map a Clarity client detail payload to the shape the HMIS UI components
  * (`ClientProfileHeaderHmis`, profile cards) expect.
  *
- * Same cast pattern as `clientSearchItemToHmisClientProfileType`: only the
+ * Same cast pattern as `clientSearchItemToHmisClientProfile`: only the
  * subset the rendered components consume is mapped. BA-only fields (CA ID,
  * living situation, pronouns, …) don't exist in Clarity and stay unset.
- * Enum ordinals are converted to the GraphQL enum names the existing display
- * maps key on.
+ * Enum ordinals are converted to the enum names the display maps key on.
  */
-export const clientDetailToHmisClientProfileType = (
+export const clientDetailToHmisClientProfile = (
   detail: HmisDirectClientDetail,
-): HmisClientProfileType => {
+): THmisClientProfile => {
   const sub = detail.screenValues ?? {};
 
   return {
-    __typename: 'HmisClientProfileType',
     id: String(detail.id),
     hmisId: String(detail.id),
     uniqueIdentifier: detail.unique_identifier ?? null,
@@ -75,5 +73,5 @@ export const clientDetailToHmisClientProfileType = (
       veteranOrdinalToEnumNameHmisDirect,
       sub.veteran ?? detail.veteran,
     ),
-  } as unknown as HmisClientProfileType;
+  };
 };

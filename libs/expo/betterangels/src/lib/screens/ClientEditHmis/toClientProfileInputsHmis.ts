@@ -1,5 +1,5 @@
 import type { THmisClientUpdateInput } from '@monorepo/ba-platform/types';
-import { HmisClientProfileType } from '../../apollo';
+import { THmisClientProfile } from '../../apollo';
 import {
   FALLBACK_DOB_DATA_QUALITY,
   FALLBACK_GENDER,
@@ -33,13 +33,9 @@ function firstNonEmptyArray<T>(
  * a partial edit safe to send as a full body.
  */
 export function toUpdateClientProfileInputHmis(
-  client: HmisClientProfileType,
+  client: THmisClientProfile,
   inputs: Partial<THmisClientUpdateInput>,
-): THmisClientUpdateInput | null {
-  if (!inputs || !client) {
-    return null;
-  }
-
+): THmisClientUpdateInput {
   return {
     // Overlaid from the form, then from the client, then the HUD default.
     firstName: inputs.firstName ?? client.firstName ?? '',

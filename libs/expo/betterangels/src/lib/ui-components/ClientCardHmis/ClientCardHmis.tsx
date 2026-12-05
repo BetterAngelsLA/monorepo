@@ -1,7 +1,6 @@
 import { useClientPhotoContentUriHmis } from '@monorepo/expo/shared/clients';
 import {
   IdCardOutlineIcon,
-  LocationDotIcon,
   UserOutlineIcon,
 } from '@monorepo/expo/shared/icons';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
@@ -11,12 +10,11 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { HmisClientProfileType, HmisSuffixEnum } from '../../apollo';
+import { THmisClientProfile, HmisSuffixEnum } from '../../apollo';
 import { enumDisplaySuffixHmis } from '../../static';
-import { formatHeight } from '../ClientCard/utils/formatHeight';
 import { formatScalarDate } from '@monorepo/shared/scalars';
 export interface IClientCardProps {
-  client: HmisClientProfileType;
+  client: THmisClientProfile;
   onPress?: () => void;
 }
 
@@ -29,14 +27,11 @@ export function ClientCardHmis(props: IClientCardProps) {
       birthDate,
       alias,
       nameSuffix,
-      heightInInches,
-      residenceAddress,
       age,
       uniqueIdentifier,
     },
     onPress,
   } = props;
-  const formattedHeight = formatHeight(heightInInches ?? 0);
   const { thumbnailUri, headers } = useClientPhotoContentUriHmis(clientId);
 
   return (
@@ -66,28 +61,13 @@ export function ClientCardHmis(props: IClientCardProps) {
           {alias && `(${alias})`}
         </TextBold>
 
-        {!!(birthDate || formattedHeight) && (
+        {!!birthDate && (
           <View style={styles.row}>
             <UserOutlineIcon mr="xxs" size="sm" color={Colors.NEUTRAL_DARK} />
-            {!!birthDate && (
-              <TextRegular size="xs">
-                {formatScalarDate(birthDate, 'MM/dd/yyyy')}
-                {typeof age === 'number' ? ` (${age})` : ''}
-              </TextRegular>
-            )}
-            {!!birthDate && !!formattedHeight && (
-              <TextRegular size="xs"> | </TextRegular>
-            )}
-            {!!formattedHeight && (
-              <TextRegular size="xs">Height: {formattedHeight}</TextRegular>
-            )}
-          </View>
-        )}
-
-        {!!residenceAddress && (
-          <View style={styles.row}>
-            <LocationDotIcon size="sm" mr="xxs" color={Colors.NEUTRAL_DARK} />
-            <TextRegular size="xs">{residenceAddress}</TextRegular>
+            <TextRegular size="xs">
+              {formatScalarDate(birthDate, 'MM/dd/yyyy')}
+              {typeof age === 'number' ? ` (${age})` : ''}
+            </TextRegular>
           </View>
         )}
 

@@ -2,6 +2,7 @@ export * from './useClientNoteHmis';
 export * from './useHmisApiClient';
 export * from './useClientHistoryHmis';
 export * from './useClientHmis';
+export * from './useClientProfileHmis';
 export * from './useClientNotesHmis';
 export * from './useClientProgramsHmis';
 export * from './useHmisSessionWatch';

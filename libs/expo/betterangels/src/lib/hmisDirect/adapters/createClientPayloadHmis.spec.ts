@@ -1,4 +1,7 @@
-import { HmisNameQualityEnum, HmisSuffixEnum } from '@monorepo/ba-platform/types';
+import {
+  HmisNameQualityEnum,
+  HmisSuffixEnum,
+} from '@monorepo/ba-platform/types';
 import { createClientPayload } from './createClientPayloadHmis';
 
 describe('createClientPayload', () => {

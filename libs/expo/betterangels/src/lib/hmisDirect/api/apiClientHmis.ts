@@ -25,11 +25,14 @@ import type {
   HmisDirectRequestResult,
   SearchClientsPayloadHmisDirect,
   SearchClientsResponseHmisDirect,
+  TClientProgramEnrolmentHmisDirect,
+  TCreateClientPayloadHmisDirect,
+  TUpdateClientPayloadHmisDirect,
 } from './types';
 
 /**
- * Direct HMIS ("prod") REST client — experimental, gated by
- * `FeatureFlags.HMIS_DIRECT_DEMO`. Named `Api…` so the transport class isn't
+ * Direct HMIS ("prod") REST client — experimental, for HMIS sessions. Named
+ * `Api…` so the transport class isn't
  * confused with an HMIS client (person) record.
  *
  * Feature-private: not exported from the `lib/hmisDirect` barrel, so it can't
@@ -201,7 +204,7 @@ class ApiClient {
    * The payload mirrors Clarity's own shape: `{ client: {...}, screenValues: {...} }`.
    */
   createClient(
-    payload: Record<string, unknown>,
+    payload: TCreateClientPayloadHmisDirect,
   ): Promise<HmisDirectRequestResult<HmisDirectClientDetail>> {
     return this.transport.mutate<HmisDirectClientDetail>(
       HMIS_DIRECT_CLIENTS_PATH,
@@ -216,7 +219,7 @@ class ApiClient {
    */
   createClientProgram(
     clientId: string,
-    payload: Record<string, unknown>,
+    payload: TClientProgramEnrolmentHmisDirect,
   ): Promise<HmisDirectRequestResult<unknown>> {
     return this.transport.mutate(
       `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
@@ -339,7 +342,7 @@ class ApiClient {
    */
   updateClient(
     clientId: string,
-    payload: Record<string, unknown>,
+    payload: TUpdateClientPayloadHmisDirect,
   ): Promise<HmisDirectRequestResult<HmisDirectClientDetail>> {
     return this.transport.mutate<HmisDirectClientDetail>(
       `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(clientId)}`,
@@ -350,7 +353,6 @@ class ApiClient {
 }
 
 // Factory function to create ApiClient
-export const createApiClientHmis = (baseUrl: string) =>
-  new ApiClient(baseUrl);
+export const createApiClientHmis = (baseUrl: string) => new ApiClient(baseUrl);
 
 export { ApiClient };

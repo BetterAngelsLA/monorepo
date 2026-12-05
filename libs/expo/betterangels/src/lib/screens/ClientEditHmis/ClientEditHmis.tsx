@@ -1,18 +1,16 @@
-import type { THmisClientUpdateInput } from '@monorepo/ba-platform/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Form, LoadingView } from '@monorepo/expo/shared/ui-components';
 import { useNavigation, useRouter } from 'expo-router';
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useSnackbar } from '../../hooks';
 import {
-  clientDetailToHmisClientProfileType,
   updateClientPayloadHmis,
 } from '../../hmisDirect/adapters';
 import { clientDetailRouteHmis } from '../../hmisDirect/clientDetailRouteHmis';
 import {
-  useClientHmis,
+  useClientProfileHmis,
   useHmisApiClient,
 } from '../../hmisDirect/hooks';
 import { formConfigHmis, parseAsSectionKeyHmis } from './basicForms/config';
@@ -69,18 +67,10 @@ export function ClientEditHmis(props: TProps) {
   });
 
   const {
-    data: clientDetail,
+    client,
     isLoading: clientDataLoading,
     refetch,
-  } = useClientHmis(id);
-
-  const client = useMemo(
-    () =>
-      clientDetail
-        ? clientDetailToHmisClientProfileType(clientDetail)
-        : undefined,
-    [clientDetail],
-  );
+  } = useClientProfileHmis(id);
 
   useEffect(() => {
     if (!client) {
@@ -101,9 +91,7 @@ export function ClientEditHmis(props: TProps) {
       return;
     }
 
-    const formValues = (schemaOutput
-      ? schemaOutput.parse(values)
-      : values) as Partial<THmisClientUpdateInput>;
+    const formValues = schemaOutput.parse(values);
 
     setIsUpdating(true);
 
@@ -118,9 +106,8 @@ export function ClientEditHmis(props: TProps) {
     setIsUpdating(false);
 
     if (result.status === 'unsupported') {
-      // A section that edits only BetterAngels fields (Important Notes) has
-      // nothing Clarity can store; saying "saved" after a no-op request would
-      // be a lie.
+      // A section that edits only BetterAngels fields has nothing Clarity can
+      // store; saying "saved" after a no-op request would be a lie.
       showSnackbar({
         message:
           "This field isn't stored in Clarity, so it can't be saved from here yet.",

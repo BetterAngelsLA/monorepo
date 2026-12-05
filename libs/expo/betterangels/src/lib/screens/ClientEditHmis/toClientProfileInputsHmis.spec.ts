@@ -6,7 +6,7 @@ import {
   HmisSsnQualityEnum,
   HmisSuffixEnum,
   HmisVeteranStatusEnum,
-  type HmisClientProfileType,
+  type THmisClientProfile,
 } from '@monorepo/ba-platform/types';
 import { hasClarityOwnedFields } from '../../hmisDirect/adapters';
 import { toUpdateClientProfileInputHmis } from './toClientProfileInputsHmis';
@@ -30,7 +30,7 @@ const client = {
   raceEthnicity: [HmisRaceEnum.Black],
   additionalRaceEthnicityDetail: '',
   veteran: HmisVeteranStatusEnum.No,
-} as unknown as HmisClientProfileType;
+} as unknown as THmisClientProfile;
 
 describe('toUpdateClientProfileInputHmis', () => {
   it('keeps the fields the section did not edit', () => {
@@ -66,7 +66,7 @@ describe('toUpdateClientProfileInputHmis', () => {
   });
 
   it('falls back when the client has no value and the form has none either', () => {
-    const bare = { id: '1' } as unknown as HmisClientProfileType;
+    const bare = { id: '1' } as unknown as THmisClientProfile;
 
     const merged = toUpdateClientProfileInputHmis(bare, {});
 

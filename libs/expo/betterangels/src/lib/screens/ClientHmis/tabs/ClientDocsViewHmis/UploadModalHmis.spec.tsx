@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react-native';
 import { ReactNode } from 'react';
 import { View } from 'react-native';
-import { HmisClientProfileType } from '../../../../apollo';
+import { THmisClientProfile } from '../../../../apollo';
 import UploadModalHmis from './UploadModalHmis';
 
 const mocks = vi.hoisted(() => {
@@ -122,7 +122,7 @@ const client = {
   id: 'c1',
   hmisId: 'hmis1',
   uniqueIdentifier: 'U-123',
-} as unknown as HmisClientProfileType;
+} as unknown as THmisClientProfile;
 
 const sampleFile = {
   uri: 'file://doc.pdf',

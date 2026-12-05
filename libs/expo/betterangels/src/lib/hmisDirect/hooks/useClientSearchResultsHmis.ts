@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { clientSearchItemToHmisClientProfileType } from '../adapters';
+import { clientSearchItemToHmisClientProfile } from '../adapters';
 import { useSearchClientsHmis } from './useSearchClientsHmis';
 
 /**
@@ -14,7 +14,7 @@ export function useClientSearchResultsHmis(search: string) {
   const query = useSearchClientsHmis(search);
 
   const clients = useMemo(
-    () => (query.data?.items ?? []).map(clientSearchItemToHmisClientProfileType),
+    () => (query.data?.items ?? []).map(clientSearchItemToHmisClientProfile),
     [query.data]
   );
 

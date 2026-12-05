@@ -18,11 +18,10 @@ import {
 } from './enumOrdinalMapsHmis';
 
 /**
- * The reverse of the read-path maps: GraphQL enum name -> Clarity's ordinal.
+ * The reverse of the read-path maps: app enum name -> Clarity's ordinal.
  *
  * Clarity's write endpoints take the ordinals (1 = full name reported, 9 =
- * client prefers not to answer, …), while the app works in the GraphQL enum
- * names. Sending a name where Clarity expects an ordinal is rejected as
+ * client prefers not to answer, …), while the app works in enum names. Sending a name where Clarity expects an ordinal is rejected as
  * "Quality of Name is invalid", so every write goes through these.
  */
 export type TEnumToOrdinal<T extends string> = Partial<Record<T, number>>;
@@ -41,31 +40,32 @@ const invert = <T extends string>(
   return inverted;
 };
 
-export const nameQualityToOrdinal: TEnumToOrdinal<HmisNameQualityEnum> =
-  invert(nameQualityOrdinalToEnumNameHmisDirect);
+export const nameQualityToOrdinal: TEnumToOrdinal<HmisNameQualityEnum> = invert(
+  nameQualityOrdinalToEnumNameHmisDirect,
+);
 
 export const dobQualityToOrdinal: TEnumToOrdinal<HmisDobQualityEnum> = invert(
-  dobQualityOrdinalToEnumNameHmisDirect
+  dobQualityOrdinalToEnumNameHmisDirect,
 );
 
 export const ssnQualityToOrdinal: TEnumToOrdinal<HmisSsnQualityEnum> = invert(
-  ssnQualityOrdinalToEnumNameHmisDirect
+  ssnQualityOrdinalToEnumNameHmisDirect,
 );
 
 export const suffixToOrdinal: TEnumToOrdinal<HmisSuffixEnum> = invert(
-  suffixOrdinalToEnumNameHmisDirect
+  suffixOrdinalToEnumNameHmisDirect,
 );
 
 export const veteranToOrdinal: TEnumToOrdinal<HmisVeteranStatusEnum> = invert(
-  veteranOrdinalToEnumNameHmisDirect
+  veteranOrdinalToEnumNameHmisDirect,
 );
 
 export const genderToOrdinal: TEnumToOrdinal<HmisGenderEnum> = invert(
-  genderOrdinalToEnumNameHmisDirect
+  genderOrdinalToEnumNameHmisDirect,
 );
 
 export const raceToOrdinal: TEnumToOrdinal<HmisRaceEnum> = invert(
-  raceOrdinalToEnumNameHmisDirect
+  raceOrdinalToEnumNameHmisDirect,
 );
 
 /** A single enum name as Clarity's ordinal, or undefined when unset. */
@@ -82,3 +82,20 @@ export const ordinals = <T extends string>(
   (values ?? [])
     .map((value) => map[value])
     .filter((value): value is number => value != null);
+
+/**
+ * A string that is already one of `values`, or `null` when it is not.
+ *
+ * Clarity's search response returns enum names, not ordinals; this keeps the
+ * unknown case out of the view model instead of casting it in.
+ */
+export function enumNameHmis<T extends string>(
+  values: Record<string, string>,
+  value: string | null | undefined,
+): T | null {
+  if (!value) return null;
+
+  return (Object.values(values) as string[]).includes(value)
+    ? (value as T)
+    : null;
+}

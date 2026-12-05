@@ -11,8 +11,8 @@ import {
 /**
  * Clarity returns ordinal codes for HMIS enum fields (e.g. `gender: [0, 3]`,
  * `name_suffix: 1`). These maps translate those codes back to the GraphQL
- * enum names the existing HMIS display maps key on — the same conversion the
- * BA backend performs (ordinals come from `hmis/enums.py`).
+ * enum names the existing HMIS display maps key on — the ordinals are the HUD
+ * data-standard codes Clarity returns.
  */
 
 export const nameQualityOrdinalToEnumNameHmisDirect: Partial<
@@ -138,7 +138,7 @@ export const mapOrdinalListToEnumNamesHmisDirect = <T extends string>(
 
 /** Reverse of an ordinal map: the enum name a write has to send. */
 const invertOrdinalMap = <T extends string>(
-  ordinalMap: Partial<Record<number, T>>
+  ordinalMap: Partial<Record<number, T>>,
 ): Partial<Record<T, number>> => {
   const inverted: Partial<Record<T, number>> = {};
 
@@ -159,9 +159,9 @@ const invertOrdinalMap = <T extends string>(
  * code (`2`) is accepted by the API and stored as "not collected".
  */
 export const nameQualityEnumNameToOrdinalHmisDirect = invertOrdinalMap(
-  nameQualityOrdinalToEnumNameHmisDirect
+  nameQualityOrdinalToEnumNameHmisDirect,
 );
 
 export const suffixEnumNameToOrdinalHmisDirect = invertOrdinalMap(
-  suffixOrdinalToEnumNameHmisDirect
+  suffixOrdinalToEnumNameHmisDirect,
 );

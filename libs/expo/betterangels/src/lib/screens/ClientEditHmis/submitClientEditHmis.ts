@@ -1,13 +1,11 @@
 import type { THmisClientUpdateInput } from '@monorepo/ba-platform/types';
-import { HmisClientProfileType } from '../../apollo';
+import { THmisClientProfile } from '../../apollo';
 import { hasClarityOwnedFields } from '../../hmisDirect/adapters';
 import { toUpdateClientProfileInputHmis } from './toClientProfileInputsHmis';
 
 export type TSubmitClientEditHmisResult =
   /** The section edits nothing Clarity owns; nothing was sent. */
   | { status: 'unsupported' }
-  /** There was nothing to send; the caller should treat it as a no-op. */
-  | { status: 'unchanged' }
   | { status: 'saved' }
   /** The request failed; the caller reports it and re-enables the form. */
   | { status: 'failed'; error: unknown };
@@ -21,7 +19,7 @@ export type TSubmitClientEditHmisResult =
  * rather than swallowed.
  */
 export async function submitClientEditHmis(args: {
-  client: HmisClientProfileType;
+  client: THmisClientProfile;
   formValues: Partial<THmisClientUpdateInput>;
   update: (body: THmisClientUpdateInput) => Promise<void>;
 }): Promise<TSubmitClientEditHmisResult> {
@@ -32,10 +30,6 @@ export async function submitClientEditHmis(args: {
   }
 
   const body = toUpdateClientProfileInputHmis(client, formValues);
-
-  if (!body) {
-    return { status: 'unchanged' };
-  }
 
   try {
     await update(body);

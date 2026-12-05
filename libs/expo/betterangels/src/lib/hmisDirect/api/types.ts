@@ -308,3 +308,22 @@ export interface GetClientNotesResponseHmisDirect {
   _meta?: HmisDirectPaginationMeta;
   _links?: Record<string, unknown>;
 }
+
+/** The `{ client, screenValues }` envelope Clarity's write endpoints take. */
+export type TClientWritePayloadHmisDirect = {
+  client: Record<string, unknown>;
+  screenValues: Record<string, unknown>;
+};
+
+/** A create also names the response fields it wants back. */
+export type TCreateClientPayloadHmisDirect = TClientWritePayloadHmisDirect & {
+  fields: string;
+};
+
+export type TUpdateClientPayloadHmisDirect = TClientWritePayloadHmisDirect;
+
+export type TClientProgramEnrolmentHmisDirect = {
+  programId: number;
+  sex: number;
+  screenValues: Record<string, unknown>;
+};

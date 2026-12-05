@@ -5,6 +5,7 @@ import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 
 import { clientDetailRouteHmis } from '../../hmisDirect/clientDetailRouteHmis';
 import { createClientPayload } from '../../hmisDirect/adapters/createClientPayloadHmis';
+import { createDefaultProgramEnrolmentHmis } from '../../hmisDirect/adapters/createDefaultProgramEnrolmentHmis';
 import { useHmisApiClient } from '../../hmisDirect/hooks';
 import { useSnackbar } from '../../hooks';
 import {
@@ -17,9 +18,6 @@ import {
   FALLBACK_NAME_DATA_QUALITY,
   FALLBACK_NAME_SUFFIX,
 } from '../ClientEditHmis/constants';
-
-/** Default program every new client is enrolled into, mirroring the old bridge. */
-const DEFAULT_PROGRAM_HMIS_ID = 2;
 
 export function CreateClientProfileHmis() {
   const router = useRouter();
@@ -63,42 +61,28 @@ export function CreateClientProfileHmis() {
       // 2. Enrol in the default program. Best-effort: a missing program must
       //    not discard a client that already exists in Clarity.
       try {
-        await apiClient.createClientProgram(String(created.id), {
-          programId: DEFAULT_PROGRAM_HMIS_ID,
-          sex: 99,
-          screenValues: {
-            disabled: 99,
-            enrollment_coc: 'Default',
-            health_chronic: 99,
-            health_dev_disability: 99,
-            health_hiv: 99,
-            health_insurance: 99,
-            health_mental: 99,
-            health_phys_disability: 99,
-            health_substance_abuse: 99,
-            program_date: '2001-01-01',
-          },
-        });
+        await apiClient.createClientProgram(
+          clarityClientId,
+          createDefaultProgramEnrolmentHmis(),
+        );
       } catch (enrolError) {
         // No payload: the debug info on these errors carries the response body,
         // and that body names the client. Status only.
-        console.error(
-          '[createClientProgram] enrolment failed',
-          enrolError instanceof Error ? enrolError.message : 'unknown error',
-        );
+        console.error('[createClientProgram] enrolment failed', {
+          name: enrolError instanceof Error ? enrolError.name : 'unknown',
+        });
       }
 
       // 3. Open the Clarity-backed client screen, keyed by the Clarity id the
       //    create returned. `/client/{id}` is the non-HMIS screen, for a
       //    different model entirely.
-      router.replace(clientDetailRouteHmis(String(created.id)));
+      router.replace(clientDetailRouteHmis(clarityClientId));
     } catch (error) {
       // No payload here either: these errors carry request debug info that can
       // include the response body.
-      console.error(
-        '[createClientProfileHmis] failed',
-        error instanceof Error ? error.message : 'unknown error',
-      );
+      console.error('[createClientProfileHmis] failed', {
+        name: error instanceof Error ? error.name : 'unknown',
+      });
 
       if (clarityClientId) {
         showSnackbar({

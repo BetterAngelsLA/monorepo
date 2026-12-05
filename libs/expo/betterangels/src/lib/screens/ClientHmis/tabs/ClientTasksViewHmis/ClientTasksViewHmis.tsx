@@ -10,7 +10,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
-  HmisClientProfileType,
+  THmisClientProfile,
   TaskStatusEnum,
   TaskType,
   toTaskFilter,
@@ -46,7 +46,7 @@ function getInitialTaskFilters(): TModelFilters {
 }
 
 type TProps = {
-  client: HmisClientProfileType | undefined;
+  client: THmisClientProfile | undefined;
 };
 
 export function ClientTasksViewHmis(props: TProps) {

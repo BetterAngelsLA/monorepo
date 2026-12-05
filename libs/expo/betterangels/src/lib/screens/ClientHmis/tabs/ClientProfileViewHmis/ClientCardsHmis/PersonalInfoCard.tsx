@@ -1,11 +1,10 @@
+import { formatScalarDate } from '@monorepo/shared/scalars';
 import {
-  HmisClientProfileType,
+  THmisClientProfile,
   HmisDobQualityEnum,
   HmisVeteranStatusEnum,
 } from '../../../../../apollo';
 import {
-  enumDisplayLanguage,
-  enumDisplayLivingSituation,
   enumDobQualityHmis,
   enumVeteranStatusHmis,
 } from '../../../../../static';
@@ -14,29 +13,17 @@ import {
   ClientProfileCardContainer,
   TClientProfileCardItem,
 } from '../../../../../ui-components';
-import { formatScalarDate } from '@monorepo/shared/scalars';
 
 type TProps = {
-  client?: HmisClientProfileType;
+  client?: THmisClientProfile;
 };
 
 export function PersonalInfoCardHmis(props: TProps) {
   const { client } = props;
 
-  const {
-    birthDate,
-    dobQuality,
-    veteran,
-    californiaId,
-    preferredLanguage,
-    livingSituation,
-    unhousedStartDate,
-  } = client || {};
+  const { birthDate, dobQuality, veteran } = client || {};
 
   const formattedDob = birthDate && formatScalarDate(birthDate, 'MM/dd/yyyy');
-
-  const formattedUnhousedStartDate =
-    unhousedStartDate && formatScalarDate(unhousedStartDate, 'MM/dd/yyyy');
 
   const content: TClientProfileCardItem[] = [
     {
@@ -50,22 +37,6 @@ export function PersonalInfoCardHmis(props: TProps) {
     {
       header: ['Veteran Status'],
       rows: [[enumVeteranStatusHmis[veteran as HmisVeteranStatusEnum]]],
-    },
-    {
-      header: ['CA ID#'],
-      rows: [[californiaId]],
-    },
-    {
-      header: ['Preferred Language'],
-      rows: [[preferredLanguage && enumDisplayLanguage[preferredLanguage]]],
-    },
-    {
-      header: ['Living Situation'],
-      rows: [[livingSituation && enumDisplayLivingSituation[livingSituation]]],
-    },
-    {
-      header: ['Approximate Date Homelessness Started'],
-      rows: [[unhousedStartDate && formattedUnhousedStartDate]],
     },
   ];
 

@@ -12,7 +12,7 @@ import {
 import { readFileAsBase64 } from '@monorepo/expo/shared/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { HmisClientProfileType } from '../../../../apollo';
+import { THmisClientProfile } from '../../../../apollo';
 import {
   useClientHmis,
   useFileCategoryAndNamesHmis,
@@ -52,7 +52,7 @@ function toErrorMessage(err: unknown): string {
 }
 
 type TProps = {
-  client?: HmisClientProfileType;
+  client?: THmisClientProfile;
   closeModal: () => void;
 };
 

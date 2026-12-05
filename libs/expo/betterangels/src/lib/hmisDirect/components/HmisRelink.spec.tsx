@@ -13,8 +13,11 @@ vi.mock('../../providers/user/UserProvider', () => ({
   useUser: mocks.useUser,
 }));
 
-vi.mock('@monorepo/ba-platform', () => ({
-  useApiConfig: () => ({ apiUrl: 'https://api.dev.betterangels.la' }),
+vi.mock('../hooks/useHmisApiClient', () => ({
+  useHmisApiClient: () => ({
+    baseUrl: 'https://api.dev.betterangels.la',
+    apiClient: {},
+  }),
 }));
 
 vi.mock('../../hooks/appState/useAppState', () => ({

@@ -64,7 +64,7 @@ const policyFactoryList = [
     entityTypename: 'NoteType',
     cacheKeyVariables: ['filters', 'ordering'] as const,
   }),
-    getQueryPolicyFactory<ClientReferralsQuery, ClientReferralsQueryVariables>({
+  getQueryPolicyFactory<ClientReferralsQuery, ClientReferralsQueryVariables>({
     key: 'referrals',
     entityTypename: 'ReferralType',
     cacheKeyVariables: ['filters'] as const,

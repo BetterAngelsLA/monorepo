@@ -1,19 +1,3 @@
-import type {
-  AdaAccommodationEnum,
-  DjangoImageType,
-  EyeColorEnum,
-  HairColorEnum,
-  LanguageEnum,
-  LivingSituationEnum,
-  MaritalStatusEnum,
-  Maybe,
-  PhoneNumberType,
-  PreferredCommunicationEnum,
-  PronounEnum,
-  Scalars,
-  UserType,
-} from './lib/apollo/graphql/__generated__/types';
-
 export * from './lib/apollo/graphql/__generated__/types';
 
 /**
@@ -22,7 +6,7 @@ export * from './lib/apollo/graphql/__generated__/types';
  * These were generated from the backend schema, but the HMIS client profile is
  * no longer a BetterAngels type — Clarity returns ordinal codes and these names
  * are what the display maps key on. Declared here so the app owns them, matching
- * `HmisClientProfileType` below.
+ * `THmisClientProfile` below.
  */
 export enum HmisDobQualityEnum {
   DontKnow = 'DONT_KNOW',
@@ -96,15 +80,12 @@ export enum HmisVeteranStatusEnum {
 }
 
 /**
- * What the HMIS client screens render.
+ * What an HMIS client section form can change, in the app's own terms.
  *
- * Deliberately not a GraphQL type any more: the client's profile lives in
- * Clarity, and this is the view model `clientDetailToHmisClientProfileType` and
- * `clientSearchItemToHmisClientProfileType` build from Clarity's payload. The
- * field names are kept as they were so the existing cards and forms read the
- * same object.
+ * The client lives in Clarity, so there is no GraphQL input to type this
+ * against any more; `updateClientPayloadHmis` turns it into Clarity's
+ * `client` / `screenValues` envelope.
  */
-
 /**
  * What an HMIS client section form can change, in the app's own terms.
  *
@@ -123,63 +104,42 @@ export type THmisClientUpdateInput = {
   ssn2?: string | null;
   ssn3?: string | null;
   ssnQuality?: HmisSsnQualityEnum | null;
-  gender: HmisGenderEnum[];
-  genderIdentityText: string;
-  nameMiddle: string;
-  nameSuffix: HmisSuffixEnum;
-  raceEthnicity: HmisRaceEnum[];
-  additionalRaceEthnicityDetail: string;
-  veteran: HmisVeteranStatusEnum;
+  gender?: HmisGenderEnum[] | null;
+  genderIdentityText?: string | null;
+  nameMiddle?: string | null;
+  nameSuffix?: HmisSuffixEnum | null;
+  raceEthnicity?: HmisRaceEnum[] | null;
+  additionalRaceEthnicityDetail?: string | null;
+  veteran?: HmisVeteranStatusEnum | null;
 };
 
-export type HmisClientProfileType = {
-  __typename: 'HmisClientProfileType';
-  adaAccommodation?: Maybe<Array<AdaAccommodationEnum>>;
-  addedDate?: Maybe<Scalars['DateTime']['output']>;
-  additionalRaceEthnicityDetail?: Maybe<Scalars['String']['output']>;
-  address?: Maybe<Scalars['String']['output']>;
-  age?: Maybe<Scalars['Int']['output']>;
-  alias?: Maybe<Scalars['String']['output']>;
-  birthDate?: Maybe<Scalars['Date']['output']>;
-  californiaId?: Maybe<Scalars['String']['output']>;
-  createdBy?: Maybe<UserType>;
-  dobQuality?: Maybe<HmisDobQualityEnum>;
-  email?: Maybe<Scalars['NonBlankString']['output']>;
-  eyeColor?: Maybe<EyeColorEnum>;
-  firstName?: Maybe<Scalars['NonBlankString']['output']>;
-  gender?: Maybe<Array<HmisGenderEnum>>;
-  genderIdentityText?: Maybe<Scalars['String']['output']>;
-  hairColor?: Maybe<HairColorEnum>;
-  heightInInches?: Maybe<Scalars['Float']['output']>;
-  hmisId?: Maybe<Scalars['String']['output']>;
-  id: Scalars['ID']['output'];
-  importantNotes?: Maybe<Scalars['String']['output']>;
-  lastName?: Maybe<Scalars['NonBlankString']['output']>;
-  lastUpdated?: Maybe<Scalars['DateTime']['output']>;
-  livingSituation?: Maybe<LivingSituationEnum>;
-  mailingAddress?: Maybe<Scalars['String']['output']>;
-  maritalStatus?: Maybe<MaritalStatusEnum>;
-  nameMiddle?: Maybe<Scalars['NonBlankString']['output']>;
-  nameQuality?: Maybe<HmisNameQualityEnum>;
-  nameSuffix?: Maybe<HmisSuffixEnum>;
-  personalId?: Maybe<Scalars['String']['output']>;
-  phoneNumbers?: Maybe<Array<PhoneNumberType>>;
-  physicalDescription?: Maybe<Scalars['String']['output']>;
-  placeOfBirth?: Maybe<Scalars['String']['output']>;
-  preferredCommunication?: Maybe<Array<PreferredCommunicationEnum>>;
-  preferredLanguage?: Maybe<LanguageEnum>;
-  profilePhoto?: Maybe<DjangoImageType>;
-  pronouns?: Maybe<PronounEnum>;
-  pronounsOther?: Maybe<Scalars['String']['output']>;
-  raceEthnicity?: Maybe<Array<HmisRaceEnum>>;
-  residenceAddress?: Maybe<Scalars['String']['output']>;
-  residenceGeolocation?: Maybe<Scalars['Point']['output']>;
-  spokenLanguages?: Maybe<Array<LanguageEnum>>;
-  ssn1?: Maybe<Scalars['String']['output']>;
-  ssn2?: Maybe<Scalars['String']['output']>;
-  ssn3?: Maybe<Scalars['String']['output']>;
-  ssnQuality?: Maybe<HmisSsnQualityEnum>;
-  unhousedStartDate?: Maybe<Scalars['Date']['output']>;
-  uniqueIdentifier?: Maybe<Scalars['String']['output']>;
-  veteran?: Maybe<HmisVeteranStatusEnum>;
+/**
+ * What the HMIS client screens render.
+ *
+ * The client's profile lives in Clarity; this is the view model the adapters
+ * build from Clarity's payload. It holds only fields Clarity owns — BetterAngels
+ * fields have no value for an HMIS client, so they are not part of the type.
+ */
+export type THmisClientProfile = {
+  id: string;
+  hmisId: string;
+  uniqueIdentifier?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  alias?: string | null;
+  birthDate?: string | null;
+  dobQuality?: HmisDobQualityEnum | null;
+  nameQuality?: HmisNameQualityEnum | null;
+  ssn1?: string | null;
+  ssn2?: string | null;
+  ssn3?: string | null;
+  ssnQuality?: HmisSsnQualityEnum | null;
+  nameMiddle?: string | null;
+  nameSuffix?: HmisSuffixEnum | null;
+  age?: number | null;
+  gender?: HmisGenderEnum[] | null;
+  genderIdentityText?: string | null;
+  raceEthnicity?: HmisRaceEnum[] | null;
+  additionalRaceEthnicityDetail?: string | null;
+  veteran?: HmisVeteranStatusEnum | null;
 };

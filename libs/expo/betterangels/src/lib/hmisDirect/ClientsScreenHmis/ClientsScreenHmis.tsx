@@ -27,8 +27,8 @@ const SEARCH_ERROR_TITLE = 'HMIS search failed';
  * Feature-private: nothing else under `lib/hmisDirect` is exported publicly.
  *
  * Searches clients directly against HMIS (`/api1/clients/long`) via
- * `useClientSearchResultsHmis`; tapping a result opens the feature's own
- * read-only `Client` detail screen. With `HMIS_DIRECT_DEMO_DEBUG_MODE` on, a
+ * `useClientSearchResultsHmis`; tapping a result opens the Clarity-backed
+ * client screen at `/client/{id}`. With `HMIS_DIRECT_DEMO_DEBUG_MODE` on, a
  * "Debug Info" row offers the request URL, status, and auth context for
  * copy/paste — the raw response body is included only for failures, since
  * successful search responses contain client data. Auth failures (401/403)

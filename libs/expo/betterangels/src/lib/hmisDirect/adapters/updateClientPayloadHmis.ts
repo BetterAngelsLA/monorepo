@@ -1,5 +1,5 @@
 import type { THmisClientUpdateInput } from '@monorepo/ba-platform/types';
-import { CLIENT_DETAIL_FIELDS_DEFAULT } from '../api/constants';
+import type { TUpdateClientPayloadHmisDirect } from '../api';
 import {
   dobQualityToOrdinal,
   genderToOrdinal,
@@ -12,53 +12,13 @@ import {
   veteranToOrdinal,
 } from './enumOrdinalLookupHmis';
 
-export type TUpdateClientPayloadHmisDirect = {
-  client: Record<string, unknown>;
-  screenValues: Record<string, unknown>;
-  fields: string;
+type TField = {
+  /** The key Clarity's write body uses. */
+  to: string;
+  value: (input: THmisClientUpdateInput) => unknown;
 };
 
-/**
- * The fields this adapter sends to Clarity. A section that edits none of them
- * has nothing to save there, and must not send a no-op replace.
- */
-export const CLARITY_OWNED_UPDATE_FIELDS = [
-  'firstName',
-  'lastName',
-  'alias',
-  'birthDate',
-  'dobQuality',
-  'nameQuality',
-  'ssn1',
-  'ssn2',
-  'ssn3',
-  'ssnQuality',
-  'gender',
-  'genderIdentityText',
-  'nameMiddle',
-  'nameSuffix',
-  'raceEthnicity',
-  'additionalRaceEthnicityDetail',
-  'veteran',
-] as const satisfies readonly (keyof THmisClientUpdateInput)[];
-
-export function hasClarityOwnedFields(
-  values: Record<string, unknown>,
-): boolean {
-  return CLARITY_OWNED_UPDATE_FIELDS.some(
-    (field) => values[field] !== undefined,
-  );
-}
-
-const assigned = <K extends string>(
-  target: Record<string, unknown>,
-  key: K,
-  value: unknown,
-): void => {
-  if (value !== undefined) {
-    target[key] = value;
-  }
-};
+type TFieldTable = Record<string, TField>;
 
 /**
  * `YYYY-MM-DD`, which is what Clarity stores for a date of birth.
@@ -77,52 +37,98 @@ const formatDate = (
   return match ? match[0] : undefined;
 };
 
+const CLIENT_FIELDS = {
+  firstName: { to: 'first_name', value: (i) => i.firstName ?? undefined },
+  alias: { to: 'alias', value: (i) => i.alias ?? undefined },
+  lastName: { to: 'last_name', value: (i) => i.lastName ?? undefined },
+  birthDate: { to: 'birth_date', value: (i) => formatDate(i.birthDate) },
+  dobQuality: {
+    to: 'dob_quality',
+    value: (i) => ordinal(dobQualityToOrdinal, i.dobQuality),
+  },
+  nameQuality: {
+    to: 'name_quality',
+    value: (i) => ordinal(nameQualityToOrdinal, i.nameQuality),
+  },
+  ssn1: { to: 'ssn1', value: (i) => i.ssn1 ?? undefined },
+  ssn2: { to: 'ssn2', value: (i) => i.ssn2 ?? undefined },
+  ssn3: { to: 'ssn3', value: (i) => i.ssn3 ?? undefined },
+  ssnQuality: {
+    to: 'ssn_quality',
+    value: (i) => ordinal(ssnQualityToOrdinal, i.ssnQuality),
+  },
+} satisfies TFieldTable;
+
+const SCREEN_FIELDS = {
+  gender: {
+    to: 'gender',
+    value: (i) => ordinals(genderToOrdinal, i.gender),
+  },
+  genderIdentityText: {
+    to: 'gender_identity_text',
+    value: (i) => i.genderIdentityText,
+  },
+  nameMiddle: { to: 'name_middle', value: (i) => i.nameMiddle },
+  nameSuffix: {
+    to: 'name_suffix',
+    value: (i) => ordinal(suffixToOrdinal, i.nameSuffix),
+  },
+  raceEthnicity: {
+    to: 'race_ethnicity',
+    value: (i) => ordinals(raceToOrdinal, i.raceEthnicity),
+  },
+  additionalRaceEthnicityDetail: {
+    to: 'additional_race_ethnicity_detail',
+    value: (i) => i.additionalRaceEthnicityDetail,
+  },
+  veteran: {
+    to: 'veteran',
+    value: (i) => ordinal(veteranToOrdinal, i.veteran),
+  },
+} satisfies TFieldTable;
+
+/**
+ * The fields this adapter sends to Clarity. A section that edits none of them
+ * has nothing to save there, and must not send a no-op replace.
+ *
+ * Derived from the tables above so a field cannot be added to the body without
+ * also being recognised as owned (the drift a hand-kept list invites).
+ */
+export const CLARITY_OWNED_UPDATE_FIELDS = [
+  ...Object.keys(CLIENT_FIELDS),
+  ...Object.keys(SCREEN_FIELDS),
+] as (keyof THmisClientUpdateInput)[];
+
+export function hasClarityOwnedFields(
+  values: Record<string, unknown>,
+): boolean {
+  return CLARITY_OWNED_UPDATE_FIELDS.some(
+    (field) => values[field] !== undefined,
+  );
+}
+
+function buildBody(
+  fields: TFieldTable,
+  input: THmisClientUpdateInput,
+): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+
+  for (const { to, value } of Object.values(fields)) {
+    const fieldValue = value(input);
+
+    if (fieldValue !== undefined) {
+      body[to] = fieldValue;
+    }
+  }
+
+  return body;
+}
+
 export function updateClientPayloadHmis(
   input: THmisClientUpdateInput,
 ): TUpdateClientPayloadHmisDirect {
-  const client: Record<string, unknown> = {};
-  const screenValues: Record<string, unknown> = {};
-
-  // Plain columns.
-  assigned(client, 'first_name', input.firstName ?? undefined);
-  assigned(client, 'alias', input.alias ?? undefined);
-  assigned(client, 'last_name', input.lastName ?? undefined);
-  assigned(client, 'birth_date', formatDate(input.birthDate));
-  assigned(client, 'dob_quality', ordinal(dobQualityToOrdinal, input.dobQuality));
-  assigned(
-    client,
-    'name_quality',
-    ordinal(nameQualityToOrdinal, input.nameQuality),
-  );
-  assigned(client, 'ssn1', input.ssn1 ?? undefined);
-  assigned(client, 'ssn2', input.ssn2 ?? undefined);
-  assigned(client, 'ssn3', input.ssn3 ?? undefined);
-  assigned(
-    client,
-    'ssn_quality',
-    ordinal(ssnQualityToOrdinal, input.ssnQuality),
-  );
-
-  // Screen-question answers.
-  assigned(screenValues, 'gender', ordinals(genderToOrdinal, input.gender));
-  assigned(screenValues, 'gender_identity_text', input.genderIdentityText);
-  assigned(screenValues, 'name_middle', input.nameMiddle);
-  assigned(screenValues, 'name_suffix', ordinal(suffixToOrdinal, input.nameSuffix));
-  assigned(
-    screenValues,
-    'race_ethnicity',
-    ordinals(raceToOrdinal, input.raceEthnicity),
-  );
-  assigned(
-    screenValues,
-    'additional_race_ethnicity_detail',
-    input.additionalRaceEthnicityDetail,
-  );
-  assigned(screenValues, 'veteran', ordinal(veteranToOrdinal, input.veteran));
-
   return {
-    client,
-    screenValues,
-    fields: CLIENT_DETAIL_FIELDS_DEFAULT.join(','),
+    client: buildBody(CLIENT_FIELDS, input),
+    screenValues: buildBody(SCREEN_FIELDS, input),
   };
 }

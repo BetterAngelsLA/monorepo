@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { noteCreateRouteHmis } from '../../../ClientsAddNoteHmis/noteCreateRouteHmis';
 import { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
-import { HmisClientProfileType } from '../../../../apollo';
+import { THmisClientProfile } from '../../../../apollo';
 import { useClientNotesHmis } from '../../../../hmisDirect/hooks';
 import { stripHtml } from '../../../../hmisDirect/utils';
 import { pagePaddingHorizontal } from '../../../../static';
@@ -14,7 +14,7 @@ import { NoteCardHmis } from '../../../../ui-components';
 
 const NOTES_ERROR_TITLE = 'HMIS notes failed';
 
-type TProps = { client?: HmisClientProfileType };
+type TProps = { client?: THmisClientProfile };
 
 /**
  * A client's notes, read from Clarity a page at a time.

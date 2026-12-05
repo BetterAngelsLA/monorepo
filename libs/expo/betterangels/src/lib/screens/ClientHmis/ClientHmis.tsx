@@ -5,7 +5,7 @@ import {
   TextBold,
 } from '@monorepo/expo/shared/ui-components';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useClientProfileTabView } from '../../analytics';
 import { useSnackbar } from '../../hooks';
 import { ClientProfileSectionEnum } from '../../screenRouting';
@@ -14,9 +14,8 @@ import {
   ClientViewTabEnum,
   isClientViewTabEnum,
 } from '../Client/clientViewTab';
-import { clientDetailToHmisClientProfileType } from '../../hmisDirect/adapters';
 import { ErrorHmisDirect } from '../../hmisDirect/api';
-import { useClientHmis } from '../../hmisDirect/hooks';
+import { useClientProfileHmis } from '../../hmisDirect/hooks';
 import { ClientProfileHeaderHmis } from './ClientProfileHeaderHmis';
 import { renderTabComponent } from './tabs/utils/renderTabComponent';
 
@@ -64,19 +63,7 @@ export function ClientHmis(props: TProps) {
   useClientProfileTabView(currentTab, id);
 
   // The client is Clarity's: one read, adapted into the shape the tabs render.
-  const {
-    data: clientDetail,
-    isLoading: loading,
-    error,
-  } = useClientHmis(id);
-
-  const client = useMemo(
-    () =>
-      clientDetail
-        ? clientDetailToHmisClientProfileType(clientDetail)
-        : undefined,
-    [clientDetail],
-  );
+  const { client, isLoading: loading, error } = useClientProfileHmis(id);
 
   // Note: useEffect for showSnackbar and router to avid
   // render side effects (it can sometimes break)
@@ -115,7 +102,7 @@ export function ClientHmis(props: TProps) {
     return null;
   }
 
-  if (client?.__typename !== 'HmisClientProfileType') {
+  if (!client) {
     return null;
   }
 

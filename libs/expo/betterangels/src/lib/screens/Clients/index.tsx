@@ -58,7 +58,6 @@ export default function Clients({ Logo }: { Logo: ElementType }) {
           filters={{ search }}
           renderItem={renderClientItem}
         />
-
       </View>
 
       {currentClient && (

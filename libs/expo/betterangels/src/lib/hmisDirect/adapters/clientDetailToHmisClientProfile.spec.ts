@@ -1,8 +1,8 @@
-import { clientDetailToHmisClientProfileType } from './clientDetailToHmisClientProfileType';
+import { clientDetailToHmisClientProfile } from './clientDetailToHmisClientProfile';
 
-describe('clientDetailToHmisClientProfileType', () => {
+describe('clientDetailToHmisClientProfile', () => {
   it('maps a Clarity detail payload to the HMIS profile shape', () => {
-    const client = clientDetailToHmisClientProfileType({
+    const client = clientDetailToHmisClientProfile({
       id: 468,
       unique_identifier: '69E44770D',
       alias: null,
@@ -24,15 +24,13 @@ describe('clientDetailToHmisClientProfileType', () => {
     });
 
     expect(client).toMatchObject({
-      __typename: 'HmisClientProfileType',
       id: '468',
       hmisId: '468',
       uniqueIdentifier: '69E44770D',
       firstName: 'John',
       lastName: 'Smith',
       birthDate: '2001-01-01',
-      // Clarity ordinals are converted to the GraphQL enum names the HMIS
-      // display maps key on.
+      // Clarity ordinals are converted to the names the display maps key on.
       nameQuality: 'FULL',
       dobQuality: 'FULL',
       nameMiddle: 'B',
@@ -46,7 +44,7 @@ describe('clientDetailToHmisClientProfileType', () => {
     });
   });
   it('falls back to top-level values when a sub-field is not nested', () => {
-    const client = clientDetailToHmisClientProfileType({
+    const client = clientDetailToHmisClientProfile({
       id: '42',
       gender: [9],
       name_suffix: 2,
@@ -57,7 +55,7 @@ describe('clientDetailToHmisClientProfileType', () => {
   });
 
   it('returns null for unset or unknown values', () => {
-    const client = clientDetailToHmisClientProfileType({
+    const client = clientDetailToHmisClientProfile({
       id: 1,
       veteran: 55,
     });

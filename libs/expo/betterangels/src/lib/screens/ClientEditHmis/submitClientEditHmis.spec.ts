@@ -5,13 +5,13 @@ import {
   HmisRaceEnum,
   HmisSuffixEnum,
   HmisVeteranStatusEnum,
-  type HmisClientProfileType,
+  type THmisClientProfile,
   type THmisClientUpdateInput,
 } from '@monorepo/ba-platform/types';
 import { submitClientEditHmis } from './submitClientEditHmis';
 
 const client = {
-  __typename: 'HmisClientProfileType',
+  __typename: 'THmisClientProfile',
   id: '1',
   firstName: 'Ada',
   lastName: 'Lovelace',
@@ -25,7 +25,7 @@ const client = {
   raceEthnicity: [HmisRaceEnum.Black],
   additionalRaceEthnicityDetail: '',
   veteran: HmisVeteranStatusEnum.No,
-} as unknown as HmisClientProfileType;
+} as unknown as THmisClientProfile;
 
 describe('submitClientEditHmis', () => {
   it('does not send a request for a section Clarity cannot store', async () => {

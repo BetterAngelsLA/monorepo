@@ -11,7 +11,7 @@ import {
 } from '@monorepo/expo/shared/ui-components';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView } from 'react-native';
-import { HmisClientProfileType } from '../../../../apollo';
+import { THmisClientProfile } from '../../../../apollo';
 import { useFileCategoryAndNamesHmis } from '../../../../hooks';
 import { useClientFiles } from '../../../../hooks/fileMetadataHmis';
 import { useModalScreen } from '../../../../providers';
@@ -22,7 +22,7 @@ import { groupFilesByCategory } from './groupFilesByCategory';
 export function ClientDocsViewHmis({
   client,
 }: {
-  client: HmisClientProfileType | undefined;
+  client: THmisClientProfile | undefined;
 }) {
   const { showModalScreen } = useModalScreen();
   const meta = useFileCategoryAndNamesHmis();

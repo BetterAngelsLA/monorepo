@@ -66,12 +66,10 @@ describe('updateClientPayloadHmis', () => {
     expect(payload.client.birth_date).toBeNull();
   });
 
-  it('asks Clarity to return the profile fields the screen renders', () => {
-    const { fields } = updateClientPayloadHmis(fullInput);
+  it('does not ask Clarity to return the profile on a write', () => {
+    const payload = updateClientPayloadHmis(fullInput);
 
-    expect(fields.split(',')).toEqual(
-      expect.arrayContaining(['first_name', 'screenValues.gender']),
-    );
+    expect(payload).not.toHaveProperty('fields');
   });
 
   it('never sends a field Clarity does not own', () => {
