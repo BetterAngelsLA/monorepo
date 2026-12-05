@@ -1,7 +1,10 @@
 import type { ReactElement } from 'react';
 import { THmisClientProfile } from '../../../../apollo';
 import { ClientProfileSectionEnum } from '../../../../screenRouting';
+import { ClientHmisTabEnum, TClientHmisTab } from '../../clientHmisTab';
 import { ClientViewTabEnum } from '../../../Client/clientViewTab';
+import { ClientHistoryViewHmis } from '../../../../hmisDirect/HmisClient/tabs/ClientHistoryViewHmis';
+import { ClientProgramsViewHmis } from '../../../../hmisDirect/HmisClient/tabs/ClientProgramsViewHmis';
 import { ClientDocsViewHmis } from '../ClientDocsViewHmis';
 import { ClientInteractionsViewHmis } from '../ClientInteractionsViewHmis';
 import { ClientLocationsViewHmis } from '../ClientLocationsViewHmis';
@@ -14,7 +17,7 @@ type RenderArgs = {
 };
 
 const tabRendererMap: Partial<
-  Record<ClientViewTabEnum, (args: RenderArgs) => ReactElement | null>
+  Record<TClientHmisTab, (args: RenderArgs) => ReactElement | null>
 > = {
   [ClientViewTabEnum.Profile]: ({ client, openCard }) => (
     <ClientProfileViewHmis client={client} openCard={openCard} />
@@ -31,10 +34,16 @@ const tabRendererMap: Partial<
   [ClientViewTabEnum.Tasks]: ({ client }) => (
     <ClientTasksViewHmis client={client} />
   ),
+  [ClientHmisTabEnum.History]: ({ client }) => (
+    <ClientHistoryViewHmis hmisClientId={client?.hmisId ?? ''} />
+  ),
+  [ClientHmisTabEnum.Programs]: ({ client }) => (
+    <ClientProgramsViewHmis hmisClientId={client?.hmisId ?? ''} />
+  ),
 };
 
 export function renderTabComponent(
-  tabKey: ClientViewTabEnum,
+  tabKey: TClientHmisTab,
   args: RenderArgs,
 ): ReactElement | null {
   const Component = tabRendererMap[tabKey];

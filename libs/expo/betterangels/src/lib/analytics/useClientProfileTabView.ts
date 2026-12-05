@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react';
 import type { ClientViewTabEnum } from '../screens/Client/clientViewTab';
-import { AnalyticsEvent, toAnalyticsValue } from './events';
+import {
+  AnalyticsEvent,
+  ClientProfileTabValue,
+  toAnalyticsValue,
+} from './events';
 import { captureAnalytics } from './track';
 
 /**
@@ -21,7 +25,7 @@ import { captureAnalytics } from './track';
  * visit; re-rendering the same profile does not.
  */
 export function useClientProfileTabView(
-  tab: ClientViewTabEnum,
+  tab: ClientViewTabEnum | string,
   clientProfileId: string,
 ): void {
   const lastKey = useRef<string | null>(null);
@@ -36,7 +40,9 @@ export function useClientProfileTabView(
     lastKey.current = key;
 
     captureAnalytics(AnalyticsEvent.ClientProfileTabViewed, {
-      tab: toAnalyticsValue(tab),
+      // The hook is called with the Clarity screen's tabs too; both sets lower
+      // to a `ClientProfileTabValue`.
+      tab: toAnalyticsValue(tab) as ClientProfileTabValue,
       $screen_name: `client_profile/${toAnalyticsValue(tab)}`,
     });
   }, [clientProfileId, tab]);
