@@ -100,37 +100,54 @@ function ClientEditSectionHmis({ id, sectionName }: TSectionProps) {
       return;
     }
 
-    const formValues = schemaOutput.parse(values);
-
     setIsUpdating(true);
 
-    const result = await submitClientEditHmis({
-      client,
-      formValues,
-      update: async (body) => {
-        await apiClient.updateClient(id, updateClientPayloadHmis(body));
-      },
-    });
+    try {
+      const formValues = schemaOutput.parse(values);
 
-    setIsUpdating(false);
-
-    if (result.status === 'unsupported') {
-      // A section that edits only BetterAngels fields has nothing Clarity can
-      // store; saying "saved" after a no-op request would be a lie.
-      showSnackbar({
-        message:
-          "This field isn't stored in Clarity, so it can't be saved from here yet.",
-        type: 'error',
+      const result = await submitClientEditHmis({
+        client,
+        formValues,
+        update: async (body) => {
+          await apiClient.updateClient(id, updateClientPayloadHmis(body));
+        },
       });
 
-      return;
-    }
+      if (result.status === 'unsupported') {
+        // A section that edits only BetterAngels fields has nothing Clarity can
+        // store; saying "saved" after a no-op request would be a lie.
+        showSnackbar({
+          message:
+            "This field isn't stored in Clarity, so it can't be saved from here yet.",
+          type: 'error',
+        });
 
-    if (result.status === 'failed') {
-      // The REST error carries the request and response bodies, which hold the
-      // client's name, date of birth and contact details. Status only.
-      const error = result.error;
+        return;
+      }
 
+      if (result.status === 'failed') {
+        // The REST error carries the request and response bodies, which hold
+        // the client's name, date of birth and contact details. Status only.
+        const error = result.error;
+
+        console.error('updateClientHmis failed', {
+          status: (error as { status?: unknown } | null)?.status,
+          name: error instanceof Error ? error.name : 'unknown',
+        });
+
+        showSnackbar({
+          message: 'Something went wrong. Please try again.',
+          type: 'error',
+        });
+
+        return;
+      }
+
+      await refetch();
+
+      router.dismissTo(clientDetailRouteHmis(id));
+    } catch (error) {
+      // A schema transform or the refetch can throw before submit reports it.
       console.error('updateClientHmis failed', {
         status: (error as { status?: unknown } | null)?.status,
         name: error instanceof Error ? error.name : 'unknown',
@@ -140,17 +157,8 @@ function ClientEditSectionHmis({ id, sectionName }: TSectionProps) {
         message: 'Something went wrong. Please try again.',
         type: 'error',
       });
-
-      return;
-    }
-
-    if (result.status === 'saved') {
-      await refetch();
-
-      // The Clarity-backed screen, not `/client/{id}`: that one reads through
-      // the backend bridge, which holds no HMIS credentials after a device
-      // login.
-      router.dismissTo(clientDetailRouteHmis(id));
+    } finally {
+      setIsUpdating(false);
     }
   };
 

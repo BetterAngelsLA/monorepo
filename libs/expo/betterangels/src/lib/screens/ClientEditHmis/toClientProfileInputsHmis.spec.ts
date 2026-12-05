@@ -78,6 +78,22 @@ describe('toUpdateClientProfileInputHmis', () => {
     expect(merged?.raceEthnicity).toEqual([HmisRaceEnum.NotCollected]);
     expect(merged?.nameSuffix).toBe(HmisSuffixEnum.NoAnswer);
     expect(merged?.veteran).toBe(HmisVeteranStatusEnum.NotCollected);
+    // Omitted, not blanked: '' would clear an answer Clarity never returned.
+    expect(merged?.nameMiddle).toBeUndefined();
+    expect(merged?.genderIdentityText).toBeUndefined();
+    expect(merged?.additionalRaceEthnicityDetail).toBeUndefined();
+  });
+
+  it('sends an emptied screen answer so it clears in Clarity', () => {
+    const merged = toUpdateClientProfileInputHmis(client, {
+      nameMiddle: '',
+      genderIdentityText: '',
+      additionalRaceEthnicityDetail: '',
+    });
+
+    expect(merged.nameMiddle).toBe('');
+    expect(merged.genderIdentityText).toBe('');
+    expect(merged.additionalRaceEthnicityDetail).toBe('');
   });
 
   it('ignores an empty list in the form and keeps the client list', () => {

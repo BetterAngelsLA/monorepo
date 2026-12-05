@@ -68,12 +68,14 @@ export function toUpdateClientProfileInputHmis(
       ],
     nameSuffix: inputs.nameSuffix ?? client.nameSuffix ?? FALLBACK_NAME_SUFFIX,
     veteran: inputs.veteran ?? client.veteran ?? FALLBACK_VETERAN_STATUS,
-    nameMiddle: inputs.nameMiddle ?? client.nameMiddle ?? '',
+    // Omitted rather than blanked when Clarity did not return them: sending ''
+    // would clear an answer this section never showed.
+    nameMiddle: inputs.nameMiddle ?? client.nameMiddle ?? undefined,
     genderIdentityText:
-      inputs.genderIdentityText ?? client.genderIdentityText ?? '',
+      inputs.genderIdentityText ?? client.genderIdentityText ?? undefined,
     additionalRaceEthnicityDetail:
       inputs.additionalRaceEthnicityDetail ??
       client.additionalRaceEthnicityDetail ??
-      '',
+      undefined,
   };
 }

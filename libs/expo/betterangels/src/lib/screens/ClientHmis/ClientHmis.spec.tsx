@@ -74,7 +74,9 @@ describe('ClientHmis', () => {
       error: new mocks.ErrorHmisDirect('not found'),
     });
 
-    await render(<ClientHmis id="544878F70" arrivedFrom="/" />);
+    await render(
+      <ClientHmis id="544878F70" arrivedFrom="/clients/544878F70" />,
+    );
 
     await waitFor(() =>
       expect(mocks.showSnackbar).toHaveBeenCalledWith({
@@ -82,7 +84,7 @@ describe('ClientHmis', () => {
         type: 'error',
       }),
     );
-    expect(mocks.dismissTo).toHaveBeenCalledWith('/');
+    expect(mocks.dismissTo).toHaveBeenCalledWith('/clients/544878F70');
   });
 
   it('renders the client, its header and every tab', async () => {
