@@ -3419,6 +3419,7 @@ type UserType {
   hasAcceptedTos: Boolean
   hasAcceptedPrivacyPolicy: Boolean
   username: String
+  isHmisUser: Boolean
   isOutreachAuthorized: Boolean @deprecated(reason: "Use userPermissions check instead.")
 }
 
