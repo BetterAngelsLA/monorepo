@@ -4,12 +4,14 @@ import { useNavigation, useRouter } from 'expo-router';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from '../../hooks';
 import {
   updateClientPayloadHmis,
 } from '../../hmisDirect/adapters';
 import { clientDetailRouteHmis } from '../../hmisDirect/clientDetailRouteHmis';
 import {
+  getClientQueryKey,
   useClientProfileHmis,
   useHmisApiClient,
 } from '../../hmisDirect/hooks';
@@ -49,7 +51,8 @@ function ClientEditSectionHmis({ id, sectionName }: TSectionProps) {
   const router = useRouter();
   const navigation = useNavigation();
   const { showSnackbar } = useSnackbar();
-  const { apiClient } = useHmisApiClient();
+  const { apiClient, baseUrl } = useHmisApiClient();
+  const queryClient = useQueryClient();
 
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -75,11 +78,7 @@ function ClientEditSectionHmis({ id, sectionName }: TSectionProps) {
     defaultValues: emptyState,
   });
 
-  const {
-    client,
-    isLoading: clientDataLoading,
-    refetch,
-  } = useClientProfileHmis(id);
+  const { client, isLoading: clientDataLoading } = useClientProfileHmis(id);
 
   useEffect(() => {
     if (!client) {
@@ -143,7 +142,11 @@ function ClientEditSectionHmis({ id, sectionName }: TSectionProps) {
         return;
       }
 
-      await refetch();
+      // The client screen reads the same cached entry; refetch it so a save is
+      // visible immediately instead of after the 30s staleTime.
+      await queryClient.invalidateQueries({
+        queryKey: getClientQueryKey(baseUrl, id),
+      });
 
       router.dismissTo(clientDetailRouteHmis(id));
     } catch (error) {

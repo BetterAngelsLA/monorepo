@@ -60,7 +60,8 @@ export interface HmisDirectClientSearchItem {
   /** Clarity's older name for the same column; their app checks both. */
   dob?: string | null;
   age?: number | null;
-  name_suffix?: string | null;
+  /** Clarity's name-suffix ordinal; some hosts return the label instead. */
+  name_suffix?: number | string | null;
   unique_identifier?: string | null;
 }
 

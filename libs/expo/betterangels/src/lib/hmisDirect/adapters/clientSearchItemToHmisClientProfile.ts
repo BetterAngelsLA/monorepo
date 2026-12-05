@@ -2,18 +2,13 @@ import { THmisClientProfile } from '@monorepo/ba-platform/types';
 import { differenceInYears } from 'date-fns';
 import { isoToDateSafe } from '@monorepo/shared/scalars';
 import { HmisDirectClientSearchItem } from '../api';
-import { enumNameHmis } from './enumOrdinalLookupHmis';
-import { HmisSuffixEnum } from '@monorepo/ba-platform/types';
+import { mapOrdinalToEnumNameHmisDirect, suffixOrdinalToEnumNameHmisDirect } from './enumOrdinalMapsHmis';
 
 /**
  * Map a Clarity client search item to the shape `ClientCardHmis` expects.
  *
  * `hmisId` drives the authenticated photo-thumb endpoint, so it maps from the
  * Clarity `id`.
- *
- * TODO: `THmisClientProfile` is the BA GraphQL type; we cast because the
- * card only consumes this subset. Replace with a dedicated card type when one
- * exists.
  */
 /**
  * Clarity's search response can omit `age` even though the field is requested —
@@ -41,6 +36,11 @@ export const clientSearchItemToHmisClientProfile = (
   alias: item.alias ?? null,
   birthDate: item.birth_date ?? item.dob ?? null,
   age: item.age ?? deriveAge(item.birth_date ?? item.dob),
-  nameSuffix: enumNameHmis<HmisSuffixEnum>(HmisSuffixEnum, item.name_suffix),
+  // The search row carries the same ordinal as the detail payload; the mapper
+  // also accepts a name in case a host returns the label.
+  nameSuffix: mapOrdinalToEnumNameHmisDirect(
+    suffixOrdinalToEnumNameHmisDirect,
+    item.name_suffix,
+  ),
   uniqueIdentifier: item.unique_identifier ?? null,
 });

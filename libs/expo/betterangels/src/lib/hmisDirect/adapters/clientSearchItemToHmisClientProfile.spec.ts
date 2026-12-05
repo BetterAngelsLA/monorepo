@@ -84,4 +84,26 @@ describe('clientSearchItemToHmisClientProfile', () => {
     expect(client.id).toBe('32');
     expect(client.hmisId).toBe('32');
   });
+
+  it('maps the suffix ordinal from a search row', () => {
+    const client = clientSearchItemToHmisClientProfile(
+      itemFor({ name_suffix: 1 }),
+    );
+
+    expect(client.nameSuffix).toBe('JR');
+  });
+
+  it('accepts a suffix label when the host returns one', () => {
+    const client = clientSearchItemToHmisClientProfile(
+      itemFor({ name_suffix: 'SR' }),
+    );
+
+    expect(client.nameSuffix).toBe('SR');
+  });
+
+  it('leaves the suffix unset when Clarity omits it', () => {
+    const client = clientSearchItemToHmisClientProfile(itemFor());
+
+    expect(client.nameSuffix).toBeNull();
+  });
 });

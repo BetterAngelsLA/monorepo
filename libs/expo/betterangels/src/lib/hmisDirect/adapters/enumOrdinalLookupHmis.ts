@@ -83,19 +83,3 @@ export const ordinals = <T extends string>(
     .map((value) => map[value])
     .filter((value): value is number => value != null);
 
-/**
- * A string that is already one of `values`, or `null` when it is not.
- *
- * Clarity's search response returns enum names, not ordinals; this keeps the
- * unknown case out of the view model instead of casting it in.
- */
-export function enumNameHmis<T extends string>(
-  values: Record<string, string>,
-  value: string | null | undefined,
-): T | null {
-  if (!value) return null;
-
-  return (Object.values(values) as string[]).includes(value)
-    ? (value as T)
-    : null;
-}

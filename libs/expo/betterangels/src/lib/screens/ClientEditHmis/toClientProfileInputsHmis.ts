@@ -67,7 +67,9 @@ export function toUpdateClientProfileInputHmis(
         FALLBACK_RACE_ETHNICITY,
       ],
     nameSuffix: inputs.nameSuffix ?? client.nameSuffix ?? FALLBACK_NAME_SUFFIX,
-    veteran: inputs.veteran ?? client.veteran ?? FALLBACK_VETERAN_STATUS,
+    // "Select none" sends null; `??` would keep the stored answer and the
+    // cleared status would reappear after saving.
+    veteran: 'veteran' in inputs ? (inputs.veteran ?? null) : (client.veteran ?? FALLBACK_VETERAN_STATUS),
     // Omitted rather than blanked when Clarity did not return them: sending ''
     // would clear an answer this section never showed.
     nameMiddle: inputs.nameMiddle ?? client.nameMiddle ?? undefined,

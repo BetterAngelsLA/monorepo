@@ -85,7 +85,16 @@ describe('toUpdateClientProfileInputHmis', () => {
   });
 
   it('sends an emptied screen answer so it clears in Clarity', () => {
-    const merged = toUpdateClientProfileInputHmis(client, {
+    // Stored answers, not the fixture's empty strings, so a merge that kept
+    // them would fail this assertion.
+    const stored = {
+      ...client,
+      nameMiddle: 'B',
+      genderIdentityText: 'Stored identity',
+      additionalRaceEthnicityDetail: 'Stored detail',
+    };
+
+    const merged = toUpdateClientProfileInputHmis(stored, {
       nameMiddle: '',
       genderIdentityText: '',
       additionalRaceEthnicityDetail: '',
@@ -115,6 +124,14 @@ describe('hasClarityOwnedFields', () => {
       true,
     );
     expect(hasClarityOwnedFields({ firstName: 'Ada' })).toBe(true);
+  });
+});
+
+describe('toUpdateClientProfileInputHmis veteran clearing', () => {
+  it('clears veteran status when the form selects none', () => {
+    const merged = toUpdateClientProfileInputHmis(client, { veteran: null });
+
+    expect(merged.veteran).toBeNull();
   });
 });
 
