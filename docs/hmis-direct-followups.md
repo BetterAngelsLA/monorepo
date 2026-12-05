@@ -115,3 +115,27 @@ These predate the direct-read work but are load-bearing for it.
 - The HMIS cookie header reader stays separate from the native-jar readers:
   the sign-in WebView writes the WebKit store, the fetch CSRF flow writes the
   native jar, and merging them breaks one of the two.
+
+## 7. HMIS client cutover leftovers
+
+Found while reviewing #2760 and walking the client flows.
+
+- **Delete the demo client screen.** `/hmis-direct-client/{id}` (`HmisClient`
+  with Profile/History/Programs tabs) is no longer reached: search, create and
+  the note flows now open `/client/{id}`, which renders the Clarity-backed
+  `ClientHmis`. The demo route, its tabs and the `hmis-file`/`RestDebugHmis`
+  screens it pulls in should go, so there is one HMIS client screen.
+- **Hide BetterAngels-only edit sections in HMIS mode.** Important Notes,
+  pronouns, CA ID and the other fields Clarity does not own have no store once
+  the mirror is gone. Saving one now reports that it cannot be saved; the
+  affordance should be hidden instead. Decide whether those fields move to a
+  BA-owned store.
+- **Verify the full-PUT update live.** The update body is built from the client
+  as Clarity returned it, so an edit does not blank fields. Whether Clarity
+  also requires columns it did not return (`personal_id`,
+  `unique_identifier`) is unverified — confirm against sandbox before relying
+  on partial responses.
+- **Confirm the SSN round-trip.** SSNs are requested with the client detail and
+  resent on save when present. Confirm Clarity returns them for a session that
+  may read them, and that omitting them (when it does not) leaves them alone.
+
