@@ -18,6 +18,38 @@ export type TUpdateClientPayloadHmisDirect = {
   fields: string;
 };
 
+/**
+ * The fields this adapter sends to Clarity. A section that edits none of them
+ * has nothing to save there, and must not send a no-op replace.
+ */
+export const CLARITY_OWNED_UPDATE_FIELDS = [
+  'firstName',
+  'lastName',
+  'alias',
+  'birthDate',
+  'dobQuality',
+  'nameQuality',
+  'ssn1',
+  'ssn2',
+  'ssn3',
+  'ssnQuality',
+  'gender',
+  'genderIdentityText',
+  'nameMiddle',
+  'nameSuffix',
+  'raceEthnicity',
+  'additionalRaceEthnicityDetail',
+  'veteran',
+] as const satisfies readonly (keyof THmisClientUpdateInput)[];
+
+export function hasClarityOwnedFields(
+  values: Record<string, unknown>,
+): boolean {
+  return CLARITY_OWNED_UPDATE_FIELDS.some(
+    (field) => values[field] !== undefined,
+  );
+}
+
 const assigned = <K extends string>(
   target: Record<string, unknown>,
   key: K,

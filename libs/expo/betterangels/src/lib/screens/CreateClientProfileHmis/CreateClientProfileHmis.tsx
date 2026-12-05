@@ -36,6 +36,11 @@ export function CreateClientProfileHmis() {
   } = methods;
 
   const onSubmit: SubmitHandler<TFullNameFormSchema> = async (formData) => {
+    // Set as soon as Clarity returns: from that moment the client exists there,
+    // so a later failure must open it rather than let a resubmit create a
+    // duplicate.
+    let clarityClientId: string | undefined;
+
     try {
       const { firstName, lastName, nameMiddle, nameQuality, alias, nameSuffix } =
         formData;
@@ -52,6 +57,8 @@ export function CreateClientProfileHmis() {
           nameSuffix: nameSuffix ?? FALLBACK_NAME_SUFFIX,
         }),
       );
+
+      clarityClientId = String(created.id);
 
       // 2. Enrol in the default program. Best-effort: a missing program must
       //    not discard a client that already exists in Clarity.
@@ -92,6 +99,17 @@ export function CreateClientProfileHmis() {
         '[createClientProfileHmis] failed',
         error instanceof Error ? error.message : 'unknown error',
       );
+
+      if (clarityClientId) {
+        showSnackbar({
+          message:
+            'Client created in Clarity, but this screen could not finish. Opening the client.',
+          type: 'error',
+        });
+        router.replace(clientDetailRouteHmis(clarityClientId));
+
+        return;
+      }
 
       showSnackbar({
         message: 'Something went wrong. Please try again.',

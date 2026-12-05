@@ -24,6 +24,7 @@ describe('clientDetailToHmisClientProfileType', () => {
     });
 
     expect(client).toMatchObject({
+      __typename: 'HmisClientProfileType',
       id: '468',
       hmisId: '468',
       uniqueIdentifier: '69E44770D',
@@ -44,7 +45,6 @@ describe('clientDetailToHmisClientProfileType', () => {
       veteran: 'YES',
     });
   });
-
   it('falls back to top-level values when a sub-field is not nested', () => {
     const client = clientDetailToHmisClientProfileType({
       id: '42',

@@ -7,6 +7,7 @@ import {
   mapOrdinalToEnumNameHmisDirect,
   nameQualityOrdinalToEnumNameHmisDirect,
   raceOrdinalToEnumNameHmisDirect,
+  ssnQualityOrdinalToEnumNameHmisDirect,
   suffixOrdinalToEnumNameHmisDirect,
   veteranOrdinalToEnumNameHmisDirect,
 } from './enumOrdinalMapsHmis';
@@ -27,6 +28,7 @@ export const clientDetailToHmisClientProfileType = (
   const sub = detail.screenValues ?? {};
 
   return {
+    __typename: 'HmisClientProfileType',
     id: String(detail.id),
     hmisId: String(detail.id),
     uniqueIdentifier: detail.unique_identifier ?? null,
@@ -41,6 +43,13 @@ export const clientDetailToHmisClientProfileType = (
     dobQuality: mapOrdinalToEnumNameHmisDirect(
       dobQualityOrdinalToEnumNameHmisDirect,
       detail.dob_quality,
+    ),
+    ssn1: detail.ssn1 ?? null,
+    ssn2: detail.ssn2 ?? null,
+    ssn3: detail.ssn3 ?? null,
+    ssnQuality: mapOrdinalToEnumNameHmisDirect(
+      ssnQualityOrdinalToEnumNameHmisDirect,
+      detail.ssn_quality,
     ),
     nameMiddle: sub.name_middle ?? detail.name_middle ?? null,
     nameSuffix: mapOrdinalToEnumNameHmisDirect(

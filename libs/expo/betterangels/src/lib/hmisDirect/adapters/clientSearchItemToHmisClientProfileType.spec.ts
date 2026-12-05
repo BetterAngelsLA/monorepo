@@ -20,8 +20,8 @@ describe('clientSearchItemToHmisClientProfileType', () => {
     );
 
     expect(client.age).toBe(41);
+    expect(client.__typename).toBe('HmisClientProfileType');
   });
-
   it('derives the age when Clarity omits it', () => {
     vi.useFakeTimers().setSystemTime(new Date(2026, 11, 3));
 

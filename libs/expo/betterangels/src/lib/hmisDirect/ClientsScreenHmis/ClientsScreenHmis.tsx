@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { ElementType, useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSignOut } from '../../hooks';
+import { clientDetailRouteHmis } from '../clientDetailRouteHmis';
 import { pagePaddingHorizontal } from '../../static';
 import {
   ClientCardHmis,
@@ -62,7 +63,7 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
   const handleClientPress = useCallback(
     (id: string) => {
       router.navigate({
-        pathname: `/hmis-direct-client/${id}`,
+        pathname: clientDetailRouteHmis(id),
         params: { arrivedFrom: '/' },
       });
     },

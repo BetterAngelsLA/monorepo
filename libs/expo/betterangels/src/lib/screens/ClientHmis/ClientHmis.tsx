@@ -1,4 +1,3 @@
-import { API_ERROR_CODES } from '@monorepo/expo/shared/clients';
 import { Colors } from '@monorepo/expo/shared/static';
 import {
   LoadingView,
@@ -7,7 +6,6 @@ import {
 } from '@monorepo/expo/shared/ui-components';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { hasGqlCombinedApiError } from '../../apollo';
 import { useClientProfileTabView } from '../../analytics';
 import { useSnackbar } from '../../hooks';
 import { ClientProfileSectionEnum } from '../../screenRouting';
@@ -17,6 +15,7 @@ import {
   isClientViewTabEnum,
 } from '../Client/clientViewTab';
 import { clientDetailToHmisClientProfileType } from '../../hmisDirect/adapters';
+import { ErrorHmisDirect } from '../../hmisDirect/api';
 import { useClientHmis } from '../../hmisDirect/hooks';
 import { ClientProfileHeaderHmis } from './ClientProfileHeaderHmis';
 import { renderTabComponent } from './tabs/utils/renderTabComponent';
@@ -86,10 +85,8 @@ export function ClientHmis(props: TProps) {
       return;
     }
 
-    const hasClientNotFoundError = hasGqlCombinedApiError(
-      API_ERROR_CODES.NOT_FOUND,
-      error,
-    );
+    const hasClientNotFoundError =
+      error instanceof ErrorHmisDirect && error.status === 404;
 
     const message = hasClientNotFoundError
       ? 'Sorry, this client profile is no longer available.'
@@ -108,7 +105,12 @@ export function ClientHmis(props: TProps) {
   }
 
   if (error) {
-    console.error(`[ClientHMIS] error for client id [${id}]:`, error);
+    // The REST error carries the response body, which names the client.
+    console.error('[ClientHMIS] client read failed', {
+      clientId: id,
+      status: error instanceof ErrorHmisDirect ? error.status : undefined,
+      name: error instanceof Error ? error.name : 'unknown',
+    });
 
     return null;
   }

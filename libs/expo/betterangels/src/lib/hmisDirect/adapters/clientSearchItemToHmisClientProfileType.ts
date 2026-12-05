@@ -43,6 +43,7 @@ export const clientSearchItemToHmisClientProfileType = (
   item: HmisDirectClientSearchItem,
 ): HmisClientProfileType =>
   ({
+    __typename: 'HmisClientProfileType',
     id: String(item.id),
     hmisId: String(item.id),
     firstName: item.first_name ?? null,
