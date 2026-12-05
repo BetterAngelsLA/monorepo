@@ -14,11 +14,18 @@ import {
   useHmisApiClient,
 } from '../../hmisDirect/hooks';
 import { formConfigHmis, parseAsSectionKeyHmis } from './basicForms/config';
+import { InvalidSectionHmis } from './InvalidSectionHmis';
 import { submitClientEditHmis } from './submitClientEditHmis';
+import type { TFormSectionKeyHmis } from './types';
 
 type TProps = {
   id: string;
   componentName: string;
+};
+
+type TSectionProps = {
+  id: string;
+  sectionName: TFormSectionKeyHmis;
 };
 
 /**
@@ -28,21 +35,23 @@ type TProps = {
  * writes the change straight back to it (`PUT /api1/clients/{id}`); BetterAngels
  * is not involved. The form contracts are unchanged — only the transport is.
  */
-export function ClientEditHmis(props: TProps) {
-  const { componentName, id } = props;
+export function ClientEditHmis({ id, componentName }: TProps) {
+  const sectionName = parseAsSectionKeyHmis(componentName);
 
+  if (!sectionName) {
+    return <InvalidSectionHmis clientId={id} />;
+  }
+
+  return <ClientEditSectionHmis id={id} sectionName={sectionName} />;
+}
+
+function ClientEditSectionHmis({ id, sectionName }: TSectionProps) {
   const router = useRouter();
   const navigation = useNavigation();
   const { showSnackbar } = useSnackbar();
   const { apiClient } = useHmisApiClient();
 
   const [isUpdating, setIsUpdating] = useState(false);
-
-  const sectionName = parseAsSectionKeyHmis(componentName);
-
-  if (!sectionName) {
-    throw new Error(`Invalid componentName [${componentName}].`);
-  }
 
   const {
     title: screenTitle,

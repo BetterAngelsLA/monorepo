@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   useUser: vi.fn(),
   useAppState: vi.fn(),
   useHmisRelink: vi.fn(),
+  hasHmisDeviceMarkerHmis: vi.fn(),
 }));
 
 vi.mock('../../providers/user/UserProvider', () => ({
@@ -28,6 +29,10 @@ vi.mock('../hooks/useHmisRelink', () => ({
   useHmisRelink: mocks.useHmisRelink,
 }));
 
+vi.mock('../api/hmisDeviceMarkerHmis', () => ({
+  hasHmisDeviceMarkerHmis: mocks.hasHmisDeviceMarkerHmis,
+}));
+
 const renderRelink = async () => {
   await render(
     <View>
@@ -40,6 +45,7 @@ describe('HmisRelink', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.useAppState.mockReturnValue({ appBecameActive: true });
+    mocks.hasHmisDeviceMarkerHmis.mockResolvedValue(true);
   });
 
   it('does nothing while the user is still loading', async () => {
@@ -59,6 +65,20 @@ describe('HmisRelink', () => {
 
     await renderRelink();
 
+    expect(relink).not.toHaveBeenCalled();
+  });
+
+  it('does not relink a device that has never used HMIS', async () => {
+    const relink = vi.fn().mockResolvedValue(undefined);
+    mocks.useUser.mockReturnValue({ user: { id: '1', isHmisUser: false } });
+    mocks.useHmisRelink.mockReturnValue(relink);
+    mocks.hasHmisDeviceMarkerHmis.mockResolvedValue(false);
+
+    await renderRelink();
+
+    await waitFor(() =>
+      expect(mocks.hasHmisDeviceMarkerHmis).toHaveBeenCalled(),
+    );
     expect(relink).not.toHaveBeenCalled();
   });
 

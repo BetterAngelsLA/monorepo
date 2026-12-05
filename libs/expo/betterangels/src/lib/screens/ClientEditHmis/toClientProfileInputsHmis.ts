@@ -40,7 +40,9 @@ export function toUpdateClientProfileInputHmis(
     // Overlaid from the form, then from the client, then the HUD default.
     firstName: inputs.firstName ?? client.firstName ?? '',
     lastName: inputs.lastName ?? client.lastName ?? '',
-    alias: inputs.alias ?? client.alias ?? '',
+    // An edited (even empty) alias wins: `??` would keep the stored alias
+    // when the form clears it to null.
+    alias: 'alias' in inputs ? (inputs.alias ?? '') : (client.alias ?? ''),
     // `null` is the user clearing the date; only `undefined` means "not
     // edited", so a cleared date must not fall back to the client's.
     birthDate:

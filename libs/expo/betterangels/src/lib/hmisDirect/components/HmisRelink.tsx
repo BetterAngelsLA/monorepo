@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import useAppState from '../../hooks/appState/useAppState';
 import { useUser } from '../../providers/user/UserProvider';
+import { hasHmisDeviceMarkerHmis } from '../api/hmisDeviceMarkerHmis';
 import { useHmisApiClient } from '../hooks/useHmisApiClient';
 import { useHmisRelink } from '../hooks/useHmisRelink';
 
@@ -23,7 +24,13 @@ export function HmisRelink(): null {
     if (!user || user.isHmisUser || inFlight.current) return;
 
     inFlight.current = true;
-    void relink().finally(() => {
+    void (async () => {
+      // Only a device that has used HMIS may relink: a leftover Clarity cookie
+      // must not replace a credential session with the Clarity-linked account.
+      if (await hasHmisDeviceMarkerHmis()) {
+        await relink();
+      }
+    })().finally(() => {
       inFlight.current = false;
     });
   }, [appBecameActive, user, relink]);

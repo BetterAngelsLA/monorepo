@@ -2,6 +2,7 @@ import { useMutation } from '@apollo/client/react';
 import { useCallback, useRef } from 'react';
 import { useUser } from '../../providers/user/UserProvider';
 import { HmisSessionLinkDocument } from '../api/__generated__/HmisSessionLink.generated';
+import { markHmisDeviceSessionHmis } from '../api/hmisDeviceMarkerHmis';
 import { readClarityCookieHeaderHmis } from '../api/readClarityCookieHeaderHmis';
 
 /**
@@ -51,6 +52,7 @@ export function useHmisRelink(
 
       if (data?.hmisSessionLink.__typename !== 'HmisLoginSuccess') return false;
 
+      await markHmisDeviceSessionHmis();
       await refetchUser();
 
       return true;
