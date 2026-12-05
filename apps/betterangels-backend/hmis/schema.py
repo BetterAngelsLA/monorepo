@@ -132,7 +132,7 @@ class Query:
             list[HmisNoteLocationType],
             list(
                 HmisNoteLocation.objects.filter(client_hmis_id=client_hmis_id)
-                .select_related("location")
+                .select_related("location", "location__address")
                 .order_by("-created_at")
             ),
         )
@@ -367,17 +367,27 @@ class Mutation:
         note's location twice should update it.
         """
         with transaction.atomic():
+            existing = HmisNoteLocation.objects.select_for_update().filter(note_hmis_id=data.note_hmis_id).first()
+
+            # Note ids are Clarity-wide, so a row that already exists belongs to
+            # the client it was written for; accepting a different one here would
+            # move another client's note to this caller's client.
+            if existing is not None and existing.client_hmis_id != data.client_hmis_id:
+                raise ValidationError("Note is linked to a different client")
+
             location_data = cast(dict[str, Any], asdict(data)["location"])
             location = Location.get_or_create_location(location_data)
 
-            HmisNoteLocation.objects.update_or_create(
-                note_hmis_id=data.note_hmis_id,
-                defaults={
-                    "client_hmis_id": data.client_hmis_id,
-                    "location": location,
-                    "created_by": cast(User, get_current_user(info)),
-                },
-            )
+            if existing is None:
+                HmisNoteLocation.objects.create(
+                    note_hmis_id=data.note_hmis_id,
+                    client_hmis_id=data.client_hmis_id,
+                    location=location,
+                    created_by=cast(User, get_current_user(info)),
+                )
+            else:
+                existing.location = location
+                existing.save(update_fields=["location", "updated_at"])
 
             return cast(LocationType, location)
 
@@ -451,8 +461,12 @@ class Mutation:
     def remove_hmis_note_service_request(
         self, info: Info, data: RemoveHmisNoteServiceRequestInput
     ) -> DeletedObjectType:
+        if not str(data.service_request_id).isdigit():
+            raise ValidationError("Invalid service request id")
+
         link = HmisNoteServiceRequest.objects.filter(
-            note_hmis_id=data.note_hmis_id, service_request_id=int(data.service_request_id)
+            note_hmis_id=data.note_hmis_id,
+            service_request_id=int(data.service_request_id),
         ).first()
 
         if link is None:
@@ -472,10 +486,18 @@ class Mutation:
         note, as they did when they hung off a note row; the service requests
         themselves stay, because they are real records about the client.
         """
+        user = cast(User, get_current_user(info))
+
         with transaction.atomic():
             HmisNoteLocation.objects.filter(client_hmis_id=data.client_hmis_id, note_hmis_id=data.note_hmis_id).delete()
             HmisNoteServiceRequest.objects.filter(note_hmis_id=data.note_hmis_id).delete()
-            Task.objects.filter(hmis_note_hmis_id=data.note_hmis_id).delete()
+            # Tasks are org-scoped BetterAngels records, so only the caller's own
+            # organizations' tasks go with the note; the note id alone would let
+            # any HMIS session delete another agency's work.
+            Task.objects.filter(
+                hmis_note_hmis_id=data.note_hmis_id,
+                organization__in=user.organizations_organization.all(),
+            ).delete()
 
         # `DeletedObject.id` is an Int, and the Clarity note id is an opaque
         # string: casting it here would raise after the delete committed, so a

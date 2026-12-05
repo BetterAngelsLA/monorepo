@@ -20,9 +20,12 @@ from tasks.models import Task
 #: these saves one query per field per task without skipping any rule — the
 #: per-item fields (team, assignee) stay validated and ``clean()``, which owns
 #: the assignee-in-org rule, always runs.
+# `hmis_note_hmis_id` is deliberately absent: it is a plain CharField now, not a
+# parent FK, so `full_clean` must check its length. Without that an over-long
+# Clarity id reaches the INSERT and raises DataError, which is not an
+# IntegrityError and so is not converted for the caller.
 _PARENT_FK_FIELDS = (
     "note",
-    "hmis_note_hmis_id",
     "client_profile",
     "organization",
     "created_by",

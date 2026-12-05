@@ -1,6 +1,7 @@
 import {
   CLIENT_DETAIL_FIELDS_DEFAULT,
   CLIENT_HISTORY_DEFAULT_QUERY,
+  CLIENT_NOTES_DEFAULT_QUERY,
   CLIENT_PROGRAMS_DEFAULT_QUERY,
   CLIENT_PROGRAMS_FIELDS_DEFAULT,
   CLIENT_SEARCH_FIELDS_DEFAULT,
@@ -268,7 +269,10 @@ class ApiClient {
 
     return this.transport.get<GetClientNotesResponseHmisDirect>(
       `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(id)}/client-notes`,
-      fields ? { fields: fields.join(',') } : {},
+      {
+        ...CLIENT_NOTES_DEFAULT_QUERY,
+        ...(fields ? { fields: fields.join(',') } : {}),
+      },
     );
   }
 

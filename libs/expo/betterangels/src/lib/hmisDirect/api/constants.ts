@@ -145,3 +145,14 @@ export const CLIENT_PROGRAMS_DEFAULT_QUERY = {
   page: '1',
   per_page: '50', // no pagination yet, so setting to large number for now.
 } as const;
+
+/**
+ * Default query for the client notes call (`GET /api1/clients/{id}/client-notes`)
+ * — pagination isn't wired to the UI yet, so ask for the same generous first
+ * page the other list calls do rather than Clarity's default.
+ */
+export const CLIENT_NOTES_DEFAULT_QUERY = {
+  page: '1',
+  per_page: '50', // no pagination yet, so setting to large number for now.
+  sort: '-date',
+} as const;

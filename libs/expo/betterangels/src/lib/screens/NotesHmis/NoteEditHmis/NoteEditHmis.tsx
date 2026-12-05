@@ -4,6 +4,8 @@ import { useMutation } from '@apollo/client/react';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import {
   ControlledInput,
+  DeleteModal,
+  Button,
   LoadingView,
   TextBold,
   TextButton,
@@ -58,10 +60,12 @@ export function NoteEditHmis(props: TProps) {
     [apiUrl],
   );
 
-  const { data: note, isLoading, error } = useClientNoteHmis(
-    clientHmisId,
-    noteHmisId,
-  );
+  const {
+    data: note,
+    isLoading,
+    error,
+    refetch,
+  } = useClientNoteHmis(clientHmisId, noteHmisId);
 
   const [unlinkNote] = useMutation(UnlinkHmisNoteDocument);
 
@@ -73,10 +77,17 @@ export function NoteEditHmis(props: TProps) {
 
   const onSubmit = async (values: TForm) => {
     try {
+      // The form holds plain text because the field is a text input, but
+      // Clarity's body is HTML. Sending the stripped text back would drop its
+      // paragraphs on an unedited save, so the original body is kept unless the
+      // text actually changed.
+      const originalBody = note?.note ?? '';
+      const bodyUnchanged = stripHtml(originalBody) === values.note;
+
       await apiClient.updateNote(clientHmisId, noteHmisId, {
         clientNote: {
           title: values.title,
-          note: values.note,
+          note: bodyUnchanged ? originalBody : values.note,
           // The date is Clarity's; this screen does not change it.
           date: note?.date ?? null,
         },
@@ -168,8 +179,27 @@ export function NoteEditHmis(props: TProps) {
     return <LoadingView />;
   }
 
-  if (!note) {
-    return null;
+  // Non-auth failures (deleted in Clarity, a 500, a dropped connection) used to
+  // render nothing at all.
+  if (error || !note) {
+    return (
+      <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT}>
+        <View style={{ gap: Spacings.sm, padding: Spacings.sm }}>
+          <TextBold size="sm">We could not load this note.</TextBold>
+          <TextRegular size="sm">
+            It may have been deleted in Clarity, or the connection dropped.
+          </TextRegular>
+          <TextButton
+            regular
+            title="Try again"
+            accessibilityHint="load the note again"
+            onPress={() => {
+              void refetch();
+            }}
+          />
+        </View>
+      </MainScrollContainer>
+    );
   }
 
   const disabled = formState.isSubmitting || isDeleting;
@@ -199,13 +229,20 @@ export function NoteEditHmis(props: TProps) {
             disabled={disabled}
             onPress={handleSubmit(onSubmit)}
           />
-          <TextButton
-            regular
-            color={Colors.ERROR}
-            title={isDeleting ? 'Deleting…' : 'Delete note'}
-            accessibilityHint="delete the note in Clarity"
-            disabled={disabled}
-            onPress={onDelete}
+          <DeleteModal
+            body="The note is deleted in Clarity, and everything BetterAngels holds about it goes with it."
+            title="Delete note?"
+            onDelete={onDelete}
+            button={
+              <Button
+                accessibilityHint="deletes the note in Clarity"
+                title={isDeleting ? 'Deleting…' : 'Delete note'}
+                variant="negative"
+                size="full"
+                mt="xs"
+                disabled={disabled}
+              />
+            }
           />
         </View>
       </MainScrollContainer>

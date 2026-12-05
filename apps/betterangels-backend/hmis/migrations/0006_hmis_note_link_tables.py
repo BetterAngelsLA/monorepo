@@ -27,7 +27,11 @@ class Migration(migrations.Migration):
                 ('updated_at', models.DateTimeField(auto_now=True)),
                 ('note_hmis_id', models.CharField(max_length=50)),
                 ('client_hmis_id', models.CharField(max_length=50)),
-                ('created_by', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='hmis_note_locations', to=settings.AUTH_USER_MODEL)),
+                # Nullable from the start: `tasks/0009` backfills this from
+                # `HmisNote.created_by`, which was nullable, and that migration
+                # runs before `hmis/0007` can alter the field. Declaring it
+                # nullable here keeps the copy from aborting on a null author.
+                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='hmis_note_locations', to=settings.AUTH_USER_MODEL)),
                 ('location', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='hmis_note_locations', to='common.location')),
             ],
         ),

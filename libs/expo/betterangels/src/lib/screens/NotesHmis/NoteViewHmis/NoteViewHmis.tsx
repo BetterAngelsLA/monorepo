@@ -39,10 +39,12 @@ export function NoteViewHmis(props: TProps) {
   const { apiUrl } = useApiConfig();
   const relink = useHmisRelink(resolveHmisBaseUrl(apiUrl));
 
-  const { data: note, isLoading, error } = useClientNoteHmis(
-    clientHmisId,
-    noteHmisId,
-  );
+  const {
+    data: note,
+    isLoading,
+    error,
+    refetch,
+  } = useClientNoteHmis(clientHmisId, noteHmisId);
 
   // Our attachments only: the note's own content is Clarity's.
   const { data: linkagesData } = useQuery(HmisNoteLinkagesDocument, {
@@ -62,8 +64,8 @@ export function NoteViewHmis(props: TProps) {
             accessibilityHint="edit note form"
             onPress={() =>
               router.navigate({
-                pathname: `/notes-hmis/${noteHmisId}/edit`,
-                params: { clientHmisId },
+                pathname: '/notes-hmis/[id]/edit',
+                params: { id: noteHmisId, clientHmisId },
               })
             }
           />
@@ -98,8 +100,28 @@ export function NoteViewHmis(props: TProps) {
     return <LoadingView />;
   }
 
-  if (!note) {
-    return null;
+  // Anything that is not an expired session lands here: a note deleted in
+  // Clarity, a 500, a dropped connection. Saying nothing leaves a blank screen
+  // with no way to try again.
+  if (error || !note) {
+    return (
+      <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT}>
+        <View style={{ gap: Spacings.sm, padding: Spacings.sm }}>
+          <TextBold size="sm">We could not load this note.</TextBold>
+          <TextRegular size="sm">
+            It may have been deleted in Clarity, or the connection dropped.
+          </TextRegular>
+          <TextButton
+            regular
+            title="Try again"
+            accessibilityHint="load the note again"
+            onPress={() => {
+              void refetch();
+            }}
+          />
+        </View>
+      </MainScrollContainer>
+    );
   }
 
   const linkages = linkagesData?.hmisNoteLinkages;

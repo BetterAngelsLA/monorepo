@@ -68,8 +68,8 @@ export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
             <NoteCardHmis
               onPress={() => {
                 router.navigate({
-                  pathname: `/notes-hmis/${interaction.id}`,
-                  params: { clientHmisId },
+                  pathname: '/notes-hmis/[id]',
+                  params: { id: interaction.id, clientHmisId },
                 });
               }}
               key={interaction.id}
