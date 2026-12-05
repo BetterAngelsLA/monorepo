@@ -26,7 +26,7 @@ const tabRendererMap: Partial<
     <ClientInteractionsViewHmis client={client} />
   ),
   [ClientViewTabEnum.Locations]: ({ client }) => (
-    <ClientLocationsViewHmis clientProfileId={client?.id} />
+    <ClientLocationsViewHmis clientHmisId={client?.hmisId ?? undefined} />
   ),
   [ClientViewTabEnum.Tasks]: ({ client }) => (
     <ClientTasksViewHmis client={client} />

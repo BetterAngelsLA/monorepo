@@ -125,6 +125,8 @@ export interface HmisDirectClientProgramCategory {
 /** `program` block of a client program entry. */
 export interface HmisDirectClientProgramInfo {
   name?: string | null;
+  /** 1 when the program accepts notes; 0 or absent when it does not. */
+  enable_notes?: number | boolean | null;
   agency?: HmisDirectNameRef | null;
   category?: HmisDirectClientProgramCategory | null;
 }
@@ -270,4 +272,35 @@ export interface HmisDirectRequestDebugInfo extends HmisDirectRequestContext {
 export interface HmisDirectRequestResult<T> {
   data: T;
   debugInfo: HmisDirectRequestDebugInfo;
+}
+
+/**
+ * A client note as Clarity returns it.
+ *
+ * ``note`` is HTML (``<p>...</p>``), not plain text, and the author is only a
+ * ``ref_user`` id — the response carries no name. Verified against the
+ * sandbox.
+ */
+export interface HmisDirectClientNoteItem {
+  id: number | string;
+  title?: string | null;
+  date?: string | null;
+  note?: string | null;
+  ref_user?: number | string | null;
+  ref_client_program?: number | string | null;
+  added_date?: string | null;
+  last_updated?: string | null;
+}
+
+/** Narrowing for the client-notes call: which page, and which fields. */
+export interface GetClientNotesPayloadHmisDirect {
+  fields?: string[];
+  /** 1-based page number, as Clarity's `_meta.current_page` reports it. */
+  page?: number;
+}
+
+export interface GetClientNotesResponseHmisDirect {
+  items: HmisDirectClientNoteItem[];
+  _meta?: HmisDirectPaginationMeta;
+  _links?: Record<string, unknown>;
 }

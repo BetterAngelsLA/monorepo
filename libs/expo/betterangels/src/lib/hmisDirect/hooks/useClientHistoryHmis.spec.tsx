@@ -62,7 +62,13 @@ vi.mock('../api', async (importOriginal) => {
   };
 });
 
-/** `api.dev` resolves to the sandbox HMIS host (see resolveHmisBaseUrl). */
+/**
+ * The literal sandbox host, not `HMIS_DIRECT_BASE_URLS.sandbox`: reading the
+ * expected value from the constant the resolver reads would pass even if that
+ * bucket pointed at production.
+ *
+ * `api.dev` resolves here (see resolveHmisBaseUrl).
+ */
 const SANDBOX_BASE_URL = 'https://betterangels-sandbox.clarityhs.com';
 
 const debugInfo = (

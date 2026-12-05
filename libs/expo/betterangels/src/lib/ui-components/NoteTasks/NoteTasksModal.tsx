@@ -13,7 +13,7 @@ import { TaskFormData, TTaskFormSubmitResult } from '../TaskForm/TaskForm';
 
 interface INoteTasksModalProps {
   clientProfileId?: string;
-  hmisClientProfileId?: string;
+  clientHmisId?: string;
   noteId?: string;
   hmisNoteId?: string;
   refetch: () => void;
@@ -32,7 +32,7 @@ interface INoteTasksModalProps {
 export default function NoteTasksModal(props: INoteTasksModalProps) {
   const {
     clientProfileId,
-    hmisClientProfileId,
+    clientHmisId,
     noteId,
     hmisNoteId,
     refetch,
@@ -116,10 +116,10 @@ export default function NoteTasksModal(props: INoteTasksModalProps) {
 
               // FIX: Map IDs correctly based on which props are present
               clientProfile: clientProfileId ?? undefined,
-              hmisClientProfile: hmisClientProfileId ?? undefined,
+              clientHmisId,
 
               note: noteId ?? undefined,
-              hmisNote: hmisNoteId ?? undefined,
+              hmisNoteHmisId: hmisNoteId,
 
               organizationId: activeOrgId,
             },

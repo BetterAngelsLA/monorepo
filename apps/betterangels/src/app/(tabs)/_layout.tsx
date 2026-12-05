@@ -139,7 +139,10 @@ export default function TabLayout() {
         <Tabs.Screen
           name="interactions"
           options={{
-            href: hmisDirectDemoEnabled ? null : undefined,
+            // A cross-client note list cannot be read from Clarity, whose
+            // notes endpoint is per client, and our table no longer holds note
+            // content. HMIS users work from a client's own Interactions tab.
+            href: user?.isHmisUser ? null : undefined,
             title: '',
             tabBarIcon: ({ color, focused }) => (
               <TabIcon
@@ -168,25 +171,24 @@ export default function TabLayout() {
         beside it: react-native-web polyfills `box-none` only in the atomic
         compiler, while the inline path drops the value and leaves it `auto`.
       */}
-      {!hmisDirectDemoEnabled && (
-        <View
-          style={[styles.plusButtonOverlay, { bottom: insets.bottom + 24 }]}
+      {/* The add button is available in HMIS mode too: 'Add client' opens the
+          Clarity-backed create screen, and 'Add note' the Clarity client
+          picker. It used to be hidden because both were read-only. */}
+      <View style={[styles.plusButtonOverlay, { bottom: insets.bottom + 24 }]}>
+        <Pressable
+          testID="main-plus-tab-btn"
+          accessibilityRole="button"
+          accessibilityLabel="Add"
+          accessibilityHint="Opening homepage main modal"
+          onPress={() => setIsModalVisible(true)}
+          style={({ pressed }) => [
+            styles.plusButton,
+            pressed && styles.plusButtonPressed,
+          ]}
         >
-          <Pressable
-            testID="main-plus-tab-btn"
-            accessibilityRole="button"
-            accessibilityLabel="Add"
-            accessibilityHint="Opening homepage main modal"
-            onPress={() => setIsModalVisible(true)}
-            style={({ pressed }) => [
-              styles.plusButton,
-              pressed && styles.plusButtonPressed,
-            ]}
-          >
-            <PlusIcon color={Colors.WHITE} />
-          </Pressable>
-        </View>
-      )}
+          <PlusIcon color={Colors.WHITE} />
+        </Pressable>
+      </View>
 
       <MainPlusModal
         closeModal={() => setIsModalVisible(false)}

@@ -36,14 +36,8 @@ mutation RemoveServiceRequestHmis($data: RemoveHmisNoteServiceRequestInput!) {
         message
       }
     }
-    ... on HmisNoteType {
+    ... on DeletedObjectType {
       id
-      requestedServices {
-        id
-      }
-      providedServices {
-        id
-      }
     }
   }
 }

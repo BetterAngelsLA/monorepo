@@ -1,18 +1,15 @@
-import { useApiConfig } from '@monorepo/ba-platform';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
 import {
-  createApiClientHmis,
   ErrorHmisDirect,
-  HMIS_DIRECT_QUERY_KEY_ROOT,
-  resolveHmisBaseUrl,
+  HMIS_QUERY_KEY_ROOT,
   type HmisDirectRequestDebugInfo,
 } from '../api';
+import { useHmisApiClient } from './useHmisApiClient';
 
-export const getClientProgramsHmisDirectQueryKey = (
+export const getClientProgramsHmisQueryKey = (
   baseUrl: string,
   id: string,
-) => [HMIS_DIRECT_QUERY_KEY_ROOT, 'clientPrograms', baseUrl, id] as const;
+) => [HMIS_QUERY_KEY_ROOT, 'clientPrograms', baseUrl, id] as const;
 
 /**
  * Fetch a client's program enrollments directly against Clarity
@@ -29,13 +26,10 @@ export const getClientProgramsHmisDirectQueryKey = (
  *   for the debug copy button.
  */
 export function useClientProgramsHmis(id: string) {
-  const { apiUrl: baEnvApiUrl } = useApiConfig();
-  const baseUrl = resolveHmisBaseUrl(baEnvApiUrl);
-
-  const apiClientHmis = useMemo(() => createApiClientHmis(baseUrl), [baseUrl]);
+  const { apiClient: apiClientHmis, baseUrl } = useHmisApiClient();
 
   const query = useQuery({
-    queryKey: getClientProgramsHmisDirectQueryKey(baseUrl, id),
+    queryKey: getClientProgramsHmisQueryKey(baseUrl, id),
     queryFn: () => apiClientHmis.getClientPrograms(id),
     enabled: !!id,
     retry: false,

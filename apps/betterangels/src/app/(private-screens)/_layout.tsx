@@ -149,12 +149,6 @@ export default function PrivateLayout() {
         }}
       />
       <Stack.Screen
-        name="notes-hmis/create/index"
-        options={getStackScreenOptions({
-          title: 'Add Note',
-        })}
-      />
-      <Stack.Screen
         name="notes-hmis/[id]/index"
         options={getStackScreenOptions({
           title: 'Note',
@@ -164,6 +158,12 @@ export default function PrivateLayout() {
         name="notes-hmis/[id]/edit"
         options={getStackScreenOptions({
           title: 'Edit Note',
+        })}
+      />
+      <Stack.Screen
+        name="notes-hmis/create/index"
+        options={getStackScreenOptions({
+          title: 'Add Note',
         })}
       />
       <Stack.Screen

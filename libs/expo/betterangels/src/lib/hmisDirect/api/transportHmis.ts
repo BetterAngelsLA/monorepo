@@ -45,17 +45,18 @@ export class HmisTransport {
   }
 
   /**
-   * POST carrying the Yii CSRF header, retrying once with a freshly seeded
+   * Write carrying the Yii CSRF header, retrying once with a freshly seeded
    * token when Clarity reports a mismatch (stale cookie, or a token seeded
    * before the session existed).
    */
   async mutate<T>(
     path: string,
     body: unknown,
+    method: 'POST' | 'PUT' | 'DELETE' = 'POST',
   ): Promise<HmisDirectRequestResult<T>> {
     const send = (token: string | null) =>
       this.request<T>(path, {
-        method: 'POST',
+        method,
         headers: {
           [HEADER_NAMES.CONTENT_TYPE]: HEADER_VALUES.CONTENT_TYPE_JSON,
           ...(token ? { [CSRF_HEADER_NAME]: token } : {}),
@@ -77,7 +78,7 @@ export class HmisTransport {
         throw error;
       }
 
-      // Retrying with the same token would just POST the body twice.
+      // Retrying with the same token would just replay the write.
       const refreshed = await refreshCsrfToken(this.baseUrl);
       if (!refreshed || refreshed === token) {
         throw error;

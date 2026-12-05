@@ -7,73 +7,36 @@ import {
 import { router } from 'expo-router';
 import { ElementType, useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import {
-  useClientSearchResultsHmis,
-  useLinkHmisClientHmis,
-} from '../../hmisDirect/hooks';
+import { useClientSearchResultsHmis } from '../../hmisDirect/hooks';
 import { pagePaddingHorizontal } from '../../static';
-import { ClientCardHmis, Header, HorizontalContainer } from '../../ui-components';
 import { noteCreateRouteHmis } from './noteCreateRouteHmis';
+import {
+  ClientCardHmis,
+  Header,
+  HorizontalContainer,
+} from '../../ui-components';
 
 /**
  * Pick the client a new HMIS note is for.
  *
- * Searches Clarity directly, like `ClientsScreenHmis` — the client list cannot
- * come from our database: we only keep a link row per client, so names and
- * ages live in Clarity alone.
- *
- * The note mutation links on the local row, so a press links the Clarity client
- * first (idempotent) and then opens the note screen with both ids.
+ * Searches Clarity directly, like `ClientsScreenHmisDirect` — the client list
+ * cannot come from our database any more: we only keep a link row per client,
+ * so names and ages live in Clarity alone. The card's `id` is the Clarity id,
+ * which is what the note mutation links on.
  */
 export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
   const [search, setSearch] = useState('');
-  const [linkingClientId, setLinkingClientId] = useState<string | null>(null);
-  const [linkError, setLinkError] = useState<string | null>(null);
 
   const { clients, isFetching, isError, isEmpty, hasSearched } =
     useClientSearchResultsHmis(search);
 
-  const linkClient = useLinkHmisClientHmis();
+  const handleClientPress = useCallback((hmisId?: string | null) => {
+    const route = noteCreateRouteHmis(hmisId);
 
-  const handleClientPress = useCallback(
-    async (hmisId: string, uniqueIdentifier?: string | null) => {
-      if (linkingClientId) {
-        return;
-      }
-
-      setLinkError(null);
-      setLinkingClientId(hmisId);
-
-      try {
-        // Clarity answers with both ids, and the link is idempotent, so a
-        // second press for the same client reuses the row.
-        if (!uniqueIdentifier) {
-          setLinkError('This client has no Clarity identifier.');
-
-          return;
-        }
-
-        const linked = await linkClient(hmisId, uniqueIdentifier);
-
-        if (!linked) {
-          setLinkError('Sorry, something went wrong linking this client.');
-
-          return;
-        }
-
-        const route = noteCreateRouteHmis(linked.id, hmisId);
-
-        if (route) {
-          router.navigate(route);
-        }
-      } catch {
-        setLinkError('Sorry, something went wrong linking this client.');
-      } finally {
-        setLinkingClientId(null);
-      }
-    },
-    [linkClient, linkingClientId]
-  );
+    if (route) {
+      router.navigate(route);
+    }
+  }, []);
 
   return (
     <View style={styles.container}>
@@ -88,6 +51,7 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
           <SearchBar
             value={search}
             placeholder="Search by name"
+            testID="add-note-client-search-input"
             autoCapitalize="none"
             onChange={(text) => setSearch(text)}
             onClear={() => setSearch('')}
@@ -117,12 +81,6 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
             </TextRegular>
           )}
 
-          {!!linkError && (
-            <TextRegular size="sm" color={Colors.ERROR}>
-              {linkError}
-            </TextRegular>
-          )}
-
           {isEmpty && (
             <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
               No clients found.
@@ -133,9 +91,7 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
             <ClientCardHmis
               key={client.id}
               client={client}
-              onPress={() =>
-                handleClientPress(client.id, client.uniqueIdentifier)
-              }
+              onPress={() => handleClientPress(client.id)}
             />
           ))}
         </ScrollView>
@@ -154,8 +110,8 @@ const styles = StyleSheet.create({
     marginTop: Spacings.sm,
   },
   list: {
-    gap: Spacings.xs,
     paddingHorizontal: pagePaddingHorizontal,
-    paddingBottom: Spacings.xl,
+    paddingBottom: Spacings.lg,
+    gap: Spacings.xs,
   },
 });

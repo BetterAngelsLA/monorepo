@@ -5,12 +5,15 @@ from django.test import ignore_warnings
 from model_bakery import baker
 
 from clients.models import ClientProfile
+from common.permissions.utils import PERMISSION_DENIED_MESSAGE
 from common.tests.utils import GraphQLBaseTestCase
-from hmis.models import HmisNote
+from hmis.models import HmisNoteLocation
 from notes.models import Note
 from tasks.enums import TaskStatusEnum
 from tasks.models import Task
 from tasks.tests.utils import TaskGraphQLUtilsMixin
+
+OTHER_ORG_CLIENT_HMIS_ID = "8201"
 
 
 @ignore_warnings(category=UserWarning)
@@ -20,7 +23,7 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
         self.graphql_client.force_login(self.org_1_case_manager_1)
         self.org = self.org_1_case_manager_1.organizations_organization.first()
         self.note = baker.make(Note, organization=self.org)
-        self.hmis_note = baker.make(HmisNote)
+        self.hmis_note_hmis_id = "517"
 
     @time_machine.travel("07-31-2025 10:11:12+00:00", tick=False)
     def test_create_task_mutation(self) -> None:
@@ -61,7 +64,7 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
                 "lastName": self.org_1_case_manager_1.last_name,
             },
             "assignee": None,
-            "hmisNote": None,
+            "hmisNoteHmisId": "",
             "note": {"pk": str(self.note.pk)},
             "organization": {
                 "id": str(self.org.pk),
@@ -104,7 +107,7 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
                 "lastName": self.org_1_case_manager_1.last_name,
             },
             "assignee": None,
-            "hmisNote": None,
+            "hmisNoteHmisId": "",
             "note": None,
             "organization": {
                 "id": str(self.org.pk),
@@ -162,7 +165,7 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
 
         variables = {
             "description": "hmis task description",
-            "hmisNote": str(self.hmis_note.pk),
+            "hmisNoteHmisId": self.hmis_note_hmis_id,
             "summary": "hmis task summary",
         }
 
@@ -172,7 +175,39 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
         self.assertEqual(created_task["summary"], "hmis task summary")
         self.assertEqual(created_task["description"], "hmis task description")
         self.assertEqual(created_task["status"], TaskStatusEnum.TO_DO.name)
-        self.assertEqual(created_task["hmisNote"]["pk"], str(self.hmis_note.pk))
+        self.assertEqual(created_task["hmisNoteHmisId"], self.hmis_note_hmis_id)
+
+    def test_create_task_with_another_organizations_client_is_denied(self) -> None:
+        """Clarity scopes which clients a session sees, but our link rows say whose they are.
+
+        A client another agency has written notes about is theirs; a task naming
+        its Clarity id would land in our organization against their client.
+        """
+        self._setup_hmis_session()
+        baker.make(
+            HmisNoteLocation,
+            note_hmis_id="9001",
+            client_hmis_id=OTHER_ORG_CLIENT_HMIS_ID,
+            organization=self.org_2,
+        )
+
+        response = self.create_task_fixture(
+            {
+                "summary": "another agency's client",
+                "clientHmisId": OTHER_ORG_CLIENT_HMIS_ID,
+            }
+        )
+
+        self.assertGraphQLOperationInfo(response, "createTask", PERMISSION_DENIED_MESSAGE, kind="PERMISSION")
+        self.assertFalse(Task.objects.filter(summary="another agency's client").exists())
+
+    def test_create_task_with_a_client_we_hold_nothing_about_is_allowed(self) -> None:
+        """No link rows means no agency has claimed the client; Clarity is the authority."""
+        self._setup_hmis_session()
+
+        response = self.create_task_fixture({"summary": "a new client", "clientHmisId": "another-client"})
+
+        self.assertEqual(response["data"]["createTask"]["summary"], "a new client")
 
     def test_create_task_fails_when_linking_both_note_types(self) -> None:
         """A task links to one note, and ``task_single_parent_check`` is what enforces it.
@@ -183,7 +218,7 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
         variables = {
             "summary": "Illegal Task",
             "note": str(self.note.pk),
-            "hmisNote": str(self.hmis_note.pk),
+            "hmisNoteHmisId": self.hmis_note_hmis_id,
         }
 
         response = self.create_task_fixture(variables)
@@ -192,7 +227,7 @@ class TaskMutationTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
         self.assertEqual(messages[0]["kind"], "VALIDATION")
         self.assertEqual(
             messages[0]["message"],
-            "A task belongs to one note, not both a note and an HMIS note.",
+            "A task belongs to one note, not both a note and a Clarity note id.",
         )
         self.assertFalse(Task.objects.filter(summary="Illegal Task").exists())
 

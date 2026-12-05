@@ -1,6 +1,7 @@
 import {
   CLIENT_DETAIL_FIELDS_DEFAULT,
   CLIENT_HISTORY_DEFAULT_QUERY,
+  CLIENT_NOTES_DEFAULT_QUERY,
   CLIENT_PROGRAMS_DEFAULT_QUERY,
   CLIENT_PROGRAMS_FIELDS_DEFAULT,
   CLIENT_SEARCH_FIELDS_DEFAULT,
@@ -9,19 +10,22 @@ import {
   HMIS_DIRECT_CLIENTS_PATH,
   HMIS_DIRECT_CURRENT_USER_PATH,
 } from './constants';
+import { ErrorHmisDirect } from './errors';
+import { HmisTransport } from './transportHmis';
 import type {
   GetClientHistoryPayloadHmisDirect,
   GetClientHistoryResponseHmisDirect,
   GetClientPayloadHmisDirect,
+  GetClientNotesPayloadHmisDirect,
   GetClientProgramsPayloadHmisDirect,
+  GetClientNotesResponseHmisDirect,
+  HmisDirectClientNoteItem,
   GetClientProgramsResponseHmisDirect,
   HmisDirectClientDetail,
   HmisDirectRequestResult,
   SearchClientsPayloadHmisDirect,
   SearchClientsResponseHmisDirect,
 } from './types';
-import { ErrorHmisDirect } from './errors';
-import { HmisTransport } from './transportHmis';
 
 /**
  * Direct HMIS ("prod") REST client — experimental, gated by
@@ -248,6 +252,100 @@ class ApiClient {
       : `${clientPath}/client-notes`;
 
     return this.transport.mutate(path, payload);
+  }
+
+  /**
+   * Fetch a client's notes via Clarity's client-notes endpoint.
+   *
+   * GET /api1/clients/{id}/client-notes
+   *
+   * Bodies come back as HTML and authors as a ``ref_user`` id — see
+   * ``HmisDirectClientNoteItem``.
+   */
+  getClientNotes(
+    id: string,
+    payload?: Pick<GetClientNotesPayloadHmisDirect, 'fields' | 'page'>,
+  ): Promise<HmisDirectRequestResult<GetClientNotesResponseHmisDirect>> {
+    const { fields, page } = payload ?? {};
+
+    return this.transport.get<GetClientNotesResponseHmisDirect>(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(id)}/client-notes`,
+      {
+        ...CLIENT_NOTES_DEFAULT_QUERY,
+        ...(page === undefined ? {} : { page: String(page) }),
+        ...(fields ? { fields: fields.join(',') } : {}),
+      },
+    );
+  }
+
+  /**
+   * Fetch one client note.
+   *
+   * GET /api1/clients/{id}/client-notes/{noteId}
+   *
+   * The edit screen needs the note's real content, which our table no longer
+   * holds.
+   */
+  async getClientNote(
+    clientId: string,
+    noteId: string,
+  ): Promise<HmisDirectRequestResult<HmisDirectClientNoteItem>> {
+    return this.transport.get<HmisDirectClientNoteItem>(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-notes/${encodeURIComponent(noteId)}`,
+      {},
+    );
+  }
+
+  /**
+   * Update a client note.
+   *
+   * PUT /api1/clients/{id}/client-notes/{noteId}
+   */
+  updateNote(
+    clientId: string,
+    noteId: string,
+    payload: Record<string, unknown>,
+  ): Promise<HmisDirectRequestResult<unknown>> {
+    return this.transport.mutate(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-notes/${encodeURIComponent(noteId)}`,
+      payload,
+      'PUT',
+    );
+  }
+
+  /**
+   * Delete a client note.
+   *
+   * DELETE /api1/clients/{id}/client-notes/{noteId}
+   */
+  async deleteNote(clientId: string, noteId: string): Promise<void> {
+    await this.transport.mutate(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-notes/${encodeURIComponent(noteId)}`,
+      {},
+      'DELETE',
+    );
+  }
+
+  /**
+   * Update a client.
+   *
+   * PUT /api1/clients/{id}
+   */
+  updateClient(
+    clientId: string,
+    payload: Record<string, unknown>,
+  ): Promise<HmisDirectRequestResult<HmisDirectClientDetail>> {
+    return this.transport.mutate<HmisDirectClientDetail>(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(clientId)}`,
+      payload,
+      'PUT',
+    );
   }
 }
 

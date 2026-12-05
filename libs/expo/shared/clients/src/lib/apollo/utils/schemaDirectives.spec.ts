@@ -9,7 +9,7 @@ describe('Schema directive utilities', () => {
     it('returns all HMIS operations from the schema', () => {
       const ops = getOperationsByDirective('hmisDirective');
       expect(ops.has('hmisClientProfiles')).toBe(true);
-      expect(ops.has('createHmisNote')).toBe(true);
+      expect(ops.has('upsertHmisNoteLocation')).toBe(true);
     });
   });
 
@@ -46,9 +46,9 @@ describe('Schema directive utilities', () => {
       ).toBe(true);
 
       const hmisNoteOp = parse(`
-        query GetHmisNote {
-          hmisNote(id: "") {
-            id
+        query GetHmisNoteLinkages {
+          hmisNoteLinkages(clientHmisId: "", noteHmisId: "") {
+            __typename
           }
         }
       `).definitions[0];

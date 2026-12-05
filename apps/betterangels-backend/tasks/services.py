@@ -6,7 +6,6 @@ from organizations.models import Organization
 
 from accounts.models import User
 from clients.models import ClientProfile
-from hmis.models import HmisClientProfile, HmisNote
 from notes.models import Note
 from tasks.models import Task
 
@@ -21,11 +20,13 @@ from tasks.models import Task
 #: these saves one query per field per task without skipping any rule — the
 #: per-item fields (team, assignee) stay validated and ``clean()``, which owns
 #: the assignee-in-org rule, always runs.
+# `hmis_note_hmis_id` is deliberately absent: it is a plain CharField now, not a
+# parent FK, so `full_clean` must check its length. Without that an over-long
+# Clarity id reaches the INSERT and raises DataError, which is not an
+# IntegrityError and so is not converted for the caller.
 _PARENT_FK_FIELDS = (
     "note",
-    "hmis_note",
     "client_profile",
-    "hmis_client_profile",
     "organization",
     "created_by",
 )
@@ -51,9 +52,9 @@ def task_create(
     organization: Organization,
     data: List[Dict[str, Any]],
     note: Optional[Note] = None,
-    hmis_note: Optional[HmisNote] = None,
+    hmis_note_hmis_id: str = "",
     client_profile: Optional[ClientProfile] = None,
-    hmis_client_profile: Optional[HmisClientProfile] = None,
+    client_hmis_id: str = "",
 ) -> List[Task]:
     """Create one or more Tasks.
 
@@ -71,9 +72,9 @@ def task_create(
             team_id=item.get("team_id"),
             assignee_id=item.get("assignee_id"),
             note=note,
-            hmis_note=hmis_note,
+            hmis_note_hmis_id=hmis_note_hmis_id,
             client_profile=client_profile,
-            hmis_client_profile=hmis_client_profile,
+            client_hmis_id=client_hmis_id,
             created_by=user,
             organization=organization,
         )

@@ -1,3 +1,4 @@
+import { Spacings } from '@monorepo/expo/shared/static';
 import {
   IMapClusterManager,
   LoadingView,
@@ -7,12 +8,13 @@ import {
   MapViewport,
   TClusterPoint,
   TMapView,
+  TextRegular,
   panMap,
   regionDeltaMap,
   useClusters,
 } from '@monorepo/expo/shared/ui-components';
 import { useCallback, useMemo, useRef } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Region } from 'react-native-maps';
 import { useSnackbar } from '../../../../../hooks';
 import { useClientInteractionsMapStateHmis } from '../../../../../state';
@@ -39,19 +41,19 @@ const interactionsClusterOptions: IMapClusterManager = {
 };
 
 type TProps = {
-  clientProfileId: string;
+  clientHmisId: string;
 };
 
 export function InteractionsMap(props: TProps) {
-  const { clientProfileId } = props;
+  const { clientHmisId } = props;
 
   const mapRef = useRef<TMapView | null>(null);
   const { showSnackbar } = useSnackbar();
   const [_mapState, setMapState] = useClientInteractionsMapStateHmis();
 
   // 1. Pull data
-  const { pointFeatures, loading, error, interactions } =
-    useInteractionPointFeatures(clientProfileId);
+  const { pointFeatures, loading, error, interactions, truncated } =
+    useInteractionPointFeatures(clientHmisId);
 
   // 2. Derive clusters
   const {
@@ -190,7 +192,14 @@ export function InteractionsMap(props: TProps) {
   }
 
   return (
-    <MapViewport
+    <View style={styles.container}>
+      {truncated && (
+        <TextRegular size="xs" style={styles.notice}>
+          Showing this client's most recent notes. Older locations may be
+          missing — Clarity returns notes a page at a time.
+        </TextRegular>
+      )}
+      <MapViewport
       ref={mapRef}
       enableUserLocation={true}
       style={styles.map}
@@ -212,12 +221,20 @@ export function InteractionsMap(props: TProps) {
           onMarkerPress(p.properties.id);
         }}
       />
-    </MapViewport>
+      </MapViewport>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
   map: {
     flex: 1,
+  },
+  notice: {
+    paddingHorizontal: Spacings.sm,
+    paddingVertical: Spacings.xxs,
   },
 });

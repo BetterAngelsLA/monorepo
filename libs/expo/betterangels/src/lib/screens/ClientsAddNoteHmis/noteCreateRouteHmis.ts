@@ -1,19 +1,15 @@
 /**
  * Route to the note create screen, or `null` when the client has no Clarity id.
  *
- * Without an HMIS id there is no Clarity client to write the note against, so
- * the press must do nothing rather than open a screen that would throw. The id
- * is encoded because Clarity identifiers are opaque strings.
+ * The Clarity id is the only identifier the route needs: the note, its
+ * location, its services and its tasks all name the client that way, and the
+ * local row is a link the backend can find or create from it. Ids are encoded
+ * because Clarity identifiers are opaque strings.
  */
-export function noteCreateRouteHmis(
-  clientId: string,
-  hmisId?: string | null
-): string | null {
+export function noteCreateRouteHmis(hmisId?: string | null): string | null {
   if (!hmisId) {
     return null;
   }
 
-  return `/notes-hmis/create?clientId=${clientId}&clientHmisId=${encodeURIComponent(
-    hmisId
-  )}`;
+  return `/notes-hmis/create?clientHmisId=${encodeURIComponent(hmisId)}`;
 }

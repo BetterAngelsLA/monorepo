@@ -91,9 +91,9 @@ vi.mock('../api', async (importOriginal) => {
 const debugInfo = (
   overrides: Partial<HmisDirectRequestDebugInfo> = {},
 ): HmisDirectRequestDebugInfo => ({
-  url: 'https://betterangels-sandbox.clarityhs.com/api1/current-user?fields=id',
+  url: 'https://hmis.test.invalid/api1/current-user?fields=id',
   hasAuthToken: true,
-  authDomain: 'betterangels-sandbox.clarityhs.com',
+  authDomain: 'hmis.test.invalid',
   response: null,
   status: 401,
   ...overrides,

@@ -1,16 +1,13 @@
-import { useApiConfig } from '@monorepo/ba-platform';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
 import {
-  createApiClientHmis,
   ErrorHmisDirect,
-  HMIS_DIRECT_QUERY_KEY_ROOT,
-  resolveHmisBaseUrl,
+  HMIS_QUERY_KEY_ROOT,
   type HmisDirectRequestDebugInfo,
 } from '../api';
+import { useHmisApiClient } from './useHmisApiClient';
 
 export const getClientQueryKey = (baseUrl: string, id: string) =>
-  [HMIS_DIRECT_QUERY_KEY_ROOT, 'client', baseUrl, id] as const;
+  [HMIS_QUERY_KEY_ROOT, 'client', baseUrl, id] as const;
 
 /**
  * Fetch a single HMIS client directly against Clarity
@@ -27,10 +24,7 @@ export const getClientQueryKey = (baseUrl: string, id: string) =>
  *   the debug copy button.
  */
 export function useClientHmis(id: string) {
-  const { apiUrl: baEnvApiUrl } = useApiConfig();
-  const baseUrl = resolveHmisBaseUrl(baEnvApiUrl);
-
-  const apiClientHmis = useMemo(() => createApiClientHmis(baseUrl), [baseUrl]);
+  const { apiClient: apiClientHmis, baseUrl } = useHmisApiClient();
 
   const query = useQuery({
     queryKey: getClientQueryKey(baseUrl, id),

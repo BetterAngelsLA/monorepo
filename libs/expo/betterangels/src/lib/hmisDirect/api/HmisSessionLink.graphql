@@ -1,10 +1,7 @@
 mutation HmisSessionLink($cookies: String!) {
   hmisSessionLink(cookies: $cookies) {
     ... on HmisLoginSuccess {
-      user {
-        id
-        isHmisUser
-      }
+      __typename
     }
     ... on HmisLoginError {
       message

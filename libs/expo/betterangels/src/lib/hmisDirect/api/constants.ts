@@ -4,7 +4,7 @@
  * `useHmisSessionWatch` relies on this root to react to auth failures on
  * any feature query, so key factories must always build from it.
  */
-export const HMIS_DIRECT_QUERY_KEY_ROOT = 'hmisDirect';
+export const HMIS_QUERY_KEY_ROOT = 'hmisDirect';
 
 /** Clarity answers unauthenticated web-style POSTs with its Yii CSRF guard. */
 export const CSRF_MISMATCH_PATTERN = /csrf token mismatch/i;
@@ -112,6 +112,7 @@ export const CLIENT_PROGRAMS_FIELDS_DEFAULT = [
   'private',
   'program.agency.name',
   'program.category.value_name',
+  'program.enable_notes',
   'program.name',
   'programSearch',
   'referralNotDeleted.activeOccupancy.bed.name',
@@ -143,4 +144,15 @@ export const CLIENT_PROGRAMS_DEFAULT_QUERY = {
   sort: '-start_date',
   page: '1',
   per_page: '50', // no pagination yet, so setting to large number for now.
+} as const;
+
+/**
+ * Default query for the client notes call (`GET /api1/clients/{id}/client-notes`)
+ * — pagination isn't wired to the UI yet, so ask for the same generous first
+ * page the other list calls do rather than Clarity's default.
+ */
+export const CLIENT_NOTES_DEFAULT_QUERY = {
+  page: '1',
+  per_page: '50', // no pagination yet, so setting to large number for now.
+  sort: '-date',
 } as const;
