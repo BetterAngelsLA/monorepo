@@ -1,14 +1,11 @@
-import { useApiConfig } from '@monorepo/ba-platform';
 import { useDebounce } from '@monorepo/react/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
 import {
-  createApiClientHmis,
   ErrorHmisDirect,
   HMIS_QUERY_KEY_ROOT,
-  resolveHmisBaseUrl,
   type HmisDirectRequestDebugInfo,
 } from '../api';
+import { useHmisApiClient } from './useHmisApiClient';
 
 const SEARCH_DEBOUNCE_MS = 200;
 
@@ -34,11 +31,8 @@ export const getSearchClientsHmisDirectQueryKey = (
  * is something to report.
  */
 export function useSearchClientsHmis(search: string) {
-  const { apiUrl: baEnvApiUrl } = useApiConfig();
-  const baseUrl = resolveHmisBaseUrl(baEnvApiUrl);
+  const { apiClient: apiClientHmis, baseUrl } = useHmisApiClient();
   const debouncedSearch = useDebounce(search.trim(), SEARCH_DEBOUNCE_MS);
-
-  const apiClientHmis = useMemo(() => createApiClientHmis(baseUrl), [baseUrl]);
 
   const query = useQuery({
     queryKey: getSearchClientsHmisDirectQueryKey(baseUrl, debouncedSearch),

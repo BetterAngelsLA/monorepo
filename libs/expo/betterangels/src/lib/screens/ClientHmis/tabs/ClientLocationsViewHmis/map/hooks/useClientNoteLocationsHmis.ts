@@ -20,15 +20,15 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
     fetchPolicy: 'cache-and-network',
   });
 
-  const { data: notesResponse } = useClientNotesHmis(clientHmisId);
+  const { notes, total: totalNotes } = useClientNotesHmis(clientHmisId);
 
   const datesByNoteId = useMemo(() => {
     const dates = new Map<string, string | null>();
-    for (const note of notesResponse?.items ?? []) {
+    for (const note of notes) {
       dates.set(String(note.id), note.date ?? null);
     }
     return dates;
-  }, [notesResponse]);
+  }, [notes]);
 
   const interactions = useMemo(() => {
     return (data?.hmisNoteLocations ?? [])
@@ -50,8 +50,10 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
       });
   }, [data, datesByNoteId]);
 
-  const fetchedNotes = notesResponse?.items?.length ?? 0;
-  const totalNotes = notesResponse?._meta?.total_count ?? fetchedNotes;
-
-  return { interactions, loading, error, truncated: totalNotes > fetchedNotes };
+  return {
+    interactions,
+    loading,
+    error,
+    truncated: totalNotes > notes.length,
+  };
 }

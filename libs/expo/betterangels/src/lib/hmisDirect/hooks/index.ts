@@ -1,4 +1,5 @@
 export * from './useClientNoteHmis';
+export * from './useHmisApiClient';
 export * from './useClientHistoryHmis';
 export * from './useClientHmis';
 export * from './useClientNotesHmis';

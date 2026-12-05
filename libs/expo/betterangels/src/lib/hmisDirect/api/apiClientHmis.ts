@@ -16,6 +16,7 @@ import type {
   GetClientHistoryPayloadHmisDirect,
   GetClientHistoryResponseHmisDirect,
   GetClientPayloadHmisDirect,
+  GetClientNotesPayloadHmisDirect,
   GetClientProgramsPayloadHmisDirect,
   GetClientNotesResponseHmisDirect,
   HmisDirectClientNoteItem,
@@ -263,14 +264,15 @@ class ApiClient {
    */
   getClientNotes(
     id: string,
-    payload?: { fields?: string[] },
+    payload?: Pick<GetClientNotesPayloadHmisDirect, 'fields' | 'page'>,
   ): Promise<HmisDirectRequestResult<GetClientNotesResponseHmisDirect>> {
-    const { fields } = payload ?? {};
+    const { fields, page } = payload ?? {};
 
     return this.transport.get<GetClientNotesResponseHmisDirect>(
       `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(id)}/client-notes`,
       {
         ...CLIENT_NOTES_DEFAULT_QUERY,
+        ...(page === undefined ? {} : { page: String(page) }),
         ...(fields ? { fields: fields.join(',') } : {}),
       },
     );

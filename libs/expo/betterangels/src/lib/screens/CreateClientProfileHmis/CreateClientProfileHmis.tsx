@@ -2,18 +2,17 @@ import { CombinedGraphQLErrors } from '@apollo/client';
 import { clientDetailRouteHmis } from '../../hmisDirect/clientDetailRouteHmis';
 import { useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useApiConfig } from '@monorepo/ba-platform';
 import { Form } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 
 import { extractExtensionFieldErrors } from '../../apollo/graphql/response/extractExtensionFieldErrors';
 import { applyManualFormErrors } from '../../errors';
-import { createApiClientHmis, resolveHmisBaseUrl } from '../../hmisDirect/api';
 import {
   nameQualityEnumNameToOrdinalHmisDirect,
   suffixEnumNameToOrdinalHmisDirect,
 } from '../../hmisDirect/adapters';
+import { useHmisApiClient } from '../../hmisDirect/hooks';
 import { useSnackbar } from '../../hooks';
 import {
   FullNameFormFieldNames,
@@ -34,7 +33,7 @@ const DEFAULT_PROGRAM_HMIS_ID = 2;
 export function CreateClientProfileHmis() {
   const router = useRouter();
   const { showSnackbar } = useSnackbar();
-  const { apiUrl } = useApiConfig();
+  const { apiClient } = useHmisApiClient();
   const [createHmisClientProfileMutation] = useMutation(
     CreateClientProfileHmisDocument,
   );
@@ -66,9 +65,6 @@ export function CreateClientProfileHmis() {
         nameSuffix,
       } = formData;
 
-      const apiClient = createApiClientHmis(
-        resolveHmisBaseUrl(apiUrl),
-      );
       // Clarity stores HUD ordinals, not the enum names the form holds: sending
       // 'PARTIAL' is accepted and saved as "not collected".
       const effectiveSuffix =

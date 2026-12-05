@@ -1,4 +1,3 @@
-import { useApiConfig } from '@monorepo/ba-platform';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@apollo/client/react';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
@@ -12,19 +11,18 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useSnackbar } from '../../../hooks';
 import {
-  createApiClientHmis,
   HMIS_QUERY_KEY_ROOT,
   isAuthErrorHmisDirect,
-  resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
 import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
 import {
   useClientNoteHmis,
+  useHmisApiClient,
   useHmisRelink,
 } from '../../../hmisDirect/hooks';
 import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
@@ -47,20 +45,15 @@ export function NoteEditHmis(props: TProps) {
   const { clientHmisId, noteHmisId } = props;
 
   const router = useRouter();
-  const { apiUrl } = useApiConfig();
   const { showSnackbar } = useSnackbar();
   const queryClient = useQueryClient();
-  const relink = useHmisRelink(resolveHmisBaseUrl(apiUrl));
+  const { apiClient, baseUrl } = useHmisApiClient();
+  const relink = useHmisRelink(baseUrl);
 
   const methods = useForm<TForm>({ defaultValues: { title: '', note: '' } });
   const { handleSubmit, reset, formState } = methods;
 
   const [isDeleting, setIsDeleting] = useState(false);
-
-  const apiClient = useMemo(
-    () => createApiClientHmis(resolveHmisBaseUrl(apiUrl)),
-    [apiUrl],
-  );
 
   const {
     data: note,

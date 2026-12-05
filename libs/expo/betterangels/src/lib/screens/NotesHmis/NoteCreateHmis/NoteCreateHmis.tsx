@@ -1,19 +1,15 @@
 import { useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useApiConfig } from '@monorepo/ba-platform';
 import { useQueryClient } from '@tanstack/react-query';
 import { Form } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import { useRef } from 'react';
 import { ServiceRequestTypeEnum } from '../../../apollo';
-import {
-  createApiClientHmis,
-  HMIS_QUERY_KEY_ROOT,
-  resolveHmisBaseUrl,
-} from '../../../hmisDirect/api';
+import { HMIS_QUERY_KEY_ROOT } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
 import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
+import { useHmisApiClient } from '../../../hmisDirect/hooks';
 import {
   buildCreateNoteBodyHmis,
   createdNoteIdHmis,
@@ -43,7 +39,7 @@ export function NoteCreateHmis(props: TProps) {
   const { clientHmisId } = props;
 
   const router = useRouter();
-  const { apiUrl } = useApiConfig();
+  const { apiClient } = useHmisApiClient();
   const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
   const [upsertHmisNoteLocation] = useMutation(UpsertHmisNoteLocationHmisDocument);
@@ -147,9 +143,6 @@ export function NoteCreateHmis(props: TProps) {
       // 3. Create the note in Clarity from the device. The backend is not
       //    involved and never sees the HMIS session.
       const clientProgramId = rest.refClientProgram || undefined;
-      const apiClient = createApiClientHmis(
-        resolveHmisBaseUrl(apiUrl),
-      );
 
       let createdHmisId = createdNoteHmisIdRef.current;
 

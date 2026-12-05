@@ -1,4 +1,3 @@
-import { useApiConfig } from '@monorepo/ba-platform';
 import { useFeatureFlagActive } from '@monorepo/react/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -6,11 +5,10 @@ import useAppState from '../../hooks/appState/useAppState';
 import { useUser } from '../../providers/user/UserProvider';
 import { FeatureFlags } from '../../static';
 import {
-  createApiClientHmis,
   HMIS_QUERY_KEY_ROOT,
   isAuthErrorHmisDirect,
-  resolveHmisBaseUrl,
 } from '../api';
+import { useHmisApiClient } from './useHmisApiClient';
 import { useHmisSignOut } from './useHmisSignOut';
 
 /**
@@ -52,12 +50,7 @@ export function useHmisSessionWatch(): void {
   const queryClient = useQueryClient();
   const hmisDirectDemoEnabled = useFeatureFlagActive(FeatureFlags.HMIS_DIRECT_DEMO);
   const { appBecameActive } = useAppState();
-  const { apiUrl: baEnvApiUrl } = useApiConfig();
-
-  const apiClientHmis = useMemo(
-    () => createApiClientHmis(resolveHmisBaseUrl(baEnvApiUrl)),
-    [baEnvApiUrl],
-  );
+  const { apiClient: apiClientHmis } = useHmisApiClient();
 
   const enabled = hmisDirectDemoEnabled && user?.isHmisUser === true;
 

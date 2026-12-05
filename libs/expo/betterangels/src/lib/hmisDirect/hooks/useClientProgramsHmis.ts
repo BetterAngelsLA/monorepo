@@ -1,13 +1,10 @@
-import { useApiConfig } from '@monorepo/ba-platform';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
 import {
-  createApiClientHmis,
   ErrorHmisDirect,
   HMIS_QUERY_KEY_ROOT,
-  resolveHmisBaseUrl,
   type HmisDirectRequestDebugInfo,
 } from '../api';
+import { useHmisApiClient } from './useHmisApiClient';
 
 export const getClientProgramsHmisQueryKey = (
   baseUrl: string,
@@ -29,10 +26,7 @@ export const getClientProgramsHmisQueryKey = (
  *   for the debug copy button.
  */
 export function useClientProgramsHmis(id: string) {
-  const { apiUrl: baEnvApiUrl } = useApiConfig();
-  const baseUrl = resolveHmisBaseUrl(baEnvApiUrl);
-
-  const apiClientHmis = useMemo(() => createApiClientHmis(baseUrl), [baseUrl]);
+  const { apiClient: apiClientHmis, baseUrl } = useHmisApiClient();
 
   const query = useQuery({
     queryKey: getClientProgramsHmisQueryKey(baseUrl, id),
