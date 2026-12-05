@@ -240,8 +240,14 @@ export function NoteCreateHmis(props: TProps) {
         '[HmisNoteCreate] error:',
         error instanceof Error ? error.name : 'unknown error',
       );
+      // Clarity assigns the note id, so there is no transaction to roll back: a
+      // failure after the note exists leaves it in Clarity with part of what we
+      // own attached. Say so, and let the retry finish the remaining steps
+      // against the note that is already there.
       showSnackbar({
-        message: 'Something went wrong. Please try again.',
+        message: createdNoteHmisIdRef.current
+          ? 'The note was saved to Clarity, but some of its details were not. Try again to finish.'
+          : 'Something went wrong. Please try again.',
         type: 'error',
       });
     }

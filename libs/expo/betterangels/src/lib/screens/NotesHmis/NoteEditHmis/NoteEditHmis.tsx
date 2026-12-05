@@ -28,6 +28,7 @@ import {
   useHmisRelink,
 } from '../../../hmisDirect/hooks';
 import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
+import { toClarityHtmlHmis } from '../../../hmisDirect/utils/toClarityHtmlHmis';
 import { MainScrollContainer } from '../../../ui-components';
 import { NoteHmisLoadState } from '../NoteHmisLoadState';
 import { UnlinkHmisNoteDocument } from '../graphql/__generated__/unlinkHmisNote.generated';
@@ -81,14 +82,17 @@ export function NoteEditHmis(props: TProps) {
       // The form holds plain text because the field is a text input, but
       // Clarity's body is HTML. Sending the stripped text back would drop its
       // paragraphs on an unedited save, so the original body is kept unless the
-      // text actually changed.
+      // text actually changed; an edited body is rebuilt as the block markup
+      // Clarity round-trips.
       const originalBody = note?.note ?? '';
       const bodyUnchanged = stripHtml(originalBody) === values.note;
 
       await apiClient.updateNote(clientHmisId, noteHmisId, {
         clientNote: {
           title: values.title,
-          note: bodyUnchanged ? originalBody : values.note,
+          note: bodyUnchanged
+            ? originalBody
+            : toClarityHtmlHmis(values.note),
           // The date is Clarity's; this screen does not change it.
           date: note?.date ?? null,
         },
