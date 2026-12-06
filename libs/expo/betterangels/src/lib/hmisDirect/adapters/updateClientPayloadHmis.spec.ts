@@ -3,7 +3,6 @@ import {
   HmisGenderEnum,
   HmisNameQualityEnum,
   HmisRaceEnum,
-  HmisSsnQualityEnum,
   HmisSuffixEnum,
   HmisVeteranStatusEnum,
   type THmisClientUpdateInput,
@@ -16,10 +15,6 @@ const fullInput: THmisClientUpdateInput = {
   birthDate: '1980-12-10T00:00:00',
   dobQuality: HmisDobQualityEnum.Full,
   nameQuality: HmisNameQualityEnum.Partial,
-  ssn1: '123',
-  ssn2: '45',
-  ssn3: '6789',
-  ssnQuality: HmisSsnQualityEnum.Partial,
   gender: [HmisGenderEnum.WomanGirl, HmisGenderEnum.NonBinary],
   genderIdentityText: '',
   nameMiddle: 'B',
@@ -39,10 +34,6 @@ describe('updateClientPayloadHmis', () => {
       birth_date: '1980-12-10',
       dob_quality: 1,
       name_quality: 2,
-      ssn1: '123',
-      ssn2: '45',
-      ssn3: '6789',
-      ssn_quality: 2,
     });
     expect(payload.screenValues).toEqual({
       gender: [0, 4],
@@ -62,7 +53,7 @@ describe('updateClientPayloadHmis', () => {
       birthDate: null,
     });
 
-    expect(payload.client.alias).toBe('Enchantress');
+    expect(payload.screenValues.alias).toBe('Enchantress');
     expect(payload.client.birth_date).toBeNull();
   });
 

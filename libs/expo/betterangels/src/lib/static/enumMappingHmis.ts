@@ -6,18 +6,9 @@ import {
   HmisGenderEnum,
   HmisNameQualityEnum,
   HmisRaceEnum,
-  HmisSsnQualityEnum,
   HmisSuffixEnum,
   HmisVeteranStatusEnum,
 } from '../apollo';
-
-export const SsnQualityEnumIntHmis = {
-  FULL: 1,
-  PARTIAL: 2,
-  DONT_KNOW: 8,
-  NO_ANSWER: 9,
-  NOT_COLLECTED: 99,
-} as const;
 
 export const NameQualityEnumIntHmis = {
   FULL: 1,
@@ -115,14 +106,6 @@ export const NameQualityIntMapHmis: Record<HmisNameQualityEnum, number> = {
   [HmisNameQualityEnum.NotCollected]: NameQualityEnumIntHmis.NOT_COLLECTED,
 };
 
-export const SsnQualityIntMapHmis: Record<HmisNameQualityEnum, number> = {
-  [HmisSsnQualityEnum.Full]: SsnQualityEnumIntHmis.FULL,
-  [HmisSsnQualityEnum.Partial]: SsnQualityEnumIntHmis.PARTIAL,
-  [HmisSsnQualityEnum.DontKnow]: SsnQualityEnumIntHmis.DONT_KNOW,
-  [HmisSsnQualityEnum.NoAnswer]: SsnQualityEnumIntHmis.NO_ANSWER,
-  [HmisSsnQualityEnum.NotCollected]: SsnQualityEnumIntHmis.NOT_COLLECTED,
-};
-
 export const DobQualityIntMapHmis: Record<HmisDobQualityEnum, number> = {
   [HmisDobQualityEnum.Full]: DobQualityEnumIntHmis.FULL,
   [HmisDobQualityEnum.Partial]: DobQualityEnumIntHmis.PARTIAL,
@@ -175,12 +158,6 @@ export function toNameQualityIntHmis(
   value?: HmisNameQualityEnum | string | null,
 ): number | null {
   return NameQualityIntMapHmis[value as HmisNameQualityEnum] ?? null;
-}
-
-export function toSsnQualityEnumIntHmis(
-  value?: HmisSsnQualityEnum | string | null,
-): number | null {
-  return SsnQualityIntMapHmis[value as HmisSsnQualityEnum] ?? null;
 }
 
 export function toSuffixEnumIntHmis(

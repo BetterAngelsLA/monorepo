@@ -3,7 +3,6 @@ import {
   HmisGenderEnum,
   HmisNameQualityEnum,
   HmisRaceEnum,
-  HmisSsnQualityEnum,
   HmisSuffixEnum,
   HmisVeteranStatusEnum,
   type THmisClientProfile,
@@ -21,10 +20,6 @@ const client = {
   nameSuffix: HmisSuffixEnum.Jr,
   birthDate: '1980-12-10',
   dobQuality: HmisDobQualityEnum.Full,
-  ssn1: '123',
-  ssn2: '45',
-  ssn3: '6789',
-  ssnQuality: HmisSsnQualityEnum.Full,
   gender: [HmisGenderEnum.WomanGirl],
   genderIdentityText: '',
   raceEthnicity: [HmisRaceEnum.Black],
@@ -47,8 +42,6 @@ describe('toUpdateClientProfileInputHmis', () => {
     expect(merged?.nameQuality).toBe(HmisNameQualityEnum.Partial);
     expect(merged?.birthDate).toBe('1980-12-10');
     expect(merged?.dobQuality).toBe(HmisDobQualityEnum.Full);
-    expect(merged?.ssn1).toBe('123');
-    expect(merged?.ssnQuality).toBe(HmisSsnQualityEnum.Full);
     expect(merged?.gender).toEqual([HmisGenderEnum.NonBinary]);
     expect(merged?.raceEthnicity).toEqual([HmisRaceEnum.Black]);
   });
@@ -57,12 +50,10 @@ describe('toUpdateClientProfileInputHmis', () => {
     const merged = toUpdateClientProfileInputHmis(client, {
       firstName: 'Grace',
       nameQuality: HmisNameQualityEnum.Full,
-      ssn1: '999',
     });
 
     expect(merged?.firstName).toBe('Grace');
     expect(merged?.nameQuality).toBe(HmisNameQualityEnum.Full);
-    expect(merged?.ssn1).toBe('999');
   });
 
   it('falls back when the client has no value and the form has none either', () => {
@@ -72,8 +63,6 @@ describe('toUpdateClientProfileInputHmis', () => {
 
     expect(merged?.nameQuality).toBe(HmisNameQualityEnum.Partial);
     expect(merged?.dobQuality).toBe(HmisDobQualityEnum.NotCollected);
-    expect(merged?.ssn1).toBeUndefined();
-    expect(merged?.ssnQuality).toBeUndefined();
     expect(merged?.gender).toEqual([HmisGenderEnum.NotCollected]);
     expect(merged?.raceEthnicity).toEqual([HmisRaceEnum.NotCollected]);
     expect(merged?.nameSuffix).toBe(HmisSuffixEnum.NoAnswer);
