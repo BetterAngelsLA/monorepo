@@ -70,7 +70,7 @@ describe('noteToFormHmis', () => {
 
   it('drops a location whose address is empty', () => {
     const form = noteToFormHmis(note, {
-      ...linkages,
+      ...(linkages as unknown as Record<string, unknown>),
       location: {
         id: 'l1',
         point: [-118.24, 34.05],
