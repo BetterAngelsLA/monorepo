@@ -133,11 +133,18 @@ Found while reviewing #2760 and walking the client flows.
   no BA-only fields left, so a stale edit URL is answered by
   `InvalidSectionHmis` instead of a form. Decide separately whether those
   fields get a BA-owned store.
-- **Verify the full-PUT update live.** The update body is built from the client
-  as Clarity returned it, so an edit does not blank fields. Whether Clarity
-  also requires columns it did not return (`personal_id`,
-  `unique_identifier`) is unverified — confirm against sandbox before relying
-  on partial responses.
+- **Full-PUT update — verified, with one field the API ignores.** Editing the
+  middle name on the sandbox saved and left the name quality, suffix and date of
+  birth intact; Clarity did not require `personal_id` or `unique_identifier`
+  back. The alias is the exception: it is sent as `screenValues.alias` (as
+  create does) and Clarity accepts the PUT but does not persist it; treat alias
+  as read-only until the API behaviour is confirmed.
+- **SSNs are masked and cannot be echoed back.** Clarity returns them masked,
+  and sending those values on a full PUT answers `422` with “Social Security
+  Number is invalid”. The app therefore no longer requests or sends SSNs; a
+  full PUT without them is accepted. This means an SSN cannot be preserved by
+  the app — if Clarity clears it on a full replace, that is a known limitation
+  until the API offers a way to leave the columns alone.
 - **Docs/Files tab — ported to the direct client.** Categories, file names,
   one client's files and the base64 upload now go through `apiClientHmis` at
   `/api1` on the web host, and thumbnails/content use the same base. The older

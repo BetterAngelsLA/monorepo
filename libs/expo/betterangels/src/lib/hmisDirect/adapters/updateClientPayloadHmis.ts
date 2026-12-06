@@ -7,7 +7,6 @@ import {
   ordinal,
   ordinals,
   raceToOrdinal,
-  ssnQualityToOrdinal,
   suffixToOrdinal,
   veteranToOrdinal,
 } from './enumOrdinalLookupHmis';
@@ -39,7 +38,6 @@ const formatDate = (
 
 const CLIENT_FIELDS = {
   firstName: { to: 'first_name', value: (i) => i.firstName ?? undefined },
-  alias: { to: 'alias', value: (i) => i.alias ?? undefined },
   lastName: { to: 'last_name', value: (i) => i.lastName ?? undefined },
   birthDate: { to: 'birth_date', value: (i) => formatDate(i.birthDate) },
   dobQuality: {
@@ -50,16 +48,11 @@ const CLIENT_FIELDS = {
     to: 'name_quality',
     value: (i) => ordinal(nameQualityToOrdinal, i.nameQuality),
   },
-  ssn1: { to: 'ssn1', value: (i) => i.ssn1 ?? undefined },
-  ssn2: { to: 'ssn2', value: (i) => i.ssn2 ?? undefined },
-  ssn3: { to: 'ssn3', value: (i) => i.ssn3 ?? undefined },
-  ssnQuality: {
-    to: 'ssn_quality',
-    value: (i) => ordinal(ssnQualityToOrdinal, i.ssnQuality),
-  },
 } satisfies TFieldTable;
 
 const SCREEN_FIELDS = {
+  // Clarity treats the alias as a screen answer, not a client column.
+  alias: { to: 'alias', value: (i) => i.alias ?? undefined },
   gender: {
     to: 'gender',
     value: (i) => ordinals(genderToOrdinal, i.gender),

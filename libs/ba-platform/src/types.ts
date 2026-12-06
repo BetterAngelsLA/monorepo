@@ -50,14 +50,6 @@ export enum HmisRaceEnum {
   White = 'WHITE',
 }
 
-export enum HmisSsnQualityEnum {
-  DontKnow = 'DONT_KNOW',
-  Full = 'FULL',
-  NotCollected = 'NOT_COLLECTED',
-  NoAnswer = 'NO_ANSWER',
-  Partial = 'PARTIAL',
-}
-
 export enum HmisSuffixEnum {
   DontKnow = 'DONT_KNOW',
   Fifth = 'FIFTH',
@@ -100,10 +92,6 @@ export type THmisClientUpdateInput = {
   birthDate?: string | null;
   dobQuality?: HmisDobQualityEnum | null;
   nameQuality?: HmisNameQualityEnum | null;
-  ssn1?: string | null;
-  ssn2?: string | null;
-  ssn3?: string | null;
-  ssnQuality?: HmisSsnQualityEnum | null;
   gender?: HmisGenderEnum[] | null;
   genderIdentityText?: string | null;
   nameMiddle?: string | null;
@@ -130,10 +118,6 @@ export type THmisClientProfile = {
   birthDate?: string | null;
   dobQuality?: HmisDobQualityEnum | null;
   nameQuality?: HmisNameQualityEnum | null;
-  ssn1?: string | null;
-  ssn2?: string | null;
-  ssn3?: string | null;
-  ssnQuality?: HmisSsnQualityEnum | null;
   nameMiddle?: string | null;
   nameSuffix?: HmisSuffixEnum | null;
   age?: number | null;
