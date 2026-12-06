@@ -1,0 +1,138 @@
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { HmisDocumentMenuSheet } from './HmisDocumentMenuSheet';
+
+const mocks = vi.hoisted(() => ({
+  deleteClientFile: vi.fn(),
+  invalidateQueries: vi.fn(),
+  showSnackbar: vi.fn(),
+  forceSignOut: vi.fn(),
+  onClose: vi.fn(),
+}));
+
+vi.mock('@monorepo/expo/shared/ui-components', async () => {
+  const React = await import('react');
+  const { Text, Pressable } = await import('react-native');
+
+  return {
+    BottomSheetModalControlled: ({
+      isOpen,
+      children,
+    }: {
+      isOpen: boolean;
+      children: React.ReactNode;
+    }) => (isOpen ? React.createElement(React.Fragment, null, children) : null),
+    DeleteModal: ({
+      isVisible,
+      onDelete,
+    }: {
+      isVisible: boolean;
+      onDelete: () => void;
+    }) =>
+      isVisible
+        ? React.createElement(
+            Pressable,
+            {
+              accessibilityLabel: 'confirm delete',
+              onPress: onDelete,
+            },
+            React.createElement(Text, null, 'confirm'),
+          )
+        : null,
+  };
+});
+
+vi.mock('../../../../ui-components/DocumentMenuSheet/DocumentMenu', async () => {
+  const React = await import('react');
+  const { Text, Pressable } = await import('react-native');
+
+  return {
+    DocumentMenu: ({
+      onDelete,
+    }: {
+      onDelete: () => void;
+    }) =>
+      React.createElement(
+        Pressable,
+        { accessibilityLabel: 'delete image', onPress: onDelete },
+        React.createElement(Text, null, 'delete'),
+      ),
+  };
+});
+
+vi.mock('expo-router', () => ({
+  useRouter: () => ({ navigate: vi.fn() }),
+}));
+
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: mocks.invalidateQueries }),
+}));
+
+vi.mock('../../../../hooks', () => ({
+  CLIENT_FILES_QUERY_KEY: ['hmis', 'clientFiles'],
+  useSnackbar: () => ({ showSnackbar: mocks.showSnackbar }),
+}));
+
+vi.mock('../../../../hmisDirect/api', () => ({
+  isAuthErrorHmisDirect: (error: { status?: number }) => error?.status === 401,
+}));
+
+vi.mock('../../../../hmisDirect/hooks', () => ({
+  useHmisApiClient: () => ({
+    apiClient: { deleteClientFile: mocks.deleteClientFile },
+  }),
+  useHmisSignOut: () => mocks.forceSignOut,
+}));
+
+const renderSheet = async () =>
+  render(
+    <HmisDocumentMenuSheet
+      fileId={9}
+      fileTypeLabel="image"
+      hmisId="544878F70"
+      label="Photo ID Card"
+      createdAt="2026-12-06T00:00:00Z"
+      onClose={mocks.onClose}
+    />,
+  );
+
+describe('HmisDocumentMenuSheet', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.deleteClientFile.mockResolvedValue({ data: {}, debugInfo: {} });
+  });
+
+  it('deletes through the confirmation and refreshes the list', async () => {
+    const view = await renderSheet();
+
+    fireEvent.press(view.getByLabelText('delete image'));
+    await waitFor(() => view.getByLabelText('confirm delete'));
+    fireEvent.press(view.getByLabelText('confirm delete'));
+
+    await waitFor(() =>
+      expect(mocks.deleteClientFile).toHaveBeenCalledWith('544878F70', 9),
+    );
+    expect(mocks.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ['hmis', 'clientFiles'],
+    });
+    expect(mocks.showSnackbar).toHaveBeenCalledWith({
+      message: 'Document deleted.',
+      type: 'success',
+    });
+    expect(mocks.onClose).toHaveBeenCalled();
+  });
+
+  it('signs out when the session dies instead of saying the delete failed', async () => {
+    mocks.deleteClientFile.mockRejectedValue(
+      Object.assign(new Error('unauthorized'), { status: 401 }),
+    );
+    const view = await renderSheet();
+
+    fireEvent.press(view.getByLabelText('delete image'));
+    await waitFor(() => view.getByLabelText('confirm delete'));
+    fireEvent.press(view.getByLabelText('confirm delete'));
+
+    await waitFor(() => expect(mocks.forceSignOut).toHaveBeenCalled());
+    expect(mocks.showSnackbar).not.toHaveBeenCalled();
+  });
+});

@@ -39,8 +39,10 @@ interface DocumentItemHmisProps {
   fileNameMap: Record<string, FileName>;
   baseUrl: string | null;
   headers: Record<string, string> | null;
-  onPress: (id: number, params: { label: string; createdAt: string }) => void;
-  onDelete?: () => void;
+  onPress: (
+    id: number,
+    params: { label: string; createdAt: string; fileTypeLabel: string },
+  ) => void;
   clientId?: string;
 }
 
@@ -49,7 +51,6 @@ export const DocumentItemHmis = memo(
     file,
     fileNameMap,
     onPress,
-    onDelete,
     baseUrl,
     headers,
     clientId,
@@ -58,6 +59,7 @@ export const DocumentItemHmis = memo(
       file,
       fileNameMap,
     );
+    const fileTypeLabel = detectedMime.startsWith('image') ? 'image' : 'file';
 
     const thumbnailUri =
       baseUrl && headers && clientId
@@ -68,8 +70,9 @@ export const DocumentItemHmis = memo(
       <FileCard
         filename={label}
         url={thumbnailUri}
-        onPress={() => onPress(file.id, { label, createdAt })}
-        onDelete={onDelete}
+        onPress={() =>
+          onPress(file.id, { label, createdAt, fileTypeLabel })
+        }
         createdAt={createdAt}
         thumbnail={
           <FileThumbnail

@@ -9,6 +9,10 @@ vi.mock('../ReplayMask', () => ({
   ReplayMask: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+vi.mock('../ReplayMask', () => ({
+  ReplayMask: ({ children }: { children: React.ReactNode }) => children,
+}));
+
 const FORMATTED_DATE = '08/01/2026';
 
 describe('FileCard', () => {
