@@ -35,10 +35,7 @@ export function ClientDocsViewHmis({
     }
   }, [meta.error]);
 
-  const filesQuery = useClientFiles(
-    client?.id,
-    client?.hmisId as string | undefined,
-  );
+  const filesQuery = useClientFiles(client?.hmisId as string | undefined);
 
   const isLoading = meta.loading || filesQuery.isLoading;
   const files = useMemo(() => filesQuery.data ?? [], [filesQuery.data]);

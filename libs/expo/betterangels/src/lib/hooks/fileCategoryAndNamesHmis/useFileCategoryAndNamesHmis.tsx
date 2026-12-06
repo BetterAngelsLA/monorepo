@@ -1,7 +1,10 @@
 import type { FileCategory, FileName } from '@monorepo/expo/shared/clients';
-import { fetchAllPages } from '@monorepo/expo/shared/clients';
 import { useQuery } from '@tanstack/react-query';
-import { useClientHmis } from '../useClientHmis';
+import {
+  fetchAllPagesHmisDirect,
+  HMIS_QUERY_KEY_ROOT,
+} from '../../hmisDirect/api';
+import { useHmisApiClient } from '../../hmisDirect/hooks';
 
 import {
   FileCategoriesArraySchemaHmis,
@@ -17,10 +20,10 @@ type TResult = {
 };
 
 export function useFileCategoryAndNamesHmis(): TResult {
-  const { getFileCategories, getFileNames } = useClientHmis();
+  const { apiClient, baseUrl } = useHmisApiClient();
 
   const query = useQuery({
-    queryKey: ['hmis', 'file-upload-metadata'],
+    queryKey: [HMIS_QUERY_KEY_ROOT, 'file-upload-metadata', baseUrl],
     staleTime: 5 * 60 * 60_000, // 5 hours
     gcTime: 12 * 60 * 60_000, // 12 hours
     retry: 1,
@@ -28,8 +31,12 @@ export function useFileCategoryAndNamesHmis(): TResult {
 
     queryFn: async () => {
       const [categories, fileNames] = await Promise.all([
-        fetchAllPages<FileCategory>(getFileCategories),
-        fetchAllPages<FileName>(getFileNames),
+        fetchAllPagesHmisDirect<FileCategory>((page) =>
+          apiClient.getFileCategories({ page: String(page), per_page: '50' }),
+        ),
+        fetchAllPagesHmisDirect<FileName>((page) =>
+          apiClient.getFileNames({ page: String(page), per_page: '50' }),
+        ),
       ]);
 
       const categoriesResult =

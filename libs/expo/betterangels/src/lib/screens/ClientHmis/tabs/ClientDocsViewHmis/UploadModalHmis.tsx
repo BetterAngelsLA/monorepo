@@ -1,6 +1,6 @@
 import {
-  AllowedFileType,
-  ErrorHmis,
+  ALLOWED_FILE_TYPES,
+  type AllowedFileType,
   InvalidFileTypeErrorHmis,
   ReactNativeFile,
 } from '@monorepo/expo/shared/clients';
@@ -13,12 +13,9 @@ import { readFileAsBase64 } from '@monorepo/expo/shared/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { THmisClientProfile } from '../../../../apollo';
-import {
-  useClientHmis,
-  useFileCategoryAndNamesHmis,
-  useSnackbar,
-} from '../../../../hooks';
-import { getClientFilesQueryKey } from '../../../../hooks/fileMetadataHmis/useClientFiles';
+import { useFileCategoryAndNamesHmis, useSnackbar } from '../../../../hooks';
+import { ErrorHmisDirect, HMIS_QUERY_KEY_ROOT } from '../../../../hmisDirect/api';
+import { useHmisApiClient } from '../../../../hmisDirect/hooks';
 import { FileUploadsPreview } from '../../../../ui-components';
 import { FileCategorySelector } from './FileCategorySelector';
 
@@ -38,7 +35,7 @@ function toErrorMessage(err: unknown): string {
       : `Sorry, this file type is not supported.`;
   }
 
-  if (err instanceof ErrorHmis) {
+  if (err instanceof ErrorHmisDirect) {
     if (err.status === 401) {
       return 'Your HMIS session has expired. Please log in again.';
     }
@@ -67,7 +64,7 @@ export default function UploadModalHmis(props: TProps) {
   const [isUploading, setIsUploading] = useState(false);
 
   const { showSnackbar } = useSnackbar();
-  const { uploadClientFile } = useClientHmis();
+  const { apiClient } = useHmisApiClient();
   const queryClient = useQueryClient();
 
   const {
@@ -122,26 +119,29 @@ export default function UploadModalHmis(props: TProps) {
         throw new Error('No filename entered for subcategory_id [0]');
       }
 
-      const fileBase64 = await readFileAsBase64(uri);
-
-      await uploadClientFile({
-        clientId: clientHmisId.trim(),
-        file: {
-          content: fileBase64,
-          name: name.trim(),
-          mimeType: type as AllowedFileType,
-        },
-        categoryId: parsedCategoryId,
-        fileNameId: parsedSubCategoryId,
-        customFileName,
-        isPrivate: false,
-      });
-
-      if (client?.id && client?.hmisId) {
-        queryClient.invalidateQueries({
-          queryKey: getClientFilesQueryKey(client.id, client.hmisId),
+      if (!ALLOWED_FILE_TYPES.includes(type as AllowedFileType)) {
+        throw new InvalidFileTypeErrorHmis('Invalid file type', 400, {
+          received: type,
+          allowed: ALLOWED_FILE_TYPES,
         });
       }
+
+      const fileBase64 = await readFileAsBase64(uri);
+
+      await apiClient.uploadClientFile(clientHmisId.trim(), {
+        clientFile: {
+          ref_category: parsedCategoryId,
+          ref_file_name: parsedSubCategoryId,
+          private: false,
+          ...(customFileName ? { name: customFileName } : {}),
+        },
+        base64_file_content: `data:${type};base64,${fileBase64}`,
+        file_name: name.trim(),
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: [HMIS_QUERY_KEY_ROOT, 'clientFiles'],
+      });
 
       closeModal();
     } catch (err) {

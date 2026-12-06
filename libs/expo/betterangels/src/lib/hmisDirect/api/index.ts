@@ -9,4 +9,5 @@ export * from './constants';
 export * from './errors';
 export * from './resolveHmisBaseUrl';
 export * from './types';
+export * from './fetchAllPagesHmisDirect';
 export * from './utils';

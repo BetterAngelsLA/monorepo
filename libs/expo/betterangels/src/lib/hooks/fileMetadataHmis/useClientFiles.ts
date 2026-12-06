@@ -1,34 +1,37 @@
-import { type ClientFile, fetchAllPages } from '@monorepo/expo/shared/clients';
+import type { ClientFile } from '@monorepo/expo/shared/clients';
 import { useQuery } from '@tanstack/react-query';
-import { useClientHmis } from '../useClientHmis';
+import {
+  fetchAllPagesHmisDirect,
+  HMIS_QUERY_KEY_ROOT,
+} from '../../hmisDirect/api';
+import { useHmisApiClient } from '../../hmisDirect/hooks';
 
 const CLIENT_FILE_FIELDS =
   'id,ref_category,ref_file_name,ref_agency,name,is_program_file,file.id,file.added_date,file.filename,file.filesize,category,fileName';
 
-export const getClientFilesQueryKey = (clientId?: string, hmisId?: string) => [
-  'hmis',
+const getClientFilesQueryKey = (baseUrl: string, hmisId?: string) => [
+  HMIS_QUERY_KEY_ROOT,
   'clientFiles',
-  clientId,
+  baseUrl,
   hmisId,
 ];
 
-export function useClientFiles(clientId?: string, hmisId?: string) {
-  const { getClientFiles } = useClientHmis();
-
-  const isEnabled = !!clientId && !!hmisId;
+export function useClientFiles(hmisId?: string) {
+  const { apiClient, baseUrl } = useHmisApiClient();
 
   return useQuery({
-    queryKey: getClientFilesQueryKey(clientId, hmisId),
+    queryKey: getClientFilesQueryKey(baseUrl, hmisId),
     queryFn: async (): Promise<ClientFile[]> => {
       if (!hmisId) return [];
 
-      return fetchAllPages((params) =>
-        getClientFiles(hmisId, {
-          ...params,
+      return fetchAllPagesHmisDirect((page) =>
+        apiClient.getClientFiles(hmisId, {
+          page: String(page),
+          per_page: '50',
           fields: CLIENT_FILE_FIELDS,
         }),
       );
     },
-    enabled: isEnabled,
+    enabled: !!hmisId,
   });
 }

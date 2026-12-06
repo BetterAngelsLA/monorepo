@@ -9,7 +9,16 @@ import {
   HMIS_DIRECT_CLIENTS_LONG_PATH,
   HMIS_DIRECT_CLIENTS_PATH,
   HMIS_DIRECT_CURRENT_USER_PATH,
+  HMIS_DIRECT_FILE_CATEGORIES_PATH,
+  HMIS_DIRECT_FILE_NAMES_PATH,
 } from './constants';
+import type {
+  ClientFile,
+  ClientFileUploadRequest,
+  ClientFileUploadResponse,
+  FileCategory,
+  FileName,
+} from '@monorepo/expo/shared/clients';
 import { ErrorHmisDirect } from './errors';
 import { HmisTransport } from './transportHmis';
 import type {
@@ -23,6 +32,8 @@ import type {
   GetClientProgramsResponseHmisDirect,
   HmisDirectClientDetail,
   HmisDirectRequestResult,
+  HmisDirectFileListParams,
+  HmisDirectListResponse,
   SearchClientsPayloadHmisDirect,
   SearchClientsResponseHmisDirect,
   TClientProgramEnrolmentHmisDirect,
@@ -48,6 +59,13 @@ import type {
  *
  * TODO: replace once Clarity ships their new REST API.
  */
+
+/** File metadata lists are alphabetical and paged the same way. */
+const FILE_LIST_DEFAULTS: HmisDirectFileListParams = {
+  page: '1',
+  per_page: '50',
+  sort: 'name',
+};
 
 class ApiClient {
   private readonly transport: HmisTransport;
@@ -348,6 +366,52 @@ class ApiClient {
       `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(clientId)}`,
       payload,
       'PUT',
+    );
+  }
+
+  /** GET /api1/client-file-categories — categories available for uploads. */
+  getFileCategories(
+    params: HmisDirectFileListParams = {},
+  ): Promise<HmisDirectRequestResult<HmisDirectListResponse<FileCategory>>> {
+    return this.transport.get(HMIS_DIRECT_FILE_CATEGORIES_PATH, {
+      ...FILE_LIST_DEFAULTS,
+      ...params,
+    });
+  }
+
+  /** GET /api1/client-file-names — file names within the categories. */
+  getFileNames(
+    params: HmisDirectFileListParams = {},
+  ): Promise<HmisDirectRequestResult<HmisDirectListResponse<FileName>>> {
+    return this.transport.get(HMIS_DIRECT_FILE_NAMES_PATH, {
+      ...FILE_LIST_DEFAULTS,
+      ...params,
+    });
+  }
+
+  /** GET /api1/clients/{id}/client-files — one client's documents. */
+  getClientFiles(
+    clientId: string,
+    params: HmisDirectFileListParams,
+  ): Promise<HmisDirectRequestResult<HmisDirectListResponse<ClientFile>>> {
+    return this.transport.get(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-files`,
+      { ...params },
+    );
+  }
+
+  /** POST /api1/clients/{id}/client-files — the base64 upload body. */
+  uploadClientFile(
+    clientId: string,
+    payload: ClientFileUploadRequest,
+  ): Promise<HmisDirectRequestResult<ClientFileUploadResponse>> {
+    return this.transport.mutate(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-files`,
+      payload,
     );
   }
 }
