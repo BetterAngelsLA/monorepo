@@ -22,7 +22,11 @@ type TabItemProps<T extends string | number> = {
 const TabItem = <T extends string | number>(props: TabItemProps<T>) => {
   const { value, label, selected, onPress, style, onLayout } = props;
   return (
-    <View style={[styles.tab, style]} onLayout={onLayout}>
+    <View
+      style={[styles.tab, style]}
+      onLayout={onLayout}
+      testID={`tab-${String(value)}`}
+    >
       <TextButton
         onPress={() => onPress(value)}
         style={styles.textBtn}
@@ -38,7 +42,7 @@ const TabItem = <T extends string | number>(props: TabItemProps<T>) => {
       >
         <Text style={styles.tabText}>{label}</Text>
       </Pressable>
-      {selected && <View style={styles.underline} />}
+      {selected && <View style={styles.underline} testID="tab-underline" />}
     </View>
   );
 };
