@@ -51,7 +51,8 @@ export default function DiscardModal({
   return (
     <>
       {clonedButton}
-      <BasicModal visible={visible} onClose={() => setVisible(false)}>
+      {visible && (
+        <BasicModal visible onClose={() => setVisible(false)}>
         <TextBold size="lg">{title}</TextBold>
         <TextRegular size="sm" style={{ marginTop: Spacings.sm }}>
           {body}
@@ -91,7 +92,8 @@ export default function DiscardModal({
             />
           </View>
         </View>
-      </BasicModal>
+        </BasicModal>
+      )}
     </>
   );
 }
