@@ -401,3 +401,23 @@ describe('ApiClient file list defaults', () => {
     );
   });
 });
+
+describe('ApiClient.deleteClientFile', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.hmisToken = 'token-1';
+    setStoredToken('token-1');
+  });
+
+  it('deletes one client file', async () => {
+    fetchMock.mockResolvedValueOnce(responseWith(200, '{}'));
+
+    const client = createApiClientHmis(BASE_URL);
+    await client.deleteClientFile('c1', 9);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE_URL}/api1/clients/c1/client-files/9`);
+    expect((init as RequestInit).method).toBe('DELETE');
+  });
+});
