@@ -122,6 +122,31 @@ describe('HmisDocumentMenuSheet', () => {
     expect(mocks.onClose).toHaveBeenCalled();
   });
 
+  it('closes with an error when there is no client id to delete against', async () => {
+    const view = await render(
+      <HmisDocumentMenuSheet
+        fileId={9}
+        fileTypeLabel="image"
+        label="Photo ID Card"
+        createdAt="2026-12-06T00:00:00Z"
+        onClose={mocks.onClose}
+      />,
+    );
+
+    fireEvent.press(view.getByLabelText('delete image'));
+    await waitFor(() => view.getByLabelText('confirm delete'));
+    fireEvent.press(view.getByLabelText('confirm delete'));
+
+    await waitFor(() =>
+      expect(mocks.showSnackbar).toHaveBeenCalledWith({
+        message: 'Sorry, this document could not be deleted.',
+        type: 'error',
+      }),
+    );
+    expect(mocks.deleteClientFile).not.toHaveBeenCalled();
+    expect(mocks.onClose).toHaveBeenCalled();
+  });
+
   it('signs out when the session dies instead of saying the delete failed', async () => {
     mocks.deleteClientFile.mockRejectedValue(
       Object.assign(new Error('unauthorized'), { status: 401 }),

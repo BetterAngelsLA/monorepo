@@ -26,7 +26,7 @@ type TProps = {
   onClose: () => void;
 };
 
-type TModalState = 'menuOpen' | 'confirmDelete';
+type TModalState = 'menuOpen' | 'confirmDelete' | 'closed';
 
 /**
  * The document actions menu for Clarity files.
@@ -53,7 +53,19 @@ export function HmisDocumentMenuSheet(props: TProps) {
   const [modalState, setModalState] = useState<TModalState>('menuOpen');
 
   const deleteFile = async () => {
-    if (!hmisId) return;
+    if (!hmisId) {
+      showSnackbar({
+        message: 'Sorry, this document could not be deleted.',
+        type: 'error',
+      });
+      onClose();
+
+      return;
+    }
+
+    // Dismiss the confirmation without unmounting this component: tearing a
+    // native modal down mid-flight can re-present the sheet underneath.
+    setModalState('closed');
 
     try {
       await apiClient.deleteClientFile(hmisId, fileId);
@@ -61,7 +73,6 @@ export function HmisDocumentMenuSheet(props: TProps) {
         queryKey: CLIENT_FILES_QUERY_KEY,
       });
       showSnackbar({ message: 'Document deleted.', type: 'success' });
-      onClose();
     } catch (error) {
       if (isAuthErrorHmisDirect(error)) {
         await forceSignOut();
@@ -76,6 +87,7 @@ export function HmisDocumentMenuSheet(props: TProps) {
         message: 'Sorry, this document could not be deleted.',
         type: 'error',
       });
+    } finally {
       onClose();
     }
   };
