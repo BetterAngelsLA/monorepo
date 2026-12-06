@@ -21,6 +21,7 @@ import logging
 from dataclasses import dataclass
 from http.cookies import SimpleCookie
 from typing import Any, Optional
+from urllib.parse import urlparse
 
 import requests
 from django.db import IntegrityError, transaction
@@ -176,8 +177,24 @@ def ensure_agency_membership(
 
 
 @transaction.atomic
+def hmis_host_from_url(base_url: str) -> str:
+    """The Clarity instance a base URL names, as ``host[:port]``.
+
+    The host is part of a Clarity identity: sandbox and production share a
+    numeric user-id space, so an id alone must never authenticate the other
+    instance.
+    """
+    host = urlparse(base_url).netloc.strip().lower()
+
+    if not host:
+        raise ValueError("HMIS_REST_URL must include a host")
+
+    return host
+
+
 def ensure_hmis_user(
     *,
+    hmis_host: str,
     hmis_user_id: int,
     email: str,
     first_name: str,
@@ -187,33 +204,48 @@ def ensure_hmis_user(
 ) -> HmisUserLink:
     """Link a Clarity identity to a BetterAngels user, and place them in their organization.
 
-    Idempotent, and safe to call on every login: an existing link keeps its
-    user (a changed Clarity email must never re-point a link at a different
-    account) while the organization membership is re-asserted. The email is
-    only an input — used once, to find or create the user — and is not stored
-    on the link, which holds nothing but the two ids.
+    Idempotent, and safe to call on every login: an existing host-scoped link
+    keeps its user (a changed Clarity email must never re-point a link at a
+    different account) while the organization membership is re-asserted.
+
+    A first login may not attach to an existing BetterAngels account by email:
+    Clarity controls that address, so treating a match as proof of ownership
+    would let whoever can set it in Clarity take over the account. A new user
+    is created for a new Clarity identity; an existing account has to be linked
+    deliberately (an admin flow, not this endpoint).
     """
-    link = HmisUserLink.objects.select_related("user").filter(hmis_user_id=hmis_user_id).first()
+    link = HmisUserLink.objects.select_related("user").filter(hmis_host=hmis_host, hmis_user_id=hmis_user_id).first()
 
     if link is None:
         if not email:
             # Nothing identifies this Clarity account as a person we can link.
             raise CannotProvisionHmisUser
 
+        normalized_email = email.strip().lower()
+
+        # Never bind a Clarity identity to an account it merely shares an
+        # email with. The email is Clarity's claim, not proof of ownership.
+        if User.objects.filter(email=normalized_email).exists():
+            raise CannotProvisionHmisUser
+
         user, created = get_or_create_user_by_email(
-            email,
+            normalized_email,
             defaults={"first_name": first_name, "last_name": last_name},
         )
 
-        if not created and not user.is_active:
-            # `member_add` reactivates the users it re-adds, so this has to be
-            # refused here too — otherwise a deactivated account comes back by
-            # simply signing in to Clarity for the first time.
+        if not created or not user.is_active:
+            # Another writer created the account between the check above and
+            # this call; the same takeover concern applies. Deactivated users
+            # must not come back through a first login either.
             raise CannotProvisionHmisUser
 
         ensure_agency_membership(user=user, agency_id=agency_id, agency_name=agency_name)
 
-        return HmisUserLink.objects.create(user=user, hmis_user_id=hmis_user_id)
+        return HmisUserLink.objects.create(
+            user=user,
+            hmis_host=hmis_host,
+            hmis_user_id=hmis_user_id,
+        )
 
     if not link.user.is_active:
         # Membership syncing reactivates users it re-adds, so a deactivated

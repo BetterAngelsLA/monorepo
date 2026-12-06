@@ -82,9 +82,20 @@ class HmisUserLink(models.Model):
     """
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="hmis_links")
-    hmis_user_id = models.PositiveIntegerField(unique=True)
+    #: The Clarity instance this id belongs to (host[:port]). Sandbox and
+    #: production share a numeric id space, so the id alone is not an identity.
+    hmis_host = models.CharField(max_length=255, db_index=True)
+    hmis_user_id = models.PositiveIntegerField()
     verified_at = models.DateTimeField(auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["hmis_host", "hmis_user_id"],
+                name="hmis_user_link_host_user_unique",
+            ),
+        ]
+
     def __str__(self) -> str:
-        return f"{self.user_id} -> {self.hmis_user_id}"
+        return f"{self.user_id} -> {self.hmis_host}/{self.hmis_user_id}"

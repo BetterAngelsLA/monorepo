@@ -4,6 +4,7 @@ import requests
 import strawberry
 import strawberry_django
 from django.contrib.auth import login as django_login
+from django.core.cache import cache
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import IntegrityError, transaction
 from strawberry import asdict
@@ -30,7 +31,12 @@ from hmis.models import (
     HmisNoteServiceRequest,
     HmisUserLink,
 )
-from hmis.services import CannotProvisionHmisUser, ensure_hmis_user, fetch_clarity_identity
+from hmis.services import (
+    CannotProvisionHmisUser,
+    ensure_hmis_user,
+    fetch_clarity_identity,
+    hmis_host_from_url,
+)
 from hmis.tenancy import (
     client_is_linked_to_another_organization,
     hmis_organization,
@@ -69,6 +75,35 @@ class HmisDirective:
 
 
 HMIS_NOTE_ID_MAX_LENGTH = 50
+
+#: The session-link endpoint is anonymous by necessity (it is the first login),
+#: so the only guard against credential guessing is a per-IP attempt budget.
+HMIS_SESSION_LINK_MAX_ATTEMPTS = 20
+HMIS_SESSION_LINK_WINDOW_SECONDS = 300
+
+
+def _enforce_session_link_limit(request: Any) -> None:
+    """Refuse after too many attempts from one address in the window.
+
+    ``cache.add`` makes the first attempt create the counter; ``incr`` is then
+    the common path. A lost race can only cost a caller one extra attempt, not
+    let one through.
+    """
+    address = request.META.get("REMOTE_ADDR") or "unknown"
+    key = f"hmis-session-link:{address}"
+
+    if cache.add(key, 1, timeout=HMIS_SESSION_LINK_WINDOW_SECONDS):
+        return
+
+    try:
+        attempts = cache.incr(key)
+    except ValueError:
+        # The counter expired between add and incr; start it again.
+        cache.set(key, 1, timeout=HMIS_SESSION_LINK_WINDOW_SECONDS)
+        return
+
+    if attempts > HMIS_SESSION_LINK_MAX_ATTEMPTS:
+        raise ValidationError("Too many HMIS sign-in attempts. Try again later.")
 
 
 def _require_clarity_id(value: str, what: str) -> None:
@@ -205,6 +240,7 @@ class Mutation:
         email, and membership of the organization mirroring their agency).
         """
         request = info.context["request"]
+        _enforce_session_link_limit(request)
         hmis_rest_url = getattr(settings, "HMIS_REST_URL", None)
 
         if not hmis_rest_url:
@@ -218,8 +254,11 @@ class Mutation:
         if identity is None:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
+        hmis_host = hmis_host_from_url(hmis_rest_url)
+
         def provision() -> HmisUserLink:
             return ensure_hmis_user(
+                hmis_host=hmis_host,
                 hmis_user_id=identity.hmis_user_id,
                 email=identity.email,
                 first_name=identity.first_name,

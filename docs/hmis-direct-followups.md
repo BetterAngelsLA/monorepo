@@ -63,15 +63,19 @@ work on the note and can finish it in one tap.
 
 These predate the direct-read work but are load-bearing for it.
 
-- **`HmisUserLink` is not instance-scoped.** Sandbox and production share a
-  numeric id space. Add the Clarity host (or a base-URL hash) to the link and
-  match on it, so a link verified against sandbox cannot authenticate production.
-- **`hmisSessionLink` is anonymous and unthrottled.** It exchanges a Clarity
-  session for a BA session. Require an authenticated BA session first and rate
-  limit the mutation.
-- **Email-based account linking is a takeover vector.** Bind a Clarity user to a
-  BA user by Clarity user id plus agency, never by an email address that Clarity
-  reports.
+- **`HmisUserLink` is now instance-scoped — done.** The link carries the
+  Clarity host (`hmis_host`) and matches on host + id, so an id verified
+  against sandbox cannot authenticate production. Existing rows were backfilled
+  from `HMIS_REST_URL`.
+- **`hmisSessionLink` now has an attempt budget — done.** The mutation is still
+  anonymous by necessity: it is the first login, so there is no BA session to
+  require. It is limited per remote address (20 attempts / 5 minutes) instead;
+  the limit is a single IP, so a large office NAT can share it.
+- **Email-based account linking is refused — done.** A first Clarity login
+  never attaches to an existing BA account that happens to share its email;
+  that address is Clarity's claim, not proof of ownership. A new BA user is
+  created for a new Clarity identity, and an existing account has to be linked
+  deliberately (an admin flow, not this endpoint).
 - **First Clarity user of an unmapped agency becomes ORG_ADMIN.** Require an
   explicit approval (invite, or an admin action) before that promotion.
 - **Stale memberships.** `HmisUserLink` survives the user losing their
