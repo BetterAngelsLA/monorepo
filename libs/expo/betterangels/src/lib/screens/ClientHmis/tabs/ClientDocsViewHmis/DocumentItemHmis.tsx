@@ -40,6 +40,7 @@ interface DocumentItemHmisProps {
   baseUrl: string | null;
   headers: Record<string, string> | null;
   onPress: (id: number, params: { label: string; createdAt: string }) => void;
+  onDelete?: () => void;
   clientId?: string;
 }
 
@@ -48,6 +49,7 @@ export const DocumentItemHmis = memo(
     file,
     fileNameMap,
     onPress,
+    onDelete,
     baseUrl,
     headers,
     clientId,
@@ -67,6 +69,7 @@ export const DocumentItemHmis = memo(
         filename={label}
         url={thumbnailUri}
         onPress={() => onPress(file.id, { label, createdAt })}
+        onDelete={onDelete}
         createdAt={createdAt}
         thumbnail={
           <FileThumbnail

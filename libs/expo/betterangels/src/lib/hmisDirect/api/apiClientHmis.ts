@@ -402,6 +402,20 @@ class ApiClient {
     );
   }
 
+  /** DELETE /api1/clients/{id}/client-files/{fileId}. */
+  deleteClientFile(
+    clientId: string,
+    fileId: number,
+  ): Promise<HmisDirectRequestResult<unknown>> {
+    return this.transport.mutate(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-files/${encodeURIComponent(String(fileId))}`,
+      undefined,
+      'DELETE',
+    );
+  }
+
   /** POST /api1/clients/{id}/client-files — the base64 upload body. */
   uploadClientFile(
     clientId: string,
