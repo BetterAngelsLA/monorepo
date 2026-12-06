@@ -1,7 +1,11 @@
 import { useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { Form } from '@monorepo/expo/shared/ui-components';
+import {
+  DiscardModal,
+  Form,
+  TextButton,
+} from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import { useRef } from 'react';
@@ -245,8 +249,30 @@ export function NoteCreateHmis(props: TProps) {
 
   const {
     handleSubmit,
-    formState: { isSubmitting },
+    formState: { isSubmitting, isDirty },
   } = methods;
+
+  const cancelButton = isDirty ? (
+    <DiscardModal
+      title="Discard interaction?"
+      body="All data in this interaction will be lost."
+      onDiscard={router.back}
+      button={
+        <TextButton
+          fontSize="sm"
+          accessibilityHint="discards interaction"
+          title="Cancel"
+        />
+      }
+    />
+  ) : (
+    <TextButton
+      fontSize="sm"
+      accessibilityHint="cancels and goes back"
+      title="Cancel"
+      onPress={router.back}
+    />
+  );
 
   return (
     <FormProvider {...methods}>
@@ -254,6 +280,7 @@ export function NoteCreateHmis(props: TProps) {
         actionProps={{
           onSubmit: handleSubmit(onSubmit),
           onLeftBtnClick: router.back,
+          cancel: cancelButton,
           disabled: isSubmitting,
         }}
       >
