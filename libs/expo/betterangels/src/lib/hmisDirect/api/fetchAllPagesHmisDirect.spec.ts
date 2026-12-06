@@ -30,5 +30,6 @@ describe('fetchAllPagesHmisDirect guard', () => {
     const fetchPage = vi.fn().mockResolvedValue(page([1]));
 
     await expect(fetchAllPagesHmisDirect(fetchPage)).resolves.toHaveLength(100);
+    expect(fetchPage).toHaveBeenCalledTimes(100);
   });
 });
