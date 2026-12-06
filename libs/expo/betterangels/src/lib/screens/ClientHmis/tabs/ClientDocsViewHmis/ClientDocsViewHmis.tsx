@@ -15,6 +15,7 @@ import { useFileCategoryAndNamesHmis } from '../../../../hooks';
 import { useClientFiles } from '../../../../hooks/fileMetadataHmis';
 import { useModalScreen } from '../../../../providers';
 import { HmisEmptyState } from '../../HmisEmptyState';
+import { hmisEmptyDocumentsCopy } from '../../hmisEmptyCopy';
 import DocumentsHmis from './DocumentsHmis';
 import UploadModalHmis from './UploadModalHmis';
 import { groupFilesByCategory } from './groupFilesByCategory';
@@ -95,8 +96,8 @@ export function ClientDocsViewHmis({
             icon={
               <FileSearchIcon size="2xl" color={Colors.PRIMARY} />
             }
-            title="No documents yet"
-            body="After you upload a document, it will appear here along with its folder."
+            title={hmisEmptyDocumentsCopy.title}
+            body={hmisEmptyDocumentsCopy.body}
           />
         ) : (
           filesByCategory.map(({ category, files: categoryFiles }) => (

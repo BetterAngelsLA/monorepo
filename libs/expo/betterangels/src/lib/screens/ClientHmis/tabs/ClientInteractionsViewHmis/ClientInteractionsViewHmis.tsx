@@ -12,6 +12,7 @@ import { pagePaddingHorizontal } from '../../../../static';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { NoteCardHmis } from '../../../../ui-components';
 import { HmisEmptyState } from '../../HmisEmptyState';
+import { getHmisEmptyInteractionsCopy } from '../../hmisEmptyCopy';
 
 const NOTES_ERROR_TITLE = 'HMIS notes failed';
 
@@ -123,12 +124,7 @@ export function ClientInteractionsViewHmis(props: TProps) {
       ListEmptyComponent={
         <HmisEmptyState
           icon={<NoteIcon size="2xl" color={Colors.PRIMARY} />}
-          title={clientHmisId ? 'No interactions yet' : 'Clarity link missing'}
-          body={
-            clientHmisId
-              ? 'Add an interaction and it will appear here.'
-              : 'This client is not linked to Clarity, so its notes cannot be shown.'
-          }
+          {...getHmisEmptyInteractionsCopy(!!clientHmisId)}
         />
       }
       style={{ paddingHorizontal: pagePaddingHorizontal }}
