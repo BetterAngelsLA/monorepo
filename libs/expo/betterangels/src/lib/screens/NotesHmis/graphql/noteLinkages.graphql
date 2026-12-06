@@ -28,6 +28,13 @@ query HmisNoteLinkages($clientHmisId: String!, $noteHmisId: String!) {
       id
       summary
       status
+      description
+      team {
+        id
+      }
+      assignee {
+        id
+      }
     }
   }
 }

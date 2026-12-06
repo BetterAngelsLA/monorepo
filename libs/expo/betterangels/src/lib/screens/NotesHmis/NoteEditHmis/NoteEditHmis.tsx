@@ -1,16 +1,15 @@
+import { useQuery, useMutation } from '@apollo/client/react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { useMutation } from '@apollo/client/react';
-import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import {
-  ControlledInput,
-  DeleteModal,
   Button,
-  TextButton,
+  DeleteModal,
+  Form,
 } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { FormProvider, useForm } from 'react-hook-form';
+import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
+import { ServiceRequestTypeEnum } from '../../../apollo';
 import { useSnackbar } from '../../../hooks';
 import {
   HMIS_QUERY_KEY_ROOT,
@@ -22,23 +21,23 @@ import {
   useHmisApiClient,
   useHmisRelink,
 } from '../../../hmisDirect/hooks';
-import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
-import {
-  buildUpdateNoteBodyHmis,
-  deleteNoteWithUnlinkHmis,
-} from './noteEditActionsHmis';
-import { MainScrollContainer } from '../../../ui-components';
+import { HmisNoteLinkagesDocument } from '../graphql/__generated__/noteLinkages.generated';
 import { NoteHmisLoadState } from '../NoteHmisLoadState';
 import { UnlinkHmisNoteDocument } from '../graphql/__generated__/unlinkHmisNote.generated';
+import {
+  NoteFormHmis,
+  NoteFormSchemaHmis,
+  NoteFormSchemaOutputHmis,
+  TNoteFormInputsHmis,
+} from '../NoteFormHmis';
+import { getNoteFormEmptyStateHmis } from '../NoteFormHmis/formSchema';
+import { useApplyNoteLinksHmis } from '../utils/useApplyNoteLinksHmis';
+import { buildUpdateNoteBodyHmis, deleteNoteWithUnlinkHmis } from './noteEditActionsHmis';
+import { noteToFormHmis } from './noteToFormHmis';
 
 type TProps = {
   clientHmisId: string;
   noteHmisId: string;
-};
-
-type TForm = {
-  title: string;
-  note: string;
 };
 
 export function NoteEditHmis(props: TProps) {
@@ -49,8 +48,14 @@ export function NoteEditHmis(props: TProps) {
   const queryClient = useQueryClient();
   const { apiClient, baseUrl } = useHmisApiClient();
   const relink = useHmisRelink(baseUrl);
+  const { applyLocation, applyServices, applyTasks } =
+    useApplyNoteLinksHmis(clientHmisId);
 
-  const methods = useForm<TForm>({ defaultValues: { title: '', note: '' } });
+  const methods = useForm<TNoteFormInputsHmis>({
+    resolver: zodResolver(NoteFormSchemaHmis),
+    defaultValues: getNoteFormEmptyStateHmis(),
+    mode: 'onSubmit',
+  });
   const { handleSubmit, reset, formState } = methods;
 
   const [isDeleting, setIsDeleting] = useState(false);
@@ -62,32 +67,58 @@ export function NoteEditHmis(props: TProps) {
     refetch,
   } = useClientNoteHmis(clientHmisId, noteHmisId);
 
+  const {
+    data: linkagesData,
+    loading: linkagesLoading,
+  } = useQuery(HmisNoteLinkagesDocument, {
+    variables: { clientHmisId, noteHmisId },
+    skip: !clientHmisId || !noteHmisId,
+    fetchPolicy: 'cache-and-network',
+  });
+
   const [unlinkNote] = useMutation(UnlinkHmisNoteDocument);
 
   useEffect(() => {
-    if (!note) return;
+    if (!note || linkagesLoading) return;
 
-    reset({ title: note.title ?? '', note: stripHtml(note.note ?? '') });
-  }, [note, reset]);
+    reset(noteToFormHmis(note, linkagesData?.hmisNoteLinkages));
+  }, [note, linkagesData, linkagesLoading, reset]);
 
-  const onSubmit = async (values: TForm) => {
+  const onSubmit: SubmitHandler<TNoteFormInputsHmis> = async (values) => {
     try {
+      const { tasks, ...noteFields } = values;
+      const payload = NoteFormSchemaOutputHmis.parse(noteFields);
+      const { location, services, ...rest } = payload;
+
       await apiClient.updateNote(
         clientHmisId,
         noteHmisId,
         buildUpdateNoteBodyHmis({
-          title: values.title,
-          noteText: values.note,
+          title: rest.title,
+          noteText: rest.note,
           originalBody: note?.note,
-          date: note?.date,
-          refClientProgram: note?.ref_client_program,
+          date: rest.date,
+          refClientProgram: rest.refClientProgram || null,
         }),
       );
 
+      // An untouched location is already correct; re-upserting it would
+      // replace the stored address components with the fields we can read.
+      if (formState.dirtyFields.location) {
+        await applyLocation(noteHmisId, location);
+      }
+
+      for (const type of [
+        ServiceRequestTypeEnum.Provided,
+        ServiceRequestTypeEnum.Requested,
+      ]) {
+        await applyServices(noteHmisId, type, services?.[type]);
+      }
+
+      await applyTasks(tasks, noteHmisId, clientHmisId);
+
       // The Interactions tab reads Clarity through react-query, so the list
       // would keep rendering the pre-edit title and body.
-      // Root key: the view underneath reads `clientNote`, the list reads
-      // `clientNotes`, and going back does not remount the view.
       queryClient.invalidateQueries({ queryKey: [HMIS_QUERY_KEY_ROOT] });
 
       router.back();
@@ -137,14 +168,11 @@ export function NoteEditHmis(props: TProps) {
     }
   };
 
-  // Gate on the states, not on the element: an element is always truthy, so
-  // testing it would return the component on every render and the form below
-  // would never mount.
-  if (isAuthErrorHmisDirect(error) || isLoading || !note) {
+  if (isAuthErrorHmisDirect(error) || isLoading || !note || linkagesLoading) {
     return (
       <NoteHmisLoadState
         error={error}
-        isLoading={isLoading}
+        isLoading={isLoading || linkagesLoading}
         hasNote={!!note}
         onRelink={() => {
           void relink();
@@ -160,46 +188,31 @@ export function NoteEditHmis(props: TProps) {
 
   return (
     <FormProvider {...methods}>
-      <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT}>
-        <View style={{ gap: Spacings.sm, padding: Spacings.sm }}>
-          <ControlledInput
-            name="title"
-            control={methods.control}
-            label="Title"
-            disabled={disabled}
-          />
-          <ControlledInput
-            name="note"
-            control={methods.control}
-            label="Note"
-            multiline
-            disabled={disabled}
-          />
+      <Form.Page
+        actionProps={{
+          onSubmit: handleSubmit(onSubmit),
+          onLeftBtnClick: router.back,
+          disabled,
+        }}
+      >
+        <NoteFormHmis clientHmisId={clientHmisId} editing />
 
-          <TextButton
-            regular
-            title={formState.isSubmitting ? 'Saving…' : 'Save'}
-            accessibilityHint="save the note"
-            disabled={disabled}
-            onPress={handleSubmit(onSubmit)}
-          />
-          <DeleteModal
-            body="The note is deleted in Clarity, and everything BetterAngels holds about it goes with it."
-            title="Delete note?"
-            onDelete={onDelete}
-            button={
-              <Button
-                accessibilityHint="deletes the note in Clarity"
-                title={isDeleting ? 'Deleting…' : 'Delete note'}
-                variant="negative"
-                size="full"
-                mt="xs"
-                disabled={disabled}
-              />
-            }
-          />
-        </View>
-      </MainScrollContainer>
+        <DeleteModal
+          body="The note is deleted in Clarity, and everything BetterAngels holds about it goes with it."
+          title="Delete note?"
+          onDelete={onDelete}
+          button={
+            <Button
+              accessibilityHint="deletes the note in Clarity"
+              title={isDeleting ? 'Deleting…' : 'Delete note'}
+              variant="negative"
+              size="full"
+              mt="xs"
+              disabled={disabled}
+            />
+          }
+        />
+      </Form.Page>
     </FormProvider>
   );
 }

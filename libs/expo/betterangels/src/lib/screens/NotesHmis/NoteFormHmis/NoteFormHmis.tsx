@@ -190,7 +190,8 @@ export function NoteFormHmis(props: TProps) {
   }
 
   const hideProgram =
-    editing && !getProgramNameByEnrollmentId(refClientProgramValue);
+    !!refClientProgramValue &&
+    !getProgramNameByEnrollmentId(refClientProgramValue);
 
   return (
     <Form style={{ gap: Spacings.xs }}>
@@ -255,7 +256,7 @@ export function NoteFormHmis(props: TProps) {
 
       {!hideProgram && (
         <FieldCardHmisNote
-          disabled={formDisabled || !clientPrograms?.length || editing}
+          disabled={formDisabled || !clientPrograms?.length}
           loading={programsLoading}
           title="Program"
           value={getProgramNameByEnrollmentId(refClientProgramValue) || ''}
