@@ -380,3 +380,24 @@ describe('ApiClient file metadata', () => {
     });
   });
 });
+
+describe('ApiClient file list defaults', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.hmisToken = 'token-1';
+    setStoredToken('token-1');
+  });
+
+  it('keeps the alphabetical sort when a caller overrides only the page', async () => {
+    fetchMock.mockResolvedValueOnce(responseWith(200, '{"items":[]}'));
+
+    const client = createApiClientHmis(BASE_URL);
+    await client.getFileCategories({ page: '3' });
+
+    const [url] = fetchMock.mock.calls[0];
+    expect(url).toBe(
+      `${BASE_URL}/api1/client-file-categories?page=3&per_page=50&sort=name`,
+    );
+  });
+});

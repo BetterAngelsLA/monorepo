@@ -60,6 +60,13 @@ import type {
  * TODO: replace once Clarity ships their new REST API.
  */
 
+/** File metadata lists are alphabetical and paged the same way. */
+const FILE_LIST_DEFAULTS: HmisDirectFileListParams = {
+  page: '1',
+  per_page: '50',
+  sort: 'name',
+};
+
 class ApiClient {
   private readonly transport: HmisTransport;
 
@@ -364,26 +371,22 @@ class ApiClient {
 
   /** GET /api1/client-file-categories — categories available for uploads. */
   getFileCategories(
-    params: HmisDirectFileListParams = {
-      page: '1',
-      per_page: '50',
-      sort: 'name',
-    },
+    params: HmisDirectFileListParams = {},
   ): Promise<HmisDirectRequestResult<HmisDirectListResponse<FileCategory>>> {
     return this.transport.get(HMIS_DIRECT_FILE_CATEGORIES_PATH, {
+      ...FILE_LIST_DEFAULTS,
       ...params,
     });
   }
 
   /** GET /api1/client-file-names — file names within the categories. */
   getFileNames(
-    params: HmisDirectFileListParams = {
-      page: '1',
-      per_page: '50',
-      sort: 'name',
-    },
+    params: HmisDirectFileListParams = {},
   ): Promise<HmisDirectRequestResult<HmisDirectListResponse<FileName>>> {
-    return this.transport.get(HMIS_DIRECT_FILE_NAMES_PATH, { ...params });
+    return this.transport.get(HMIS_DIRECT_FILE_NAMES_PATH, {
+      ...FILE_LIST_DEFAULTS,
+      ...params,
+    });
   }
 
   /** GET /api1/clients/{id}/client-files — one client's documents. */
