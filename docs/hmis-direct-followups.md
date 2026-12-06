@@ -143,8 +143,9 @@ Found while reviewing #2760 and walking the client flows.
   `/api1` on the web host, and thumbnails/content use the same base. The older
   `hmis_api_url`/API-host `auth_token` path is no longer on this screen, so the
   two-layer failure found on the sandbox (missing base then 401) does not
-  apply. Verify list, thumbnail, view and upload on a signed-in device before
-  closing.
+  apply. Verified on the sandbox: the Docs tab loaded its categories, a test
+  document uploaded, the list showed its authenticated thumbnail and opening it
+  rendered the content.
 - **Confirm the SSN round-trip.** SSNs are requested with the client detail and
   resent on save when present. Confirm Clarity returns them for a session that
   may read them, and that omitting them (when it does not) leaves them alone.
