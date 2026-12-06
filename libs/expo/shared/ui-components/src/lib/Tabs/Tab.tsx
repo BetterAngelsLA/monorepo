@@ -1,6 +1,13 @@
 import { Colors, FontSizes, Spacings } from '@monorepo/expo/shared/static';
 import { ReactElement, memo } from 'react';
-import { Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import {
+  LayoutChangeEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  ViewStyle,
+} from 'react-native';
 import TextButton from '../TextButton';
 
 type TabItemProps<T extends string | number> = {
@@ -9,12 +16,17 @@ type TabItemProps<T extends string | number> = {
   selected: boolean;
   onPress: (value: T) => void;
   style?: ViewStyle;
+  onLayout?: (event: LayoutChangeEvent) => void;
 };
 
 const TabItem = <T extends string | number>(props: TabItemProps<T>) => {
-  const { value, label, selected, onPress, style } = props;
+  const { value, label, selected, onPress, style, onLayout } = props;
   return (
-    <View style={[styles.tab, { borderBottomWidth: selected ? 3 : 0 }, style]}>
+    <View
+      style={[styles.tab, style]}
+      onLayout={onLayout}
+      testID={`tab-${String(value)}`}
+    >
       <TextButton
         onPress={() => onPress(value)}
         style={styles.textBtn}
@@ -30,6 +42,7 @@ const TabItem = <T extends string | number>(props: TabItemProps<T>) => {
       >
         <Text style={styles.tabText}>{label}</Text>
       </Pressable>
+      {selected && <View style={styles.underline} testID="tab-underline" />}
     </View>
   );
 };
@@ -43,7 +56,16 @@ const styles = StyleSheet.create({
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
-    borderColor: Colors.PRIMARY,
+  },
+  // Absolute, not a border: a border on the selected tab makes it taller than
+  // its neighbours and the row shifts by its width on every selection.
+  underline: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 3,
+    backgroundColor: Colors.PRIMARY,
   },
   textBtn: {
     position: 'absolute',

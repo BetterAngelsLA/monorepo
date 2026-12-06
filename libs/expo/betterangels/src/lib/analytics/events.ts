@@ -1,5 +1,6 @@
 import { ShelterSearchEvent } from '@monorepo/shared/shelter-handoff';
 import type { ClientViewTabEnum } from '../screens/Client/clientViewTab';
+import type { ClientHmisTabEnum } from '../screens/ClientHmis/clientHmisTab';
 
 /**
  * This app's event names and properties.
@@ -134,8 +135,15 @@ export function toAnalyticsValue<T extends string>(value: T): Lowercase<T> {
   return value.toLowerCase() as Lowercase<T>;
 }
 
-/** `ClientViewTabEnum` as it appears on an event — see `toAnalyticsValue`. */
-export type ClientProfileTabValue = Lowercase<ClientViewTabEnum>;
+/**
+ * A client-profile tab as it appears on an event — see `toAnalyticsValue`.
+ *
+ * Includes the Clarity-backed screen's own tabs, which are not in
+ * `ClientViewTabEnum`.
+ */
+export type ClientProfileTabValue =
+  | Lowercase<ClientViewTabEnum>
+  | Lowercase<ClientHmisTabEnum>;
 
 /**
  * Where an interaction can be started.

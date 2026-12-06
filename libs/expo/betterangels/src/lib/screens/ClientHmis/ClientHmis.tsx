@@ -11,30 +11,15 @@ import { useSnackbar } from '../../hooks';
 import { ClientProfileSectionEnum } from '../../screenRouting';
 import { MainContainer } from '../../ui-components';
 import {
-  ClientViewTabEnum,
-  isClientViewTabEnum,
-} from '../Client/clientViewTab';
+  CLIENT_HMIS_TABS,
+  CLIENT_HMIS_TAB_LABELS,
+  isClientHmisTab,
+  TClientHmisTab,
+} from './clientHmisTab';
 import { ErrorHmisDirect } from '../../hmisDirect/api';
 import { useClientProfileHmis } from '../../hmisDirect/hooks';
 import { ClientProfileHeaderHmis } from './ClientProfileHeaderHmis';
 import { renderTabComponent } from './tabs/utils/renderTabComponent';
-
-const tabsHmis: ClientViewTabEnum[] = [
-  ClientViewTabEnum.Profile,
-  ClientViewTabEnum.Docs,
-  ClientViewTabEnum.Interactions,
-  ClientViewTabEnum.Locations,
-  ClientViewTabEnum.Tasks,
-];
-
-const tabLabelsHmis: Record<ClientViewTabEnum, string> = {
-  [ClientViewTabEnum.Profile]: ClientViewTabEnum.Profile,
-  [ClientViewTabEnum.Docs]: 'Files',
-  [ClientViewTabEnum.Interactions]: 'Notes',
-  [ClientViewTabEnum.Locations]: ClientViewTabEnum.Locations,
-  [ClientViewTabEnum.Tasks]: ClientViewTabEnum.Tasks,
-  [ClientViewTabEnum.Referrals]: ClientViewTabEnum.Referrals,
-};
 
 type TProps = {
   id: string;
@@ -47,15 +32,16 @@ export function ClientHmis(props: TProps) {
 
   const router = useRouter();
   const { showSnackbar } = useSnackbar();
-  const { activeTab } = useLocalSearchParams<{
-    activeTab?: ClientViewTabEnum;
-  }>();
-  const [currentTab, setCurrentTab] = useState<ClientViewTabEnum>(() =>
-    isClientViewTabEnum(activeTab) ? activeTab : ClientViewTabEnum.Profile,
+  const { activeTab } = useLocalSearchParams<{ activeTab?: string }>();
+  // Resolve a deep-linked tab before the first render: the tab view is
+  // recorded on mount, so landing on Profile first would report the wrong tab
+  // and flash its header.
+  const [currentTab, setCurrentTab] = useState<TClientHmisTab>(() =>
+    isClientHmisTab(activeTab) ? activeTab : CLIENT_HMIS_TABS[0],
   );
 
   useEffect(() => {
-    if (isClientViewTabEnum(activeTab)) {
+    if (isClientHmisTab(activeTab)) {
       setCurrentTab(activeTab);
     }
   }, [activeTab]);
@@ -106,7 +92,7 @@ export function ClientHmis(props: TProps) {
     return null;
   }
 
-  const showHeader = currentTab === ClientViewTabEnum.Profile;
+  const showHeader = currentTab === CLIENT_HMIS_TABS[0];
   const screenTitle =
     client.firstName || client.lastName
       ? `${client.firstName ?? ''} ${client.lastName ?? ''}`.trim()
@@ -132,11 +118,11 @@ export function ClientHmis(props: TProps) {
         {showHeader && <ClientProfileHeaderHmis client={client} />}
 
         <Tabs
-          tabs={tabsHmis}
+          tabs={CLIENT_HMIS_TABS}
           selectedTab={currentTab}
           onTabPress={setCurrentTab}
           getLabel={(tab) => {
-            return tabLabelsHmis[tab];
+            return CLIENT_HMIS_TAB_LABELS[tab as TClientHmisTab];
           }}
         />
 

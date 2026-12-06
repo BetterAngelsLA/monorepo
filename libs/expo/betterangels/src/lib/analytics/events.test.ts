@@ -1,4 +1,5 @@
 import { ClientViewTabEnum } from '../screens/Client/clientViewTab';
+import { ClientHmisTabEnum } from '../screens/ClientHmis/clientHmisTab';
 import {
   AnalyticsEvent,
   InteractionAccessSource,
@@ -40,6 +41,7 @@ it('drops every attribute value to snake_case', () => {
     ...Object.values(InteractionCreationSource),
     ...Object.values(InteractionOriginScreen),
     ...Object.values(ClientViewTabEnum).map((tab) => toAnalyticsValue(tab)),
+    ...Object.values(ClientHmisTabEnum).map((tab) => toAnalyticsValue(tab)),
   ];
 
   for (const value of values) {
