@@ -33,8 +33,11 @@ export function ClientHmis(props: TProps) {
   const router = useRouter();
   const { showSnackbar } = useSnackbar();
   const { activeTab } = useLocalSearchParams<{ activeTab?: string }>();
-  const [currentTab, setCurrentTab] = useState<TClientHmisTab>(
-    CLIENT_HMIS_TABS[0],
+  // Resolve a deep-linked tab before the first render: the tab view is
+  // recorded on mount, so landing on Profile first would report the wrong tab
+  // and flash its header.
+  const [currentTab, setCurrentTab] = useState<TClientHmisTab>(() =>
+    isClientHmisTab(activeTab) ? activeTab : CLIENT_HMIS_TABS[0],
   );
 
   useEffect(() => {
