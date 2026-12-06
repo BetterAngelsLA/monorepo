@@ -42,6 +42,7 @@ describe('DiscardModal', () => {
     await waitFor(() => view.getByText('Keep Editing'));
     fireEvent.press(view.getByText('Keep Editing'));
 
+    await waitFor(() => expect(view.queryByText('Keep Editing')).toBeNull());
     expect(onDiscard).not.toHaveBeenCalled();
   });
 
