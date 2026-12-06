@@ -60,7 +60,8 @@ export interface HmisDirectClientSearchItem {
   /** Clarity's older name for the same column; their app checks both. */
   dob?: string | null;
   age?: number | null;
-  name_suffix?: string | null;
+  /** Clarity's name-suffix ordinal; some hosts return the label instead. */
+  name_suffix?: number | string | null;
   unique_identifier?: string | null;
 }
 
@@ -227,6 +228,10 @@ export interface HmisDirectClientDetail {
   birth_date?: string | null;
   dob_quality?: number | null;
   name_quality?: number | null;
+  ssn1?: string | null;
+  ssn2?: string | null;
+  ssn3?: string | null;
+  ssn_quality?: number | null;
   age?: number | null;
   gender?: number[] | null;
   gender_identity_text?: string | null;
@@ -304,3 +309,22 @@ export interface GetClientNotesResponseHmisDirect {
   _meta?: HmisDirectPaginationMeta;
   _links?: Record<string, unknown>;
 }
+
+/** The `{ client, screenValues }` envelope Clarity's write endpoints take. */
+export type TClientWritePayloadHmisDirect = {
+  client: Record<string, unknown>;
+  screenValues: Record<string, unknown>;
+};
+
+/** A create also names the response fields it wants back. */
+export type TCreateClientPayloadHmisDirect = TClientWritePayloadHmisDirect & {
+  fields: string;
+};
+
+export type TUpdateClientPayloadHmisDirect = TClientWritePayloadHmisDirect;
+
+export type TClientProgramEnrolmentHmisDirect = {
+  programId: number;
+  sex: number;
+  screenValues: Record<string, unknown>;
+};

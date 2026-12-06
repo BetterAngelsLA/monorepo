@@ -4,10 +4,6 @@ import {
   getQueryPolicyFactory,
 } from '@monorepo/apollo';
 import {
-  ClientProfilesHmisQuery,
-  ClientProfilesHmisQueryVariables,
-} from '../../ui-components/ClientProfileList/__generated__/ListClientsHmis.generated';
-import {
   ClientReferralsQuery,
   ClientReferralsQueryVariables,
 } from '../../screens/Client/Referrals/__generated__/Referrals.generated';
@@ -66,14 +62,6 @@ const policyFactoryList = [
   getQueryPolicyFactory<InteractionsQuery, InteractionsQueryVariables>({
     key: 'notes',
     entityTypename: 'NoteType',
-    cacheKeyVariables: ['filters', 'ordering'] as const,
-  }),
-  getQueryPolicyFactory<
-    ClientProfilesHmisQuery,
-    ClientProfilesHmisQueryVariables
-  >({
-    key: 'hmisClientProfiles',
-    entityTypename: 'HmisClientProfileType',
     cacheKeyVariables: ['filters', 'ordering'] as const,
   }),
   getQueryPolicyFactory<ClientReferralsQuery, ClientReferralsQueryVariables>({

@@ -12,7 +12,7 @@ import {
 import { readFileAsBase64 } from '@monorepo/expo/shared/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { HmisClientProfileType } from '../../../../apollo';
+import { THmisClientProfile } from '../../../../apollo';
 import {
   useClientHmis,
   useFileCategoryAndNamesHmis,
@@ -52,7 +52,7 @@ function toErrorMessage(err: unknown): string {
 }
 
 type TProps = {
-  client?: HmisClientProfileType;
+  client?: THmisClientProfile;
   closeModal: () => void;
 };
 
@@ -78,7 +78,10 @@ export default function UploadModalHmis(props: TProps) {
   } = useFileCategoryAndNamesHmis();
 
   if (error) {
-    console.error(error);
+    // The GraphQL error can carry the metadata payload; log its name only.
+    console.error('[UploadModalHmis] file metadata failed', {
+      name: error instanceof Error ? error.name : 'unknown',
+    });
 
     return null;
   }
@@ -142,7 +145,9 @@ export default function UploadModalHmis(props: TProps) {
 
       closeModal();
     } catch (err) {
-      console.error('[UploadModalHmis onSubmit]', err);
+      console.error('[UploadModalHmis] upload failed', {
+        name: err instanceof Error ? err.name : 'unknown',
+      });
 
       // The full-screen overlay is the inline progress; the snackbar is the
       // failure feedback. The modal stays open so the user can retry or

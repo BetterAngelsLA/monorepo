@@ -3,6 +3,7 @@ import { useApiConfig } from '@monorepo/ba-platform';
 import { useCallback } from 'react';
 import { useUser } from '../../providers/user/UserProvider';
 import { HmisSessionLinkDocument } from '../api/__generated__/HmisSessionLink.generated';
+import { markHmisDeviceSessionHmis } from '../api/hmisDeviceMarkerHmis';
 import { resolveHmisBaseUrl } from '../api/resolveHmisBaseUrl';
 import { readClarityCookieHeaderHmis } from '../api/readClarityCookieHeaderHmis';
 
@@ -50,6 +51,8 @@ export function useLinkHmisSession(): () => Promise<void> {
       throw new Error('Sorry, login failed.');
     }
 
+    // From here on this device is an HMIS candidate for relink.
+    await markHmisDeviceSessionHmis();
     await refetchUser();
   }, [apiUrl, linkHmisSession, refetchUser]);
 }

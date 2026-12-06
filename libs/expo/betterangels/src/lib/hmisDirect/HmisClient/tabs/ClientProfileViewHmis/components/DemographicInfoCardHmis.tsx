@@ -1,4 +1,4 @@
-import { HmisClientProfileType } from '../../../../../apollo';
+import { THmisClientProfile } from '../../../../../apollo';
 import { enumGenderHmis, enumRaceHmis } from '../../../../../static';
 import {
   ClientProfileCard,
@@ -7,7 +7,7 @@ import {
 } from '../../../../../ui-components';
 
 type TProps = {
-  client?: HmisClientProfileType;
+  client?: THmisClientProfile;
 };
 
 /**

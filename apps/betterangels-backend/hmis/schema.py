@@ -1,21 +1,18 @@
-from typing import Any, Iterable, cast
+from typing import Any, cast
 
 import requests
 import strawberry
 import strawberry_django
 from django.contrib.auth import login as django_login
-from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.db import IntegrityError, models, transaction
-from organizations.models import Organization
-from strawberry import ID, asdict
+from django.db import IntegrityError, transaction
+from strawberry import asdict
 from strawberry.permission import BasePermission
 from strawberry.schema_directive import Location as DirectiveLocation
 from strawberry.schema_directive import schema_directive
 from strawberry.types import Info
 from strawberry_django.auth.utils import get_current_user
 from strawberry_django.mutations import resolvers
-from strawberry_django.pagination import OffsetPaginated
 
 from accounts.models import User
 from accounts.types import CurrentUserType
@@ -26,16 +23,19 @@ from common.graphql.decorators import (
     apply_schema_directives_and_permissions_to_all_fields,
 )
 from common.graphql.types import DeletedObjectType, LocationType
-from common.models import Location, PhoneNumber
+from common.models import Location
 from common.permissions.utils import IsAuthenticated
 from hmis.models import (
-    HmisClientProfile,
     HmisNoteLocation,
     HmisNoteServiceRequest,
     HmisUserLink,
 )
 from hmis.services import CannotProvisionHmisUser, ensure_hmis_user, fetch_clarity_identity
-from hmis.tenancy import client_is_linked_to_another_organization
+from hmis.tenancy import (
+    client_is_linked_to_another_organization,
+    hmis_organization,
+    hmis_organization_ids,
+)
 from notes.enums import ServiceRequestStatusEnum, ServiceRequestTypeEnum
 from notes.models import ServiceRequest
 from notes.types import ServiceRequestType
@@ -43,11 +43,8 @@ from notes.utils.note_utils import get_service_args
 from tasks.models import Task
 from tasks.types import TaskType
 
-from .api_bridge import HmisApiBridge
 from .types import (
-    CreateHmisClientProfileInput,
     CreateHmisNoteServiceRequestInput,
-    HmisClientProfileType,
     HmisLoginError,
     HmisLoginResult,
     HmisLoginSuccess,
@@ -56,19 +53,11 @@ from .types import (
     HmisNoteLocationInput,
     HmisNoteLocationType,
     RemoveHmisNoteServiceRequestInput,
-    UpdateHmisClientProfileInput,
 )
 
 # One message for every rejection so the endpoint cannot report whether a
 # Clarity user is linked to a BetterAngels account.
 INVALID_HMIS_SESSION = "Invalid credentials or HMIS login failed"
-
-#: Width of the identifier columns on `HmisClientProfile`.
-HMIS_IDENTIFIER_MAX_LENGTH = 50
-
-# Clarity answers `Vary: User-Agent` and serves an "unsupported browser" page to
-# unfamiliar agents, so the verification request has to look like the client
-# that signed in. This is the same string the app's WebView sends.
 
 
 # Custom schema directive to mark HMIS operations
@@ -96,35 +85,8 @@ def _require_clarity_id(value: str, what: str) -> None:
         raise ValidationError(f"{what} is too long")
 
 
-def _hmis_organization_ids(info: Info) -> list[int]:
-    """The organizations whose linkage rows this session can reach.
-
-    HMIS users are members of the organization that mirrors their Clarity
-    agency, so a caller's own memberships are the tenant boundary: a row can
-    only be read or changed by a session that could have written it.
-    """
-    user = cast(User, get_current_user(info))
-
-    return list(user.organizations_organization.values_list("id", flat=True))
-
-
-def _hmis_organization(info: Info) -> Organization:
-    """The organization to stamp on a new linkage row.
-
-    Prefer the organization that mirrors a Clarity agency: a user can belong to
-    several, and `first()` over an unordered relation would stamp the same note
-    under a different organization from run to run.
-    """
-    user = cast(User, get_current_user(info))
-
-    organization = (
-        user.organizations_organization.filter(profile__hmis_agency_id__isnull=False).order_by("id").first()
-        or user.organizations_organization.order_by("id").first()
-    )
-    if organization is None:
-        raise ValidationError("No organization to attach the link to")
-
-    return organization
+def _caller(info: Info) -> User:
+    return cast(User, get_current_user(info))
 
 
 class IsHmisAuthenticated(BasePermission):
@@ -151,28 +113,6 @@ class Query:
     """HMIS-scoped queries. All operations require HMIS authentication."""
 
     @strawberry_django.field
-    def hmis_client_profile(self, info: Info, id: ID) -> HmisClientProfileType:
-        try:
-            hmis_client_profile = HmisClientProfile.objects.get(pk=id)
-        except HmisClientProfile.DoesNotExist:
-            raise ObjectDoesNotExist(f"Client Profile matching ID {id} could not be found.")
-
-        if not hmis_client_profile.hmis_id:
-            raise ValidationError("Missing Client hmis_id")
-
-        hmis_api_bridge = HmisApiBridge(info=info)
-        client_data = hmis_api_bridge.get_client(hmis_client_profile.hmis_id)
-
-        client_data.pop("unique_identifier")
-        client_data.pop("hmis_id")
-
-        hmis_client_profile = resolvers.update(info, hmis_client_profile, {**client_data})
-
-        return cast(HmisClientProfileType, hmis_client_profile)
-
-    hmis_client_profiles: OffsetPaginated[HmisClientProfileType] = strawberry_django.offset_paginated()
-
-    @strawberry_django.field
     def hmis_note_locations(self, info: Info, client_hmis_id: str) -> list[HmisNoteLocationType]:
         """Every note of this client that has a location recorded against it.
 
@@ -183,7 +123,7 @@ class Query:
             list(
                 HmisNoteLocation.objects.filter(
                     client_hmis_id=client_hmis_id,
-                    organization_id__in=_hmis_organization_ids(info),
+                    organization_id__in=hmis_organization_ids(_caller(info)),
                 )
                 .select_related("location", "location__address")
                 .order_by("-created_at")
@@ -197,7 +137,7 @@ class Query:
         The note itself is Clarity's and is read from Clarity. This is only the
         attachments we own, so a note that has none needs no row anywhere.
         """
-        organization_ids = _hmis_organization_ids(info)
+        organization_ids = hmis_organization_ids(_caller(info))
 
         location_link = (
             HmisNoteLocation.objects.select_related("location")
@@ -314,114 +254,6 @@ class Mutation:
         return HmisLoginSuccess(user=cast(CurrentUserType, user))
 
     @strawberry_django.mutation
-    def create_hmis_client_profile(self, info: Info, data: CreateHmisClientProfileInput) -> HmisClientProfileType:
-        """Link a client the device already created directly in Clarity.
-
-        No outbound call and no client values: the device owns the Clarity
-        write (and its program enrolment), and Clarity remains the only place
-        the client's details live. This stores the identifiers that let
-        BetterAngels data hang off the client.
-        """
-        hmis_id = data.hmis_id.strip()
-        unique_identifier = data.unique_identifier.strip()
-
-        if not hmis_id:
-            raise ValidationError("Missing Client hmis_id")
-        if not unique_identifier:
-            # Both columns are unique and non-null: an empty identifier would
-            # let the first client through and fail every client after it.
-            raise ValidationError("Missing Client unique_identifier")
-
-        # The columns are 50 characters. Over-long input would raise DataError
-        # after the client already exists in Clarity, which the caller cannot
-        # recover from.
-        if len(hmis_id) > HMIS_IDENTIFIER_MAX_LENGTH:
-            raise ValidationError("Client hmis_id is too long")
-        if len(unique_identifier) > HMIS_IDENTIFIER_MAX_LENGTH:
-            raise ValidationError("Client unique_identifier is too long")
-
-        # Idempotent: the device retries this after a Clarity write that already
-        # succeeded, and a second row would be a duplicate client. Look it up by
-        # `hmis_id` alone — a combined lookup can match the row that owns
-        # `unique_identifier` first and block a client that already has a row.
-        existing = HmisClientProfile.objects.filter(hmis_id=hmis_id).first()
-        if existing is not None:
-            # A retry has to send the pair it linked with. Accepting a different
-            # identifier would record the wrong one and break every note keyed
-            # on the real Clarity identifier.
-            if existing.unique_identifier != unique_identifier:
-                raise ValidationError("Client identifier does not match the linked client")
-
-            return cast(HmisClientProfileType, existing)
-
-        # An identifier owned by a different client must not silently repoint
-        # that client's notes and tasks at this one.
-        if HmisClientProfile.objects.filter(unique_identifier=unique_identifier).exists():
-            raise ValidationError("Client identifier already linked")
-
-        try:
-            # The savepoint matters: catching IntegrityError without one would
-            # leave the surrounding transaction unusable.
-            with transaction.atomic():
-                hmis_client_profile = resolvers.create(
-                    info,
-                    HmisClientProfile,
-                    {
-                        "hmis_id": hmis_id,
-                        "unique_identifier": unique_identifier,
-                        "created_by": get_current_user(info),
-                    },
-                )
-        except IntegrityError:
-            # Either a concurrent retry won the race, or Clarity handed us a
-            # `unique_identifier` that already belongs to a different link.
-            raced = HmisClientProfile.objects.filter(
-                models.Q(hmis_id=hmis_id) | models.Q(unique_identifier=unique_identifier)
-            ).first()
-            if raced is None:
-                raise ValidationError("Could not link the client")
-
-            if raced.hmis_id != hmis_id:
-                # The identifier is taken by another client: returning that row
-                # would silently point this client's notes at someone else.
-                raise ValidationError("Client identifier already linked")
-
-            return cast(HmisClientProfileType, raced)
-
-        return cast(HmisClientProfileType, hmis_client_profile)
-
-    @strawberry_django.mutation
-    def update_hmis_client_profile(self, info: Info, data: UpdateHmisClientProfileInput) -> HmisClientProfileType:
-        try:
-            hmis_client_profile = HmisClientProfile.objects.get(pk=data.id)
-        except HmisClientProfile.DoesNotExist:
-            raise ObjectDoesNotExist(f"Client Profile matching ID {id} could not be found.")
-
-        hmis_api_bridge = HmisApiBridge(info=info)
-
-        data_dict = strawberry.asdict(data)
-        phone_numbers = data_dict.pop("phone_numbers", []) or []
-        assert isinstance(phone_numbers, Iterable)
-
-        data_dict["hmis_id"] = hmis_client_profile.hmis_id
-
-        client_data = hmis_api_bridge.update_client(data_dict)
-        client_data.pop("hmis_id")
-
-        content_type = ContentType.objects.get_for_model(HmisClientProfile)
-        for phone_number in phone_numbers:
-            PhoneNumber.objects.create(
-                content_type=content_type,
-                object_id=hmis_client_profile.id,
-                number=phone_number["number"],
-                is_primary=phone_number["is_primary"],
-            )
-
-        hmis_client_profile = resolvers.update(info, hmis_client_profile, {**data_dict, **client_data})
-
-        return cast(HmisClientProfileType, hmis_client_profile)
-
-    @strawberry_django.mutation
     def upsert_hmis_note_location(self, info: Info, data: HmisNoteLocationInput) -> LocationType:
         """Record where a note was written, or move it.
 
@@ -433,7 +265,7 @@ class Mutation:
         _require_clarity_id(data.client_hmis_id, "Client hmis_id")
 
         with transaction.atomic():
-            organization = _hmis_organization(info)
+            organization = hmis_organization(_caller(info))
             user = cast(User, get_current_user(info))
 
             # A client another agency has already written about is theirs. Without
@@ -498,10 +330,13 @@ class Mutation:
 
     @strawberry_django.mutation
     def delete_hmis_note_location(self, info: Info, data: HmisNoteLinkInput) -> DeletedObjectType:
+        _require_clarity_id(data.note_hmis_id, "Note hmis_id")
+        _require_clarity_id(data.client_hmis_id, "Client hmis_id")
+
         link = HmisNoteLocation.objects.filter(
             client_hmis_id=data.client_hmis_id,
             note_hmis_id=data.note_hmis_id,
-            organization_id__in=_hmis_organization_ids(info),
+            organization_id__in=hmis_organization_ids(_caller(info)),
         ).first()
 
         if link is None:
@@ -517,6 +352,10 @@ class Mutation:
         self, info: Info, data: CreateHmisNoteServiceRequestInput
     ) -> ServiceRequestType:
         _require_clarity_id(data.note_hmis_id, "Note hmis_id")
+        _require_clarity_id(data.client_hmis_id, "Client hmis_id")
+
+        user = _caller(info)
+        organization_ids = hmis_organization_ids(user)
 
         # The note id is Clarity-wide, so a location link already records which
         # client the note belongs to; a different client id is a caller mistake,
@@ -524,7 +363,7 @@ class Mutation:
         # the note is not this caller's to attach services to.
         location_link = HmisNoteLocation.objects.filter(note_hmis_id=data.note_hmis_id).first()
 
-        if location_link is not None and location_link.organization_id not in _hmis_organization_ids(info):
+        if location_link is not None and location_link.organization_id not in organization_ids:
             raise ValidationError("Note is linked to another organization")
 
         if location_link is not None and location_link.client_hmis_id != data.client_hmis_id:
@@ -535,18 +374,16 @@ class Mutation:
         # only tenancy signal it carries.
         foreign_service_link = (
             HmisNoteServiceRequest.objects.filter(note_hmis_id=data.note_hmis_id)
-            .exclude(organization_id__in=_hmis_organization_ids(info))
+            .exclude(organization_id__in=organization_ids)
             .exists()
         )
         if foreign_service_link:
             raise ValidationError("Note is linked to another organization")
 
         with transaction.atomic():
-            user = cast(User, get_current_user(info))
-
             # A note without a location link yet leaves the client the only
             # tenancy signal we hold.
-            if client_is_linked_to_another_organization(user, data.client_hmis_id):
+            if client_is_linked_to_another_organization(user, data.client_hmis_id, organization_ids):
                 raise ValidationError("Client is linked to another organization")
 
             # The organization namespaces a free-text "other" service and is the
@@ -554,7 +391,7 @@ class Mutation:
             # OrganizationService. Resolving the user's own org rather than their
             # Caseworker group matters because an HMIS user holds no Caseworker
             # role.
-            organization = _hmis_organization(info)
+            organization = hmis_organization(user)
 
             service_request_data = asdict(data)
             service_request_type = str(service_request_data.pop("service_request_type"))
@@ -599,7 +436,7 @@ class Mutation:
         link = HmisNoteServiceRequest.objects.filter(
             note_hmis_id=data.note_hmis_id,
             service_request_id=int(data.service_request_id),
-            organization_id__in=_hmis_organization_ids(info),
+            organization_id__in=hmis_organization_ids(_caller(info)),
         ).first()
 
         if link is None:
@@ -622,7 +459,7 @@ class Mutation:
         _require_clarity_id(data.note_hmis_id, "Note hmis_id")
         _require_clarity_id(data.client_hmis_id, "Client hmis_id")
 
-        organization_ids = _hmis_organization_ids(info)
+        organization_ids = hmis_organization_ids(_caller(info))
 
         with transaction.atomic():
             HmisNoteLocation.objects.filter(

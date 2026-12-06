@@ -1,12 +1,6 @@
 from django.contrib import admin
 
-from hmis.models import HmisClientProfile, HmisNoteLocation, HmisNoteServiceRequest
-
-
-@admin.register(HmisClientProfile)
-class HmisClientProfileAdmin(admin.ModelAdmin):
-    list_display = ("hmis_id", "first_name", "last_name", "email")
-    search_fields = ("hmis_id", "email", "last_name")
+from hmis.models import HmisNoteLocation, HmisNoteServiceRequest
 
 
 @admin.register(HmisNoteLocation)

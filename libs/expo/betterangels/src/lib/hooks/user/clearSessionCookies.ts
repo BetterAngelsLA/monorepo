@@ -1,4 +1,5 @@
 import CookieManager from '@preeternal/react-native-cookie-manager';
+import { clearHmisDeviceMarkerHmis } from '../../hmisDirect/api/hmisDeviceMarkerHmis';
 
 /**
  * The identity provider's host — Auth0 in front of Clarity.
@@ -95,6 +96,8 @@ export async function clearSessionCookies({
   keepDeviceTrust = false,
 }: ClearOptions = {}): Promise<void> {
   try {
+    await clearHmisDeviceMarkerHmis();
+
     const keptCookies = keepDeviceTrust
       ? await readIdentityProviderCookies()
       : [];

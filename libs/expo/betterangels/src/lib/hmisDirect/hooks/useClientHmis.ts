@@ -3,6 +3,7 @@ import {
   ErrorHmisDirect,
   HMIS_QUERY_KEY_ROOT,
   type HmisDirectRequestDebugInfo,
+  HMIS_QUERY_STALE_TIME_MS,
 } from '../api';
 import { useHmisApiClient } from './useHmisApiClient';
 
@@ -31,6 +32,7 @@ export function useClientHmis(id: string) {
     queryFn: () => apiClientHmis.getClient(id),
     enabled: !!id,
     retry: false,
+    staleTime: HMIS_QUERY_STALE_TIME_MS,
   });
 
   const errorDebugInfo =

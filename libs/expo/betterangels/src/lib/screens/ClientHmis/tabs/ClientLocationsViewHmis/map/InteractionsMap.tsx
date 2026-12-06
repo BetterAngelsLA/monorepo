@@ -217,7 +217,6 @@ export function InteractionsMap(props: TProps) {
         pointRenderer={renderPointWithLabel}
         onClusterPress={onClusterPress}
         onPointPress={(p) => {
-          console.log('PRESS POINT: ', p.properties.id);
           onMarkerPress(p.properties.id);
         }}
       />
