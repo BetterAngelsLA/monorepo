@@ -11,6 +11,7 @@ from common.constants import HMIS_SESSION_KEY_NAME
 from common.tests.utils import GraphQLBaseTestCase
 from hmis import schema as schema_module
 from hmis.models import HmisUserLink
+from hmis.schema import _client_address
 from hmis.services import CannotProvisionHmisUser
 
 User = get_user_model()
@@ -159,6 +160,20 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
 
         self.assertEqual(payload["__typename"], "HmisLoginError")
         self.assertNotIn("_auth_user_id", self.graphql_client.session)
+
+    def test_a_trusted_proxy_uses_the_forwarded_client_address(self) -> None:
+        request = Mock(
+            META={
+                "REMOTE_ADDR": "10.0.0.1",
+                "HTTP_X_FORWARDED_FOR": "203.0.113.7, 10.0.0.1",
+            }
+        )
+
+        with patch.object(settings, "HMIS_TRUST_X_FORWARDED_FOR", True, create=True):
+            self.assertEqual(_client_address(request), "203.0.113.7")
+
+        with patch.object(settings, "HMIS_TRUST_X_FORWARDED_FOR", False, create=True):
+            self.assertEqual(_client_address(request), "10.0.0.1")
 
     def test_the_session_link_has_an_attempt_budget(self) -> None:
         with patch("hmis.services.requests.get") as get:

@@ -54,6 +54,7 @@ env = environ.Env(
     HMIS_API_KEY=(str, ""),
     HMIS_HOST=(str, ""),
     HMIS_REST_URL=(str, ""),
+    HMIS_TRUST_X_FORWARDED_FOR=(bool, False),
     HMIS_TOKEN_KEY=(str, ""),
     IS_LOCAL_DEV=(bool, False),
     LANGUAGE_COOKIE_SECURE=(bool, True),
@@ -472,6 +473,9 @@ HMIS_API_KEY = env("HMIS_API_KEY")
 HMIS_TOKEN_KEY = env("HMIS_TOKEN_KEY")
 HMIS_HOST = env("HMIS_HOST")
 HMIS_REST_URL = env("HMIS_REST_URL")
+# Set when the app is behind a proxy that appends the real client address to
+# X-Forwarded-For; without it a single proxy address would share the budget.
+HMIS_TRUST_X_FORWARDED_FOR = env("HMIS_TRUST_X_FORWARDED_FOR")
 
 # Logging Configuration
 # https://django-structlog.readthedocs.io/en/latest/getting_started.html

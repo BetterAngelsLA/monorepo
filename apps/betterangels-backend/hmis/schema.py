@@ -82,6 +82,22 @@ HMIS_SESSION_LINK_MAX_ATTEMPTS = 20
 HMIS_SESSION_LINK_WINDOW_SECONDS = 300
 
 
+def _client_address(request: Any) -> str:
+    """The caller's address, behind a trusted proxy when configured.
+
+    ``REMOTE_ADDR`` is the proxy for every caller when the app is behind one,
+    which would put the whole deployment in one bucket. Only trust
+    ``X-Forwarded-For`` when the proxy is known to append the real address;
+    otherwise a caller could rotate the header and dodge the limit.
+    """
+    if getattr(settings, "HMIS_TRUST_X_FORWARDED_FOR", False):
+        forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+        if forwarded:
+            return forwarded.split(",")[0].strip() or "unknown"
+
+    return request.META.get("REMOTE_ADDR") or "unknown"
+
+
 def _enforce_session_link_limit(request: Any) -> None:
     """Refuse after too many attempts from one address in the window.
 
@@ -89,8 +105,7 @@ def _enforce_session_link_limit(request: Any) -> None:
     the common path. A lost race can only cost a caller one extra attempt, not
     let one through.
     """
-    address = request.META.get("REMOTE_ADDR") or "unknown"
-    key = f"hmis-session-link:{address}"
+    key = f"hmis-session-link:{_client_address(request)}"
 
     if cache.add(key, 1, timeout=HMIS_SESSION_LINK_WINDOW_SECONDS):
         return

@@ -14,10 +14,16 @@ def backfill_host(apps, schema_editor):
     hmis_rest_url = getattr(settings, "HMIS_REST_URL", "")
     host = urlparse(hmis_rest_url).netloc.strip().lower()
 
+    HmisUserLink = apps.get_model("hmis", "HmisUserLink")
+
     if not host:
+        if HmisUserLink.objects.exists():
+            raise RuntimeError(
+                "HMIS_REST_URL must name a host to backfill existing HmisUserLink rows"
+            )
+
         return
 
-    HmisUserLink = apps.get_model("hmis", "HmisUserLink")
     HmisUserLink.objects.filter(hmis_host="").update(hmis_host=host)
 
 

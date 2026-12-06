@@ -70,7 +70,9 @@ These predate the direct-read work but are load-bearing for it.
 - **`hmisSessionLink` now has an attempt budget — done.** The mutation is still
   anonymous by necessity: it is the first login, so there is no BA session to
   require. It is limited per remote address (20 attempts / 5 minutes) instead;
-  the limit is a single IP, so a large office NAT can share it.
+  the limit is a single IP, so a large office NAT can share it. Set
+  ``HMIS_TRUST_X_FORWARDED_FOR=true`` when a trusted proxy appends the client
+  address, or every caller behind it shares the proxy's bucket.
 - **Email-based account linking is refused — done.** A first Clarity login
   never attaches to an existing BA account that happens to share its email;
   that address is Clarity's claim, not proof of ownership. A new BA user is

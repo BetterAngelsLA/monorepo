@@ -176,7 +176,6 @@ def ensure_agency_membership(
     return organization
 
 
-@transaction.atomic
 def hmis_host_from_url(base_url: str) -> str:
     """The Clarity instance a base URL names, as ``host[:port]``.
 
@@ -192,6 +191,7 @@ def hmis_host_from_url(base_url: str) -> str:
     return host
 
 
+@transaction.atomic
 def ensure_hmis_user(
     *,
     hmis_host: str,
