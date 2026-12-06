@@ -317,3 +317,66 @@ describe('ApiClient.createNote (note create)', () => {
     );
   });
 });
+
+describe('ApiClient file metadata', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.hmisToken = 'token-1';
+    setStoredToken('token-1');
+  });
+
+  it('lists file categories under /api1', async () => {
+    fetchMock.mockResolvedValueOnce(
+      responseWith(200, '{"items":[{"id":1,"name":"A","status":1}]}'),
+    );
+
+    const client = createApiClientHmis(BASE_URL);
+    const { data } = await client.getFileCategories();
+
+    const [url] = fetchMock.mock.calls[0];
+    expect(url).toBe(
+      `${BASE_URL}/api1/client-file-categories?page=1&per_page=50&sort=name`,
+    );
+    expect(data.items).toEqual([{ id: 1, name: 'A', status: 1 }]);
+  });
+
+  it('lists file names and one client files', async () => {
+    fetchMock
+      .mockResolvedValueOnce(responseWith(200, '{"items":[]}'))
+      .mockResolvedValueOnce(responseWith(200, '{"items":[]}'));
+
+    const client = createApiClientHmis(BASE_URL);
+    await client.getFileNames();
+    await client.getClientFiles('c1', { page: '2', per_page: '50' });
+
+    const [namesUrl] = fetchMock.mock.calls[0];
+    const [filesUrl] = fetchMock.mock.calls[1];
+    expect(namesUrl).toBe(
+      `${BASE_URL}/api1/client-file-names?page=1&per_page=50&sort=name`,
+    );
+    expect(filesUrl).toBe(
+      `${BASE_URL}/api1/clients/c1/client-files?page=2&per_page=50`,
+    );
+  });
+
+  it('posts the base64 upload body', async () => {
+    fetchMock.mockResolvedValueOnce(responseWith(200, '{"id":9}'));
+
+    const client = createApiClientHmis(BASE_URL);
+    await client.uploadClientFile('c1', {
+      clientFile: { ref_category: 1, ref_file_name: 2, private: false },
+      base64_file_content: 'data:application/pdf;base64,abc',
+      file_name: 'doc.pdf',
+    });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE_URL}/api1/clients/c1/client-files`);
+    expect((init as RequestInit).method).toBe('POST');
+    expect(JSON.parse((init as RequestInit).body as string)).toEqual({
+      clientFile: { ref_category: 1, ref_file_name: 2, private: false },
+      base64_file_content: 'data:application/pdf;base64,abc',
+      file_name: 'doc.pdf',
+    });
+  });
+});

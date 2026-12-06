@@ -138,39 +138,13 @@ Found while reviewing #2760 and walking the client flows.
   also requires columns it did not return (`personal_id`,
   `unique_identifier`) is unverified — confirm against sandbox before relying
   on partial responses.
-- **The Docs/Files tab is broken after the direct login.** Found on the
-  sandbox (5 Dec), in two independent layers:
-  1. **The older client expects the API host at its base.** The file screens
-     use `libs/expo/shared/clients`' `ClientHmis`, which reads `hmis_api_url`
-     from `AsyncStorage` and joins *root* paths (`/client-file-categories`,
-     `/clients/{id}/client-files`) onto it. That base is Clarity's API host —
-     sandbox `https://api-betterangels-sandbox.clarityhs.com` — and the only
-     place its name appears is the `api_url` cookie Clarity sets during login.
-     Nothing writes the key since the direct login replaced the interceptor,
-     and `interceptorHmis` does not see the login mutation's traffic. With the
-     API host seeded by hand the tab stops saying "HMIS API URL not found" and
-     answers `401`, which is the second layer.
-  2. **The API host has no session from the WebView login.** The older client
-     sends `Authorization: Bearer <auth_token>` read by `getAuthTokenHmis`
-     from `CookieManager.get(HMIS_AUTH_DOMAIN_STORAGE_KEY)`. The direct login
-     leaves the web host's `auth0_session_*` / `YII-XSRF-TOKEN` and no
-     `auth_token` for the API host, so a request with the right base is still
-     unauthenticated. The 401 is not a missing header but a host/session
-     mismatch: Profile/History work because the direct client talks to the web
-     host, where that session lives.
-  Do **not** simply persist `api_url` for the direct client:
-  `resolveHmisBaseUrl` resolves the web host and `/api1` paths, and the API
-  host does not serve `/api1`. The real choices are:
-  - move the Docs/Files tab to the direct client: add the file-category,
-    file-name and client-file calls to `apiClientHmis` under `/api1` (the
-    routes exist on the web host — they answer 401 unauthenticated — but the
-    direct client has no methods for them yet), so the tab uses the same cookie
-    session as the other direct reads; or
-  - keep the older client and seed the API host **and** its `auth_token` at
-    login (parse both from `readClarityCookieHeaderHmis`'s raw Cookie header),
-    which also means letting the dashboard establish that session before the
-    WebView closes.
-  The second half is why the URL fix alone must not ship.
+- **Docs/Files tab — ported to the direct client.** Categories, file names,
+  one client's files and the base64 upload now go through `apiClientHmis` at
+  `/api1` on the web host, and thumbnails/content use the same base. The older
+  `hmis_api_url`/API-host `auth_token` path is no longer on this screen, so the
+  two-layer failure found on the sandbox (missing base then 401) does not
+  apply. Verify list, thumbnail, view and upload on a signed-in device before
+  closing.
 - **Confirm the SSN round-trip.** SSNs are requested with the client detail and
   resent on save when present. Confirm Clarity returns them for a session that
   may read them, and that omitting them (when it does not) leaves them alone.

@@ -1,7 +1,4 @@
-import {
-  getFileUrlsHmis,
-  useFileHeadersHmis,
-} from '@monorepo/expo/shared/clients';
+import { getFileUrlsHmis } from '@monorepo/expo/shared/clients';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import {
   ReplayMask,
@@ -13,6 +10,7 @@ import { Image } from 'expo-image';
 import { useNavigation } from 'expo-router';
 import { useLayoutEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useHmisFileHeadersHmis } from '../../hmisDirect/hooks';
 
 export type FileInfoHmisProps = {
   id: string;
@@ -24,7 +22,7 @@ export type FileInfoHmisProps = {
 export default function FileInfoScreenHmis(props: FileInfoHmisProps) {
   const { id, label, createdAt, clientId } = props;
   const navigation = useNavigation();
-  const { headers, baseUrl } = useFileHeadersHmis();
+  const { headers, baseUrl } = useHmisFileHeadersHmis();
 
   const contentUri =
     baseUrl && headers && clientId && id

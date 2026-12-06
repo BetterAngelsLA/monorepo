@@ -23,6 +23,10 @@ export const HMIS_DIRECT_CLIENTS_PATH = '/api1/clients';
 
 export const HMIS_DIRECT_CLIENTS_LONG_PATH = `${HMIS_DIRECT_CLIENTS_PATH}/long`;
 
+/** Client-file metadata lives on the web host's `/api1`, like the rest. */
+export const HMIS_DIRECT_FILE_CATEGORIES_PATH = '/api1/client-file-categories';
+export const HMIS_DIRECT_FILE_NAMES_PATH = '/api1/client-file-names';
+
 /**
  * Authenticated "who am I" probe served by the web host (like the rest of
  * `/api1/*`). Used by `useHmisSessionWatch` — Clarity answers `401` when

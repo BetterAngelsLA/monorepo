@@ -310,6 +310,20 @@ export interface GetClientNotesResponseHmisDirect {
   _links?: Record<string, unknown>;
 }
 
+/** Query parameters for Clarity's file metadata lists. */
+export interface HmisDirectFileListParams {
+  page?: string;
+  per_page?: string;
+  fields?: string;
+  sort?: string;
+}
+
+export interface HmisDirectListResponse<T> {
+  items: T[];
+  _links?: Record<string, unknown> | null;
+  _meta?: HmisDirectPaginationMeta;
+}
+
 /** The `{ client, screenValues }` envelope Clarity's write endpoints take. */
 export type TClientWritePayloadHmisDirect = {
   client: Record<string, unknown>;

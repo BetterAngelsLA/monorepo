@@ -1,5 +1,4 @@
 import type { ClientFile, FileName } from '@monorepo/expo/shared/clients';
-import { useFileHeadersHmis } from '@monorepo/expo/shared/clients';
 import { FolderIcon, FolderOpenIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { Accordion } from '@monorepo/expo/shared/ui-components';
@@ -7,6 +6,7 @@ import { router } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 import * as R from 'remeda';
+import { useHmisFileHeadersHmis } from '../../../../hmisDirect/hooks';
 import { DocumentItemHmis } from './DocumentItemHmis';
 
 export interface DocumentsHmisProps {
@@ -30,7 +30,7 @@ export default function DocumentsHmis({
   clientId,
   hmisId,
 }: DocumentsHmisProps) {
-  const { headers, baseUrl } = useFileHeadersHmis();
+  const { headers, baseUrl } = useHmisFileHeadersHmis();
 
   const isExpanded = expanded === accordionKey;
   const fileNameMap = useMemo(
