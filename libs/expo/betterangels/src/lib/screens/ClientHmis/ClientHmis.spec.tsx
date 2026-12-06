@@ -118,4 +118,17 @@ describe('ClientHmis', () => {
 
     expect(mocks.tabView).toHaveBeenNthCalledWith(1, 'History', '544878F70');
   });
+
+  it('falls back to the first tab for a tab this screen does not render', async () => {
+    mocks.activeTab = 'Referrals';
+    mocks.useClientProfileHmis.mockReturnValue({
+      client: { id: '1', hmisId: '544878F70', firstName: 'Robert', lastName: 'Smith' },
+      isLoading: false,
+      error: null,
+    });
+
+    await render(<ClientHmis id="544878F70" />);
+
+    expect(mocks.tabView).toHaveBeenNthCalledWith(1, 'Profile', '544878F70');
+  });
 });
