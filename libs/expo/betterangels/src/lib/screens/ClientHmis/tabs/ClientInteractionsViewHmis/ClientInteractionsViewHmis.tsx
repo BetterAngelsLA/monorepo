@@ -1,6 +1,6 @@
-import { PlusIcon } from '@monorepo/expo/shared/icons';
+import { NoteIcon, PlusIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
-import { IconButton, TextRegular } from '@monorepo/expo/shared/ui-components';
+import { IconButton } from '@monorepo/expo/shared/ui-components';
 import { router } from 'expo-router';
 import { noteCreateRouteHmis } from '../../../ClientsAddNoteHmis/noteCreateRouteHmis';
 import { useCallback, useMemo } from 'react';
@@ -11,6 +11,7 @@ import { stripHtml } from '../../../../hmisDirect/utils';
 import { pagePaddingHorizontal } from '../../../../static';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { NoteCardHmis } from '../../../../ui-components';
+import { HmisEmptyState } from '../../HmisEmptyState';
 
 const NOTES_ERROR_TITLE = 'HMIS notes failed';
 
@@ -120,11 +121,15 @@ export function ClientInteractionsViewHmis(props: TProps) {
         </View>
       }
       ListEmptyComponent={
-        <TextRegular size="sm">
-          {clientHmisId
-            ? 'This client has no notes yet.'
-            : 'This client is not linked to Clarity, so its notes cannot be shown.'}
-        </TextRegular>
+        <HmisEmptyState
+          icon={<NoteIcon size="2xl" color={Colors.PRIMARY} />}
+          title={clientHmisId ? 'No interactions yet' : 'Clarity link missing'}
+          body={
+            clientHmisId
+              ? 'Add an interaction and it will appear here.'
+              : 'This client is not linked to Clarity, so its notes cannot be shown.'
+          }
+        />
       }
       style={{ paddingHorizontal: pagePaddingHorizontal }}
     />
