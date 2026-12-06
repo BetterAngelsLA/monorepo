@@ -1,7 +1,7 @@
-import CookieManager from '@preeternal/react-native-cookie-manager';
 import { getAuthHeadersHmis } from '@monorepo/expo/shared/clients';
 import { useQuery } from '@tanstack/react-query';
 import { HMIS_QUERY_KEY_ROOT } from '../api';
+import { readClarityCookieHeaderHmis } from '../api/readClarityCookieHeaderHmis';
 import { useHmisApiClient } from './useHmisApiClient';
 
 /**
@@ -19,13 +19,12 @@ export function useHmisFileHeadersHmis(): {
   const { data } = useQuery({
     queryKey: [HMIS_QUERY_KEY_ROOT, 'fileHeaders', baseUrl],
     // Images and file content cannot opt into `credentials: include`; carry
-    // the same session as a Cookie header.
+    // the same session as a Cookie header. The query cache is cleared on
+    // sign-out, so caching the header for the session is safe.
+    staleTime: Infinity,
     queryFn: async () => {
       const authHeaders = await getAuthHeadersHmis();
-      const cookieHeader = await CookieManager.getCookieHeader(
-        baseUrl,
-        true,
-      ).catch(() => '');
+      const cookieHeader = await readClarityCookieHeaderHmis(baseUrl);
 
       return cookieHeader
         ? { ...authHeaders, Cookie: cookieHeader }

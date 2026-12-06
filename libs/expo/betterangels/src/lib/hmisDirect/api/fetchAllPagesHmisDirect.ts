@@ -26,7 +26,9 @@ export async function fetchAllPagesHmisDirect<T>(
     }
 
     if (page >= MAX_PAGES) {
-      throw new Error(`HMIS list did not finish within ${MAX_PAGES} pages`);
+      // A broken `next` chain should degrade to the pages already collected,
+      // not hide them behind an error screen.
+      return items;
     }
 
     page += 1;
