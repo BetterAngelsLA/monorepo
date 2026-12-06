@@ -56,27 +56,19 @@ export function Tabs<T extends string | number>(props: TProps<T>) {
   // view — but only when it is not already fully visible, so selecting a
   // visible tab never scrolls the row under the user's finger.
   useEffect(() => {
-    const position = positions.get(selectedTab);
+    const targetX = selectedTabScrollX({
+      position: positions.get(selectedTab),
+      scrollX: scrollX.current,
+      viewportWidth: viewportWidth.current,
+      padding: Spacings.sm,
+    });
 
-    if (!position || !viewportWidth.current) {
+    if (targetX === null) {
       return;
     }
-
-    const padding = Spacings.sm;
-    const left = scrollX.current + padding;
-    const right = scrollX.current + viewportWidth.current - padding;
-
-    if (position.x >= left && position.x + position.width <= right) {
-      return;
-    }
-
-    const targetX =
-      position.x < left
-        ? position.x - padding
-        : position.x + position.width - viewportWidth.current + padding;
 
     scrollRef.current?.scrollTo({
-      x: Math.max(0, targetX),
+      x: targetX,
       animated: true,
     });
   }, [selectedTab, positions]);
@@ -111,6 +103,40 @@ export function Tabs<T extends string | number>(props: TProps<T>) {
       </ScrollView>
     </View>
   );
+}
+
+/**
+ * Where the bar has to scroll so `selectedTab` is fully visible, or `null` when
+ * it already is.
+ *
+ * Extracted from the effect so the guard can be tested: a selected tab that is
+ * already fully visible must not move the row under the user's finger.
+ */
+export function selectedTabScrollX(args: {
+  position?: { x: number; width: number };
+  scrollX: number;
+  viewportWidth: number;
+  padding: number;
+}): number | null {
+  const { position, scrollX, viewportWidth, padding } = args;
+
+  if (!position || !viewportWidth) {
+    return null;
+  }
+
+  const left = scrollX + padding;
+  const right = scrollX + viewportWidth - padding;
+
+  if (position.x >= left && position.x + position.width <= right) {
+    return null;
+  }
+
+  const targetX =
+    position.x < left
+      ? position.x - padding
+      : position.x + position.width - viewportWidth + padding;
+
+  return Math.max(0, targetX);
 }
 
 const styles = StyleSheet.create({
