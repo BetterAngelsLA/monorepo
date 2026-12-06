@@ -1,0 +1,70 @@
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+
+vi.mock('expo-file-system/legacy', () => ({}));
+import TextButton from '../TextButton';
+import DiscardModal from './index';
+
+const renderDiscard = (props: {
+  when?: boolean;
+  disabled?: boolean;
+  onDiscard: () => void;
+}) => {
+  const { onDiscard, ...rest } = props;
+
+  return render(
+    <DiscardModal
+      title="Discard changes?"
+      body="Any unsaved changes will be lost."
+      onDiscard={onDiscard}
+      button={<TextButton title="Cancel" />}
+      {...rest}
+    />,
+  );
+};
+
+describe('DiscardModal', () => {
+  it('asks before discarding, then confirms', async () => {
+    const onDiscard = vi.fn();
+    const view = await renderDiscard({ onDiscard });
+
+    fireEvent.press(view.getByText('Cancel'));
+    await waitFor(() => view.getByText('Keep Editing'));
+    fireEvent.press(view.getByText('Discard'));
+
+    expect(onDiscard).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps editing when the user dismisses the prompt', async () => {
+    const onDiscard = vi.fn();
+    const view = await renderDiscard({ onDiscard });
+
+    fireEvent.press(view.getByText('Cancel'));
+    await waitFor(() => view.getByText('Keep Editing'));
+    fireEvent.press(view.getByText('Keep Editing'));
+
+    expect(onDiscard).not.toHaveBeenCalled();
+  });
+
+  it('discards immediately when there is nothing to confirm', async () => {
+    const onDiscard = vi.fn();
+    const view = await renderDiscard({ onDiscard, when: false });
+
+    fireEvent.press(view.getByText('Cancel'));
+
+    expect(onDiscard).toHaveBeenCalledTimes(1);
+    expect(view.queryByText('Keep Editing')).toBeNull();
+  });
+
+  it('does nothing while the trigger is disabled', async () => {
+    const onDiscard = vi.fn();
+    const view = await renderDiscard({
+      onDiscard,
+      disabled: true,
+      when: false,
+    });
+
+    fireEvent.press(view.getByText('Cancel'));
+
+    expect(onDiscard).not.toHaveBeenCalled();
+  });
+});

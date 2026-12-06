@@ -252,11 +252,13 @@ export function NoteCreateHmis(props: TProps) {
     formState: { isSubmitting, isDirty },
   } = methods;
 
-  const cancelButton = isDirty ? (
+  const cancelButton = (
     <DiscardModal
       title="Discard interaction?"
       body="All data in this interaction will be lost."
       onDiscard={router.back}
+      when={isDirty}
+      disabled={isSubmitting}
       button={
         <TextButton
           fontSize="sm"
@@ -264,13 +266,6 @@ export function NoteCreateHmis(props: TProps) {
           title="Cancel"
         />
       }
-    />
-  ) : (
-    <TextButton
-      fontSize="sm"
-      accessibilityHint="cancels and goes back"
-      title="Cancel"
-      onPress={router.back}
     />
   );
 
