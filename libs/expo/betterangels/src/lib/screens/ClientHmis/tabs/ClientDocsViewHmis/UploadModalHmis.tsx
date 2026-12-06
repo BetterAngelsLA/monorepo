@@ -13,8 +13,12 @@ import { readFileAsBase64 } from '@monorepo/expo/shared/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { THmisClientProfile } from '../../../../apollo';
-import { useFileCategoryAndNamesHmis, useSnackbar } from '../../../../hooks';
-import { ErrorHmisDirect, HMIS_QUERY_KEY_ROOT } from '../../../../hmisDirect/api';
+import {
+  CLIENT_FILES_QUERY_KEY,
+  useFileCategoryAndNamesHmis,
+  useSnackbar,
+} from '../../../../hooks';
+import { ErrorHmisDirect } from '../../../../hmisDirect/api';
 import { useHmisApiClient } from '../../../../hmisDirect/hooks';
 import { FileUploadsPreview } from '../../../../ui-components';
 import { FileCategorySelector } from './FileCategorySelector';
@@ -140,7 +144,7 @@ export default function UploadModalHmis(props: TProps) {
       });
 
       queryClient.invalidateQueries({
-        queryKey: [HMIS_QUERY_KEY_ROOT, 'clientFiles'],
+        queryKey: CLIENT_FILES_QUERY_KEY,
       });
 
       closeModal();

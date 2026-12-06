@@ -105,6 +105,7 @@ vi.mock('@tanstack/react-query', () => ({
 }));
 
 vi.mock('../../../../hooks', () => ({
+  CLIENT_FILES_QUERY_KEY: ['hmis', 'clientFiles'],
   useSnackbar: () => ({ showSnackbar: mocks.showSnackbar }),
   useFileCategoryAndNamesHmis: () => ({
     categories: [{ id: '1', name: 'Category A' }],

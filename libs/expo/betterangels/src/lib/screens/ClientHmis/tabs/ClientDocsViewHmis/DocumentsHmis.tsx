@@ -7,11 +7,8 @@ import { router } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { Alert, View } from 'react-native';
 import * as R from 'remeda';
-import { useSnackbar } from '../../../../hooks';
-import {
-  HMIS_QUERY_KEY_ROOT,
-  isAuthErrorHmisDirect,
-} from '../../../../hmisDirect/api';
+import { CLIENT_FILES_QUERY_KEY, useSnackbar } from '../../../../hooks';
+import { isAuthErrorHmisDirect } from '../../../../hmisDirect/api';
 import {
   useHmisApiClient,
   useHmisFileHeadersHmis,
@@ -60,7 +57,7 @@ export default function DocumentsHmis({
         try {
           await apiClient.deleteClientFile(hmisId, fileId);
           await queryClient.invalidateQueries({
-            queryKey: [HMIS_QUERY_KEY_ROOT, 'clientFiles'],
+            queryKey: CLIENT_FILES_QUERY_KEY,
           });
         } catch (error) {
           // A dead session found by this mutation never reaches the query
