@@ -8,10 +8,14 @@ import { useCallback, useMemo } from 'react';
 import { Alert, View } from 'react-native';
 import * as R from 'remeda';
 import { useSnackbar } from '../../../../hooks';
-import { HMIS_QUERY_KEY_ROOT } from '../../../../hmisDirect/api';
+import {
+  HMIS_QUERY_KEY_ROOT,
+  isAuthErrorHmisDirect,
+} from '../../../../hmisDirect/api';
 import {
   useHmisApiClient,
   useHmisFileHeadersHmis,
+  useHmisSignOut,
 } from '../../../../hmisDirect/hooks';
 import { DocumentItemHmis } from './DocumentItemHmis';
 
@@ -40,6 +44,7 @@ export default function DocumentsHmis({
   const { apiClient } = useHmisApiClient();
   const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
+  const forceSignOut = useHmisSignOut();
 
   const isExpanded = expanded === accordionKey;
   const fileNameMap = useMemo(
@@ -58,6 +63,14 @@ export default function DocumentsHmis({
             queryKey: [HMIS_QUERY_KEY_ROOT, 'clientFiles'],
           });
         } catch (error) {
+          // A dead session found by this mutation never reaches the query
+          // watcher, so handle the forced sign-out here too.
+          if (isAuthErrorHmisDirect(error)) {
+            await forceSignOut();
+
+            return;
+          }
+
           // The error carries the request/response; log the shape only.
           console.error('[ClientDocsViewHmis] delete failed', {
             name: error instanceof Error ? error.name : 'unknown',
@@ -78,7 +91,7 @@ export default function DocumentsHmis({
         ],
       );
     },
-    [apiClient, hmisId, queryClient, showSnackbar],
+    [apiClient, forceSignOut, hmisId, queryClient, showSnackbar],
   );
 
   const handlePress = useCallback(
