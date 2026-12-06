@@ -68,6 +68,19 @@ describe('noteToFormHmis', () => {
     ]);
   });
 
+  it('drops a location whose address is empty', () => {
+    const form = noteToFormHmis(note, {
+      ...linkages,
+      location: {
+        id: 'l1',
+        point: [-118.24, 34.05],
+        address: { street: null, city: null, state: null, zipCode: null },
+      },
+    } as never);
+
+    expect(form.location).toBeUndefined();
+  });
+
   it('leaves links empty when none are held', () => {
     const form = noteToFormHmis(note, undefined);
 

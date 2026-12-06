@@ -36,9 +36,18 @@ function toLocation(
 
   if (!Array.isArray(point) || point.length < 2) return undefined;
 
-  const address = [location.address?.street, location.address?.city, location.address?.state, location.address?.zipCode]
+  const address = [
+    location.address?.street,
+    location.address?.city,
+    location.address?.state,
+    location.address?.zipCode,
+  ]
     .filter(Boolean)
     .join(', ');
+
+  // LocationSchema requires a non-empty formatted address; a pin without one
+  // is not a location the form can carry.
+  if (!address) return undefined;
 
   return {
     longitude: Number(point[0]),

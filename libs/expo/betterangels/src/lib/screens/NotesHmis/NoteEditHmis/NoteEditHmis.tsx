@@ -79,10 +79,17 @@ export function NoteEditHmis(props: TProps) {
   const [unlinkNote] = useMutation(UnlinkHmisNoteDocument);
 
   useEffect(() => {
-    if (!note || linkagesLoading) return;
+    // A cache-and-network refetch must not overwrite edits in progress.
+    if (!note || linkagesLoading || formState.isDirty) return;
 
     reset(noteToFormHmis(note, linkagesData?.hmisNoteLinkages));
-  }, [note, linkagesData, linkagesLoading, reset]);
+  }, [
+    note,
+    linkagesData,
+    linkagesLoading,
+    formState.isDirty,
+    reset,
+  ]);
 
   const onSubmit: SubmitHandler<TNoteFormInputsHmis> = async (values) => {
     try {
