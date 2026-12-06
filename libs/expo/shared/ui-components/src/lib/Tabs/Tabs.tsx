@@ -28,7 +28,7 @@ export function Tabs<T extends string | number>(props: TProps<T>) {
 
   const scrollRef = useRef<ScrollView>(null);
   const scrollX = useRef(0);
-  const viewportWidth = useRef(0);
+  const [viewportWidth, setViewportWidth] = useState(0);
   const [positions, setPositions] = useState(
     () => new Map<T, { x: number; width: number }>(),
   );
@@ -59,7 +59,7 @@ export function Tabs<T extends string | number>(props: TProps<T>) {
     const targetX = selectedTabScrollX({
       position: positions.get(selectedTab),
       scrollX: scrollX.current,
-      viewportWidth: viewportWidth.current,
+      viewportWidth,
       padding: Spacings.sm,
     });
 
@@ -71,13 +71,16 @@ export function Tabs<T extends string | number>(props: TProps<T>) {
       x: targetX,
       animated: true,
     });
-  }, [selectedTab, positions]);
+  }, [selectedTab, positions, viewportWidth]);
 
   return (
     <View
       style={[styles.container, style]}
       onLayout={(event) => {
-        viewportWidth.current = event.nativeEvent.layout.width;
+        // State, not a ref: the effect has to re-run when the container is
+        // measured after the tabs, or the first pass sees width 0 and never
+        // scrolls the selected tab into view.
+        setViewportWidth(event.nativeEvent.layout.width);
       }}
     >
       <ScrollView
