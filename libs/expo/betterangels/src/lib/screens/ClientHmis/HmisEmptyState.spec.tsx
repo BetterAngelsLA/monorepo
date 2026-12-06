@@ -34,16 +34,36 @@ describe('HmisEmptyState', () => {
   });
 
   it.each([
-    ['documents', hmisEmptyDocumentsCopy],
-    ['locations', hmisEmptyLocationsCopy],
-    ['linked interactions', getHmisEmptyInteractionsCopy(true)],
-    ['unlinked interactions', getHmisEmptyInteractionsCopy(false)],
-  ])('renders the real %s copy', async (_name, copy) => {
+    [
+      'documents',
+      hmisEmptyDocumentsCopy,
+      'No documents yet',
+      'After you upload a document, it will appear here along with its folder.',
+    ],
+    [
+      'locations',
+      hmisEmptyLocationsCopy,
+      'No locations yet',
+      'Locations you add to an interaction will appear here.',
+    ],
+    [
+      'linked interactions',
+      getHmisEmptyInteractionsCopy(true),
+      'No interactions yet',
+      'Add an interaction and it will appear here.',
+    ],
+    [
+      'unlinked interactions',
+      getHmisEmptyInteractionsCopy(false),
+      'Clarity link missing',
+      'This client is not linked to Clarity, so its notes cannot be shown.',
+    ],
+  ])('renders the real %s copy', async (_name, copy, title, body) => {
     const view = await render(
       <HmisEmptyState icon={<Text>icon</Text>} {...copy} />,
     );
 
-    expect(view.getByText(copy.title)).toBeTruthy();
-    expect(view.getByText(copy.body)).toBeTruthy();
+    expect(view.getByText(title)).toBeTruthy();
+    expect(view.getByText(body)).toBeTruthy();
   });
 });
