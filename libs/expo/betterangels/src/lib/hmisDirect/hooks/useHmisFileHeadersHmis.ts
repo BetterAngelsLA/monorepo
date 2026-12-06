@@ -1,3 +1,4 @@
+import CookieManager from '@preeternal/react-native-cookie-manager';
 import { getAuthHeadersHmis } from '@monorepo/expo/shared/clients';
 import { useQuery } from '@tanstack/react-query';
 import { HMIS_QUERY_KEY_ROOT } from '../api';
@@ -17,8 +18,19 @@ export function useHmisFileHeadersHmis(): {
 
   const { data } = useQuery({
     queryKey: [HMIS_QUERY_KEY_ROOT, 'fileHeaders', baseUrl],
-    queryFn: getAuthHeadersHmis,
-    staleTime: Infinity,
+    // Images and file content cannot opt into `credentials: include`; carry
+    // the same session as a Cookie header.
+    queryFn: async () => {
+      const authHeaders = await getAuthHeadersHmis();
+      const cookieHeader = await CookieManager.getCookieHeader(
+        baseUrl,
+        true,
+      ).catch(() => '');
+
+      return cookieHeader
+        ? { ...authHeaders, Cookie: cookieHeader }
+        : authHeaders;
+    },
   });
 
   return { baseUrl: `${baseUrl}/api1`, headers: data ?? null };

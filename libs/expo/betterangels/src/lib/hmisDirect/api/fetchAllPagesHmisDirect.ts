@@ -6,6 +6,8 @@ import type { HmisDirectListResponse, HmisDirectRequestResult } from './types';
  * The file metadata endpoints paginate like the client lists; the UI wants the
  * whole set (categories, names, one client's files), not one page.
  */
+const MAX_PAGES = 100;
+
 export async function fetchAllPagesHmisDirect<T>(
   fetchPage: (
     page: number,
@@ -21,6 +23,10 @@ export async function fetchAllPagesHmisDirect<T>(
 
     if (!data._links?.next) {
       return items;
+    }
+
+    if (page >= MAX_PAGES) {
+      throw new Error(`HMIS list did not finish within ${MAX_PAGES} pages`);
     }
 
     page += 1;

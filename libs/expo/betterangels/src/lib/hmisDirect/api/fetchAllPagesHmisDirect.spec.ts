@@ -20,3 +20,17 @@ describe('fetchAllPagesHmisDirect', () => {
     expect(fetchPage).toHaveBeenNthCalledWith(2, 2);
   });
 });
+
+describe('fetchAllPagesHmisDirect guard', () => {
+  it('stops instead of looping forever on a broken next link', async () => {
+    const page = (items: number[]) => ({
+      data: { items, _links: { next: { href: 'next' } } },
+      debugInfo: {},
+    });
+    const fetchPage = vi.fn().mockResolvedValue(page([1]));
+
+    await expect(fetchAllPagesHmisDirect(fetchPage)).rejects.toThrow(
+      'did not finish within 100 pages',
+    );
+  });
+});
