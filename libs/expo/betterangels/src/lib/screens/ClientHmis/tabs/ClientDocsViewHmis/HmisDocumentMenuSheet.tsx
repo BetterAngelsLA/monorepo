@@ -70,11 +70,21 @@ export function HmisDocumentMenuSheet(props: TProps) {
 
     try {
       await apiClient.deleteClientFile(hmisId, fileId);
+
+      try {
+        await queryClient.invalidateQueries({
+          queryKey: CLIENT_FILES_QUERY_KEY,
+        });
+      } catch (refetchError) {
+        // The document is gone; a failed refetch is not a failed delete.
+        console.error('[ClientDocsViewHmis] refetch after delete failed', {
+          name:
+            refetchError instanceof Error ? refetchError.name : 'unknown',
+        });
+      }
+
       showSnackbar({ message: 'Document deleted.', type: 'success' });
-      await queryClient.invalidateQueries({
-        queryKey: CLIENT_FILES_QUERY_KEY,
-      });
-      // The row is gone from the refetched list now; re-enable the id once.
+      // The refetch has settled; the row can be re-enabled.
       onDeletingChange?.(false);
       refetched = true;
     } catch (error) {
