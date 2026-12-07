@@ -432,6 +432,8 @@ export function ProgramFormModalHmis(props: TProps) {
                       (candidate) => String(candidate.id) === String(next),
                     );
 
+                    setAnswers({});
+                    setSubmitError(null);
                     setProgramHmisId(program?.id ?? null);
                   }}
                   testId="program-form-program"
