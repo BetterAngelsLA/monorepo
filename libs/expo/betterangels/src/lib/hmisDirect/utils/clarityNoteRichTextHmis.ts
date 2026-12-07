@@ -1,0 +1,238 @@
+/**
+ * The small, fixed subset of Clarity note markup the app authors and renders.
+ *
+ * Clarity stores notes as HTML. The editor authors Markdown-like text (bold,
+ * italic, bullet and numbered lists) and this module is the only translation
+ * boundary: every tag the app writes comes from here, and every tag it renders
+ * is reduced to these blocks first. Anything else in Clarity's HTML is
+ * flattened to text rather than passed through.
+ */
+
+export type TClarityNoteSpan = {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+};
+
+export type TClarityNoteBlock =
+  | { type: 'paragraph'; spans: TClarityNoteSpan[] }
+  | { type: 'list'; ordered: boolean; items: TClarityNoteSpan[][] };
+
+const escapeHtml = (text: string): string =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+const decodeHtml = (text: string): string =>
+  text
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+
+const INLINE_MARKER =
+  /(\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_)/;
+
+function inlineSpans(text: string): TClarityNoteSpan[] {
+  const spans: TClarityNoteSpan[] = [];
+
+  for (const part of text.split(INLINE_MARKER)) {
+    if (!part) continue;
+
+    if (
+      (part.startsWith('**') && part.endsWith('**')) ||
+      (part.startsWith('__') && part.endsWith('__'))
+    ) {
+      spans.push({ text: part.slice(2, -2), bold: true });
+    } else if (
+      (part.startsWith('*') && part.endsWith('*')) ||
+      (part.startsWith('_') && part.endsWith('_'))
+    ) {
+      spans.push({ text: part.slice(1, -1), italic: true });
+    } else {
+      spans.push({ text: part });
+    }
+  }
+
+  return spans;
+}
+
+function inlineHtml(text: string): string {
+  return inlineSpans(text)
+    .map((span) => {
+      const escaped = escapeHtml(span.text);
+
+      if (span.bold) return `<strong>${escaped}</strong>`;
+      if (span.italic) return `<em>${escaped}</em>`;
+
+      return escaped;
+    })
+    .join('');
+}
+
+/** Markdown-like note text to the HTML subset Clarity round-trips. */
+export function markdownToClarityHtmlHmis(text: string): string {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const blocks: string[] = [];
+  let paragraph: string[] = [];
+  let list: { ordered: boolean; items: string[] } | null = null;
+
+  const flushParagraph = () => {
+    const value = paragraph.join('\n').trim();
+
+    if (value) {
+      blocks.push(
+        `<p>${value
+          .split('\n')
+          .map((line) => inlineHtml(line))
+          .join('<br />')}</p>`,
+      );
+    }
+
+    paragraph = [];
+  };
+
+  const flushList = () => {
+    if (!list) return;
+
+    const tag = list.ordered ? 'ol' : 'ul';
+    blocks.push(
+      `<${tag}>${list.items
+        .map((item) => `<li>${inlineHtml(item)}</li>`)
+        .join('')}</${tag}>`,
+    );
+    list = null;
+  };
+
+  for (const line of lines) {
+    const bullet = /^\s*[-*]\s+(.*)$/.exec(line);
+    const numbered = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+
+    if (bullet || numbered) {
+      flushParagraph();
+
+      const ordered = !!numbered;
+      const item = (bullet?.[1] ?? numbered?.[1] ?? '').trim();
+
+      if (!list || list.ordered !== ordered) {
+        flushList();
+        list = { ordered, items: [] };
+      }
+
+      list.items.push(item);
+      continue;
+    }
+
+    if (line.trim() === '') {
+      flushParagraph();
+      flushList();
+      continue;
+    }
+
+    if (list) {
+      // A non-list line after a list starts a new paragraph.
+      flushList();
+    }
+
+    paragraph.push(line);
+  }
+
+  flushParagraph();
+  flushList();
+
+  return blocks.join('');
+}
+
+/**
+ * The HTML subset back to the Markdown-like text the editor edits.
+ *
+ * This is deliberately lossy for unsupported tags: the app only offers these
+ * four structures, so anything else is shown as text and is not preserved on
+ * save. An untouched note is saved from its original HTML instead (see
+ * `buildUpdateNoteBodyHmis`).
+ */
+export function clarityHtmlToMarkdownHmis(html: string): string {
+  let text = html
+    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p\s*>/gi, '\n\n')
+    .replace(/<p(\s[^>]*)?>/gi, '')
+    .replace(/<(strong|b)(\s[^>]*)?>/gi, '**')
+    .replace(/<\/(strong|b)\s*>/gi, '**')
+    .replace(/<(em|i)(\s[^>]*)?>/gi, '_')
+    .replace(/<\/(em|i)\s*>/gi, '_')
+    .replace(/<li(\s[^>]*)?>/gi, '- ')
+    .replace(/<\/li\s*>/gi, '\n')
+    .replace(/<\/?(ul|ol)(\s[^>]*)?>/gi, '\n')
+    .replace(/<[^>]+>/g, '');
+
+  text = decodeHtml(text)
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]+\n/g, '\n')
+    .trim();
+
+  return text;
+}
+
+/** Parse the Markdown-like text into display blocks. */
+export function parseClarityNoteMarkdownHmis(
+  markdown: string,
+): TClarityNoteBlock[] {
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  const blocks: TClarityNoteBlock[] = [];
+  let paragraph: string[] = [];
+  let list: { ordered: boolean; items: TClarityNoteSpan[][] } | null = null;
+
+  const flushParagraph = () => {
+    const value = paragraph.join('\n').trim();
+
+    if (value) {
+      blocks.push({ type: 'paragraph', spans: inlineSpans(value) });
+    }
+
+    paragraph = [];
+  };
+
+  const flushList = () => {
+    if (list) blocks.push({ type: 'list', ...list });
+    list = null;
+  };
+
+  for (const line of lines) {
+    const bullet = /^\s*[-*]\s+(.*)$/.exec(line);
+    const numbered = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+
+    if (bullet || numbered) {
+      flushParagraph();
+
+      const ordered = !!numbered;
+      const item = (bullet?.[1] ?? numbered?.[1] ?? '').trim();
+
+      if (!list || list.ordered !== ordered) {
+        flushList();
+        list = { ordered, items: [] };
+      }
+
+      list.items.push(inlineSpans(item));
+      continue;
+    }
+
+    if (line.trim() === '') {
+      flushParagraph();
+      flushList();
+      continue;
+    }
+
+    if (list) flushList();
+
+    paragraph.push(line);
+  }
+
+  flushParagraph();
+  flushList();
+
+  return blocks;
+}

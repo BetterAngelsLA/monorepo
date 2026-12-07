@@ -10,8 +10,8 @@ import {
   TextBold,
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
-import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { generateGirpNote } from './generateGirpNote';
 
@@ -43,6 +43,32 @@ export function GirpNoteForm(props: TProps) {
   } = props;
 
   const [localNote, setLocalNote] = useState<string>(note || '');
+  const selectionRef = useRef({ start: 0, end: 0 });
+  const inputRef = useRef<TextInput>(null);
+
+  const wrapSelection = (marker: string, placeholder: string) => {
+    const { start, end } = selectionRef.current;
+    const selected = localNote.slice(start, end) || placeholder;
+    const next =
+      localNote.slice(0, start) +
+      marker +
+      selected +
+      marker +
+      localNote.slice(end);
+
+    setLocalNote(next);
+    inputRef.current?.focus();
+  };
+
+  const prefixLine = (prefix: string) => {
+    const { start } = selectionRef.current;
+    const lineStart = localNote.lastIndexOf('\n', Math.max(start - 1, 0)) + 1;
+    const next =
+      localNote.slice(0, lineStart) + prefix + localNote.slice(lineStart);
+
+    setLocalNote(next);
+    inputRef.current?.focus();
+  };
 
   const insets = useSafeAreaInsets();
   const bottomOffset = insets.bottom;
@@ -75,9 +101,50 @@ export function GirpNoteForm(props: TProps) {
             “Done.”
           </TextRegular>
 
+          <View style={styles.toolbar}>
+            <Pressable
+              accessibilityLabel="Bold"
+              accessibilityHint="wrap the selected text in bold markers"
+              onPress={() => wrapSelection('**', 'bold')}
+              style={styles.toolbarButton}
+            >
+              <TextBold size="sm">B</TextBold>
+            </Pressable>
+            <Pressable
+              accessibilityLabel="Italic"
+              accessibilityHint="wrap the selected text in italic markers"
+              onPress={() => wrapSelection('_', 'italic')}
+              style={styles.toolbarButton}
+            >
+              <TextRegular size="sm" style={styles.italic}>
+                I
+              </TextRegular>
+            </Pressable>
+            <Pressable
+              accessibilityLabel="Bullet list"
+              accessibilityHint="start the current line as a bullet"
+              onPress={() => prefixLine('- ')}
+              style={styles.toolbarButton}
+            >
+              <TextRegular size="sm">• List</TextRegular>
+            </Pressable>
+            <Pressable
+              accessibilityLabel="Numbered list"
+              accessibilityHint="start the current line as a numbered item"
+              onPress={() => prefixLine('1. ')}
+              style={styles.toolbarButton}
+            >
+              <TextRegular size="sm">1. List</TextRegular>
+            </Pressable>
+          </View>
+
           <View style={{ flexGrow: 1 }}>
             <TextInput
+              ref={inputRef}
               editable={!disabled}
+              onSelectionChange={(event) => {
+                selectionRef.current = event.nativeEvent.selection;
+              }}
               value={localNote}
               onChangeText={setLocalNote}
               multiline
@@ -147,6 +214,25 @@ const styles = StyleSheet.create({
   container: {
     gap: Spacings.sm,
     flex: 1,
+  },
+  toolbar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacings.xs,
+  },
+  toolbarButton: {
+    minWidth: 40,
+    minHeight: 36,
+    paddingHorizontal: Spacings.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: Colors.NEUTRAL_LIGHT,
+    borderRadius: Radiuses.xs,
+    backgroundColor: Colors.WHITE,
+  },
+  italic: {
+    fontStyle: 'italic',
   },
   input: {
     flex: 1,

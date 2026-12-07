@@ -12,7 +12,7 @@ describe('buildUpdateNoteBodyHmis', () => {
     const body = buildUpdateNoteBodyHmis({
       ...base,
       originalBody: '<p>Met at the shelter.</p><p>Second paragraph.</p>',
-      noteText: 'Met at the shelter. Second paragraph.',
+      noteText: 'Met at the shelter.\n\nSecond paragraph.',
     });
 
     expect(body.clientNote.note).toBe(

@@ -17,11 +17,11 @@ import {
   useClientNoteHmis,
   useHmisRelink,
 } from '../../../hmisDirect/hooks';
-import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
 import { HeaderSlot } from '../../../navigation';
 import { MainScrollContainer } from '../../../ui-components';
 import { NoteHmisLoadState } from '../NoteHmisLoadState';
 import { HmisNoteLinkagesDocument } from '../graphql/__generated__/noteLinkages.generated';
+import { ClarityNoteBodyHmis } from './ClarityNoteBodyHmis';
 
 type TProps = {
   /** The client's Clarity id: every Clarity note call is addressed under it. */
@@ -94,7 +94,6 @@ export function NoteViewHmis(props: TProps) {
   }
 
   const linkages = linkagesData?.hmisNoteLinkages;
-  const body = stripHtml(note.note ?? '');
   const street = linkages?.location?.address?.street;
 
   return (
@@ -103,11 +102,11 @@ export function NoteViewHmis(props: TProps) {
         {!!note.title && <TextBold>{note.title}</TextBold>}
         {!!note.date && <TextRegular size="sm">{note.date}</TextRegular>}
 
-        {!!body && (
+        {!!note.note && (
           <View>
             <TextBold mb="xs">Note</TextBold>
             <View style={styles.noteContainer}>
-              <TextRegular selectable>{body}</TextRegular>
+              <ClarityNoteBodyHmis html={note.note} />
             </View>
           </View>
         )}

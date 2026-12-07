@@ -1,4 +1,4 @@
-import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
+import { clarityHtmlToMarkdownHmis } from '../../../hmisDirect/utils/clarityNoteRichTextHmis';
 import { toClarityHtmlHmis } from '../../../hmisDirect/utils/toClarityHtmlHmis';
 
 /**
@@ -24,7 +24,7 @@ export function buildUpdateNoteBodyHmis(args: {
 }) {
   const { title, noteText, originalBody, date, refClientProgram } = args;
   const original = originalBody ?? '';
-  const bodyUnchanged = stripHtml(original) === noteText;
+  const bodyUnchanged = clarityHtmlToMarkdownHmis(original) === noteText;
 
   return {
     clientNote: {

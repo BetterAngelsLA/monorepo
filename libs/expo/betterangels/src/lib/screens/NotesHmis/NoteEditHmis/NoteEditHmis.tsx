@@ -22,7 +22,7 @@ import {
   useHmisApiClient,
   useHmisRelink,
 } from '../../../hmisDirect/hooks';
-import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
+import { clarityHtmlToMarkdownHmis } from '../../../hmisDirect/utils/clarityNoteRichTextHmis';
 import {
   buildUpdateNoteBodyHmis,
   deleteNoteWithUnlinkHmis,
@@ -67,7 +67,10 @@ export function NoteEditHmis(props: TProps) {
   useEffect(() => {
     if (!note) return;
 
-    reset({ title: note.title ?? '', note: stripHtml(note.note ?? '') });
+    reset({
+      title: note.title ?? '',
+      note: clarityHtmlToMarkdownHmis(note.note ?? ''),
+    });
   }, [note, reset]);
 
   const onSubmit = async (values: TForm) => {
