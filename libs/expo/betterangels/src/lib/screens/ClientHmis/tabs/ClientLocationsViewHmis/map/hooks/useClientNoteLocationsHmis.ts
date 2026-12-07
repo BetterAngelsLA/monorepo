@@ -32,7 +32,7 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
   }, [notes]);
 
   const rows = data?.hmisNoteLocations ?? [];
-  const totalLocations = data?.hmisNoteLocationsCount ?? rows.length;
+  const totalLocations = data?.hmisNoteLocationsCount;
 
   const interactions = useMemo(() => {
     return rows
@@ -58,6 +58,8 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
     interactions,
     loading,
     error,
-    truncated: totalLocations > rows.length || totalNotes > notes.length,
+    truncated:
+      (totalLocations !== undefined && totalLocations > rows.length) ||
+      totalNotes > notes.length,
   };
 }

@@ -123,6 +123,23 @@ describe('useClientNoteLocationsHmis', () => {
     expect(result.current.truncated).toBe(true);
   });
 
+  it('does not claim truncation when the count is absent', async () => {
+    mocks.useQuery.mockReturnValue({
+      data: {
+        hmisNoteLocations: [
+          { noteHmisId: '418', location: point(-118.25, 34.05) },
+        ],
+      },
+      loading: false,
+      error: null,
+    });
+    mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }], 1));
+
+    const { result } = await renderLocations('client-1');
+
+    expect(result.current.truncated).toBe(false);
+  });
+
   it('is not truncated when both counts are complete', async () => {
     mocks.useQuery.mockReturnValue(
       locations([{ noteHmisId: '418', location: point(-118.25, 34.05) }]),
