@@ -110,15 +110,17 @@ export function ClientInteractionsViewHmis(props: TProps) {
             marginBottom: Spacings.xs,
           }}
         >
-          <IconButton
-            variant="secondary"
-            borderColor={Colors.WHITE}
-            accessibilityLabel="create an interaction"
-            accessibilityHint="create new interaction"
-            onPress={handleAddNote}
-          >
-            <PlusIcon />
-          </IconButton>
+          {!!clientHmisId && (
+            <IconButton
+              variant="secondary"
+              borderColor={Colors.WHITE}
+              accessibilityLabel="create an interaction"
+              accessibilityHint="create new interaction"
+              onPress={handleAddNote}
+            >
+              <PlusIcon />
+            </IconButton>
+          )}
         </View>
       }
       ListEmptyComponent={

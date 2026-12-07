@@ -16,9 +16,16 @@ type TProps = {
 export function HmisEmptyState({ body, icon, title }: TProps) {
   return (
     <View style={styles.container}>
-      <View style={styles.iconContainer}>{icon}</View>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={styles.iconContainer}
+      >
+        {icon}
+      </View>
       <View style={styles.textContainer}>
         <TextBold
+          accessibilityRole="header"
           size="xsm"
           color={Colors.NEUTRAL_EXTRA_DARK}
           textAlign="center"

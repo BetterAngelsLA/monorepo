@@ -49,8 +49,8 @@ describe('HmisEmptyState', () => {
     [
       'linked interactions',
       getHmisEmptyInteractionsCopy(true),
-      'No interactions yet',
-      'Add an interaction and it will appear here.',
+      'No notes yet',
+      'Add a note and it will appear here.',
     ],
     [
       'unlinked interactions',
