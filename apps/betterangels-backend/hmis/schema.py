@@ -271,17 +271,17 @@ class Mutation:
             raise ValidationError("HMIS_REST_URL must be configured in settings")
 
         try:
+            hmis_host = hmis_host_from_url(hmis_rest_url)
+        except ValueError:
+            raise ValidationError("HMIS_REST_URL must include a host")
+
+        try:
             identity = fetch_clarity_identity(hmis_rest_url, cookies.strip())
         except requests.RequestException:
             raise ValidationError("Could not reach HMIS to verify the session")
 
         if identity is None:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
-
-        try:
-            hmis_host = hmis_host_from_url(hmis_rest_url)
-        except ValueError:
-            raise ValidationError("HMIS_REST_URL must include a host")
 
         def provision() -> HmisUserLink:
             return ensure_hmis_user(
