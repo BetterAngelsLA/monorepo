@@ -6,6 +6,7 @@ import strawberry_django
 from django.contrib.auth import login as django_login
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import QuerySet
 from strawberry import asdict
 from strawberry.permission import BasePermission
 from strawberry.schema_directive import Location as DirectiveLocation
@@ -77,7 +78,7 @@ HMIS_NOTE_ID_MAX_LENGTH = 50
 HMIS_NOTE_LOCATIONS_MAX = 500
 
 
-def _note_locations_queryset(info: Info, client_hmis_id: str):
+def _note_locations_queryset(info: Info, client_hmis_id: str) -> QuerySet:
     """The caller's located notes for one Clarity client.
 
     Rows whose Location was deleted are not pins: they must not consume the
