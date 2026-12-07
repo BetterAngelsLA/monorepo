@@ -120,7 +120,8 @@ describe('useClientNoteLocationsHmis', () => {
 
     const { result } = await renderLocations('client-1');
 
-    expect(result.current.truncated).toBe(true);
+    expect(result.current.truncated).toBe(false);
+    expect(result.current.datesIncomplete).toBe(true);
   });
 
   it('does not claim truncation when the count is absent', async () => {

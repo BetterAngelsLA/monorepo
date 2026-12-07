@@ -1,6 +1,7 @@
 import { useQuery } from '@apollo/client/react';
 import { useMemo } from 'react';
 import { useClientNotesHmis } from '../../../../../../hmisDirect/hooks';
+import { HmisNoteLocationsCountDocument } from '../__generated__/locationsCount.generated';
 import { HmisNoteLocationsDocument } from '../__generated__/locations.generated';
 
 /**
@@ -10,12 +11,19 @@ import { HmisNoteLocationsDocument } from '../__generated__/locations.generated'
  * the two are joined by note id. Locations we hold always come back; a note
  * whose date is not in the fetched page simply has none.
  *
- * `truncated` is set when the server cap hid location rows, or when Clarity
- * reports more notes than were fetched (some pins then have no date), so the
- * map can say so instead of silently dropping data.
+ * `truncated` is set only when the server cap hid location rows. A separate
+ * `datesIncomplete` says Clarity had more notes than the one fetched page, so
+ * some pins have no date; those pins are still drawn, so it must not use the
+ * "older pins may be missing" copy.
  */
 export function useClientNoteLocationsHmis(clientHmisId: string) {
   const { data, loading, error } = useQuery(HmisNoteLocationsDocument, {
+    variables: { clientHmisId },
+    skip: !clientHmisId,
+    fetchPolicy: 'cache-and-network',
+  });
+
+  const { data: countData } = useQuery(HmisNoteLocationsCountDocument, {
     variables: { clientHmisId },
     skip: !clientHmisId,
     fetchPolicy: 'cache-and-network',
@@ -32,7 +40,7 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
   }, [notes]);
 
   const rows = data?.hmisNoteLocations ?? [];
-  const totalLocations = data?.hmisNoteLocationsCount;
+  const totalLocations = countData?.hmisNoteLocationsCount;
 
   const interactions = useMemo(() => {
     return rows
@@ -59,7 +67,7 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
     loading,
     error,
     truncated:
-      (totalLocations !== undefined && totalLocations > rows.length) ||
-      totalNotes > notes.length,
+      totalLocations !== undefined && totalLocations > rows.length,
+    datesIncomplete: totalNotes > notes.length,
   };
 }

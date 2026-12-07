@@ -8,5 +8,4 @@ query HmisNoteLocations($clientHmisId: String!) {
       }
     }
   }
-  hmisNoteLocationsCount(clientHmisId: $clientHmisId)
 }
