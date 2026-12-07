@@ -71,8 +71,7 @@ describe('useInteractionPointFeatures', () => {
       properties: { id: '420' },
     });
     expect(result.current.pointFeatures[1].geometry.coordinates).toEqual([
-      -118.25,
-      34.05,
+      -118.25, 34.05,
     ]);
   });
 
@@ -112,6 +111,17 @@ describe('useInteractionPointFeatures', () => {
     expect(
       result.current.pointFeatures[0].properties.interactedAt,
     ).toBeUndefined();
+  });
+
+  it('keeps datesIncomplete independent of truncated', async () => {
+    mocks.useClientNoteLocationsHmis.mockReturnValue(
+      locationResult({ truncated: false, datesIncomplete: true }),
+    );
+
+    const { result } = await renderFeatures('client-1');
+
+    expect(result.current.truncated).toBe(false);
+    expect(result.current.datesIncomplete).toBe(true);
   });
 
   it('passes the list state through', async () => {
