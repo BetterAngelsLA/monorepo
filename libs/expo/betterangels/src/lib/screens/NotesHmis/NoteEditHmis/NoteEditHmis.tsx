@@ -217,24 +217,34 @@ export function NoteEditHmis(props: TProps) {
     }
   };
 
-  if (
-    isAuthErrorHmisDirect(error) ||
-    isAuthErrorHmisDirect(linkagesError) ||
-    isLoading ||
-    !note ||
-    linkagesLoading ||
-    linkagesError
-  ) {
+  if (isAuthErrorHmisDirect(error) || isLoading || !note) {
     return (
       <NoteHmisLoadState
-        error={error ?? linkagesError}
-        isLoading={isLoading || linkagesLoading}
+        error={error}
+        isLoading={isLoading}
         hasNote={!!note}
         onRelink={() => {
           void relink();
         }}
         onRetry={() => {
           void refetch();
+          void refetchLinkages();
+        }}
+      />
+    );
+  }
+
+  if (linkagesLoading || linkagesError) {
+    return (
+      <NoteHmisLoadState
+        error={linkagesError}
+        isLoading={linkagesLoading}
+        hasNote
+        attachmentError={!!linkagesError}
+        onRelink={() => {
+          void relink();
+        }}
+        onRetry={() => {
           void refetchLinkages();
         }}
       />
