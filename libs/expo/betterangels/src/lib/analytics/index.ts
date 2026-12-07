@@ -11,13 +11,13 @@ export {
   TaskCreationSource,
   TaskPersistence,
   TaskStatusUpdateSource,
+  TaskUpdateSource,
   isInteractionCreationSource,
   isInteractionOriginScreen,
   toAnalyticsValue,
   type AnalyticsEventName,
   type AnalyticsEventProperties,
   type ClientProfileTabValue,
-  type TaskUpdateSource,
 } from './events';
 export { ANALYTICS_FLUSH_TIMEOUT_MS, flushAnalytics } from './flush';
 export { createFlowId, isFlowId } from './flowId';

@@ -10,6 +10,7 @@ import {
   TaskCreationSource,
   TaskPersistence,
   TaskStatusUpdateSource,
+  TaskUpdateSource,
   isInteractionCreationSource,
   isInteractionOriginScreen,
   toAnalyticsValue,
@@ -99,6 +100,13 @@ it('attributes task status updates to the control that changed them', () => {
     'interaction_form',
     'task_card',
     'task_detail',
+    'task_form',
+  ]);
+});
+
+it('limits task edits to the forms that can write them', () => {
+  expect(Object.values(TaskUpdateSource).sort()).toEqual([
+    'interaction_form',
     'task_form',
   ]);
 });

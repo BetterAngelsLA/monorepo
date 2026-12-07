@@ -13,6 +13,7 @@ import {
   AnalyticsEvent,
   FormMode,
   TaskCreationSource,
+  TaskUpdateSource,
   captureAnalytics,
   createFlowId,
 } from '../../analytics';
@@ -221,9 +222,9 @@ export default function NoteTasks(props: INoteTasksProps) {
   };
 
   const openModal = (taskToEdit?: UpdateTaskInput | LocalDraftTask) => {
-    // A draft being edited already carries its id; a task loaded from the
-    // server carries none, and re-reporting it would count work that started
-    // somewhere else.
+    // A draft being edited already carries the id its creation minted; a task
+    // loaded from the server carries none, so its edit is a start of its own
+    // (below) rather than a second creation.
     const existingFlowId =
       taskToEdit && 'taskFlowId' in taskToEdit
         ? taskToEdit.taskFlowId
@@ -231,14 +232,25 @@ export default function NoteTasks(props: INoteTasksProps) {
 
     let flowId = existingFlowId;
 
-    // Adding a task starts a journey; editing one does not.
     if (!taskToEdit) {
+      // Adding a task starts a journey, which `task_created` completes.
       flowId = createFlowId();
 
       captureAnalytics(AnalyticsEvent.TaskFormOpened, {
         source: TaskCreationSource.InteractionForm,
         mode: FormMode.Create,
         flow_id: flowId,
+      });
+    } else if (!existingFlowId && taskToEdit.id) {
+      /**
+       * Editing a task that already exists is a start of its own — the detail's
+       * edit form reports the same thing — and the interaction save completes
+       * it with `task_updated`. A draft still inside its creation journey does
+       * not start another.
+       */
+      captureAnalytics(AnalyticsEvent.TaskFormOpened, {
+        mode: FormMode.Edit,
+        source: TaskUpdateSource.InteractionForm,
       });
     }
 

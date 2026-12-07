@@ -15,6 +15,7 @@ import {
   TaskCreationSource,
   TaskPersistence,
   TaskStatusUpdateSource,
+  TaskUpdateSource,
 } from '../../analytics';
 import { TaskStatusEnum } from '../../apollo';
 import NoteEditorScreen from './NoteEditorScreen';
@@ -471,7 +472,7 @@ it('reports a task the interaction edit changed', async () => {
 
   expect(mocks.captureAnalytics).toHaveBeenCalledWith(
     AnalyticsEvent.TaskUpdated,
-    { source: TaskStatusUpdateSource.InteractionForm },
+    { source: TaskUpdateSource.InteractionForm },
   );
 });
 

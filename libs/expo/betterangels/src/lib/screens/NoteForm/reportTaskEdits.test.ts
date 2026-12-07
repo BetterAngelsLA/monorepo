@@ -1,4 +1,8 @@
-import { AnalyticsEvent, TaskStatusUpdateSource } from '../../analytics';
+import {
+  AnalyticsEvent,
+  TaskStatusUpdateSource,
+  TaskUpdateSource,
+} from '../../analytics';
 import { TaskStatusEnum } from '../../apollo';
 import { reportTaskEdits, snapshotPersistedTasks } from './reportTaskEdits';
 
@@ -51,10 +55,7 @@ it('reports a content edit', () => {
   );
 
   expect(captures(AnalyticsEvent.TaskUpdated)).toEqual([
-    [
-      AnalyticsEvent.TaskUpdated,
-      { source: TaskStatusUpdateSource.InteractionForm },
-    ],
+    [AnalyticsEvent.TaskUpdated, { source: TaskUpdateSource.InteractionForm }],
   ]);
   expect(captures(AnalyticsEvent.TaskStatusUpdated)).toEqual([]);
 });

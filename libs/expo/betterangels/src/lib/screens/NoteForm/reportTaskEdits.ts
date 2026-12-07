@@ -1,6 +1,7 @@
 import {
   AnalyticsEvent,
   TaskStatusUpdateSource,
+  TaskUpdateSource,
   captureAnalytics,
   toAnalyticsValue,
 } from '../../analytics';
@@ -59,7 +60,7 @@ export function reportTaskEdits(
 
     if (hasContentChanges(next, previous)) {
       captureAnalytics(AnalyticsEvent.TaskUpdated, {
-        source: TaskStatusUpdateSource.InteractionForm,
+        source: TaskUpdateSource.InteractionForm,
       });
     }
 

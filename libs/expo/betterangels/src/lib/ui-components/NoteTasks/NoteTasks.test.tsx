@@ -1,6 +1,10 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { Text } from 'react-native';
-import { AnalyticsEvent, TaskCreationSource } from '../../analytics';
+import {
+  AnalyticsEvent,
+  TaskCreationSource,
+  TaskUpdateSource,
+} from '../../analytics';
 import { TaskStatusEnum } from '../../apollo';
 import NoteTasks from './index';
 
@@ -98,7 +102,7 @@ it('reports starting a task from the interaction form', async () => {
   expect(mocks.showModalScreen).toHaveBeenCalled();
 });
 
-it('does not report opening an existing task as a new journey', async () => {
+it('reports opening a persisted task as an edit, not a journey', async () => {
   const view = await render(
     <NoteTasks
       clientProfileId="client-1"
@@ -111,10 +115,45 @@ it('does not report opening an existing task as a new journey', async () => {
 
   await fireEvent.press(view.getByText('Existing'));
 
-  expect(mocks.captureAnalytics).not.toHaveBeenCalledWith(
+  // A persisted task is edited, so it starts an edit — never a creation.
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
     AnalyticsEvent.TaskFormOpened,
-    expect.anything(),
+    { mode: 'edit', source: TaskUpdateSource.InteractionForm },
   );
+  expect(
+    mocks.captureAnalytics.mock.calls.some(
+      ([event, properties]) =>
+        event === AnalyticsEvent.TaskFormOpened &&
+        'flow_id' in (properties ?? {}),
+    ),
+  ).toBe(false);
+});
+
+it('does not start an edit for a draft still in its creation journey', async () => {
+  const view = await render(
+    <NoteTasks
+      clientProfileId="client-1"
+      isDraftMode
+      tasks={[
+        {
+          id: 'temp-1',
+          summary: 'New task',
+          description: '',
+          status: TaskStatusEnum.ToDo,
+          teamId: null,
+          assigneeId: null,
+          taskFlowId: 'flow-1',
+        },
+      ]}
+      onDraftTasksChange={vi.fn()}
+      scrollRef={scrollRef}
+    />,
+  );
+
+  await fireEvent.press(view.getByText('New task'));
+
+  // Opening a draft continues its creation journey: no start of its own.
+  expect(mocks.captureAnalytics).not.toHaveBeenCalled();
 });
 
 it('puts the journey id on the draft task it saves', async () => {

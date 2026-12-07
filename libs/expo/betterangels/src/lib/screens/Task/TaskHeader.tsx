@@ -6,6 +6,7 @@ import {
   AnalyticsEvent,
   FormMode,
   TaskStatusUpdateSource,
+  TaskUpdateSource,
   captureAnalytics,
   toAnalyticsValue,
 } from '../../analytics';
@@ -165,7 +166,7 @@ export default function TaskHeader(props: TTaskHeaderProps) {
          */
         if (hasContentChanges(submittedFields, persistedFields)) {
           captureAnalytics(AnalyticsEvent.TaskUpdated, {
-            source: TaskStatusUpdateSource.TaskForm,
+            source: TaskUpdateSource.TaskForm,
           });
         }
 
@@ -216,6 +217,7 @@ export default function TaskHeader(props: TTaskHeaderProps) {
   function openTaskForm() {
     captureAnalytics(AnalyticsEvent.TaskFormOpened, {
       mode: FormMode.Edit,
+      source: TaskUpdateSource.TaskForm,
     });
 
     showModalScreen({

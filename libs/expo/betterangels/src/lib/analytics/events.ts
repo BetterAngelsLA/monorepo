@@ -108,8 +108,10 @@ export const AnalyticsEvent = {
   /**
    * The task form was opened from `source`.
    *
-   * `mode` separates adding from editing: the same component serves both, and
-   * the edit form has no creation journey to join.
+   * `mode` separates adding from editing: the same component serves both. A
+   * create start carries the `source` and `flow_id` that pair it with
+   * `task_created`; an edit start carries the form that opened it and joins
+   * nothing.
    */
   TaskFormOpened: 'task_form_opened',
   /** The task was successfully persisted. */
@@ -117,18 +119,21 @@ export const AnalyticsEvent = {
   /**
    * An existing task was updated through a form.
    *
-   * The completion for `task_form_opened { mode: edit }`. It reports only a
-   * change to something other than the status: a save that moves nothing but
-   * the status is `task_status_updated`, so the two are disjoint and a save
-   * that changes both reports both.
+   * The completion for `task_form_opened { mode: edit }` from either form. It
+   * reports only a change to something other than the status: a save that moves
+   * nothing but the status is `task_status_updated`, so the two are disjoint
+   * and a save that changes both reports both.
    */
   TaskUpdated: 'task_updated',
   /**
    * A task's status changed through one of the controls that set it.
    *
-   * `to` is the status the server persisted; `from` is the status the control
-   * showed the worker, which is what the move means to them (a stale list can
-   * still show a status the row has since left).
+   * `from` is the status the change started from and `to` the status it wrote.
+   * An inline move reads `from` off the control the worker saw and `to` off the
+   * server's echo. A form save reads `from` off the row's last persisted status
+   * (the form may have moved it more than once before saving) and `to` off the
+   * server's echo where the mutation returns the task, or off the submitted
+   * value where it returns only the note.
    */
   TaskStatusUpdated: 'task_status_updated',
 
@@ -234,30 +239,32 @@ export const TaskPersistence = {
 export type TaskPersistence =
   (typeof TaskPersistence)[keyof typeof TaskPersistence];
 
-/** Which control changed the status. */
-export const TaskStatusUpdateSource = {
-  TaskCard: 'task_card',
-  TaskDetail: 'task_detail',
-  /** The status field in the task's own edit form, opened from the detail. */
+/**
+ * The forms that can write a task's fields.
+ *
+ * A card or the detail's inline control can set a status but cannot edit a
+ * task, so `task_updated` accepts only these two. `TaskStatusUpdateSource`
+ * spreads them in, so both events spell a form's name the same way.
+ */
+export const TaskUpdateSource = {
+  /** The task's own edit form, opened from the detail. */
   TaskForm: 'task_form',
   /** The task modal inside the interaction form. */
   InteractionForm: 'interaction_form',
 } as const;
 
+export type TaskUpdateSource =
+  (typeof TaskUpdateSource)[keyof typeof TaskUpdateSource];
+
+/** Which control changed the status. */
+export const TaskStatusUpdateSource = {
+  TaskCard: 'task_card',
+  TaskDetail: 'task_detail',
+  ...TaskUpdateSource,
+} as const;
+
 export type TaskStatusUpdateSource =
   (typeof TaskStatusUpdateSource)[keyof typeof TaskStatusUpdateSource];
-
-/**
- * The forms that can write a task's fields.
- *
- * Narrower than `TaskStatusUpdateSource`: a card or the detail's inline control
- * can set a status but cannot edit a task, so neither may report a
- * `task_updated`.
- */
-export type TaskUpdateSource = Extract<
-  TaskStatusUpdateSource,
-  'task_form' | 'interaction_form'
->;
 
 /** `TaskStatusEnum` as it appears on an event — see `toAnalyticsValue`. */
 export type TaskStatusValue = Lowercase<TaskStatusEnum>;
@@ -368,6 +375,8 @@ export type AnalyticsEventProperties = {
       }
     | {
         mode: (typeof FormMode)['Edit'];
+        /** Which edit form was opened. */
+        source: TaskUpdateSource;
       };
   [AnalyticsEvent.TaskCreated]: {
     source: TaskCreationSource;

@@ -8,7 +8,11 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { ReactNode } from 'react';
 import { Text } from 'react-native';
-import { AnalyticsEvent, TaskStatusUpdateSource } from '../../analytics';
+import {
+  AnalyticsEvent,
+  TaskStatusUpdateSource,
+  TaskUpdateSource,
+} from '../../analytics';
 import { TaskStatusEnum } from '../../apollo';
 import type { TaskQuery } from './__generated__/Task.generated';
 import TaskHeader from './TaskHeader';
@@ -125,7 +129,7 @@ it('reports the edit form opening without a creation journey', async () => {
 
   expect(mocks.captureAnalytics).toHaveBeenCalledWith(
     AnalyticsEvent.TaskFormOpened,
-    { mode: 'edit' },
+    { mode: 'edit', source: TaskUpdateSource.TaskForm },
   );
   expect(mocks.showModalScreen).toHaveBeenCalled();
 });
@@ -144,7 +148,7 @@ it('reports a content edit without calling it a transition', async () => {
   await fireEvent.press(content.getByText('submit task form'));
 
   expect(captures(AnalyticsEvent.TaskUpdated)).toEqual([
-    [AnalyticsEvent.TaskUpdated, { source: TaskStatusUpdateSource.TaskForm }],
+    [AnalyticsEvent.TaskUpdated, { source: TaskUpdateSource.TaskForm }],
   ]);
   expect(captures(AnalyticsEvent.TaskStatusUpdated)).toEqual([]);
   expect(close).toHaveBeenCalled();
