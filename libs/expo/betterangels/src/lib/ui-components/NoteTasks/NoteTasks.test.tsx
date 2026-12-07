@@ -1,0 +1,101 @@
+import { fireEvent, render } from '@testing-library/react-native';
+import { Text } from 'react-native';
+import { AnalyticsEvent, TaskCreationSource } from '../../analytics';
+import NoteTasks from './index';
+
+const mocks = vi.hoisted(() => ({
+  captureAnalytics: vi.fn(),
+  showModalScreen: vi.fn(),
+}));
+
+const FLOW_ID = '018f4c0e-0000-7000-8000-000000000001';
+
+vi.mock('@apollo/client/react', () => ({
+  useMutation: () => [vi.fn()],
+}));
+
+vi.mock('@monorepo/expo/shared/ui-components', () => ({
+  CTAButton: ({ label, onPress }: { label?: string; onPress?: () => void }) => (
+    <Text onPress={onPress}>{label}</Text>
+  ),
+  FieldCard: ({ children }: { children?: unknown }) => <>{children}</>,
+  TextButton: ({
+    title,
+    onPress,
+  }: {
+    title?: string;
+    onPress?: () => void;
+  }) => <Text onPress={onPress}>{title}</Text>,
+}));
+
+vi.mock('../../analytics', async () => {
+  const actual =
+    await vi.importActual<typeof import('../../analytics')>('../../analytics');
+
+  return {
+    ...actual,
+    captureAnalytics: mocks.captureAnalytics,
+    createFlowId: () => FLOW_ID,
+  };
+});
+
+vi.mock('../../hooks', () => ({
+  useActiveOrgId: () => 'org-1',
+  useSnackbar: () => ({ showSnackbar: vi.fn() }),
+}));
+
+vi.mock('../../providers', () => ({
+  useModalScreen: () => ({ showModalScreen: mocks.showModalScreen }),
+}));
+
+vi.mock('./NoteTasksModal', () => ({ default: () => null }));
+
+const scrollRef = { current: null };
+
+beforeEach(() => {
+  mocks.captureAnalytics.mockReset();
+  mocks.showModalScreen.mockReset();
+});
+
+it('reports starting a task from the interaction form', async () => {
+  const view = await render(
+    <NoteTasks
+      clientProfileId="client-1"
+      isDraftMode
+      tasks={[{ id: 'task-1', summary: 'Existing' }]}
+      onDraftTasksChange={vi.fn()}
+      scrollRef={scrollRef}
+    />,
+  );
+
+  await fireEvent.press(view.getByText('Add Another Task'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.TaskFormOpened,
+    {
+      source: TaskCreationSource.InteractionForm,
+      mode: 'create',
+      flow_id: FLOW_ID,
+    },
+  );
+  expect(mocks.showModalScreen).toHaveBeenCalled();
+});
+
+it('does not report opening an existing task as a new journey', async () => {
+  const view = await render(
+    <NoteTasks
+      clientProfileId="client-1"
+      isDraftMode
+      tasks={[{ id: 'task-1', summary: 'Existing' }]}
+      onDraftTasksChange={vi.fn()}
+      scrollRef={scrollRef}
+    />,
+  );
+
+  await fireEvent.press(view.getByText('Existing'));
+
+  expect(mocks.captureAnalytics).not.toHaveBeenCalledWith(
+    AnalyticsEvent.TaskFormOpened,
+    expect.anything(),
+  );
+});
