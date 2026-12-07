@@ -289,7 +289,10 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
             )
 
         self.assertNotIn("errors", response)
-        self.assertEqual(len(response["data"]["hmisNoteLocations"]), 2)
+        self.assertEqual(
+            [location["noteHmisId"] for location in response["data"]["hmisNoteLocations"]],
+            ["cap-2", "cap-1"],
+        )
         self.assertEqual(response["data"]["hmisNoteLocationsCount"], 3)
 
     def test_linkages_of_a_note_we_hold_nothing_about_is_empty(self) -> None:

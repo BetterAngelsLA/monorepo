@@ -46,23 +46,25 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
   const totalLocations = countData?.hmisNoteLocationsCount;
 
   const interactions = useMemo(() => {
-    return rows
-      .filter((entry) => Boolean(entry.location?.point))
-      .map((entry) => ({
-        id: entry.noteHmisId,
-        date: datesByNoteId.get(entry.noteHmisId) ?? null,
-        location: entry.location ?? null,
-      }))
-      // Newest first when the date is known — the backend already sends its
-      // rows newest first, so missing dates keep that order instead of being
-      // reversed into "oldest is most recent".
-      .sort((a, b) => {
-        if (!a.date && !b.date) return 0;
-        if (!a.date) return 1;
-        if (!b.date) return -1;
+    return (
+      rows
+        .filter((entry) => Boolean(entry.location?.point))
+        .map((entry) => ({
+          id: entry.noteHmisId,
+          date: datesByNoteId.get(entry.noteHmisId) ?? null,
+          location: entry.location ?? null,
+        }))
+        // Newest first when the date is known — the backend already sends its
+        // rows newest first, so missing dates keep that order instead of being
+        // reversed into "oldest is most recent".
+        .sort((a, b) => {
+          if (!a.date && !b.date) return 0;
+          if (!a.date) return 1;
+          if (!b.date) return -1;
 
-        return b.date.localeCompare(a.date);
-      });
+          return b.date.localeCompare(a.date);
+        })
+    );
   }, [rows, datesByNoteId]);
 
   // A schema mismatch on the count must not blank the map; only an auth
@@ -84,7 +86,7 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
     loading,
     error: error ?? countAuthError,
     truncated:
-      totalLocations !== undefined && totalLocations > rows.length,
+      totalLocations !== undefined && totalLocations > interactions.length,
     datesIncomplete:
       hasMoreNotes && interactions.some((interaction) => !interaction.date),
   };

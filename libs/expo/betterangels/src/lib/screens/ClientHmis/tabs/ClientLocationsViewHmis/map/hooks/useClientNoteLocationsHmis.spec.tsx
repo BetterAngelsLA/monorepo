@@ -84,6 +84,27 @@ describe('useClientNoteLocationsHmis', () => {
       '420',
       '418',
     ]);
+    // The null-location row is not a pin; the count still says it exists, so
+    // the map must warn rather than pretend every located row was drawn.
+    expect(result.current.truncated).toBe(true);
+  });
+
+  it('does not warn when unlocated rows are excluded from the server count', async () => {
+    mocks.useQuery.mockReturnValue(
+      locations(
+        [
+          { noteHmisId: '418', location: point(-118.25, 34.05) },
+          { noteHmisId: '999', location: null },
+        ],
+        1,
+      ),
+    );
+    mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }]));
+
+    const { result } = await renderLocations('client-1');
+
+    expect(result.current.interactions.map((i) => i.id)).toEqual(['418']);
+    expect(result.current.truncated).toBe(false);
   });
 
   it('gates the location query on the client id and passes it to the notes hook', async () => {
@@ -102,10 +123,7 @@ describe('useClientNoteLocationsHmis', () => {
 
   it('reports truncation when the server cap hid location rows', async () => {
     mocks.useQuery.mockReturnValue(
-      locations(
-        [{ noteHmisId: '418', location: point(-118.25, 34.05) }],
-        3,
-      ),
+      locations([{ noteHmisId: '418', location: point(-118.25, 34.05) }], 3),
     );
     mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }], 1));
 
