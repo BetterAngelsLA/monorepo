@@ -7,8 +7,13 @@ vi.mock('@monorepo/expo/shared/ui-components', async () => {
   const { Text } = await import('react-native');
 
   return {
-    TextRegular: ({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) =>
-      React.createElement(Text, { style }, children),
+    TextRegular: ({
+      children,
+      style,
+    }: {
+      children: React.ReactNode;
+      style?: StyleProp<TextStyle>;
+    }) => React.createElement(Text, { style }, children),
   };
 });
 
@@ -20,6 +25,7 @@ describe('ClarityNoteBodyHmis', () => {
 
     expect(view.getByText('Bold')).toHaveStyle({ fontWeight: '700' });
     expect(view.getByText('and ')).toBeTruthy();
+    expect(view.getByText('italic')).toHaveStyle({ fontStyle: 'italic' });
     expect(view.getByText('one')).toBeTruthy();
     expect(view.getByText('two')).toBeTruthy();
     expect(view.getAllByText('•', { exact: true })).toHaveLength(2);

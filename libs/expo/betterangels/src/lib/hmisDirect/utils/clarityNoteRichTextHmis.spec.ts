@@ -22,10 +22,36 @@ describe('clarity note rich text', () => {
     expect(clarityHtmlToMarkdownHmis(html)).toBe('1. one\n2. two');
   });
 
-  it('renders numbered lists and paragraphs', () => {
-    const blocks = parseClarityNoteMarkdownHmis(
-      'Intro\n\n1. first\n2. second',
+  it('keeps bold and italic when they are nested', () => {
+    expect(markdownToClarityHtmlHmis('**_text_**')).toBe(
+      '<p><strong><em>text</em></strong></p>',
     );
+    expect(markdownToClarityHtmlHmis('_**text**_')).toBe(
+      '<p><strong><em>text</em></strong></p>',
+    );
+    expect(
+      parseClarityNoteMarkdownHmis(
+        clarityHtmlToMarkdownHmis('<p><strong><em>very</em></strong></p>'),
+      ),
+    ).toEqual([
+      {
+        type: 'paragraph',
+        spans: [{ text: 'very', bold: true, italic: true }],
+      },
+    ]);
+  });
+
+  it('puts a boundary where an unsupported block tag was removed', () => {
+    expect(
+      clarityHtmlToMarkdownHmis('<h4>Plan</h4><p>Met at the shelter.</p>'),
+    ).toBe('Plan Met at the shelter.');
+    expect(clarityHtmlToMarkdownHmis('<div>one</div><div>two</div>')).toBe(
+      'one two',
+    );
+  });
+
+  it('renders numbered lists and paragraphs', () => {
+    const blocks = parseClarityNoteMarkdownHmis('Intro\n\n1. first\n2. second');
 
     expect(blocks).toEqual([
       { type: 'paragraph', spans: [{ text: 'Intro' }] },

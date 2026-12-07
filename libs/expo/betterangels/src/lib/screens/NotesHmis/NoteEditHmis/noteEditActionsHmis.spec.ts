@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildUpdateNoteBodyHmis, deleteNoteWithUnlinkHmis } from './noteEditActionsHmis';
+import {
+  buildUpdateNoteBodyHmis,
+  deleteNoteWithUnlinkHmis,
+} from './noteEditActionsHmis';
 
 describe('buildUpdateNoteBodyHmis', () => {
   const base = {
@@ -12,12 +15,12 @@ describe('buildUpdateNoteBodyHmis', () => {
     const body = buildUpdateNoteBodyHmis({
       ...base,
       originalBody:
-        '<p><strong>Met</strong> at the shelter.</p><p>Second paragraph.</p>',
+        '<p class="note"><strong>Met</strong> at the shelter.</p><p>Second paragraph.</p>',
       noteText: '**Met** at the shelter.\n\nSecond paragraph.',
     });
 
     expect(body.clientNote.note).toBe(
-      '<p><strong>Met</strong> at the shelter.</p><p>Second paragraph.</p>',
+      '<p class="note"><strong>Met</strong> at the shelter.</p><p>Second paragraph.</p>',
     );
   });
 

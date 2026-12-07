@@ -76,6 +76,10 @@ export function GirpNoteForm(props: TProps) {
     );
 
     setLocalNote(result.text);
+    selectionRef.current = { start: result.cursor, end: result.cursor };
+    inputRef.current?.setNativeProps({
+      selection: { start: result.cursor, end: result.cursor },
+    });
     inputRef.current?.focus();
   };
 

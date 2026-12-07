@@ -19,10 +19,7 @@ export type TClarityNoteBlock =
   | { type: 'list'; ordered: boolean; items: TClarityNoteSpan[][] };
 
 const escapeHtml = (text: string): string =>
-  text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const decodeHtml = (text: string): string =>
   text
@@ -34,7 +31,7 @@ const decodeHtml = (text: string): string =>
     .replace(/&amp;/g, '&');
 
 const INLINE_MARKER =
-  /(\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_)/;
+  /(\*\*\*[^*\n]+\*\*\*|___[^_\n]+___|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_)/;
 
 function inlineSpans(text: string): TClarityNoteSpan[] {
   const spans: TClarityNoteSpan[] = [];
@@ -43,18 +40,48 @@ function inlineSpans(text: string): TClarityNoteSpan[] {
     if (!part) continue;
 
     if (
+      (part.startsWith('***') && part.endsWith('***')) ||
+      (part.startsWith('___') && part.endsWith('___'))
+    ) {
+      spans.push({ text: part.slice(3, -3), bold: true, italic: true });
+      continue;
+    }
+
+    if (
       (part.startsWith('**') && part.endsWith('**')) ||
       (part.startsWith('__') && part.endsWith('__'))
     ) {
-      spans.push({ text: part.slice(2, -2), bold: true });
-    } else if (
+      const inner = part.slice(2, -2);
+      const italicInner =
+        (inner.startsWith('*') && inner.endsWith('*')) ||
+        (inner.startsWith('_') && inner.endsWith('_'));
+
+      spans.push({
+        text: italicInner ? inner.slice(1, -1) : inner,
+        bold: true,
+        ...(italicInner ? { italic: true } : {}),
+      });
+      continue;
+    }
+
+    if (
       (part.startsWith('*') && part.endsWith('*')) ||
       (part.startsWith('_') && part.endsWith('_'))
     ) {
-      spans.push({ text: part.slice(1, -1), italic: true });
-    } else {
-      spans.push({ text: part });
+      const inner = part.slice(1, -1);
+      const boldInner =
+        (inner.startsWith('**') && inner.endsWith('**')) ||
+        (inner.startsWith('__') && inner.endsWith('__'));
+
+      spans.push({
+        text: boldInner ? inner.slice(2, -2) : inner,
+        italic: true,
+        ...(boldInner ? { bold: true } : {}),
+      });
+      continue;
     }
+
+    spans.push({ text: part });
   }
 
   return spans;
@@ -64,6 +91,10 @@ function inlineHtml(text: string): string {
   return inlineSpans(text)
     .map((span) => {
       const escaped = escapeHtml(span.text);
+
+      if (span.bold && span.italic) {
+        return `<strong><em>${escaped}</em></strong>`;
+      }
 
       if (span.bold) return `<strong>${escaped}</strong>`;
       if (span.italic) return `<em>${escaped}</em>`;
@@ -173,34 +204,42 @@ export function clarityHtmlToMarkdownHmis(html: string): string {
     .replace(/<\/(strong|b)\s*>/gi, '**')
     .replace(/<(em|i)(\s[^>]*)?>/gi, '_')
     .replace(/<\/(em|i)\s*>/gi, '_')
-    .replace(/<(ul|ol)(\s[^>]*)?>([\s\S]*?)<\/\1>/gi, (_match, tag, _attrs, inner) => {
-      const items = String(inner)
-        .split(/<li(?:\s[^>]*)?>/i)
-        .slice(1)
-        .map((item) =>
-          item
-            .replace(/<\/li\s*>/gi, '')
-            .replace(/\s*\n+\s*/g, ' ')
-            .trim(),
-        );
+    .replace(
+      /<(ul|ol)(\s[^>]*)?>([\s\S]*?)<\/\1>/gi,
+      (_match, tag, _attrs, inner) => {
+        const items = String(inner)
+          .split(/<li(?:\s[^>]*)?>/i)
+          .slice(1)
+          .map((item) =>
+            item
+              .replace(/<\/li\s*>/gi, '')
+              .replace(/\s*\n+\s*/g, ' ')
+              .trim(),
+          );
 
-      return `\n${items
-        .map((item, index) =>
-          `${String(tag).toLowerCase() === 'ol' ? `${index + 1}. ` : '- '}${item}`,
-        )
-        .join('\n')}\n`;
-    });
+        return `\n${items
+          .map(
+            (item, index) =>
+              `${String(tag).toLowerCase() === 'ol' ? `${index + 1}. ` : '- '}${item}`,
+          )
+          .join('\n')}\n`;
+      },
+    );
 
   previous = '';
 
   while (previous !== text) {
     previous = text;
-    text = text.replace(/<[^>]*>/g, '');
+    // Unsupported tags are flattened to a boundary, not deleted: dropping
+    // them joins words from adjacent blocks ("PlanMet").
+    text = text.replace(/<[^>]*>/g, ' ');
   }
 
   text = decodeHtml(text)
+    .replace(/[ \t]{2,}/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n[ \t]+/g, '\n')
     .trim();
 
   return text;
