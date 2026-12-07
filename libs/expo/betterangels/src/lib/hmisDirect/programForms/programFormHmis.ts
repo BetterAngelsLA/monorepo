@@ -88,6 +88,10 @@ function conditionFunctionMatches(
 
   switch (fn) {
     case 'isEqualCondition':
+      // Equality keeps the empty-string branch: Clarity uses
+      // isEqualCondition('field','') to show a field while an optional
+      // picklist/checkbox is still empty. A false checkbox is normalized to
+      // '0' above, so it matches an explicit '0' gate, not the empty one.
       return actual === expected;
     case 'isNotEqualCondition':
       // A missing answer must not satisfy a "not equal" gate; otherwise every
@@ -271,11 +275,9 @@ function answerToPayload(
         // Clarity may seed a code no longer present in the option list (or
         // return the screen without its options expansion); submit the code
         // unchanged rather than blocking the whole enrollment.
-        const numeric = Number(answer);
-
-        return Number.isFinite(numeric) && String(numeric) === String(answer)
-          ? numeric
-          : String(answer);
+        return optionPayloadValue({
+          code: String(answer),
+        } as HmisDirectScreenOption);
       }
 
       return optionPayloadValue(option);
