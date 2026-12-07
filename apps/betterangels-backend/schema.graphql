@@ -68,6 +68,7 @@ type AddressType {
   city: String
   state: String
   zipCode: String
+  formattedAddress: String
 }
 
 interface AttachmentInterface {
