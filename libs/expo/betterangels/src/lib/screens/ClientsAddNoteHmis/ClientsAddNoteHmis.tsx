@@ -1,41 +1,42 @@
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
-import { SearchBar, TextBold } from '@monorepo/expo/shared/ui-components';
+import {
+  SearchBar,
+  TextBold,
+  TextRegular,
+} from '@monorepo/expo/shared/ui-components';
 import { router } from 'expo-router';
 import { ElementType, useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useClientSearchResultsHmis } from '../../hmisDirect/hooks';
 import { pagePaddingHorizontal } from '../../static';
+import { noteCreateRouteHmis } from './noteCreateRouteHmis';
 import {
   ClientCardHmis,
   Header,
   HorizontalContainer,
-  ListClientsHmis,
 } from '../../ui-components';
-import { ClientProfilesHmisQuery } from '../../ui-components/ClientProfileList/__generated__/ListClientsHmis.generated';
 
-type TClientProfileHmis =
-  ClientProfilesHmisQuery['hmisClientProfiles']['results'][number];
-
+/**
+ * Pick the client a new HMIS note is for.
+ *
+ * Searches Clarity directly, like `ClientsScreenHmisDirect` — the client list
+ * cannot come from our database any more: we only keep a link row per client,
+ * so names and ages live in Clarity alone. The card's `id` is the Clarity id,
+ * which is what the note mutation links on.
+ */
 export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
   const [search, setSearch] = useState('');
 
-  const handleClientPress = useCallback((id: string) => {
-    router.navigate(`/notes-hmis/create?clientId=${id}`);
+  const { clients, isFetching, isError, isEmpty, hasSearched } =
+    useClientSearchResultsHmis(search);
+
+  const handleClientPress = useCallback((hmisId?: string | null) => {
+    const route = noteCreateRouteHmis(hmisId);
+
+    if (route) {
+      router.navigate(route);
+    }
   }, []);
-
-  const renderClientItemHmis = useCallback(
-    (client: TClientProfileHmis) => {
-      const { id } = client;
-
-      if (!id) {
-        return null;
-      }
-
-      return (
-        <ClientCardHmis client={client} onPress={() => handleClientPress(id)} />
-      );
-    },
-    [handleClientPress],
-  );
 
   return (
     <View style={styles.container}>
@@ -50,21 +51,50 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
           <SearchBar
             value={search}
             placeholder="Search by name"
-            onChange={(text) => {
-              setSearch(text);
-            }}
-            onClear={() => {
-              setSearch('');
-            }}
+            testID="add-note-client-search-input"
+            autoCapitalize="none"
+            onChange={(text) => setSearch(text)}
+            onClear={() => setSearch('')}
             style={{ marginBottom: Spacings.xs }}
           />
         </HorizontalContainer>
 
-        <ListClientsHmis
-          filters={{ search }}
-          renderItem={renderClientItemHmis}
-          style={{ paddingHorizontal: pagePaddingHorizontal }}
-        />
+        <ScrollView
+          contentContainerStyle={styles.list}
+          keyboardShouldPersistTaps="handled"
+        >
+          {!hasSearched && (
+            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
+              Type at least 2 characters to search HMIS clients.
+            </TextRegular>
+          )}
+
+          {isFetching && (
+            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
+              Searching HMIS clients…
+            </TextRegular>
+          )}
+
+          {isError && (
+            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
+              Sorry, something went wrong loading clients.
+            </TextRegular>
+          )}
+
+          {isEmpty && (
+            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
+              No clients found.
+            </TextRegular>
+          )}
+
+          {clients.map((client) => (
+            <ClientCardHmis
+              key={client.id}
+              client={client}
+              onPress={() => handleClientPress(client.id)}
+            />
+          ))}
+        </ScrollView>
       </View>
     </View>
   );
@@ -78,5 +108,10 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     marginTop: Spacings.sm,
+  },
+  list: {
+    paddingHorizontal: pagePaddingHorizontal,
+    paddingBottom: Spacings.lg,
+    gap: Spacings.xs,
   },
 });

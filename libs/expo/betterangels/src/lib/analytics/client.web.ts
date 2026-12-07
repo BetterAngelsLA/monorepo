@@ -125,12 +125,27 @@ export function getAnalyticsClient(): AnalyticsClient | null {
     return client;
   }
 
-  posthog.init(analyticsConfig.apiKey, webAnalyticsConfig());
-  posthog.register(analyticsConfig.commonProperties);
+  try {
+    posthog.init(analyticsConfig.apiKey, webAnalyticsConfig());
+    posthog.register(analyticsConfig.commonProperties);
 
-  client = toAnalyticsClient(posthog);
+    client = toAnalyticsClient(posthog);
+  } catch (error) {
+    /**
+     * The same cache as the native client: a broken key or a blocked bundle
+     * should cost one error, not one per event.
+     */
+    console.error(
+      '[analytics] client init failed',
+      error instanceof Error
+        ? `${error.name}: ${error.message}`
+        : 'non-error thrown',
+    );
 
-  return client;
+    client = null;
+  }
+
+  return client ?? null;
 }
 
 /**

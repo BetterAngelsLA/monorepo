@@ -35,11 +35,11 @@ def apply_schema_directives_and_permissions_to_all_fields(
         @apply_schema_directives_and_permissions_to_all_fields(
             directives=[HmisDirective],
             permission_classes=[IsHmisAuthenticated],
-            exclude_permissions=['hmis_login']
+            exclude_permissions=['hmis_session_link']
         )
         @strawberry.type
         class Mutation:
-            def hmis_login(self) -> str:
+            def hmis_session_link(self) -> str:
                 # This field gets the directive but NOT the permission
                 ...
     """

@@ -67,7 +67,7 @@ class TaskQueryTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
             "assignee": None,
             "team": {"id": str(self.org_1_team_1.pk), "name": self.org_1_team_1.name},
             "description": "task description",
-            "hmisNote": None,
+            "hmisNoteHmisId": "",
             "note": {"pk": str(self.note.pk)},
             "organization": {
                 "id": str(self.org_1.pk),
@@ -111,7 +111,7 @@ class TaskQueryTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
             "assignee": None,
             "team": {"id": str(self.org_1_team_1.pk), "name": self.org_1_team_1.name},
             "description": "task description",
-            "hmisNote": None,
+            "hmisNoteHmisId": "",
             "note": {"pk": str(self.note.pk)},
             "organization": {
                 "id": str(self.org_1.pk),

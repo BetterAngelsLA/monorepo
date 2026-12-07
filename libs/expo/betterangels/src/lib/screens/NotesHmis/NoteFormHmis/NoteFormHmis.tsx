@@ -5,10 +5,10 @@ import {
   Form,
   SingleSelect,
 } from '@monorepo/expo/shared/ui-components';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { ServiceRequestTypeEnum } from '../../../apollo';
-import { useClientProgramsHmis } from '../../../hooks';
+import { useClientProgramsHmis } from '../../../hmisDirect/hooks';
 import { useModalScreen } from '../../../providers';
 import { GirpNoteForm } from '../../../ui-components';
 import LocationComponentHmis from '../LocationHmis';
@@ -22,13 +22,14 @@ import { renderValue } from './shared/renderValue';
 import { TFormKeys } from './types';
 
 type TProps = {
-  clientId: string;
+  /** The client's Clarity id — enrolled programs come straight from Clarity. */
+  clientHmisId: string;
   disabled?: boolean;
   editing?: boolean;
 };
 
 export function NoteFormHmis(props: TProps) {
-  const { clientId, disabled, editing } = props;
+  const { clientHmisId, disabled, editing } = props;
 
   const {
     control,
@@ -53,17 +54,48 @@ export function NoteFormHmis(props: TProps) {
   const tasks = watch('tasks') || [];
 
   const {
-    clientPrograms,
-    totalPrograms,
-    getProgramNameByEnrollmentId,
-    loading: programsLoading,
+    data: clientProgramsResponse,
+    isLoading: programsLoading,
     error: programEnrollmentError,
-  } = useClientProgramsHmis({ clientId });
+  } = useClientProgramsHmis(clientHmisId);
+
+  // Clarity's enrollment ids are what the note carries as `refClientProgram`,
+  // so they stay strings here and are never converted to numbers.
+  //
+  // Only programs that accept notes are offered: an enrollment into a program
+  // with `enable_notes` off cannot carry one, so listing it would produce a
+  // note Clarity has nowhere to file.
+  const clientPrograms = useMemo(
+    () =>
+      (clientProgramsResponse?.items ?? [])
+        .filter((item) => Boolean(item.program?.enable_notes))
+        .map((item) => ({
+          id: String(item.id),
+          program: { name: item.program?.name ?? '' },
+        })),
+    [clientProgramsResponse],
+  );
+
+  // Counted from the offered options, not the raw enrollments: an enrollment
+  // into a note-disabled program is not a choice, so it must not make the
+  // picker look non-empty while it renders nothing.
+  const totalPrograms = clientPrograms.length;
+
+  const getProgramNameByEnrollmentId = useMemo(
+    () => (enrollmentId: string) =>
+      clientPrograms.find((enrollment) => enrollment.id === enrollmentId)
+        ?.program.name,
+    [clientPrograms],
+  );
 
   const formDisabled = disabled || !!enrollmentsError || isSubmitting;
 
   useEffect(() => {
     if (editing) {
+      return;
+    }
+    if (programsLoading) {
+      // 0 programs is the initial value, not an answer, until the fetch lands.
       return;
     }
     if (programEnrollmentError) {
@@ -75,7 +107,7 @@ export function NoteFormHmis(props: TProps) {
       return;
     }
     setProgramsError(undefined);
-  }, [programEnrollmentError, totalPrograms, editing]);
+  }, [programEnrollmentError, totalPrograms, programsLoading, editing]);
 
   useEffect(() => {
     if (!refClientProgramValue || !clientPrograms?.length) {

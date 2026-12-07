@@ -1,0 +1,14 @@
+mutation UnlinkHmisNote($data: HmisNoteLinkInput!) {
+  unlinkHmisNote(data: $data) {
+    ... on DeletedObjectType {
+      id
+    }
+    ... on OperationInfo {
+      messages {
+        kind
+        field
+        message
+      }
+    }
+  }
+}

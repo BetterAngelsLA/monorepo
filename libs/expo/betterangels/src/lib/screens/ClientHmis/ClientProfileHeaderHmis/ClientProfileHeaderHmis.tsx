@@ -1,9 +1,5 @@
 import { useClientPhotoContentUriHmis } from '@monorepo/expo/shared/clients';
-import {
-  GlobeIcon,
-  IdCardOutlineIcon,
-  UserIcon,
-} from '@monorepo/expo/shared/icons';
+import { IdCardOutlineIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import {
   Avatar,
@@ -11,19 +7,15 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { StyleSheet, View } from 'react-native';
-import { HmisClientProfileType, HmisSuffixEnum } from '../../../apollo';
-import {
-  enumDisplayLanguage,
-  enumDisplayPronoun,
-  getExistingSuffixHmis,
-} from '../../../static';
+import { THmisClientProfile, HmisSuffixEnum } from '../../../apollo';
+import { getExistingSuffixHmis } from '../../../static';
 import { ProfilePhotoUploaderHmis } from './ProfilePhotoUploaderHmis';
 
 interface IClientHeaderProps {
-  client?: HmisClientProfileType;
+  client?: THmisClientProfile;
   /**
    * When false, renders a read-only avatar instead of the photo uploader
-   * (used by the hmisProd demo screens, which have no Apollo client profile
+   * (used by the hmisDirect demo screens, which have no Apollo client profile
    * to refetch after an upload).
    */
   allowPhotoUpload?: boolean;
@@ -39,8 +31,6 @@ export function ClientProfileHeaderHmis(props: IClientHeaderProps) {
     nameMiddle,
     alias,
     nameSuffix,
-    preferredLanguage,
-    pronouns,
     uniqueIdentifier,
   } = client || {};
   const { thumbnailUri, headers } = useClientPhotoContentUriHmis(clientId);
@@ -83,24 +73,6 @@ export function ClientProfileHeaderHmis(props: IClientHeaderProps) {
         <TextMedium selectable style={{ flexShrink: 1 }} size="lg">
           {nameParts.join(' ')}
         </TextMedium>
-      </View>
-
-      <View style={[styles.iconWithTextRow, { marginBottom: Spacings.xs }]}>
-        {preferredLanguage && (
-          <View style={styles.iconWithTextContainer}>
-            <GlobeIcon width={13} color={Colors.PRIMARY_EXTRA_DARK} />
-            <TextRegular size="sm">
-              {enumDisplayLanguage[preferredLanguage]}
-            </TextRegular>
-          </View>
-        )}
-
-        {pronouns && (
-          <View style={styles.iconWithTextContainer}>
-            <UserIcon color={Colors.PRIMARY_EXTRA_DARK} />
-            <TextRegular size="sm">{enumDisplayPronoun[pronouns]}</TextRegular>
-          </View>
-        )}
       </View>
 
       {!!uniqueIdentifier && (

@@ -14,12 +14,14 @@ const posthog = vi.hoisted(() => {
   const calls: Array<{ apiKey: string; options: Record<string, unknown> }> = [];
   const registerCalls: Array<Record<string, unknown>> = [];
   const resetCalls: number[] = [];
+  const state = { throwOnConstruct: false };
 
   /** Typed against the contract: the adapter below must keep every member. */
   class PostHogMock implements Partial<AnalyticsClient> {
     static calls = calls;
     static registerCalls = registerCalls;
     static resetCalls = resetCalls;
+    static attempts = 0;
 
     capture = vi.fn();
     register = (properties: Record<string, unknown>) => {
@@ -34,11 +36,17 @@ const posthog = vi.hoisted(() => {
     getSessionId = () => '018f4c0e-0000-7000-8000-000000000000';
 
     constructor(apiKey: string, options: Record<string, unknown>) {
+      PostHogMock.attempts += 1;
+
+      if (state.throwOnConstruct) {
+        throw new Error('init failed');
+      }
+
       calls.push({ apiKey, options });
     }
   }
 
-  return { PostHogMock };
+  return { PostHogMock, state };
 });
 
 vi.mock('posthog-react-native', () => ({ default: posthog.PostHogMock }));
@@ -53,6 +61,8 @@ beforeEach(() => {
   posthog.PostHogMock.calls.length = 0;
   posthog.PostHogMock.registerCalls.length = 0;
   posthog.PostHogMock.resetCalls.length = 0;
+  posthog.PostHogMock.attempts = 0;
+  posthog.state.throwOnConstruct = false;
 });
 
 afterEach(() => {
@@ -169,4 +179,25 @@ it('exposes the identity the handoff needs', async () => {
   // adapter must pass both through rather than only the event path.
   expect(client?.getDistinctId()).toBe('distinct-1');
   expect(client?.getSessionId()).toBe('018f4c0e-0000-7000-8000-000000000000');
+});
+
+it('caches a failed init so a broken config costs one error, not one per event', async () => {
+  vi.stubEnv('EXPO_PUBLIC_POSTHOG_API_KEY', 'phc_test');
+  posthog.state.throwOnConstruct = true;
+  const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+  const { getAnalyticsClient } = await importClient();
+
+  expect(getAnalyticsClient()).toBeNull();
+  expect(getAnalyticsClient()).toBeNull();
+
+  // The constructor was attempted once; the failure was cached as "no client".
+  expect(posthog.PostHogMock.attempts).toBe(1);
+  expect(spy).toHaveBeenCalledTimes(1);
+  expect(spy).toHaveBeenCalledWith(
+    '[analytics] client init failed',
+    'Error: init failed',
+  );
+
+  spy.mockRestore();
 });

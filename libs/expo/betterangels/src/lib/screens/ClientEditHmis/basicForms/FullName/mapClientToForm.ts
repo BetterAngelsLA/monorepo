@@ -1,11 +1,11 @@
-import { HmisClientProfileType } from '../../../../apollo';
+import { THmisClientProfile } from '../../../../apollo';
 import {
   fullNameFormEmptyState as emptyState,
   type TFullNameFormSchema,
 } from './formSchema';
 
 export function mapClientToFullNameSchema(
-  client: HmisClientProfileType,
+  client: THmisClientProfile,
 ): TFullNameFormSchema {
   const { firstName, lastName, nameMiddle, alias, nameSuffix, nameQuality } =
     client;

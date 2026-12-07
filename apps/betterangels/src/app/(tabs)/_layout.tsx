@@ -1,6 +1,5 @@
 import {
   ConsentModal,
-  FeatureFlags,
   MainPlusModal,
   useUser,
 } from '@monorepo/expo/betterangels';
@@ -12,7 +11,6 @@ import {
 } from '@monorepo/expo/shared/icons';
 import { Colors } from '@monorepo/expo/shared/static';
 import { Loading, TextRegular } from '@monorepo/expo/shared/ui-components';
-import { useFeatureFlagActive } from '@monorepo/react/shared';
 import { Redirect, Tabs, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ColorValue, Pressable, StyleSheet, View } from 'react-native';
@@ -52,12 +50,10 @@ export default function TabLayout() {
   const [tosModalIsOpen, setTosModalIsOpen] = useState(false);
   const router = useRouter();
   const { user, isLoading } = useUser();
-  // Same gate as `useHmisProdSessionWatch`: the HMIS shell and its screens
-  // only make sense for sessions authenticated via HMIS — the flag alone can
-  // be active for a BA-credential login, which must keep the regular tabs.
-  const hmisProdDemoEnabled =
-    useFeatureFlagActive(FeatureFlags.HMIS_PROD_DEMO) &&
-    user?.isHmisUser === true;
+  // Same gate as `useSessionWatch`: the HMIS shell and its screens
+  // only make sense for sessions authenticated via HMIS — a BA-credential
+  // login keeps the regular tabs.
+  const isHmisUser = user?.isHmisUser === true;
 
   useEffect(() => {
     if (!user) return;
@@ -130,7 +126,7 @@ export default function TabLayout() {
                 color={color}
                 Icon={UsersSolidIcon}
                 InactiveIcon={UsersLineIcon}
-                label={hmisProdDemoEnabled ? 'HMIS Clients' : 'Clients'}
+                label={isHmisUser ? 'HMIS Clients' : 'Clients'}
               />
             ),
           }}
@@ -139,7 +135,10 @@ export default function TabLayout() {
         <Tabs.Screen
           name="interactions"
           options={{
-            href: hmisProdDemoEnabled ? null : undefined,
+            // A cross-client note list cannot be read from Clarity, whose
+            // notes endpoint is per client, and our table no longer holds note
+            // content. HMIS users work from a client's own Interactions tab.
+            href: user?.isHmisUser ? null : undefined,
             title: '',
             tabBarIcon: ({ color, focused }) => (
               <TabIcon
@@ -168,25 +167,24 @@ export default function TabLayout() {
         beside it: react-native-web polyfills `box-none` only in the atomic
         compiler, while the inline path drops the value and leaves it `auto`.
       */}
-      {!hmisProdDemoEnabled && (
-        <View
-          style={[styles.plusButtonOverlay, { bottom: insets.bottom + 24 }]}
+      {/* The add button is available in HMIS mode too: 'Add client' opens the
+          Clarity-backed create screen, and 'Add note' the Clarity client
+          picker. It used to be hidden because both were read-only. */}
+      <View style={[styles.plusButtonOverlay, { bottom: insets.bottom + 24 }]}>
+        <Pressable
+          testID="main-plus-tab-btn"
+          accessibilityRole="button"
+          accessibilityLabel="Add"
+          accessibilityHint="Opening homepage main modal"
+          onPress={() => setIsModalVisible(true)}
+          style={({ pressed }) => [
+            styles.plusButton,
+            pressed && styles.plusButtonPressed,
+          ]}
         >
-          <Pressable
-            testID="main-plus-tab-btn"
-            accessibilityRole="button"
-            accessibilityLabel="Add"
-            accessibilityHint="Opening homepage main modal"
-            onPress={() => setIsModalVisible(true)}
-            style={({ pressed }) => [
-              styles.plusButton,
-              pressed && styles.plusButtonPressed,
-            ]}
-          >
-            <PlusIcon color={Colors.WHITE} />
-          </Pressable>
-        </View>
-      )}
+          <PlusIcon color={Colors.WHITE} />
+        </Pressable>
+      </View>
 
       <MainPlusModal
         closeModal={() => setIsModalVisible(false)}

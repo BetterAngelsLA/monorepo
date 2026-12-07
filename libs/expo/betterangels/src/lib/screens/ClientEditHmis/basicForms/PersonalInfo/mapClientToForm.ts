@@ -1,22 +1,14 @@
 import { parseDateString } from '@monorepo/shared/scalars';
-import { HmisClientProfileType } from '../../../../apollo';
+import { THmisClientProfile } from '../../../../apollo';
 import {
   personalInfoFormEmptyState as emptyState,
   type TPersonalInfoFormSchema,
 } from './formSchema';
 
 export function mapClientToPersonalInfoSchema(
-  client: HmisClientProfileType,
+  client: THmisClientProfile,
 ): TPersonalInfoFormSchema {
-  const {
-    birthDate,
-    dobQuality,
-    veteran,
-    livingSituation,
-    preferredLanguage,
-    californiaId,
-    unhousedStartDate,
-  } = client;
+  const { birthDate, dobQuality, veteran } = client;
 
   const mappedBirthDate =
     parseDateString(birthDate ?? undefined) ?? emptyState.birthDate;
@@ -25,9 +17,5 @@ export function mapClientToPersonalInfoSchema(
     birthDate: mappedBirthDate,
     dobQuality: dobQuality ?? emptyState.dobQuality,
     veteran: veteran ?? emptyState.veteran,
-    livingSituation: livingSituation ?? emptyState.livingSituation,
-    preferredLanguage: preferredLanguage ?? emptyState.preferredLanguage,
-    californiaId: californiaId ?? emptyState.californiaId,
-    unhousedStartDate: unhousedStartDate ?? emptyState.unhousedStartDate,
   };
 }

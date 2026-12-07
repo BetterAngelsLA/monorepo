@@ -18,7 +18,7 @@ export function useApplyTasks() {
     async (
       tasks: DraftTask[] | undefined,
       hmisNoteId: string,
-      hmisClientProfileId: string,
+      clientHmisId: string,
     ) => {
       const { toCreateTask, toUpdateTask, toDeleteTask } = splitTasks(tasks);
 
@@ -40,8 +40,8 @@ export function useApplyTasks() {
                 assigneeId: s.assigneeId || undefined,
                 description: s.description,
                 status: s.status,
-                hmisClientProfile: hmisClientProfileId,
-                hmisNote: hmisNoteId,
+                clientHmisId,
+                hmisNoteHmisId: hmisNoteId,
                 organizationId: activeOrgId,
               },
             },

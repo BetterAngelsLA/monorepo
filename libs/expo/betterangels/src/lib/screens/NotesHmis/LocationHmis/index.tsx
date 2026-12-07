@@ -3,12 +3,13 @@ import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import { FieldCard, TextMedium } from '@monorepo/expo/shared/ui-components';
 import { Dispatch, SetStateAction } from 'react';
 import { useFormContext } from 'react-hook-form';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useInitialLocation } from '../../../hooks';
 import {
   MapView,
   Marker,
   PROVIDER_GOOGLE,
+  ReplayMask,
 } from '@monorepo/expo/shared/ui-components';
 import { useModalScreen } from '../../../providers';
 import { LocationMapModal, TLocationData } from '../../../ui-components';
@@ -110,7 +111,7 @@ export default function LocationComponentHmis(props: ILocationProps) {
       }
     >
       {location && location.longitude && location.latitude && (
-        <View style={{ paddingBottom: Spacings.md }}>
+        <ReplayMask style={{ paddingBottom: Spacings.md }}>
           <MapView
             zoomEnabled={false}
             scrollEnabled={false}
@@ -133,7 +134,7 @@ export default function LocationComponentHmis(props: ILocationProps) {
               <LocationPinIcon size="2xl" />
             </Marker>
           </MapView>
-        </View>
+        </ReplayMask>
       )}
     </FieldCard>
   );

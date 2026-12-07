@@ -2,7 +2,7 @@ import { Colors } from '@monorepo/expo/shared/static';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { HmisClientProfileType } from '../../../../apollo';
+import { THmisClientProfile } from '../../../../apollo';
 import { ClientProfileSectionEnum } from '../../../../screenRouting';
 import { MainScrollContainer } from '../../../../ui-components';
 import { ExpandableProfileContainer } from '../../../Client/ClientProfile/ExpandableProfileContainer';
@@ -10,12 +10,11 @@ import { getEditButtonRouteHmis } from '../../../Client/ClientProfile/utils/getE
 import {
   DemographicInfoCardHmis,
   FullNameCardHmis,
-  ImportantNotesCard,
   PersonalInfoCardHmis,
 } from './ClientCardsHmis';
 
 type TProps = {
-  client?: HmisClientProfileType;
+  client?: THmisClientProfile;
   openCard?: ClientProfileSectionEnum | null;
 };
 
@@ -72,14 +71,6 @@ export function ClientProfileViewHmis(props: TProps) {
           onEditClick={onClickEdit}
         >
           <PersonalInfoCardHmis client={client} />
-        </ExpandableProfileContainer>
-        <ExpandableProfileContainer
-          card={ClientProfileSectionEnum.ImportantNotes}
-          openCard={expandedCard}
-          onOpenCloseClick={onOpenCloseClick}
-          onEditClick={onClickEdit}
-        >
-          <ImportantNotesCard client={client} />
         </ExpandableProfileContainer>
         <ExpandableProfileContainer
           card={ClientProfileSectionEnum.Demographic}

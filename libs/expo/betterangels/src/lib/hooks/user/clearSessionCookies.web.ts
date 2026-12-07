@@ -5,6 +5,8 @@
  *
  * Kept `async` so callers are identical on both platforms.
  */
-export async function clearSessionCookies(): Promise<void> {
+export async function clearSessionCookies(_options?: {
+  keepDeviceTrust?: boolean;
+}): Promise<void> {
   // Intentionally empty — see the file comment.
 }

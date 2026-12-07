@@ -161,13 +161,6 @@ class UserType(UserBaseType):
     has_accepted_privacy_policy: Optional[bool]
     username: Optional[str]
 
-    @strawberry_django.field
-    def is_hmis_user(self, info: Info) -> Optional[bool]:
-        request = info.context["request"]
-        session = request.session
-
-        return bool(session.get(HMIS_SESSION_KEY_NAME, None))
-
     @strawberry_django.field(deprecation_reason="Use userPermissions check instead.")
     def is_outreach_authorized(self, info: Info) -> Optional[bool]:
         """Backwards-compatible field for old mobile clients.

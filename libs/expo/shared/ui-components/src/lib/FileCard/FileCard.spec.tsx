@@ -5,6 +5,10 @@ vi.mock('expo-image', () => ({
   Image: () => null,
 }));
 
+vi.mock('../ReplayMask', () => ({
+  ReplayMask: ({ children }: { children: React.ReactNode }) => children,
+}));
+
 const FORMATTED_DATE = '08/01/2026';
 
 describe('FileCard', () => {
@@ -37,6 +41,36 @@ describe('FileCard', () => {
 
     await fireEvent.press(getByText('a.pdf'));
     expect(onPress).toHaveBeenCalled();
+  });
+
+  it('exposes a delete action when one is provided', async () => {
+    const onDelete = vi.fn();
+    const { getByLabelText } = await render(
+      <FileCard
+        filename="a.pdf"
+        url="u"
+        createdAt="2026-08-01T12:00:00.000Z"
+        onPress={() => undefined}
+        onDelete={onDelete}
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('delete document'));
+
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no delete action by default', async () => {
+    const { queryByLabelText } = await render(
+      <FileCard
+        filename="a.pdf"
+        url="u"
+        createdAt="2026-08-01T12:00:00.000Z"
+        onPress={() => undefined}
+      />,
+    );
+
+    expect(queryByLabelText('delete document')).toBeNull();
   });
 
   it('exposes a disabled state when disabled', async () => {

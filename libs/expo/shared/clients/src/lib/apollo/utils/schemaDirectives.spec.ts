@@ -8,8 +8,8 @@ describe('Schema directive utilities', () => {
   describe('getOperationsByDirective', () => {
     it('returns all HMIS operations from the schema', () => {
       const ops = getOperationsByDirective('hmisDirective');
-      expect(ops.has('hmisClientProfiles')).toBe(true);
-      expect(ops.has('createHmisNote')).toBe(true);
+      expect(ops.has('hmisNoteLinkages')).toBe(true);
+      expect(ops.has('upsertHmisNoteLocation')).toBe(true);
     });
   });
 
@@ -17,7 +17,7 @@ describe('Schema directive utilities', () => {
     it('detects HMIS mutations from operation AST', () => {
       const createHmisOp = parse(`
         mutation CreateHmis {
-          createHmisClientProfile(data: {}) {
+          upsertHmisNoteLocation(data: {}) {
             __typename
           }
         }
@@ -31,24 +31,24 @@ describe('Schema directive utilities', () => {
     });
 
     it('detects HMIS queries from operation AST', () => {
-      const hmisClientProfilesOp = parse(`
-        query GetHmisClients {
-          hmisClientProfiles {
-            id
+      const hmisNoteLocationsOp = parse(`
+        query GetHmisNoteLocations {
+          hmisNoteLocations(clientHmisId: "") {
+            __typename
           }
         }
       `).definitions[0];
       expect(
         operationHasDirective(
-          hmisClientProfilesOp as OperationDefinitionNode,
+          hmisNoteLocationsOp as OperationDefinitionNode,
           'hmisDirective',
         ),
       ).toBe(true);
 
       const hmisNoteOp = parse(`
-        query GetHmisNote {
-          hmisNote(id: "") {
-            id
+        query GetHmisNoteLinkages {
+          hmisNoteLinkages(clientHmisId: "", noteHmisId: "") {
+            __typename
           }
         }
       `).definitions[0];

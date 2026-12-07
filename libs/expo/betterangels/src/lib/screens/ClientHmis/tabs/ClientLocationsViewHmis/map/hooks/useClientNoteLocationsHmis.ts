@@ -1,0 +1,59 @@
+import { useQuery } from '@apollo/client/react';
+import { useMemo } from 'react';
+import { useClientNotesHmis } from '../../../../../../hmisDirect/hooks';
+import { HmisNoteLocationsDocument } from '../__generated__/locations.generated';
+
+/**
+ * A client's located notes: our location rows, Clarity's note dates.
+ *
+ * There is no note row here to read a date from, and the date is Clarity's, so
+ * the two are joined by note id. Locations we hold always come back; a note
+ * whose date is not in the fetched page simply has none.
+ *
+ * `truncated` is set when Clarity reports more notes than were fetched, so the
+ * map can say so instead of silently dropping pins.
+ */
+export function useClientNoteLocationsHmis(clientHmisId: string) {
+  const { data, loading, error } = useQuery(HmisNoteLocationsDocument, {
+    variables: { clientHmisId },
+    skip: !clientHmisId,
+    fetchPolicy: 'cache-and-network',
+  });
+
+  const { notes, total: totalNotes } = useClientNotesHmis(clientHmisId);
+
+  const datesByNoteId = useMemo(() => {
+    const dates = new Map<string, string | null>();
+    for (const note of notes) {
+      dates.set(String(note.id), note.date ?? null);
+    }
+    return dates;
+  }, [notes]);
+
+  const interactions = useMemo(() => {
+    return (data?.hmisNoteLocations ?? [])
+      .filter((entry) => Boolean(entry.location?.point))
+      .map((entry) => ({
+        id: entry.noteHmisId,
+        date: datesByNoteId.get(entry.noteHmisId) ?? null,
+        location: entry.location ?? null,
+      }))
+      // Newest first when the date is known — the backend already sends its
+      // rows newest first, so missing dates keep that order instead of being
+      // reversed into "oldest is most recent".
+      .sort((a, b) => {
+        if (!a.date || !b.date) {
+          return 0;
+        }
+
+        return b.date.localeCompare(a.date);
+      });
+  }, [data, datesByNoteId]);
+
+  return {
+    interactions,
+    loading,
+    error,
+    truncated: totalNotes > notes.length,
+  };
+}

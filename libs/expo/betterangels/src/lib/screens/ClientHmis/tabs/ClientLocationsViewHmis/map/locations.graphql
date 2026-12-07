@@ -1,0 +1,11 @@
+query HmisNoteLocations($clientHmisId: String!) {
+  hmisNoteLocations(clientHmisId: $clientHmisId) {
+    noteHmisId
+    location {
+      point
+      address {
+        street
+      }
+    }
+  }
+}

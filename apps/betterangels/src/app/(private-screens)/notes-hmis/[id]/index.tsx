@@ -1,15 +1,17 @@
 import { NoteViewHmis } from '@monorepo/expo/betterangels';
 import { useLocalSearchParams } from 'expo-router';
 
-export default function InteractionsViewHmis() {
-  const { id, clientId } = useLocalSearchParams<{
-    id: string;
-    clientId: string;
-  }>();
+type TSearchParams = {
+  clientHmisId: string;
+};
 
-  if (!id || !clientId) {
+export default function NoteViewScreenHmis() {
+  const { clientHmisId } = useLocalSearchParams<TSearchParams>();
+  const { id: noteHmisId } = useLocalSearchParams<{ id: string }>();
+
+  if (!clientHmisId || !noteHmisId) {
     throw new Error('Something went wrong. Please try again.');
   }
 
-  return <NoteViewHmis id={id} clientId={clientId} />;
+  return <NoteViewHmis clientHmisId={clientHmisId} noteHmisId={noteHmisId} />;
 }

@@ -10,7 +10,8 @@ import { StyleSheet, View } from 'react-native';
 import { useClientInteractionsMapStateHmis } from '../../../../state';
 import { NoteCardHmis } from '../../../../ui-components';
 
-export function ClientLocationsViewModalHmis() {
+export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
+  const { clientHmisId } = props;
   const [titleHeight, setTitleHeight] = useState<number>(1);
   const router = useRouter();
 
@@ -67,13 +68,12 @@ export function ClientLocationsViewModalHmis() {
             <NoteCardHmis
               onPress={() => {
                 router.navigate({
-                  pathname: `/notes-hmis/${interaction.id}`,
-                  params: { clientId: interaction.hmisClientProfile?.id },
+                  pathname: '/notes-hmis/[id]',
+                  params: { id: interaction.id, clientHmisId },
                 });
               }}
               key={interaction.id}
               hmisNote={interaction}
-              variant={'clientProfile'}
               hasBorder
             />
           );

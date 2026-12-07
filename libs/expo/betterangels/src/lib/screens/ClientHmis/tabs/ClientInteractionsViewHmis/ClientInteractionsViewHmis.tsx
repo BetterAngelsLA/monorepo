@@ -2,83 +2,131 @@ import { PlusIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import { IconButton, TextRegular } from '@monorepo/expo/shared/ui-components';
 import { router } from 'expo-router';
-import { useCallback } from 'react';
+import { noteCreateRouteHmis } from '../../../ClientsAddNoteHmis/noteCreateRouteHmis';
+import { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
-import { HmisClientProfileType, HmisNoteType } from '../../../../apollo';
-import {
-  InteractionListHmis,
-  MainScrollContainer,
-  NoteCardHmis,
-} from '../../../../ui-components';
+import { THmisClientProfile } from '../../../../apollo';
+import { useClientNotesHmis } from '../../../../hmisDirect/hooks';
+import { stripHtml } from '../../../../hmisDirect/utils';
+import { pagePaddingHorizontal } from '../../../../static';
+import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
+import { NoteCardHmis } from '../../../../ui-components';
 
-type TProps = { client?: HmisClientProfileType };
+const NOTES_ERROR_TITLE = 'HMIS notes failed';
 
+type TProps = { client?: THmisClientProfile };
+
+/**
+ * A client's notes, read from Clarity a page at a time.
+ *
+ * They used to come from `hmisNotes`, our own table, which after the link-only
+ * change holds no note content — every card rendered blank. Clarity returns the
+ * body as HTML and only a `ref_user` id for the author, so the body is stripped
+ * to text and the byline is omitted for now.
+ *
+ * Cards open the note's own screen, which reads and writes Clarity directly.
+ */
 export function ClientInteractionsViewHmis(props: TProps) {
   const { client } = props;
 
-  const clientId = client?.id;
+  const clientHmisId = client?.hmisId;
 
-  const renderItemFn = useCallback(
-    (item: HmisNoteType) => (
-      <NoteCardHmis
-        onPress={() => {
-          router.navigate({
-            pathname: `/notes-hmis/${item.id}`,
-            params: { clientId },
-          });
-        }}
-        variant="clientProfile"
-        hmisNote={item}
-      />
-    ),
-    [clientId],
+  const {
+    notes,
+    hasMore,
+    loadMore,
+    isFetching,
+    isFetchingNextPage,
+    isRefetching,
+    isError,
+    error,
+    refetch,
+  } = useClientNotesHmis(clientHmisId ?? '');
+
+  const items = useMemo(
+    () =>
+      notes.map((note) => ({
+        id: String(note.id),
+        title: note.title ?? null,
+        date: note.date ?? null,
+        bodyText: stripHtml(note.note),
+      })),
+    [notes],
   );
 
-  const renderHeader = useCallback(
-    (visible: number, total: number | undefined) => {
-      const text =
-        typeof total === 'number'
-          ? `Displaying ${visible} of ${total} notes`
-          : `Displaying ${visible} notes`;
+  const handleAddNote = useCallback(() => {
+    const route = noteCreateRouteHmis(clientHmisId);
 
-      return (
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: Spacings.xs,
-          }}
-        >
-          <TextRegular size="sm">{text}</TextRegular>
-          <IconButton
-            variant="secondary"
-            borderColor={Colors.WHITE}
-            accessibilityLabel="create an interaction"
-            accessibilityHint="create new interaction"
-            onPress={() => {
-              router.navigate(`/notes-hmis/create?clientId=${clientId}`);
-            }}
-          >
-            <PlusIcon />
-          </IconButton>
-        </View>
-      );
-    },
-    [clientId],
-  );
+    if (route) {
+      router.navigate(route);
+    }
+  }, [clientHmisId]);
 
   if (!client) {
     return null;
   }
 
   return (
-    <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT}>
-      <InteractionListHmis
-        filters={{ hmisClientProfile: client.id }}
-        renderItem={renderItemFn}
-        renderHeader={renderHeader}
-      />
-    </MainScrollContainer>
+    <FocusedInfiniteList
+      data={items}
+      keyExtractor={(item) => item.id}
+      renderResultsHeader={null}
+      renderItem={(item) => (
+        <NoteCardHmis
+          hmisNote={item}
+          onPress={() => {
+            if (!clientHmisId) {
+              return;
+            }
+
+            router.navigate({
+              pathname: '/notes-hmis/[id]',
+              params: { id: item.id, clientHmisId },
+            });
+          }}
+        />
+      )}
+      // The first page's spinner belongs to the list, not to the footer: a
+      // footer spinner during the initial load would render an empty list first.
+      loading={isFetching && !isFetchingNextPage}
+      loadingMore={isFetchingNextPage}
+      error={isError}
+      errorTitle={NOTES_ERROR_TITLE}
+      errorMessage={error instanceof Error ? error.message : undefined}
+      refreshing={isRefetching}
+      onRefresh={() => {
+        void refetch();
+      }}
+      hasMore={hasMore}
+      loadMore={loadMore}
+      ListHeaderComponent={
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            marginBottom: Spacings.xs,
+          }}
+        >
+          <IconButton
+            variant="secondary"
+            borderColor={Colors.WHITE}
+            accessibilityLabel="create an interaction"
+            accessibilityHint="create new interaction"
+            onPress={handleAddNote}
+          >
+            <PlusIcon />
+          </IconButton>
+        </View>
+      }
+      ListEmptyComponent={
+        <TextRegular size="sm">
+          {clientHmisId
+            ? 'This client has no notes yet.'
+            : 'This client is not linked to Clarity, so its notes cannot be shown.'}
+        </TextRegular>
+      }
+      style={{ paddingHorizontal: pagePaddingHorizontal }}
+    />
   );
 }

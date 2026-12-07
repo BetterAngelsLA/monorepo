@@ -1,4 +1,5 @@
 import { useMutation } from '@apollo/client/react';
+import { getOperationInfoAsString } from '@monorepo/ba-platform';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import {
   CTAButton,
@@ -13,6 +14,7 @@ import { useModalScreen } from '../../providers';
 import { DraftTask as LocalDraftTask } from '../../screens/NotesHmis/NoteFormHmis/formSchema';
 import { CreateTaskDocument } from '../TaskForm/__generated__/createTask.generated';
 import { DeleteTaskDocument } from '../TaskForm/__generated__/deleteTask.generated';
+import { deleteTaskMeta } from '../TaskForm/__generated__/deleteTask_meta.generated';
 import { UpdateTaskDocument } from '../TaskForm/__generated__/updateTask.generated';
 import NoteTasksModal from './NoteTasksModal';
 
@@ -28,7 +30,8 @@ export interface TaskFormData {
 
 interface INoteTasksProps {
   clientProfileId?: string;
-  hmisClientProfileId?: string;
+  /** The Clarity client id, for a task about an HMIS client. */
+  clientHmisId?: string;
   noteId?: string;
   hmisNoteId?: string;
   scrollRef: RefObject<ScrollView | null>;
@@ -49,7 +52,7 @@ interface INoteTasksProps {
 export default function NoteTasks(props: INoteTasksProps) {
   const {
     clientProfileId,
-    hmisClientProfileId,
+    clientHmisId,
     noteId,
     hmisNoteId,
     tasks = [],
@@ -150,11 +153,11 @@ export default function NoteTasks(props: INoteTasksProps) {
               summary: data.summary || '',
               status: cleanStatus,
               clientProfile: clientProfileId,
-              hmisClientProfile: hmisClientProfileId,
+              clientHmisId,
               teamId: cleanTeamId ?? teamId ?? undefined,
               // Handle linking to either Note type
               note: noteId ?? undefined,
-              hmisNote: hmisNoteId ?? undefined,
+              hmisNoteHmisId: hmisNoteId,
               organizationId: activeOrgId,
             },
           },
@@ -167,15 +170,30 @@ export default function NoteTasks(props: INoteTasksProps) {
     }
   };
 
-  const handleLiveDelete = async (id: string) => {
+  const handleLiveDelete = async (id: string, onDeleted: () => void) => {
     try {
-      await deleteTask({
+      const response = await deleteTask({
         variables: { id },
       });
+
+      const result = response.data?.deleteTask;
+
+      // A refusal is returned as `OperationInfo` in `data`, not thrown, so
+      // without this the modal closed as if the delete had worked.
+      if (result?.__typename !== deleteTaskMeta.successTypename) {
+        const opInfo = getOperationInfoAsString(
+          response,
+          deleteTaskMeta.operationKey,
+        );
+
+        throw new Error(opInfo ?? 'Unexpected response from the server.');
+      }
+
       refetch?.();
       showSnackbar({ message: 'Task deleted', type: 'success' });
+      onDeleted();
     } catch (err) {
-      console.error(err);
+      console.error('Error deleting task:', err);
       showSnackbar({ message: 'Failed to delete task', type: 'error' });
     }
   };
@@ -208,7 +226,7 @@ export default function NoteTasks(props: INoteTasksProps) {
       renderContent: ({ close }) => (
         <NoteTasksModal
           clientProfileId={clientProfileId}
-          hmisClientProfileId={hmisClientProfileId}
+          clientHmisId={clientHmisId}
           noteId={noteId}
           hmisNoteId={hmisNoteId}
           task={taskProp}
@@ -224,9 +242,12 @@ export default function NoteTasks(props: INoteTasksProps) {
               ? () => {
                   if (isDraftMode) {
                     handleDraftDelete(taskToEdit.id as string);
-                  } else {
-                    handleLiveDelete(taskToEdit.id as string);
+                    close();
+
+                    return;
                   }
+
+                  return handleLiveDelete(taskToEdit.id as string, close);
                 }
               : undefined
           }

@@ -1,0 +1,324 @@
+/**
+ * The interaction funnel's completion end.
+ *
+ * `interaction_created` is the only event that says an interaction reached the
+ * server, and it is gated on the flow params the entry point supplied — so the
+ * success path, the refusal path and the missing-params path are all worth
+ * pinning down.
+ */
+import { act, fireEvent, render } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { Text } from 'react-native';
+import { InteractionCreationSource } from '../../analytics';
+import { AnalyticsEvent } from '../../analytics';
+import NoteEditorScreen from './NoteEditorScreen';
+
+const mocks = vi.hoisted(() => ({
+  createNote: vi.fn(),
+  refetchQueries: vi.fn(),
+  captureAnalytics: vi.fn(),
+  showSnackbar: vi.fn(),
+  replace: vi.fn(),
+  navigate: vi.fn(),
+  setOptions: vi.fn(),
+  submit: undefined as (() => void) | undefined,
+  noteData: undefined as { note: unknown } | undefined,
+}));
+
+vi.mock('expo-router', () => ({
+  useRouter: () => ({
+    replace: mocks.replace,
+    navigate: mocks.navigate,
+    back: vi.fn(),
+    dismissTo: vi.fn(),
+  }),
+  useNavigation: () => ({ setOptions: mocks.setOptions }),
+}));
+
+vi.mock('@apollo/client/react', () => ({
+  useQuery: () => ({ data: mocks.noteData, loading: false }),
+  useMutation: () => [mocks.createNote],
+  useApolloClient: () => ({ refetchQueries: mocks.refetchQueries }),
+}));
+
+vi.mock('../../analytics', async () => {
+  const actual =
+    await vi.importActual<typeof import('../../analytics')>('../../analytics');
+
+  return { ...actual, captureAnalytics: mocks.captureAnalytics };
+});
+
+vi.mock('../../hooks', () => ({
+  useActiveOrgId: () => 'org-1',
+  useSnackbar: () => ({ showSnackbar: mocks.showSnackbar }),
+}));
+
+vi.mock('../../state', () => ({ useUserTeamPreference: () => [undefined] }));
+
+vi.mock('../../navigation', () => ({
+  HeaderSlot: ({ children }: { children?: unknown }) => <>{children}</>,
+}));
+
+vi.mock('@monorepo/expo/shared/ui-components', () => ({
+  DiscardModal: ({ onDiscard }: { onDiscard?: () => void }) => (
+    <Text onPress={onDiscard}>discard</Text>
+  ),
+  TextButton: () => null,
+}));
+
+vi.mock('./NoteForm', () => ({
+  default: ({
+    onSaveDraft,
+    onSubmit,
+    onCancel,
+  }: {
+    onSaveDraft: () => void;
+    onSubmit: () => void;
+    onCancel: () => void;
+  }) => {
+    mocks.submit = onSubmit;
+
+    return (
+      <>
+        <Text onPress={onSubmit}>submit</Text>
+        <Text onPress={onSaveDraft}>save draft</Text>
+        <Text onPress={onCancel}>cancel</Text>
+      </>
+    );
+  },
+}));
+
+const created = { data: { createNote: { id: 'note-1' } } };
+
+/** A valid id, so the fixture is one the route guard would actually forward. */
+const FLOW_ID = '018f4c0e-0000-7000-8000-000000000001';
+
+const noteFixture = {
+  id: 'note-1',
+  isSubmitted: false,
+  purpose: null,
+  interactedAt: null,
+  team: null,
+  publicDetails: '',
+  location: null,
+  providedServices: [],
+  requestedServices: [],
+  tasks: [],
+  clientProfile: { id: 'client-1' },
+};
+
+function renderScreen(props: { interactionFlowId?: string } = {}) {
+  return render(
+    <NoteEditorScreen
+      mode="create"
+      clientProfileId="client-1"
+      interactionFlowId={props.interactionFlowId ?? FLOW_ID}
+      interactionSource={InteractionCreationSource.BluePlus}
+    />,
+  );
+}
+
+beforeEach(() => {
+  mocks.createNote.mockReset();
+  mocks.refetchQueries.mockReset();
+  mocks.captureAnalytics.mockReset();
+  mocks.showSnackbar.mockReset();
+  mocks.setOptions.mockReset();
+  mocks.noteData = undefined;
+  mocks.createNote.mockResolvedValue(created);
+});
+
+it('reports a submitted interaction once it exists', async () => {
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionCreated,
+    {
+      source: InteractionCreationSource.BluePlus,
+      flow_id: FLOW_ID,
+      submitted: true,
+    },
+  );
+});
+
+it('reports "save for later" as not submitted', async () => {
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('save draft'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionCreated,
+    {
+      source: InteractionCreationSource.BluePlus,
+      flow_id: FLOW_ID,
+      submitted: false,
+    },
+  );
+});
+
+it('does not report a refused create', async () => {
+  mocks.createNote.mockResolvedValue({
+    data: { createNote: { __typename: 'OperationInfo', messages: [] } },
+  });
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.captureAnalytics).not.toHaveBeenCalled();
+  expect(mocks.showSnackbar).toHaveBeenCalled();
+});
+
+it('stays quiet when the entry point supplied no flow id', async () => {
+  // A deep link into the form has no journey to join; the record still exists,
+  // but there is nothing to attribute it to.
+  const view = await render(
+    <NoteEditorScreen
+      mode="create"
+      clientProfileId="client-1"
+      interactionSource={InteractionCreationSource.BluePlus}
+    />,
+  );
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.captureAnalytics).not.toHaveBeenCalled();
+});
+
+/**
+ * The header's discard modal is built by `setOptions`, so the test renders the
+ * `headerLeft` the screen handed the navigator and presses the discard control
+ * the modal mock exposes.
+ */
+async function renderDiscard() {
+  const options = mocks.setOptions.mock.calls.at(-1)?.[0] as
+    | { headerLeft?: () => ReactElement }
+    | undefined;
+  const headerLeft = options?.headerLeft;
+
+  expect(headerLeft).toBeDefined();
+
+  return render(headerLeft!());
+}
+
+it('records an intentional discard of a creation journey', async () => {
+  await renderScreen();
+  const view = await renderDiscard();
+
+  await fireEvent.press(view.getByText('discard'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionFormDiscarded,
+    { mode: 'create', flow_id: FLOW_ID },
+  );
+});
+
+it('records a discard with no journey id when the form was linked directly', async () => {
+  await render(<NoteEditorScreen mode="create" clientProfileId="client-1" />);
+  const view = await renderDiscard();
+
+  await fireEvent.press(view.getByText('discard'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionFormDiscarded,
+    { mode: 'create' },
+  );
+});
+
+it('records a discarded edit', async () => {
+  await render(<NoteEditorScreen mode="edit" noteId="note-1" />);
+  const view = await renderDiscard();
+
+  await fireEvent.press(view.getByText('discard'));
+
+  // An edit has no journey to join; the mode is the only distinction.
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionFormDiscarded,
+    { mode: 'edit' },
+  );
+});
+
+it("records a discard from the form's own cancel control", async () => {
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('cancel'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionFormDiscarded,
+    { mode: 'create', flow_id: FLOW_ID },
+  );
+});
+
+it('reports a submitted update of an existing interaction', async () => {
+  mocks.noteData = { note: noteFixture };
+  mocks.createNote.mockResolvedValue({
+    data: { updateNote: { id: 'note-1' } },
+  });
+
+  const view = await render(<NoteEditorScreen mode="edit" noteId="note-1" />);
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionUpdated,
+    { submitted: true },
+  );
+});
+
+it('reports an edit saved for later as not submitted', async () => {
+  mocks.noteData = { note: noteFixture };
+  mocks.createNote.mockResolvedValue({
+    data: { updateNote: { id: 'note-1' } },
+  });
+
+  const view = await render(<NoteEditorScreen mode="edit" noteId="note-1" />);
+
+  await fireEvent.press(view.getByText('save draft'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.InteractionUpdated,
+    { submitted: false },
+  );
+});
+
+/** Lets a save's whole continuation run before the next assertion. */
+async function flushSave() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+it('drops a second submit while the first save is running', async () => {
+  await renderScreen();
+
+  // Two taps in one tick. The handler is called directly because
+  // `fireEvent.press` awaits the promise the handler returns, which would let
+  // the first save finish before the second tap and hide the guard.
+  await act(async () => {
+    mocks.submit?.();
+    mocks.submit?.();
+  });
+
+  // Two taps used to create two interactions under one flow id.
+  expect(mocks.createNote).toHaveBeenCalledTimes(1);
+
+  await flushSave();
+});
+
+it('can save again after a failed save', async () => {
+  mocks.createNote
+    .mockResolvedValueOnce({
+      data: { createNote: { __typename: 'OperationInfo', messages: [] } },
+    })
+    .mockResolvedValueOnce(created);
+
+  const view = await renderScreen();
+
+  // The first save is awaited, so it has returned and released the guard.
+  await fireEvent.press(view.getByText('submit'));
+  await fireEvent.press(view.getByText('submit'));
+
+  // The guard must be released on failure, or the form is unsaveable.
+  expect(mocks.createNote).toHaveBeenCalledTimes(2);
+});

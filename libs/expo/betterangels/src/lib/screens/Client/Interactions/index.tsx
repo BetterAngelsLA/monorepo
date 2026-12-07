@@ -3,6 +3,12 @@ import { SearchBar, TextRegular } from '@monorepo/expo/shared/ui-components';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { NoteType } from '../../../apollo';
+import {
+  AnalyticsEvent,
+  InteractionAccessSource,
+  InteractionCreationSource,
+  captureAnalytics,
+} from '../../../analytics';
 import { pagePaddingHorizontal } from '../../../static';
 import {
   CreateClientInteractionBtn,
@@ -19,7 +25,17 @@ export default function Interactions({
   const [search, setSearch] = useState<string>('');
 
   const renderItemFn = useCallback(
-    (note: NoteType) => <NoteCard note={note} variant="clientProfile" />,
+    (note: NoteType) => (
+      <NoteCard
+        note={note}
+        variant="clientProfile"
+        onPress={() =>
+          captureAnalytics(AnalyticsEvent.InteractionViewed, {
+            source: InteractionAccessSource.ClientProfileInteractionsTab,
+          })
+        }
+      />
+    ),
     [],
   );
 
@@ -40,6 +56,7 @@ export default function Interactions({
 
           <CreateClientInteractionBtn
             clientProfileId={client.clientProfile.id}
+            source={InteractionCreationSource.ClientProfileInteractionsTab}
           />
         </View>
       );

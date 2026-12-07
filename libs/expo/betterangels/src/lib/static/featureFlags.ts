@@ -1,6 +1,7 @@
 export const FeatureFlags = {
   CLIENT_DEDUPE_FF: 'ffClientDedupe',
   REFERRALS: 'ffReferrals',
-  HMIS_PROD_DEMO: 'ffHmisProdDemo',
-  HMIS_PROD_DEMO_DEBUG_MODE: 'ffHmisProdDemoDebugMode',
+  // The values are external feature-flag keys (remote config), not code — they
+  // keep the historical "Prod" spelling so existing configuration stays valid.
+  HMIS_DIRECT_DEMO_DEBUG_MODE: 'ffHmisProdDemoDebugMode',
 } as const;

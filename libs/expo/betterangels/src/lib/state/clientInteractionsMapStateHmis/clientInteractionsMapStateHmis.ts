@@ -1,15 +1,29 @@
 import { atom } from 'jotai';
 import { Region } from 'react-native-maps';
-import { InteractionListHmisQuery } from '../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
+
+/**
+ * One located note, as the map keeps it.
+ *
+ * The note is Clarity's; this is our location row joined with the note's date,
+ * so it carries no note content.
+ */
+export type THmisMapInteraction = {
+  id: string;
+  date: string | null;
+  location: {
+    point: [number, number];
+    address?: { street?: string | null } | null;
+  } | null;
+};
 
 export type TClientInteractionsMapStateHmis = {
-  clientProfileId?: string | null;
+  clientHmisId?: string | null;
   region: Region | null;
-  selectedInteractions: InteractionListHmisQuery['hmisNotes']['results'];
+  selectedInteractions: THmisMapInteraction[];
 };
 
 export const nullStateHmis: TClientInteractionsMapStateHmis = {
-  clientProfileId: undefined,
+  clientHmisId: undefined,
   region: null,
   selectedInteractions: [],
 };

@@ -9,6 +9,7 @@ import { useAllauthLogin } from '@monorepo/react/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useEmailEnvironment } from '../../hooks';
+import { clearHmisDeviceMarkerHmis } from '../../hmisDirect/api/hmisDeviceMarkerHmis';
 import { useRememberedEmail } from '../../hooks/useRememberEmail/useRememberEmail';
 import { useUser } from '../../providers/user/UserProvider';
 
@@ -42,6 +43,9 @@ export default function LoginForm() {
   } = useAllauthLogin({
     fetch,
     onLoginSuccess: async () => {
+      // A credential login must not leave the device labelled as an HMIS
+      // device, or relink could replace this session with a Clarity account.
+      await clearHmisDeviceMarkerHmis();
       await persistOnSuccessfulSignIn(email);
       await refetchUser();
     },

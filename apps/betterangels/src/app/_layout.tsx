@@ -8,8 +8,10 @@ import { Platform } from 'react-native';
 import { EnvironmentSwitcherProvider } from '@monorepo/ba-platform';
 import {
   AnalyticsIdentity,
+  AnalyticsScreenViews,
   AppUpdatePrompt,
   ErrorCrashView,
+  HmisRelink,
   useAnalyticsInit,
   useNewRelic,
 } from '@monorepo/expo/betterangels';
@@ -71,6 +73,8 @@ export default function RootLayout() {
           <BaDataProviders>
             <AppUpdatePrompt />
             <AnalyticsIdentity />
+            <AnalyticsScreenViews />
+            <HmisRelink />
             <StatusBar style={Platform.OS === 'ios' ? 'light' : 'auto'} />
             <AppRoutesStack />
           </BaDataProviders>

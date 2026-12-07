@@ -1,0 +1,134 @@
+import { renderHook } from '@testing-library/react-native';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useClientNoteLocationsHmis } from './useClientNoteLocationsHmis';
+
+const mocks = vi.hoisted(() => ({
+  useQuery: vi.fn(),
+  useClientNotesHmis: vi.fn(),
+}));
+
+vi.mock('@apollo/client/react', () => ({ useQuery: mocks.useQuery }));
+
+vi.mock('../../../../../../hmisDirect/hooks', () => ({
+  useClientNotesHmis: mocks.useClientNotesHmis,
+}));
+
+const point = (longitude: number, latitude: number) => ({
+  point: [longitude, latitude],
+  address: { street: '123 Main St' },
+});
+
+const locations = (
+  rows: { noteHmisId: string; location?: { point: number[] } | null }[],
+) => ({
+  data: { hmisNoteLocations: rows },
+  loading: false,
+  error: null,
+});
+
+const notes = (
+  rows: { id: number | string; date?: string | null }[],
+  total = rows.length,
+) => ({ notes: rows, total });
+
+const renderLocations = async (clientHmisId: string) =>
+  await renderHook(() => useClientNoteLocationsHmis(clientHmisId));
+
+describe('useClientNoteLocationsHmis', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('joins Clarity dates onto our location rows by note id', async () => {
+    mocks.useQuery.mockReturnValue(
+      locations([
+        { noteHmisId: '418', location: point(-118.25, 34.05) },
+        { noteHmisId: '419', location: point(-118.3, 34.1) },
+      ]),
+    );
+    mocks.useClientNotesHmis.mockReturnValue(
+      notes([
+        { id: '419', date: '2026-12-01' },
+        { id: '418', date: '2026-11-01' },
+      ]),
+    );
+
+    const { result } = await renderLocations('client-1');
+
+    expect(result.current.interactions).toEqual([
+      { id: '419', date: '2026-12-01', location: point(-118.3, 34.1) },
+      { id: '418', date: '2026-11-01', location: point(-118.25, 34.05) },
+    ]);
+  });
+
+  it('drops a location without a point and keeps a date-less row last', async () => {
+    // A row with no date must keep the backend's position rather than sort to
+    // the top — "no date" is not "most recent".
+    mocks.useQuery.mockReturnValue(
+      locations([
+        { noteHmisId: '418', location: point(-118.25, 34.05) },
+        { noteHmisId: '999', location: null },
+        { noteHmisId: '420', location: point(-118.3, 34.1) },
+      ]),
+    );
+    mocks.useClientNotesHmis.mockReturnValue(
+      notes([{ id: '420', date: '2026-12-02' }]),
+    );
+
+    const { result } = await renderLocations('client-1');
+
+    expect(result.current.interactions.map((i) => i.id)).toEqual([
+      '418',
+      '420',
+    ]);
+  });
+
+  it('gates the location query on the client id and passes it to the notes hook', async () => {
+    mocks.useQuery.mockReturnValue(locations([]));
+    mocks.useClientNotesHmis.mockReturnValue(notes([]));
+
+    await renderLocations('');
+
+    expect(mocks.useQuery).toHaveBeenCalledWith(expect.anything(), {
+      variables: { clientHmisId: '' },
+      skip: true,
+      fetchPolicy: 'cache-and-network',
+    });
+    expect(mocks.useClientNotesHmis).toHaveBeenCalledWith('');
+  });
+
+  it('reports truncation only when Clarity holds more notes than were fetched', async () => {
+    mocks.useQuery.mockReturnValue(
+      locations([{ noteHmisId: '418', location: point(-118.25, 34.05) }]),
+    );
+    mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }], 3));
+
+    const first = await renderLocations('client-1');
+
+    expect(first.result.current.truncated).toBe(true);
+
+    mocks.useClientNotesHmis.mockReturnValue(
+      notes([{ id: '418' }, { id: '419' }, { id: '420' }], 3),
+    );
+
+    const second = await renderLocations('client-1');
+
+    expect(second.result.current.truncated).toBe(false);
+  });
+
+  it('passes the list loading and error through', async () => {
+    const error = new Error('boom');
+    mocks.useQuery.mockReturnValue({
+      data: undefined,
+      loading: true,
+      error,
+    });
+    mocks.useClientNotesHmis.mockReturnValue(notes([]));
+
+    const { result } = await renderLocations('client-1');
+
+    expect(result.current.loading).toBe(true);
+    expect(result.current.error).toBe(error);
+    expect(result.current.interactions).toEqual([]);
+  });
+});
