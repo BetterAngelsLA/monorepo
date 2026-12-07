@@ -41,7 +41,9 @@ export type TPendingAttach = {
 const KEY_PREFIX = 'hmis.pending-note-attach.';
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-function isLocation(value: unknown): value is NonNullable<LocationDraft> {
+export function isCompletePendingLocationHmis(
+  value: unknown,
+): value is NonNullable<LocationDraft> {
   if (!value || typeof value !== 'object') return false;
 
   const location = value as LocationDraft;
@@ -60,7 +62,7 @@ function isPendingStep(value: unknown): value is TPendingAttachStep {
 
   switch (step.key) {
     case 'location':
-      return isLocation(step.location);
+      return isCompletePendingLocationHmis(step.location);
     case 'tasks':
       return Array.isArray(step.tasks);
     case `services-${ServiceRequestTypeEnum.Provided}`:
@@ -187,7 +189,11 @@ export function buildPendingStepsHmis(args: {
   const { applied, location, services, tasks } = args;
   const steps: TPendingAttachStep[] = [];
 
-  if (location && !applied.location) {
+  if (
+    location &&
+    isCompletePendingLocationHmis(location) &&
+    !applied.location
+  ) {
     steps.push({ key: 'location', location });
   }
 
@@ -209,7 +215,10 @@ export function buildPendingStepsHmis(args: {
   return steps;
 }
 
-/** Run the outstanding steps in order; any failure leaves the record intact. */
+/**
+ * Run the outstanding steps in order, persisting the remaining list after
+ * each success. A mid-run failure therefore resumes with only the un-run steps.
+ */
 export async function retryPendingAttachStepsHmis(
   pending: TPendingAttach,
   actions: TPendingAttachActions,

@@ -61,7 +61,9 @@ describe('pendingAttachHmis storage', () => {
     );
 
     await expect(getPendingAttachHmis('note-1')).resolves.toBeNull();
-    expect(SecureStore.deleteItemAsync).toHaveBeenCalled();
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(
+      expect.stringContaining('note-1'),
+    );
   });
 
   it('prunes a record older than a week', async () => {
