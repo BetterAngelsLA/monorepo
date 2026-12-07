@@ -50,6 +50,19 @@ describe('buildPendingStepsHmis', () => {
     });
 
     expect(steps).toEqual([]);
+    expect(droppedLocation).toBe(false);
+  });
+
+  it('reports a location that has no point instead of silently dropping it', () => {
+    const { steps, droppedLocation } = buildPendingStepsHmis({
+      location: { formattedAddress: '1 Main St' },
+      services: {},
+      tasks: [],
+      applied: {},
+    });
+
+    expect(steps).toEqual([]);
+    expect(droppedLocation).toBe(true);
   });
 });
 
