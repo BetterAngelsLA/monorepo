@@ -278,7 +278,10 @@ class Mutation:
         if identity is None:
             return HmisLoginError(message=INVALID_HMIS_SESSION)
 
-        hmis_host = hmis_host_from_url(hmis_rest_url)
+        try:
+            hmis_host = hmis_host_from_url(hmis_rest_url)
+        except ValueError:
+            raise ValidationError("HMIS_REST_URL must include a host")
 
         def provision() -> HmisUserLink:
             return ensure_hmis_user(

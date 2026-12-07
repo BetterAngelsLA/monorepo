@@ -184,6 +184,16 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
         with patch.object(settings, "HMIS_TRUST_X_FORWARDED_FOR", False, create=True):
             self.assertEqual(_client_address(request), "10.0.0.1")
 
+    def test_a_malformed_hmis_url_is_configuration_error(self) -> None:
+        with patch.object(settings, "HMIS_REST_URL", "https://"):
+            response = self.execute_graphql(
+                SESSION_LINK_MUTATION,
+                variables={"cookies": COOKIE_HEADER},
+            )
+
+        self.assertTrue(response.get("errors"))
+        self.assertIn("must include a host", response["errors"][0]["message"])
+
     def test_the_session_link_has_an_attempt_budget(self) -> None:
         with patch("hmis.services.requests.get") as get:
             for _ in range(schema_module.HMIS_SESSION_LINK_MAX_ATTEMPTS):
