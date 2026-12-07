@@ -109,15 +109,19 @@ def test_a_no_op_save_still_moves_client_last_saved_at() -> None:
     then this test keeps the surfaced number matching what we told the PM to expect.
     """
     client = baker.make(ClientProfile, first_name="Unchanged")
+    original_updated_at = client.updated_at
 
     before = summary_row(client)
     assert before is not None
+    assert timestamp(before, "client_last_saved_at") == original_updated_at
 
     client.save()  # `updated_at` moves; nothing else does.
+    client.refresh_from_db()
 
     after = summary_row(client)
     assert after is not None
-    assert timestamp(after, "client_last_saved_at") > timestamp(before, "client_last_saved_at")
+    assert timestamp(after, "client_last_saved_at") == client.updated_at
+    assert timestamp(after, "client_last_saved_at") > original_updated_at
 
 
 @pytest.mark.django_db
