@@ -5,15 +5,9 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  CLIENT_FILES_QUERY_KEY,
-  useSnackbar,
-} from '../../../../hooks';
+import { CLIENT_FILES_QUERY_KEY, useSnackbar } from '../../../../hooks';
 import { isAuthErrorHmisDirect } from '../../../../hmisDirect/api';
-import {
-  useHmisApiClient,
-  useHmisSignOut,
-} from '../../../../hmisDirect/hooks';
+import { useHmisApiClient, useHmisSignOut } from '../../../../hmisDirect/hooks';
 import { DocumentMenu } from '../../../../ui-components/DocumentMenuSheet/DocumentMenu';
 
 type TProps = {
@@ -66,27 +60,24 @@ export function HmisDocumentMenuSheet(props: TProps) {
     // native modal down mid-flight can re-present the sheet underneath.
     setModalState('closed');
     onDeletingChange?.(true);
-    let refetched = false;
+    let deleteSucceeded = false;
 
     try {
       await apiClient.deleteClientFile(hmisId, fileId);
+      deleteSucceeded = true;
+      showSnackbar({ message: 'Document deleted.', type: 'success' });
 
       try {
         await queryClient.invalidateQueries({
           queryKey: CLIENT_FILES_QUERY_KEY,
         });
       } catch (refetchError) {
-        // The document is gone; a failed refetch is not a failed delete.
+        // The document is gone; a failed refetch is not a failed delete. The
+        // row stays disabled because the stale list still contains it.
         console.error('[ClientDocsViewHmis] refetch after delete failed', {
-          name:
-            refetchError instanceof Error ? refetchError.name : 'unknown',
+          name: refetchError instanceof Error ? refetchError.name : 'unknown',
         });
       }
-
-      showSnackbar({ message: 'Document deleted.', type: 'success' });
-      // The refetch has settled; the row can be re-enabled.
-      onDeletingChange?.(false);
-      refetched = true;
     } catch (error) {
       if (isAuthErrorHmisDirect(error)) {
         await forceSignOut();
@@ -102,9 +93,10 @@ export function HmisDocumentMenuSheet(props: TProps) {
         type: 'error',
       });
     } finally {
-      // Keep the row disabled until the refetched list no longer contains it;
-      // otherwise the still-visible deleted row can be tapped again.
-      if (!refetched) {
+      // A successful delete leaves the row disabled. The parent clears the id
+      // only when the refreshed list no longer contains it, so a failed or
+      // paused refetch cannot re-enable a row that is still on screen.
+      if (!deleteSucceeded) {
         onDeletingChange?.(false);
       }
 
@@ -130,9 +122,7 @@ export function HmisDocumentMenuSheet(props: TProps) {
         <DocumentMenu
           fileTypeLabel={fileTypeLabel}
           onView={handleView}
-          onDelete={
-            hmisId ? () => setModalState('confirmDelete') : undefined
-          }
+          onDelete={hmisId ? () => setModalState('confirmDelete') : undefined}
         />
       </BottomSheetModalControlled>
 

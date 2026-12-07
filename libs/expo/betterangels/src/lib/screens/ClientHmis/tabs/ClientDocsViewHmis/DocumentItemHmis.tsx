@@ -74,9 +74,7 @@ export const DocumentItemHmis = memo(
       <FileCard
         filename={label}
         url={thumbnailUri}
-        onPress={() =>
-          onPress(file.id, { label, createdAt, fileTypeLabel })
-        }
+        onPress={() => onPress(file.id, { label, createdAt, fileTypeLabel })}
         createdAt={createdAt}
         disabled={disabled}
         testId={testId}

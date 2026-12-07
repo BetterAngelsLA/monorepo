@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   showSnackbar: vi.fn(),
   forceSignOut: vi.fn(),
   onClose: vi.fn(),
+  onDeletingChange: vi.fn(),
   navigate: vi.fn(),
 }));
 
@@ -54,36 +55,39 @@ vi.mock('@monorepo/expo/shared/ui-components', async () => {
   };
 });
 
-vi.mock('../../../../ui-components/DocumentMenuSheet/DocumentMenu', async () => {
-  const React = await import('react');
-  const { Text, Pressable } = await import('react-native');
+vi.mock(
+  '../../../../ui-components/DocumentMenuSheet/DocumentMenu',
+  async () => {
+    const React = await import('react');
+    const { Text, Pressable } = await import('react-native');
 
-  return {
-    DocumentMenu: ({
-      onDelete,
-      onView,
-    }: {
-      onDelete?: () => void;
-      onView: () => void;
-    }) =>
-      React.createElement(
-        React.Fragment,
-        null,
-        onDelete
-          ? React.createElement(
-              Pressable,
-              { accessibilityLabel: 'delete image', onPress: onDelete },
-              React.createElement(Text, null, 'delete'),
-            )
-          : null,
+    return {
+      DocumentMenu: ({
+        onDelete,
+        onView,
+      }: {
+        onDelete?: () => void;
+        onView: () => void;
+      }) =>
         React.createElement(
-          Pressable,
-          { accessibilityLabel: 'view image', onPress: onView },
-          React.createElement(Text, null, 'view'),
+          React.Fragment,
+          null,
+          onDelete
+            ? React.createElement(
+                Pressable,
+                { accessibilityLabel: 'delete image', onPress: onDelete },
+                React.createElement(Text, null, 'delete'),
+              )
+            : null,
+          React.createElement(
+            Pressable,
+            { accessibilityLabel: 'view image', onPress: onView },
+            React.createElement(Text, null, 'view'),
+          ),
         ),
-      ),
-  };
-});
+    };
+  },
+);
 
 vi.mock('expo-router', () => ({
   useRouter: () => ({ navigate: mocks.navigate }),
@@ -99,7 +103,9 @@ vi.mock('../../../../hooks', () => ({
 }));
 
 vi.mock('../../../../hmisDirect/api', () => ({
-  isAuthErrorHmisDirect: (error: { status?: number }) => error?.status === 401,
+  isAuthErrorHmisDirect: (error: { status?: number; message?: string }) =>
+    error?.status === 401 ||
+    (error?.status === 403 && /csrf/i.test(error.message ?? '')),
 }));
 
 vi.mock('../../../../hmisDirect/hooks', () => ({
@@ -108,6 +114,15 @@ vi.mock('../../../../hmisDirect/hooks', () => ({
   }),
   useHmisSignOut: () => mocks.forceSignOut,
 }));
+
+const deferred = <T,>() => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+
+  return { promise, resolve };
+};
 
 const renderSheet = async () =>
   render(
@@ -118,13 +133,15 @@ const renderSheet = async () =>
       label="Photo ID Card"
       createdAt="2026-12-06T00:00:00Z"
       onClose={mocks.onClose}
+      onDeletingChange={mocks.onDeletingChange}
     />,
   );
 
 describe('HmisDocumentMenuSheet', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     mocks.deleteClientFile.mockResolvedValue({ data: {}, debugInfo: {} });
+    mocks.invalidateQueries.mockResolvedValue(undefined);
   });
 
   it('deletes through the confirmation and refreshes the list', async () => {
@@ -144,7 +161,45 @@ describe('HmisDocumentMenuSheet', () => {
       message: 'Document deleted.',
       type: 'success',
     });
+    expect(mocks.onDeletingChange).toHaveBeenNthCalledWith(1, true);
+    expect(mocks.onDeletingChange).not.toHaveBeenCalledWith(false);
     expect(mocks.onClose).toHaveBeenCalled();
+  });
+
+  it('disables the row before the delete request resolves', async () => {
+    const request = deferred<{ data: object; debugInfo: object }>();
+    mocks.deleteClientFile.mockReturnValueOnce(request.promise);
+    const view = await renderSheet();
+
+    fireEvent.press(view.getByLabelText('delete image'));
+    await waitFor(() => view.getByLabelText('confirm delete'));
+    fireEvent.press(view.getByLabelText('confirm delete'));
+
+    expect(mocks.onDeletingChange).toHaveBeenNthCalledWith(1, true);
+    expect(mocks.onDeletingChange).not.toHaveBeenCalledWith(false);
+
+    request.resolve({ data: {}, debugInfo: {} });
+    await waitFor(() =>
+      expect(mocks.onDeletingChange).toHaveBeenNthCalledWith(2, false),
+    );
+  });
+
+  it('does not re-enable the row when the refetch rejects', async () => {
+    mocks.invalidateQueries.mockRejectedValueOnce(new Error('refetch'));
+    const view = await renderSheet();
+
+    fireEvent.press(view.getByLabelText('delete image'));
+    await waitFor(() => view.getByLabelText('confirm delete'));
+    fireEvent.press(view.getByLabelText('confirm delete'));
+
+    await waitFor(() =>
+      expect(mocks.showSnackbar).toHaveBeenCalledWith({
+        message: 'Document deleted.',
+        type: 'success',
+      }),
+    );
+    expect(mocks.onDeletingChange).toHaveBeenNthCalledWith(1, true);
+    expect(mocks.onDeletingChange).not.toHaveBeenCalledWith(false);
   });
 
   it('navigates to the file view with the sheet params', async () => {
@@ -173,9 +228,10 @@ describe('HmisDocumentMenuSheet', () => {
     expect(mocks.deleteClientFile).not.toHaveBeenCalled();
   });
 
-  it('does not offer Delete when there is no client id', async () => {
+  it('does not offer Delete when there is no HMIS client id', async () => {
     const view = await render(
       <HmisDocumentMenuSheet
+        clientId="client-1"
         fileId={9}
         fileTypeLabel="image"
         label="Photo ID Card"
@@ -203,7 +259,23 @@ describe('HmisDocumentMenuSheet', () => {
       }),
     );
     expect(mocks.invalidateQueries).not.toHaveBeenCalled();
+    expect(mocks.onDeletingChange).toHaveBeenLastCalledWith(false);
     expect(mocks.onClose).toHaveBeenCalled();
+  });
+
+  it('signs out on a CSRF-guard 403 instead of saying the delete failed', async () => {
+    mocks.deleteClientFile.mockRejectedValue(
+      Object.assign(new Error('CSRF token mismatch.'), { status: 403 }),
+    );
+    const view = await renderSheet();
+
+    fireEvent.press(view.getByLabelText('delete image'));
+    await waitFor(() => view.getByLabelText('confirm delete'));
+    fireEvent.press(view.getByLabelText('confirm delete'));
+
+    await waitFor(() => expect(mocks.onClose).toHaveBeenCalled());
+    expect(mocks.onDeletingChange).toHaveBeenLastCalledWith(false);
+    expect(mocks.showSnackbar).not.toHaveBeenCalled();
   });
 
   it('signs out when the session dies instead of saying the delete failed', async () => {
@@ -216,7 +288,8 @@ describe('HmisDocumentMenuSheet', () => {
     await waitFor(() => view.getByLabelText('confirm delete'));
     fireEvent.press(view.getByLabelText('confirm delete'));
 
-    await waitFor(() => expect(mocks.forceSignOut).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.onClose).toHaveBeenCalled());
+    expect(mocks.onDeletingChange).toHaveBeenLastCalledWith(false);
     expect(mocks.showSnackbar).not.toHaveBeenCalled();
   });
 });

@@ -2,7 +2,7 @@ import type { ClientFile, FileName } from '@monorepo/expo/shared/clients';
 import { FolderIcon, FolderOpenIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { Accordion } from '@monorepo/expo/shared/ui-components';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import * as R from 'remeda';
 import { useHmisFileHeadersHmis } from '../../../../hmisDirect/hooks';
@@ -31,13 +31,34 @@ export default function DocumentsHmis({
   hmisId,
 }: DocumentsHmisProps) {
   const { headers, baseUrl } = useHmisFileHeadersHmis();
-  const [deletingIds, setDeletingIds] = useState<Set<number>>(new Set());
+  const [deletingIds, setDeletingIds] = useState<Set<number>>(() => new Set());
   const [selected, setSelected] = useState<{
     file: ClientFile;
     label: string;
     createdAt: string;
     fileTypeLabel: string;
   }>();
+
+  // Once the refreshed list no longer has a pending file, its id can leave
+  // the disabled set. Until then the row stays disabled, even if the refetch
+  // failed or was paused.
+  useEffect(() => {
+    setDeletingIds((current) => {
+      const next = new Set(
+        [...current].filter((id) => data.some((file) => file.id === id)),
+      );
+
+      return next.size === current.size ? current : next;
+    });
+  }, [data]);
+
+  // A refetch can remove the selected file (another worker deleted it). Close
+  // the sheet instead of leaving View/Delete pointed at a missing document.
+  useEffect(() => {
+    if (selected && !data.some((file) => file.id === selected.file.id)) {
+      setSelected(undefined);
+    }
+  }, [data, selected]);
 
   const isExpanded = expanded === accordionKey;
   const fileNameMap = useMemo(
@@ -104,7 +125,9 @@ export default function DocumentsHmis({
           label={selected.label}
           createdAt={selected.createdAt}
           onClose={() =>
-            setSelected((current) => (current === selected ? undefined : current))
+            setSelected((current) =>
+              current === selected ? undefined : current,
+            )
           }
           onDeletingChange={(deleting) =>
             setDeletingIds((current) => {
