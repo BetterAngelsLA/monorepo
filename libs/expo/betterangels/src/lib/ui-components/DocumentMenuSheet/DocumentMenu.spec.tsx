@@ -10,6 +10,28 @@ vi.mock('@monorepo/expo/shared/icons', () => ({
   WFEdit: () => null,
 }));
 
+vi.mock('../MainModal', async () => {
+  const React = await import('react');
+  const { Pressable, Text } = await import('react-native');
+
+  return {
+    MainModalActionBtn: ({
+      title,
+      testId,
+      onPress,
+    }: {
+      title: string;
+      testId?: string;
+      onPress: () => void;
+    }) =>
+      React.createElement(
+        Pressable,
+        { testID: testId, onPress },
+        React.createElement(Text, null, title),
+      ),
+  };
+});
+
 describe('DocumentMenu', () => {
   it('renders every action only when its callback is supplied', async () => {
     const onView = vi.fn();
