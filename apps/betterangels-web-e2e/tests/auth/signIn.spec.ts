@@ -2,7 +2,7 @@ import { expect, test, type Route } from '@playwright/test';
 
 /**
  * Anonymous and client-side only: nothing is submitted, so no credentials are
- * used and nothing is written to the API.
+ * used and nothing is written to the API. Tests ony UI.
  *
  * Root redirects an unauthenticated session to `/auth` (the tabs layout's
  * `Redirect`), so specs navigate to the base URL rather than a deep link.
