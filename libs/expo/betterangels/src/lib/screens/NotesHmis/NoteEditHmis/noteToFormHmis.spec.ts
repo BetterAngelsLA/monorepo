@@ -1,4 +1,4 @@
-import { noteToFormHmis } from './noteToFormHmis';
+import { noteToFormHmis, sameLocationHmis } from './noteToFormHmis';
 
 const note = {
   id: 'n1',
@@ -93,5 +93,26 @@ describe('noteToFormHmis', () => {
     expect(form.location).toBeUndefined();
     expect(form.tasks).toEqual([]);
     expect(form.services?.PROVIDED?.serviceRequests).toEqual([]);
+  });
+});
+
+
+describe('sameLocationHmis', () => {
+  it('does not throw when a point-only draft has no address', () => {
+    expect(
+      sameLocationHmis(
+        { latitude: 34, longitude: -118 } as never,
+        { latitude: 34, longitude: -118, formattedAddress: '1 Main St' } as never,
+      ),
+    ).toBe(false);
+  });
+
+  it('treats case and surrounding whitespace as the same address', () => {
+    expect(
+      sameLocationHmis(
+        { latitude: 34, longitude: -118, formattedAddress: ' 1 Main St ' } as never,
+        { latitude: 34, longitude: -118, formattedAddress: '1 main st' } as never,
+      ),
+    ).toBe(true);
   });
 });
