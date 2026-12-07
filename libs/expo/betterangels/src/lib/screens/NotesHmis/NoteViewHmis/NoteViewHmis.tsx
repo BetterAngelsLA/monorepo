@@ -107,7 +107,7 @@ export function NoteViewHmis(props: TProps) {
         },
       );
 
-      await clearPendingAttachHmis(pending.noteHmisId);
+      await clearPendingAttachHmis(pending.noteHmisId, pending.hmisBaseUrl);
       setPending(null);
       void refetchLinkages();
       showSnackbar({

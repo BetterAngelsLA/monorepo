@@ -120,7 +120,7 @@ export function NoteEditHmis(props: TProps) {
             errorPolicy: 'all',
           }).then(() => undefined),
         onDeleted: () => {
-          void clearPendingAttachHmis(noteHmisId);
+          void clearPendingAttachHmis(noteHmisId, baseUrl);
           router.replace(clientDetailRouteHmis(clientHmisId));
         },
       });

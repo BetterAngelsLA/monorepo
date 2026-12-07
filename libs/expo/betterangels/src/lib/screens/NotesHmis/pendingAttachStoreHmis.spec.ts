@@ -13,9 +13,11 @@ vi.mock('expo-secure-store', () => ({
   deleteItemAsync: vi.fn(),
 }));
 
+const host = 'https://clarity.test';
+const expected = { clientHmisId: 'client-1', hmisBaseUrl: host };
 const pending: TPendingAttach = {
   clientHmisId: 'client-1',
-  hmisBaseUrl: 'https://clarity.test',
+  hmisBaseUrl: host,
   noteHmisId: 'note-1',
   createdAt: Date.now(),
   steps: [
@@ -36,12 +38,12 @@ describe('pendingAttachHmis storage', () => {
     get.mockResolvedValue(JSON.stringify(pending));
 
     await expect(storePendingAttachHmis(pending)).resolves.toBe(true);
-    expect(set.mock.calls[0][0]).toContain('note-1');
+    expect(set.mock.calls[0][0]).toContain('6e6f74652d31');
 
-    await expect(getPendingAttachHmis('note-1')).resolves.toEqual(pending);
+    await expect(getPendingAttachHmis('note-1', expected)).resolves.toEqual(pending);
   });
 
-  it('refuses a record for another client or Clarity host', async () => {
+  it('does not hand over or delete a record for another client', async () => {
     vi.mocked(SecureStore.getItemAsync).mockResolvedValue(
       JSON.stringify(pending),
     );
@@ -50,10 +52,25 @@ describe('pendingAttachHmis storage', () => {
     await expect(
       getPendingAttachHmis('note-1', {
         clientHmisId: 'client-2',
-        hmisBaseUrl: 'https://clarity.test',
+        hmisBaseUrl: host,
       }),
     ).resolves.toBeNull();
-    expect(SecureStore.deleteItemAsync).toHaveBeenCalled();
+    expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
+  });
+
+  it('does not hand over or delete a record for another Clarity host', async () => {
+    vi.mocked(SecureStore.getItemAsync).mockResolvedValue(
+      JSON.stringify(pending),
+    );
+    vi.mocked(SecureStore.deleteItemAsync).mockResolvedValue(undefined);
+
+    await expect(
+      getPendingAttachHmis('note-1', {
+        clientHmisId: 'client-1',
+        hmisBaseUrl: 'https://other-clarity.test',
+      }),
+    ).resolves.toBeNull();
+    expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
   });
 
   it('reports a store failure without throwing', async () => {
@@ -65,7 +82,7 @@ describe('pendingAttachHmis storage', () => {
   it('ignores malformed stored data', async () => {
     vi.mocked(SecureStore.getItemAsync).mockResolvedValue('not json');
 
-    await expect(getPendingAttachHmis('note-1')).resolves.toBeNull();
+    await expect(getPendingAttachHmis('note-1', expected)).resolves.toBeNull();
   });
 
   it('ignores a record with an unknown step', async () => {
@@ -76,9 +93,9 @@ describe('pendingAttachHmis storage', () => {
       }),
     );
 
-    await expect(getPendingAttachHmis('note-1')).resolves.toBeNull();
+    await expect(getPendingAttachHmis('note-1', expected)).resolves.toBeNull();
     expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(
-      expect.stringContaining('note-1'),
+      expect.stringContaining('6e6f74652d31'),
     );
   });
 
@@ -87,20 +104,20 @@ describe('pendingAttachHmis storage', () => {
       JSON.stringify({ ...pending, createdAt: Date.now() - 8 * 24 * 60 * 60 * 1000 }),
     );
 
-    await expect(getPendingAttachHmis('note-1')).resolves.toBeNull();
+    await expect(getPendingAttachHmis('note-1', expected)).resolves.toBeNull();
     expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(
-      expect.stringContaining('note-1'),
+      expect.stringContaining('6e6f74652d31'),
     );
   });
 
   it('clears the note-scoped record once', async () => {
     vi.mocked(SecureStore.deleteItemAsync).mockResolvedValue(undefined);
 
-    await clearPendingAttachHmis('note-1');
+    await clearPendingAttachHmis('note-1', host);
 
     expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(1);
     expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(
-      expect.stringContaining('note-1'),
+      expect.stringContaining('6e6f74652d31'),
     );
   });
 });

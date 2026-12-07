@@ -105,38 +105,45 @@ function isPendingAttach(value: unknown): value is TPendingAttach {
   );
 }
 
-function storageKey(noteHmisId: string): string {
-  // SecureStore keys allow only [A-Za-z0-9_.-]. Percent-encoding a note id
-  // introduces '%', which makes the key invalid; replace each unsafe char with
-  // a hex escape that stays inside the alphabet.
-  const safe = noteHmisId.replace(
-    /[^\w.-]/g,
-    (char) => `_${char.charCodeAt(0).toString(16)}_`,
-  );
-
-  return `${KEY_PREFIX}${safe}`;
+function encodeKeyPart(value: string): string {
+  // SecureStore keys allow only [A-Za-z0-9_.-]. Hex-encode every code point so
+  // the mapping is injective, including '_' and '.'; the host is part of the
+  // key because note ids are only unique per Clarity instance.
+  return Array.from(value)
+    .map((char) => char.codePointAt(0)!.toString(16).padStart(2, '0'))
+    .join('');
 }
 
-async function rememberPendingKey(noteHmisId: string): Promise<void> {
+function storageKey(hmisBaseUrl: string, noteHmisId: string): string {
+  return `${KEY_PREFIX}${encodeKeyPart(hmisBaseUrl)}.${encodeKeyPart(
+    noteHmisId,
+  )}`;
+}
+
+async function rememberPendingKey(key: string): Promise<boolean> {
   try {
     const raw = await AsyncStorage.getItem(INDEX_KEY);
-    const ids: string[] = raw ? JSON.parse(raw) : [];
+    const keys: string[] = raw ? JSON.parse(raw) : [];
 
-    if (!ids.includes(noteHmisId)) {
-      await AsyncStorage.setItem(INDEX_KEY, JSON.stringify([...ids, noteHmisId]));
+    if (!keys.includes(key)) {
+      await AsyncStorage.setItem(INDEX_KEY, JSON.stringify([...keys, key]));
     }
+
+    return true;
   } catch {
-    // The record is still readable by note id; only sign-out cleanup is weaker.
+    // Without an index entry sign-out cannot find the record, so the caller
+    // must not report the pending attach as safely queued.
+    return false;
   }
 }
 
-async function forgetPendingKey(noteHmisId: string): Promise<void> {
+async function forgetPendingKey(key: string): Promise<void> {
   try {
     const raw = await AsyncStorage.getItem(INDEX_KEY);
     if (!raw) return;
 
-    const ids: string[] = JSON.parse(raw);
-    const next = ids.filter((id) => id !== noteHmisId);
+    const keys: string[] = JSON.parse(raw);
+    const next = keys.filter((entry) => entry !== key);
 
     if (next.length) {
       await AsyncStorage.setItem(INDEX_KEY, JSON.stringify(next));
@@ -148,23 +155,32 @@ async function forgetPendingKey(noteHmisId: string): Promise<void> {
   }
 }
 
-/**
- * Remember the attachments that did not finish after Clarity created the note.
- * The value is the only copy of what the user entered, so it goes to the
- * keychain, not AsyncStorage; it is deleted as soon as a retry succeeds.
- */
+async function deleteStoredKey(key: string): Promise<void> {
+  try {
+    await SecureStore.deleteItemAsync(key);
+  } catch {
+    // Nothing useful to do; the record still expires after 7 days.
+  }
+}
+
 export async function storePendingAttachHmis(
   pending: Omit<TPendingAttach, 'createdAt'> & { createdAt?: number },
 ): Promise<boolean> {
   try {
+    const key = storageKey(pending.hmisBaseUrl, pending.noteHmisId);
+
     await SecureStore.setItemAsync(
-      storageKey(pending.noteHmisId),
+      key,
       JSON.stringify({ ...pending, createdAt: Date.now() }),
       {
         keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
       },
     );
-    await rememberPendingKey(pending.noteHmisId);
+    if (!(await rememberPendingKey(key))) {
+      await deleteStoredKey(key);
+      return false;
+    }
+
     return true;
   } catch (error) {
     // The value is PHI; never log it. The caller still tells the user the
@@ -178,33 +194,38 @@ export async function storePendingAttachHmis(
 
 export async function getPendingAttachHmis(
   noteHmisId: string,
-  expected?: { clientHmisId: string; hmisBaseUrl: string },
+  expected: { clientHmisId: string; hmisBaseUrl: string },
 ): Promise<TPendingAttach | null> {
+  const key = storageKey(expected.hmisBaseUrl, noteHmisId);
+
   try {
-    const raw = await SecureStore.getItemAsync(storageKey(noteHmisId));
+    const raw = await SecureStore.getItemAsync(key);
 
     if (!raw) return null;
 
     const parsed: unknown = JSON.parse(raw);
 
     if (!isPendingAttach(parsed)) {
-      await clearPendingAttachHmis(noteHmisId);
+      await deleteStoredKey(key);
+      await forgetPendingKey(key);
 
       return null;
     }
 
     if (Date.now() - parsed.createdAt > MAX_AGE_MS) {
-      await clearPendingAttachHmis(noteHmisId);
+      await deleteStoredKey(key);
+      await forgetPendingKey(key);
 
       return null;
     }
 
+    // A mismatch means this key belongs to another client/host. Do not delete
+    // it: it is the only copy of that note's work and may still be recoverable
+    // under the host it was written against.
     if (
-      expected &&
-      (parsed.clientHmisId !== expected.clientHmisId ||
-        parsed.hmisBaseUrl !== expected.hmisBaseUrl)
+      parsed.clientHmisId !== expected.clientHmisId ||
+      parsed.hmisBaseUrl !== expected.hmisBaseUrl
     ) {
-      await clearPendingAttachHmis(noteHmisId);
       return null;
     }
 
@@ -216,14 +237,12 @@ export async function getPendingAttachHmis(
 
 export async function clearPendingAttachHmis(
   noteHmisId: string,
+  hmisBaseUrl: string,
 ): Promise<void> {
-  try {
-    await SecureStore.deleteItemAsync(storageKey(noteHmisId));
-  } catch {
-    // Nothing useful to do; the retry path clears it again on success.
-  }
+  const key = storageKey(hmisBaseUrl, noteHmisId);
 
-  await forgetPendingKey(noteHmisId);
+  await deleteStoredKey(key);
+  await forgetPendingKey(key);
 }
 
 /** Delete every pending record; called from the user-session teardown. */
@@ -232,8 +251,8 @@ export async function clearAllPendingAttachHmis(): Promise<void> {
     const raw = await AsyncStorage.getItem(INDEX_KEY);
     if (!raw) return;
 
-    const ids: string[] = JSON.parse(raw);
-    await Promise.all(ids.map((id) => clearPendingAttachHmis(id)));
+    const keys: string[] = JSON.parse(raw);
+    await Promise.all(keys.map((key) => deleteStoredKey(key)));
     await AsyncStorage.removeItem(INDEX_KEY);
   } catch {
     // Session teardown is best effort; the records still expire after 7 days.

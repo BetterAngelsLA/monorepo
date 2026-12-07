@@ -124,7 +124,11 @@ export function NoteCreateHmis(props: TProps) {
         },
         steps,
         onSaved: () => {
-          void clearPendingAttachHmis(submitStateRef.current.noteHmisId ?? '');
+          const noteHmisId = submitStateRef.current.noteHmisId;
+
+          if (noteHmisId) {
+            void clearPendingAttachHmis(noteHmisId, baseUrl);
+          }
 
           // The Interactions tab reads Clarity through react-query, not
           // Apollo, so the new note appears by invalidating that key.
