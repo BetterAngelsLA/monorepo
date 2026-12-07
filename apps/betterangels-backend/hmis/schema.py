@@ -90,12 +90,21 @@ def _client_address(request: Any) -> str:
     ``X-Forwarded-For`` when the proxy is known to append the real address;
     otherwise a caller could rotate the header and dodge the limit.
     """
-    if getattr(settings, "HMIS_TRUST_X_FORWARDED_FOR", False):
-        forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-        if forwarded:
-            return forwarded.split(",")[0].strip() or "unknown"
+    remote = request.META.get("REMOTE_ADDR") or "unknown"
 
-    return request.META.get("REMOTE_ADDR") or "unknown"
+    if getattr(settings, "HMIS_TRUST_X_FORWARDED_FOR", False):
+        forwarded = [
+            hop.strip()
+            for hop in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")
+            if hop.strip() and hop.strip() != remote
+        ]
+
+        # The rightmost hop is the one the nearest proxy appended. The leftmost
+        # is client-controlled and would give a spoofer a fresh bucket per call.
+        if forwarded:
+            return forwarded[-1]
+
+    return remote
 
 
 def _enforce_session_link_limit(request: Any) -> None:

@@ -172,6 +172,15 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
         with patch.object(settings, "HMIS_TRUST_X_FORWARDED_FOR", True, create=True):
             self.assertEqual(_client_address(request), "203.0.113.7")
 
+        spoofed = Mock(
+            META={
+                "REMOTE_ADDR": "10.0.0.1",
+                "HTTP_X_FORWARDED_FOR": "198.51.100.9, 203.0.113.7, 10.0.0.1",
+            }
+        )
+        with patch.object(settings, "HMIS_TRUST_X_FORWARDED_FOR", True, create=True):
+            self.assertEqual(_client_address(spoofed), "203.0.113.7")
+
         with patch.object(settings, "HMIS_TRUST_X_FORWARDED_FOR", False, create=True):
             self.assertEqual(_client_address(request), "10.0.0.1")
 
