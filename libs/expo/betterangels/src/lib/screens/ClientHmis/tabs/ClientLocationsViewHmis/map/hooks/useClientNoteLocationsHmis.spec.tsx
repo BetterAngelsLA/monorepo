@@ -1,7 +1,6 @@
 import { renderHook } from '@testing-library/react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HmisNoteLocationsCountDocument } from '../__generated__/locationsCount.generated';
-import { HmisNoteLocationsDocument } from '../__generated__/locations.generated';
 import { useClientNoteLocationsHmis } from './useClientNoteLocationsHmis';
 
 const mocks = vi.hoisted(() => ({
