@@ -12,7 +12,13 @@ const linkages = {
   location: {
     id: 'l1',
     point: [-118.24, 34.05],
-    address: { street: '1 Main St', city: 'LA', state: 'CA', zipCode: '90012' },
+    address: {
+      street: '1 Main St',
+      city: 'LA',
+      state: 'CA',
+      zipCode: '90012',
+      formattedAddress: '1 Main St, LA, CA 90012',
+    },
   },
   providedServices: [{ id: 's1', service: { id: 'svc1', label: 'Food' } }],
   requestedServices: [],
@@ -46,7 +52,7 @@ describe('noteToFormHmis', () => {
     expect(form.location).toMatchObject({
       latitude: 34.05,
       longitude: -118.24,
-      formattedAddress: '1 Main St, LA, CA, 90012',
+      formattedAddress: '1 Main St, LA, CA 90012',
     });
     expect(form.services?.PROVIDED?.serviceRequests).toEqual([
       { id: 's1', service: { id: 'svc1', label: 'Food' } },

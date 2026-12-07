@@ -136,16 +136,25 @@ export function NoteCreateHmis(props: TProps) {
         '[HmisNoteCreate] error:',
         error instanceof Error ? error.name : 'unknown error',
       );
+      const noteHmisId = submitStateRef.current.noteHmisId;
+
       // Clarity assigns the note id, so there is no transaction to roll back: a
       // failure after the note exists leaves it in Clarity with part of what we
-      // own attached. Say so, and let the retry finish the remaining steps
-      // against the note that is already there.
+      // own attached. Do not retry this step in place — rows before the failure
+      // may already exist. Send the user to the note to finish from a fresh read.
       showSnackbar({
-        message: submitStateRef.current.noteHmisId
-          ? 'The note was saved to Clarity, but some of its details were not. Try again to finish.'
+        message: noteHmisId
+          ? 'The note was saved to Clarity, but some of its details were not. Open the note to finish.'
           : 'Something went wrong. Please try again.',
         type: 'error',
       });
+
+      if (noteHmisId) {
+        router.replace({
+          pathname: '/notes-hmis/[id]',
+          params: { id: noteHmisId, clientHmisId },
+        });
+      }
     }
   };
 

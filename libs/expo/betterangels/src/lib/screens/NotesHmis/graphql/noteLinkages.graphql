@@ -8,6 +8,7 @@ query HmisNoteLinkages($clientHmisId: String!, $noteHmisId: String!) {
         city
         state
         zipCode
+        formattedAddress
       }
     }
     providedServices {
