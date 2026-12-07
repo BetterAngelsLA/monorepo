@@ -18,27 +18,10 @@ const mocks = vi.hoisted(() => ({
   captureAnalytics: vi.fn(),
   identify: vi.fn((ref: { id: string }) => `TaskType:${ref.id}`),
   modify: vi.fn(),
-  /**
-   * The mutation's `update(cache)` callback, captured from the options.
-   *
-   * The mocked hook never runs it, so a test that cares about the cache has to
-   * call it with the response the mutation returned.
-   */
-  updateCache: undefined as
-    ((cache: unknown, result: { data?: unknown }) => void) | undefined,
 }));
 
 vi.mock('@apollo/client/react', () => ({
-  useMutation: (
-    _document: unknown,
-    options?: {
-      update?: (cache: unknown, result: { data?: unknown }) => void;
-    },
-  ) => {
-    mocks.updateCache = options?.update;
-
-    return [mocks.mutate];
-  },
+  useMutation: () => [mocks.mutate],
   useApolloClient: () => ({
     cache: {
       identify: mocks.identify,
@@ -76,7 +59,6 @@ beforeEach(() => {
   mocks.modify.mockClear();
   mocks.onChange = undefined;
   mocks.value = undefined;
-  mocks.updateCache = undefined;
 });
 
 async function changeStatus(next = TaskStatusEnum.Completed) {
@@ -167,7 +149,13 @@ it('records nothing when the server returns no status', async () => {
   expect(mocks.value).toBe(TaskStatusEnum.ToDo);
 
   // The cache keeps the status it had too, so the pill and the list agree.
-  mocks.updateCache?.(
+  // `update(cache)` is an option of the mutate call, not of the hook, so the
+  // mocked mutation has to hand it back.
+  const mutateOptions = mocks.mutate.mock.calls[0][0] as {
+    update?: (cache: unknown, result: { data?: unknown }) => void;
+  };
+
+  mutateOptions.update?.(
     { identify: mocks.identify, modify: mocks.modify },
     response,
   );
