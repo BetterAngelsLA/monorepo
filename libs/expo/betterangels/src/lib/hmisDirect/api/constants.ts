@@ -10,6 +10,17 @@ export const HMIS_QUERY_KEY_ROOT = 'hmisDirect';
 export const CSRF_MISMATCH_PATTERN = /csrf token mismatch/i;
 
 /**
+ * Clarity's Yii CSRF cookie/header pair, and the endpoint that seeds it.
+ *
+ * Lives here rather than in `./csrfHmis` because both builds of that module
+ * have to export the same names while only the native one may import the
+ * cookie manager — see `./csrfHmis.web.ts`.
+ */
+export const CSRF_COOKIE_PATH = '/api1/csrf-cookie';
+export const CSRF_COOKIE_NAME = 'YII-XSRF-TOKEN';
+export const CSRF_HEADER_NAME = 'X-YII-XSRF-TOKEN';
+
+/**
  * HMIS (Clarity) web hosts — `/api1/*` is served by the web host, not the
  * `api-*` host from the `api_url` cookie (verified against sandbox:
  * `/api1/clients/long` 404s on the api host).

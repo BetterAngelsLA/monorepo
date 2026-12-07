@@ -284,7 +284,15 @@ jobs:
             echo "Success: The GraphQL schemas match!"
           fi
 
-          yarn nx affected -t generate-graphql-types
+          # Every codegen consumer, not `nx affected`.  These projects are driven
+          # by the backend through edges Nx cannot infer: `ba-platform-permissions`
+          # runs a Django management command (`generate_permission_enums`), and the
+          # rest read `apps/betterangels-backend/schema.graphql` from a codegen
+          # config.  A backend-only change therefore marks only
+          # `betterangels-backend` affected, so `affected` silently skips the
+          # committed artifact that just went stale (that is how a stale
+          # permission catalog reached main).  Running them all is ~5s.
+          yarn nx run-many -t generate-graphql-types
           TYPE_GEN_STATUS=$?
           git diff --exit-code;
           DIFF_STATUS=$?

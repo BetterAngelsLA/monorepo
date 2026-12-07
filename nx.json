@@ -3,13 +3,8 @@
   "cacheDirectory": ".nx/cache",
   "targetDefaults": {
     "build": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "production",
-        "^production"
-      ],
+      "dependsOn": ["^build"],
+      "inputs": ["production", "^production"],
       "cache": true
     },
     "test": [
@@ -20,17 +15,11 @@
         "filter": {
           "plugin": "@nx/vitest"
         },
-        "inputs": [
-          "...",
-          "{workspaceRoot}/tools/monorepo-image/Dockerfile"
-        ]
+        "inputs": ["...", "{workspaceRoot}/tools/monorepo-image/Dockerfile"]
       }
     ],
     "lint": {
-      "inputs": [
-        "default",
-        "{workspaceRoot}/eslint.config.mjs"
-      ],
+      "inputs": ["default", "{workspaceRoot}/eslint.config.mjs"],
       "cache": true
     },
     "typecheck": {
@@ -52,29 +41,17 @@
       "cache": true
     },
     "@nx/eslint:lint": {
-      "inputs": [
-        "default",
-        "{workspaceRoot}/eslint.config.mjs"
-      ],
+      "inputs": ["default", "{workspaceRoot}/eslint.config.mjs"],
       "cache": true
     },
     "@nx/js:swc": {
       "cache": true,
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "production",
-        "^production"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["production", "^production"]
     },
     "eas-build": {
       "cache": false,
-      "dependsOn": [
-        "write-eas-env",
-        "sync-deps",
-        "copy-lockfile"
-      ],
+      "dependsOn": ["write-eas-env", "sync-deps", "copy-lockfile"],
       "configurations": {
         "preview": {
           "profile": "preview"
@@ -166,6 +143,7 @@
       "include": [
         "apps/betterangels/**/*",
         "apps/betterangels-admin/**/*",
+        "apps/betterangels-web-e2e/**/*",
         "apps/shelter-e2e/**/*",
         "apps/shelter-web/**/*",
         "apps/wildfires/**/*",
