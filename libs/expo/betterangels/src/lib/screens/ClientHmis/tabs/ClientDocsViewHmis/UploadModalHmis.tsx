@@ -8,10 +8,12 @@ import {
   Form,
   LoadingView,
   MediaPicker,
+  UploadItemRow,
 } from '@monorepo/expo/shared/ui-components';
 import { readFileAsBase64 } from '@monorepo/expo/shared/utils';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { THmisClientProfile } from '../../../../apollo';
 import {
   CLIENT_FILES_QUERY_KEY,
@@ -57,6 +59,8 @@ type TProps = {
   closeModal: () => void;
 };
 
+type TUploadPhase = 'idle' | 'preparing' | 'uploading' | 'processing';
+
 export default function UploadModalHmis(props: TProps) {
   const { client, closeModal } = props;
 
@@ -65,7 +69,13 @@ export default function UploadModalHmis(props: TProps) {
     useState<TFileCategorySelection | null>(null);
 
   const [mediaPickerVisible, setMediaPickerVisible] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+  const [phase, setPhase] = useState<TUploadPhase>('idle');
+  const [progress, setProgress] = useState<{
+    bytesSent: number;
+    totalBytes: number;
+  } | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const isUploading = phase !== 'idle';
 
   const { showSnackbar } = useSnackbar();
   const { apiClient } = useHmisApiClient();
@@ -77,6 +87,10 @@ export default function UploadModalHmis(props: TProps) {
     error,
     loading: loadingCategoryMeta,
   } = useFileCategoryAndNamesHmis();
+
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
 
   if (error) {
     // The GraphQL error can carry the metadata payload; log its name only.
@@ -98,9 +112,11 @@ export default function UploadModalHmis(props: TProps) {
 
   async function onSubmit() {
     const clientHmisId = client?.uniqueIdentifier;
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
-      setIsUploading(true);
+      setPhase('preparing');
 
       if (!clientHmisId || !document || !fileSelection) {
         throw new Error('Missing client, document or file name/category');
@@ -132,23 +148,37 @@ export default function UploadModalHmis(props: TProps) {
 
       const fileBase64 = await readFileAsBase64(uri);
 
-      await apiClient.uploadClientFile(clientHmisId.trim(), {
-        clientFile: {
-          ref_category: parsedCategoryId,
-          ref_file_name: parsedSubCategoryId,
-          private: false,
-          ...(customFileName ? { name: customFileName } : {}),
-        },
-        base64_file_content: `data:${type};base64,${fileBase64}`,
-        file_name: name.trim(),
-      });
+      if (controller.signal.aborted) return;
 
-      queryClient.invalidateQueries({
+      setPhase('uploading');
+
+      await apiClient.uploadClientFile(
+        clientHmisId.trim(),
+        {
+          clientFile: {
+            ref_category: parsedCategoryId,
+            ref_file_name: parsedSubCategoryId,
+            private: false,
+            ...(customFileName ? { name: customFileName } : {}),
+          },
+          base64_file_content: `data:${type};base64,${fileBase64}`,
+          file_name: name.trim(),
+        },
+        {
+          signal: controller.signal,
+          onProgress: setProgress,
+          onBodySent: () => setPhase('processing'),
+        },
+      );
+
+      void queryClient.invalidateQueries({
         queryKey: CLIENT_FILES_QUERY_KEY,
       });
 
       closeModal();
     } catch (err) {
+      if (controller.signal.aborted) return;
+
       console.error('[UploadModalHmis] upload failed', {
         name: err instanceof Error ? err.name : 'unknown',
       });
@@ -158,13 +188,39 @@ export default function UploadModalHmis(props: TProps) {
       // cancel. No upload session: this flow blocks on its own overlay.
       showSnackbar({ message: toErrorMessage(err), type: 'error' });
     } finally {
-      setIsUploading(false);
+      setPhase('idle');
+      setProgress(null);
+      abortRef.current = null;
     }
   }
 
   return (
     <Form.Page
       showLoadingOverlay={isUploading}
+      loadingOverlayContent={
+        <View style={styles.progressOverlay}>
+          <UploadItemRow
+            filename={document?.name ?? 'Document'}
+            status={
+              phase === 'processing'
+                ? 'uploaded'
+                : phase === 'preparing'
+                  ? 'pending'
+                  : 'uploading'
+            }
+            progressPct={
+              phase === 'uploading' && progress && progress.totalBytes > 0
+                ? (progress.bytesSent / progress.totalBytes) * 100
+                : null
+            }
+            onCancel={
+              phase === 'uploading'
+                ? () => abortRef.current?.abort()
+                : undefined
+            }
+          />
+        </View>
+      }
       actionProps={
         document
           ? {
@@ -220,3 +276,10 @@ export default function UploadModalHmis(props: TProps) {
     </Form.Page>
   );
 }
+
+const styles = StyleSheet.create({
+  progressOverlay: {
+    width: '100%',
+    paddingHorizontal: 16,
+  },
+});

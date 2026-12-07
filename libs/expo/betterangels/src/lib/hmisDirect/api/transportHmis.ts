@@ -28,6 +28,12 @@ import { parseHmisBody } from './utils/parseHmisBody';
  * the raw response body) on success and failure alike — see
  * `HmisDirectRequestDebugInfo`.
  */
+export type THmisUploadOptions = {
+  signal?: AbortSignal;
+  onProgress?: (progress: { bytesSent: number; totalBytes: number }) => void;
+  onBodySent?: () => void;
+};
+
 export class HmisTransport {
   constructor(private readonly baseUrl: string) {}
 
@@ -94,6 +100,160 @@ export class HmisTransport {
         throw retryError;
       }
     }
+  }
+
+  /**
+   * The same write contract as `mutate`, but over XHR so the caller can show
+   * byte progress. `fetch` has no upload-progress event on React Native.
+   */
+  async upload<T>(
+    path: string,
+    body: unknown,
+    options: THmisUploadOptions = {},
+  ): Promise<HmisDirectRequestResult<T>> {
+    const send = (token: string | null) =>
+      this.requestWithXhr<T>(path, body, token, options);
+
+    const token = await readCsrfToken(this.baseUrl);
+
+    try {
+      return await send(token);
+    } catch (error) {
+      const isCsrfMismatch =
+        error instanceof ErrorHmisDirect &&
+        error.status === 403 &&
+        CSRF_MISMATCH_PATTERN.test(error.debugInfo.response ?? '');
+
+      if (!isCsrfMismatch) throw error;
+
+      const refreshed = await refreshCsrfToken(this.baseUrl);
+      if (!refreshed || refreshed === token) throw error;
+
+      try {
+        return await send(refreshed);
+      } catch (retryError) {
+        if (retryError instanceof ErrorHmisDirect) retryError.csrfRetried = true;
+        throw retryError;
+      }
+    }
+  }
+
+  private async requestWithXhr<T>(
+    path: string,
+    body: unknown,
+    csrfToken: string | null,
+    options: THmisUploadOptions,
+  ): Promise<HmisDirectRequestResult<T>> {
+    const url = `${this.baseUrl}${path}`;
+    const authHeaders = await getAuthHeadersHmis();
+    const requestContext: HmisDirectRequestContext = {
+      url,
+      hasAuthToken: !!authHeaders['Authorization'],
+      authDomain: await getHmisAuthDomainHost(),
+    };
+
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      let settled = false;
+
+      const fail = (error: unknown) => {
+        if (settled) return;
+        settled = true;
+        options.signal?.removeEventListener('abort', onAbort);
+        reject(error);
+      };
+
+      const finish = (result: HmisDirectRequestResult<T>) => {
+        if (settled) return;
+        settled = true;
+        options.signal?.removeEventListener('abort', onAbort);
+        resolve(result);
+      };
+
+      const onAbort = () => xhr.abort();
+
+      xhr.open('POST', url);
+      xhr.withCredentials = true;
+
+      Object.entries({ ...authHeaders, [HEADER_NAMES.USER_AGENT]: MODERN_BROWSER_USER_AGENT }).forEach(
+        ([key, value]) => xhr.setRequestHeader(key, value),
+      );
+      xhr.setRequestHeader(HEADER_NAMES.CONTENT_TYPE, HEADER_VALUES.CONTENT_TYPE_JSON);
+      if (csrfToken) xhr.setRequestHeader(CSRF_HEADER_NAME, csrfToken);
+
+      xhr.upload.onprogress = (event) => {
+        if (!event.lengthComputable) return;
+
+        options.onProgress?.({
+          bytesSent: event.loaded,
+          totalBytes: event.total,
+        });
+
+        if (event.total > 0 && event.loaded >= event.total) {
+          options.onBodySent?.();
+        }
+      };
+
+      xhr.onload = () => {
+        const responseText = xhr.responseText;
+        const debugInfo: HmisDirectRequestDebugInfo = {
+          ...requestContext,
+          status: xhr.status,
+          response: responseText,
+        };
+
+        if (xhr.status < 200 || xhr.status >= 300) {
+          fail(
+            this.buildApiError(
+              { status: xhr.status, statusText: xhr.statusText },
+              responseText,
+              debugInfo,
+            ),
+          );
+          return;
+        }
+
+        try {
+          finish({
+            data: parseHmisBody(responseText) as T,
+            debugInfo,
+          });
+        } catch (error) {
+          fail(error);
+        }
+      };
+
+      xhr.onerror = () => {
+        fail(
+          new ErrorHmisDirect('Network request failed', 0, {
+            ...requestContext,
+            response: null,
+            requestError: 'Network request failed',
+          }),
+        );
+      };
+
+      xhr.onabort = () => {
+        fail(
+          new ErrorHmisDirect('Upload cancelled', 0, {
+            ...requestContext,
+            response: null,
+            requestError: 'Upload cancelled',
+          }),
+        );
+      };
+
+      if (options.signal) {
+        if (options.signal.aborted) {
+          xhr.abort();
+          return;
+        }
+
+        options.signal.addEventListener('abort', onAbort);
+      }
+
+      xhr.send(JSON.stringify(body));
+    });
   }
 
   private async request<T>(
@@ -169,7 +329,7 @@ export class HmisTransport {
   }
 
   private buildApiError(
-    response: Response,
+    response: Pick<Response, 'status' | 'statusText'>,
     responseText: string | null,
     debugInfo: HmisDirectRequestDebugInfo,
   ): ErrorHmisDirect {

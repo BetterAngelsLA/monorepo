@@ -85,6 +85,7 @@ vi.mock('@monorepo/expo/shared/ui-components', () => ({
     },
   },
   LoadingView: () => null,
+  UploadItemRow: () => null,
   MediaPicker: (props: {
     isOpen: boolean;
     onFilesSelected?: (files: unknown[]) => void;
@@ -200,15 +201,19 @@ describe('UploadModalHmis', () => {
     await submit();
 
     expect(mocks.readFileAsBase64).toHaveBeenCalledWith('file://doc.pdf');
-    expect(mocks.uploadClientFile).toHaveBeenCalledWith('U-123', {
-      clientFile: {
-        ref_category: 1,
-        ref_file_name: 2,
-        private: false,
+    expect(mocks.uploadClientFile).toHaveBeenCalledWith(
+      'U-123',
+      {
+        clientFile: {
+          ref_category: 1,
+          ref_file_name: 2,
+          private: false,
+        },
+        base64_file_content: 'data:application/pdf;base64,base64data',
+        file_name: 'doc.pdf',
       },
-      base64_file_content: 'data:application/pdf;base64,base64data',
-      file_name: 'doc.pdf',
-    });
+      expect.objectContaining({ signal: expect.anything() }),
+    );
     expect(mocks.invalidateQueries).toHaveBeenCalledWith({
       queryKey: ['hmis', 'clientFiles'],
     });

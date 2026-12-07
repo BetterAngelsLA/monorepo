@@ -21,6 +21,7 @@ import type {
 } from '@monorepo/expo/shared/clients';
 import { ErrorHmisDirect } from './errors';
 import { HmisTransport } from './transportHmis';
+import type { THmisUploadOptions } from './transportHmis';
 import type {
   GetClientHistoryPayloadHmisDirect,
   GetClientHistoryResponseHmisDirect,
@@ -420,13 +421,15 @@ class ApiClient {
   uploadClientFile(
     clientId: string,
     payload: ClientFileUploadRequest,
+    options?: THmisUploadOptions,
   ): Promise<HmisDirectRequestResult<ClientFileUploadResponse>> {
-    return this.transport.mutate(
-      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
-        clientId,
-      )}/client-files`,
-      payload,
-    );
+    const path = `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+      clientId,
+    )}/client-files`;
+
+    return options
+      ? this.transport.upload(path, payload, options)
+      : this.transport.mutate(path, payload);
   }
 }
 
