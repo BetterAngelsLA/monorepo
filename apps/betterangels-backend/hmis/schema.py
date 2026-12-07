@@ -102,9 +102,9 @@ def _client_address(request: Any) -> str:
         # The rightmost hop is the one the nearest proxy appended. The leftmost
         # is client-controlled and would give a spoofer a fresh bucket per call.
         if forwarded:
-            return forwarded[-1]
+            return str(forwarded[-1])
 
-    return remote
+    return str(remote)
 
 
 def _enforce_session_link_limit(request: Any) -> None:
