@@ -377,17 +377,15 @@ it('can save again after a failed save', async () => {
 });
 
 it('reports the tasks an edit persisted, and only the new ones', async () => {
-  mocks.noteData = { note: noteFixture };
+  // The note already holds a task, and `editedTask()` is the form's untouched
+  // copy of it — so "only the new ones" has a persisted task to exclude.
+  mocks.noteData = { note: noteWithTask };
   mocks.createNote.mockResolvedValue({
     data: { updateNote: { id: 'note-1' } },
   });
   const view = await render(<NoteEditorScreen mode="edit" noteId="note-1" />);
 
-  // One added here, one the note already had.
-  await seedTasks([
-    draftTask('Call the client', 'task-flow-1'),
-    draftTask('Existing'),
-  ]);
+  await seedTasks([editedTask(), draftTask('Call the client', 'task-flow-1')]);
 
   await fireEvent.press(view.getByText('submit'));
 
@@ -404,6 +402,12 @@ it('reports the tasks an edit persisted, and only the new ones', async () => {
       flow_id: 'task-flow-1',
     },
   ]);
+
+  // The persisted task was left alone, so it is not an edit either.
+  expect(mocks.captureAnalytics).not.toHaveBeenCalledWith(
+    AnalyticsEvent.TaskUpdated,
+    expect.anything(),
+  );
 });
 
 it('reports a task added while creating the interaction', async () => {
