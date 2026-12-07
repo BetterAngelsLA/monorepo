@@ -112,6 +112,33 @@ describe('isScreenFieldVisible', () => {
     expect(isScreenFieldVisible(chronicTimes, values)).toBe(true);
   });
 
+  it('compares checkbox and date values the way Clarity writes them', () => {
+    const checkbox = field({
+      id: 9,
+      type: 1,
+      display_name: 'Checkbox dependent',
+      constraintConditions: "isEqualCondition('health_insurance','1')",
+    });
+    const dateField = field({
+      id: 10,
+      type: 1,
+      display_name: 'Date dependent',
+      constraintConditions: "isEqualCondition('move_in_date','2026-12-01')",
+    });
+
+    expect(isScreenFieldVisible(checkbox, { health_insurance: true })).toBe(
+      true,
+    );
+    expect(isScreenFieldVisible(checkbox, { health_insurance: false })).toBe(
+      false,
+    );
+    expect(
+      isScreenFieldVisible(dateField, {
+        move_in_date: new Date(2026, 11, 1),
+      }),
+    ).toBe(true);
+  });
+
   it('hides read-only computed fields', () => {
     expect(
       isScreenFieldVisible(
@@ -182,6 +209,30 @@ describe('buildHmisEnrolmentPayload', () => {
     expect(disabled).not.toContain('program_date');
     expect(disabled).not.toContain('prior_residence');
     expect(disabled).not.toContain('chronic_2');
+  });
+
+  it('keeps a statically hidden field at its seeded value', () => {
+    const hidden = field({
+      id: 11,
+      type: 1,
+      display_name: 'Hidden seed',
+      hidden: 1,
+      field: { name: 'enrollment_coc', ref_field_type: 10 },
+    });
+
+    const payload = buildHmisEnrolmentPayload({
+      programId: 11,
+      screenFields: [programDate, hidden],
+      emptyScreenValues: {
+        program_date: '2026-12-07',
+        enrollment_coc: 'Default',
+      },
+      answers: {},
+    });
+
+    expect(payload.screenValues.enrollment_coc).toBe('Default');
+    const disabled = JSON.parse(String(payload.screenValues.disabledFields));
+    expect(disabled).toContain('enrollment_coc');
   });
 
   it("writes a cleared prefilled field instead of leaving Clarity's seed", () => {

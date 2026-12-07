@@ -64,8 +64,16 @@ export function fieldIsRecommended(field: HmisDirectScreenField): boolean {
   return field.check === 1;
 }
 
-const stringValue = (value: unknown): string =>
-  value === null || value === undefined ? '' : String(value);
+const stringValue = (value: unknown): string => {
+  if (value === null || value === undefined) return '';
+  if (value === true) return '1';
+  if (value === false) return '0';
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? '' : format(value, 'yyyy-MM-dd');
+  }
+
+  return String(value);
+};
 
 function conditionFunctionMatches(
   fn: string,
@@ -305,9 +313,15 @@ export function buildHmisEnrolmentPayload(args: {
     if (!isScreenFieldVisible(field, screenValues)) {
       disabledFields.push(name);
 
-      // A field that was answered and then hidden must not submit its stale
-      // answer. Read-only fields are Clarity-computed; leave those alone.
-      if (!field.readonly) {
+      // A field that was answered and then hidden by a condition must not
+      // submit its stale answer. Statically hidden fields are different: the
+      // empty enrollment seeds them with defaults the POST expects, so leave
+      // those (and Clarity-computed read-only fields) alone.
+      const conditionHidden =
+        !!field.constraintConditions &&
+        !evaluateConstraintCondition(field.constraintConditions, screenValues);
+
+      if (conditionHidden && !field.readonly) {
         screenValues[name] = null;
       }
 
