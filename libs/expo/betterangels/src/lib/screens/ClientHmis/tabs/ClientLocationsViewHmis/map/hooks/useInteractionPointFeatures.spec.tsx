@@ -39,6 +39,7 @@ const locationResult = (
     loading: boolean;
     error: unknown;
     truncated: boolean;
+    datesIncomplete: boolean;
   }> = {},
 ) => ({
   interactions: [
@@ -48,6 +49,7 @@ const locationResult = (
   loading: false,
   error: null,
   truncated: false,
+  datesIncomplete: false,
   ...overrides,
 });
 
@@ -69,8 +71,7 @@ describe('useInteractionPointFeatures', () => {
       properties: { id: '420' },
     });
     expect(result.current.pointFeatures[1].geometry.coordinates).toEqual([
-      -118.25,
-      34.05,
+      -118.25, 34.05,
     ]);
   });
 
@@ -112,6 +113,17 @@ describe('useInteractionPointFeatures', () => {
     ).toBeUndefined();
   });
 
+  it('keeps datesIncomplete independent of truncated', async () => {
+    mocks.useClientNoteLocationsHmis.mockReturnValue(
+      locationResult({ truncated: false, datesIncomplete: true }),
+    );
+
+    const { result } = await renderFeatures('client-1');
+
+    expect(result.current.truncated).toBe(false);
+    expect(result.current.datesIncomplete).toBe(true);
+  });
+
   it('passes the list state through', async () => {
     const error = new Error('boom');
     mocks.useClientNoteLocationsHmis.mockReturnValue(
@@ -120,6 +132,7 @@ describe('useInteractionPointFeatures', () => {
         loading: true,
         error,
         truncated: true,
+        datesIncomplete: true,
       }),
     );
 
@@ -128,6 +141,7 @@ describe('useInteractionPointFeatures', () => {
     expect(result.current.loading).toBe(true);
     expect(result.current.error).toBe(error);
     expect(result.current.truncated).toBe(true);
+    expect(result.current.datesIncomplete).toBe(true);
     expect(result.current.interactions).toEqual([]);
   });
 });

@@ -61,6 +61,7 @@ export type AddressInput = {
 export type AddressType = {
   __typename: 'AddressType';
   city?: Maybe<Scalars['String']['output']>;
+  formattedAddress?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   state?: Maybe<Scalars['String']['output']>;
   street?: Maybe<Scalars['String']['output']>;
@@ -2414,6 +2415,7 @@ export type Query = {
   featureControls: FeatureControlData;
   hmisNoteLinkages: HmisNoteLinkagesType;
   hmisNoteLocations: Array<HmisNoteLocationType>;
+  hmisNoteLocationsCount: Scalars['Int']['output'];
   hmisProfile: HmisProfileType;
   hmisProfiles: HmisProfileTypeOffsetPaginated;
   interactionAuthors: InteractionAuthorTypeOffsetPaginated;
@@ -2544,6 +2546,11 @@ export type QueryHmisNoteLinkagesArgs = {
 
 
 export type QueryHmisNoteLocationsArgs = {
+  clientHmisId: Scalars['String']['input'];
+};
+
+
+export type QueryHmisNoteLocationsCountArgs = {
   clientHmisId: Scalars['String']['input'];
 };
 

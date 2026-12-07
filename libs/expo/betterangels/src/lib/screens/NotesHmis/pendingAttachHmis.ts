@@ -121,9 +121,17 @@ function storageKey(hmisBaseUrl: string, noteHmisId: string): string {
   )}`;
 }
 
-/** The pre-host key format, kept readable so a queued draft survives an update. */
+/** The pre-host key format, kept byte-for-byte so a queued draft survives an update. */
 function legacyStorageKey(noteHmisId: string): string {
-  return `${KEY_PREFIX}${encodeURIComponent(noteHmisId)}`;
+  // This is the exact encoder shipped before host-scoped keys. It preserves
+  // word characters and hex-escapes the rest with `_<code>_`; it is not the
+  // newer all-hex encoder and not `encodeURIComponent`.
+  const safe = noteHmisId.replace(
+    /[^\w.-]/g,
+    (char) => `_${char.charCodeAt(0).toString(16)}_`,
+  );
+
+  return `${KEY_PREFIX}${safe}`;
 }
 
 async function rememberPendingKey(key: string): Promise<boolean> {

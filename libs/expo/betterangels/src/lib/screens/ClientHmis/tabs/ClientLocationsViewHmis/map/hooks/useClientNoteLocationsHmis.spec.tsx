@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { HmisNoteLocationsCountDocument } from '../__generated__/locationsCount.generated';
 import { useClientNoteLocationsHmis } from './useClientNoteLocationsHmis';
 
 const mocks = vi.hoisted(() => ({
@@ -20,8 +21,9 @@ const point = (longitude: number, latitude: number) => ({
 
 const locations = (
   rows: { noteHmisId: string; location?: { point: number[] } | null }[],
+  count = rows.length,
 ) => ({
-  data: { hmisNoteLocations: rows },
+  data: { hmisNoteLocations: rows, hmisNoteLocationsCount: count },
   loading: false,
   error: null,
 });
@@ -29,7 +31,8 @@ const locations = (
 const notes = (
   rows: { id: number | string; date?: string | null }[],
   total = rows.length,
-) => ({ notes: rows, total });
+  hasMore = total > rows.length,
+) => ({ notes: rows, total, hasMore });
 
 const renderLocations = async (clientHmisId: string) =>
   await renderHook(() => useClientNoteLocationsHmis(clientHmisId));
@@ -61,9 +64,9 @@ describe('useClientNoteLocationsHmis', () => {
     ]);
   });
 
-  it('drops a location without a point and keeps a date-less row last', async () => {
-    // A row with no date must keep the backend's position rather than sort to
-    // the top — "no date" is not "most recent".
+  it('drops a location without a point and puts dated rows first', async () => {
+    // "No date" is not "most recent", and it must not take the index-0 slot
+    // used for the "Last Seen" label.
     mocks.useQuery.mockReturnValue(
       locations([
         { noteHmisId: '418', location: point(-118.25, 34.05) },
@@ -78,9 +81,30 @@ describe('useClientNoteLocationsHmis', () => {
     const { result } = await renderLocations('client-1');
 
     expect(result.current.interactions.map((i) => i.id)).toEqual([
-      '418',
       '420',
+      '418',
     ]);
+    // The null-location row is not a pin; the count still says it exists, so
+    // the map must warn rather than pretend every located row was drawn.
+    expect(result.current.truncated).toBe(true);
+  });
+
+  it('does not warn when unlocated rows are excluded from the server count', async () => {
+    mocks.useQuery.mockReturnValue(
+      locations(
+        [
+          { noteHmisId: '418', location: point(-118.25, 34.05) },
+          { noteHmisId: '999', location: null },
+        ],
+        1,
+      ),
+    );
+    mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }]));
+
+    const { result } = await renderLocations('client-1');
+
+    expect(result.current.interactions.map((i) => i.id)).toEqual(['418']);
+    expect(result.current.truncated).toBe(false);
   });
 
   it('gates the location query on the client id and passes it to the notes hook', async () => {
@@ -97,23 +121,75 @@ describe('useClientNoteLocationsHmis', () => {
     expect(mocks.useClientNotesHmis).toHaveBeenCalledWith('');
   });
 
-  it('reports truncation only when Clarity holds more notes than were fetched', async () => {
+  it('reports truncation when the server cap hid location rows', async () => {
+    mocks.useQuery.mockReturnValue(
+      locations([{ noteHmisId: '418', location: point(-118.25, 34.05) }], 3),
+    );
+    mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }], 1));
+
+    const { result } = await renderLocations('client-1');
+
+    expect(result.current.truncated).toBe(true);
+  });
+
+  it('sets datesIncomplete without claiming truncation when the notes page hides dates', async () => {
     mocks.useQuery.mockReturnValue(
       locations([{ noteHmisId: '418', location: point(-118.25, 34.05) }]),
     );
     mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }], 3));
 
-    const first = await renderLocations('client-1');
+    const { result } = await renderLocations('client-1');
 
-    expect(first.result.current.truncated).toBe(true);
+    expect(result.current.truncated).toBe(false);
+    expect(result.current.datesIncomplete).toBe(true);
+  });
 
-    mocks.useClientNotesHmis.mockReturnValue(
-      notes([{ id: '418' }, { id: '419' }, { id: '420' }], 3),
+  it('does not claim truncation when the count is absent', async () => {
+    mocks.useQuery.mockImplementation((document: unknown) =>
+      document === HmisNoteLocationsCountDocument
+        ? { data: undefined, loading: false, error: null }
+        : {
+            data: {
+              hmisNoteLocations: [
+                { noteHmisId: '418', location: point(-118.25, 34.05) },
+              ],
+            },
+            loading: false,
+            error: null,
+          },
     );
+    mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }], 1));
 
-    const second = await renderLocations('client-1');
+    const { result } = await renderLocations('client-1');
 
-    expect(second.result.current.truncated).toBe(false);
+    expect(result.current.truncated).toBe(false);
+  });
+
+  it('surfaces an unauthenticated count-query error', async () => {
+    const countError = Object.assign(new Error('Unauthorized'), {
+      graphQLErrors: [{ extensions: { code: 'UNAUTHENTICATED' } }],
+    });
+    mocks.useQuery.mockImplementation((document: unknown) =>
+      document === HmisNoteLocationsCountDocument
+        ? { data: undefined, loading: false, error: countError }
+        : locations([{ noteHmisId: '418', location: point(-118.25, 34.05) }]),
+    );
+    mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }], 1));
+
+    const { result } = await renderLocations('client-1');
+
+    expect(result.current.error).toBe(countError);
+  });
+
+  it('is not truncated when both counts are complete', async () => {
+    mocks.useQuery.mockReturnValue(
+      locations([{ noteHmisId: '418', location: point(-118.25, 34.05) }]),
+    );
+    mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }], 1));
+
+    const { result } = await renderLocations('client-1');
+
+    expect(result.current.truncated).toBe(false);
   });
 
   it('passes the list loading and error through', async () => {

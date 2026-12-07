@@ -43,7 +43,9 @@ describe('pendingAttachHmis storage', () => {
       '68747470733a2f2f636c61726974792e74657374',
     );
 
-    await expect(getPendingAttachHmis('note-1', expected)).resolves.toEqual(pending);
+    await expect(getPendingAttachHmis('note-1', expected)).resolves.toEqual(
+      pending,
+    );
     expect(get.mock.calls[0][0]).toBe(set.mock.calls[0][0]);
   });
 
@@ -77,6 +79,28 @@ describe('pendingAttachHmis storage', () => {
     expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
   });
 
+  it('reads the exact pre-host key for an id with unsafe characters', async () => {
+    const legacy = { ...pending, noteHmisId: 'note/1' };
+    const get = vi.mocked(SecureStore.getItemAsync);
+    vi.mocked(SecureStore.setItemAsync).mockResolvedValue(undefined);
+    vi.mocked(SecureStore.deleteItemAsync).mockResolvedValue(undefined);
+    get.mockImplementation((key: string) =>
+      Promise.resolve(
+        key === 'hmis.pending-note-attach.note_2f_1'
+          ? JSON.stringify(legacy)
+          : null,
+      ),
+    );
+
+    await expect(
+      getPendingAttachHmis('note/1', {
+        clientHmisId: 'client-1',
+        hmisBaseUrl: host,
+      }),
+    ).resolves.toEqual(legacy);
+    expect(get).toHaveBeenCalledWith('hmis.pending-note-attach.note_2f_1');
+  });
+
   it('migrates a legacy host-less record onto the current host key', async () => {
     const { hmisBaseUrl: _host, ...legacy } = pending;
     const set = vi.mocked(SecureStore.setItemAsync);
@@ -98,8 +122,9 @@ describe('pendingAttachHmis storage', () => {
     );
     expect(del).toHaveBeenCalled();
     expect(
-      del.mock.calls.every(([key]) =>
-        !String(key).includes('68747470733a2f2f636c61726974792e74657374'),
+      del.mock.calls.every(
+        ([key]) =>
+          !String(key).includes('68747470733a2f2f636c61726974792e74657374'),
       ),
     ).toBe(true);
   });
@@ -132,7 +157,10 @@ describe('pendingAttachHmis storage', () => {
 
   it('prunes a record older than a week', async () => {
     vi.mocked(SecureStore.getItemAsync).mockResolvedValue(
-      JSON.stringify({ ...pending, createdAt: Date.now() - 8 * 24 * 60 * 60 * 1000 }),
+      JSON.stringify({
+        ...pending,
+        createdAt: Date.now() - 8 * 24 * 60 * 60 * 1000,
+      }),
     );
 
     await expect(getPendingAttachHmis('note-1', expected)).resolves.toBeNull();

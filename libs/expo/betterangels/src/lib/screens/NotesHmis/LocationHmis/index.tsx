@@ -66,7 +66,6 @@ export default function LocationComponentHmis(props: ILocationProps) {
 
   return (
     <FieldCard
-      required
       mb="xs"
       error={error}
       setExpanded={() => {

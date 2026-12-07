@@ -6,8 +6,14 @@ import {
 } from '../NoteCreateHmis/__generated__/ServiceRequestHmis.generated';
 import { UpsertHmisNoteLocationHmisDocument } from '../NoteCreateHmis/__generated__/upsertHmisNoteLocation.generated';
 import type { LocationDraft } from '../NoteFormHmis';
+import { throwOnOperationInfoHmis } from './operationInfoHmis';
 import splitBucket, { TBucket } from './splitBucket';
 import { useApplyTasks } from './useApplyTasks';
+
+export const SERVICE_REQUEST_TYPES_HMIS = [
+  ServiceRequestTypeEnum.Provided,
+  ServiceRequestTypeEnum.Requested,
+] as const;
 
 /**
  * Writes the BetterAngels-owned parts of a note around its Clarity id.
@@ -20,9 +26,7 @@ export function useApplyNoteLinksHmis(clientHmisId: string) {
     UpsertHmisNoteLocationHmisDocument,
   );
   const [deleteService] = useMutation(RemoveServiceRequestHmisDocument);
-  const [createServiceRequest] = useMutation(
-    CreateServiceRequestHmisDocument,
-  );
+  const [createServiceRequest] = useMutation(CreateServiceRequestHmisDocument);
   const { applyTasks } = useApplyTasks();
 
   async function applyLocation(
@@ -51,6 +55,11 @@ export function useApplyNoteLinksHmis(clientHmisId: string) {
     if (locationResponse.error) {
       throw new Error(locationResponse.error.message);
     }
+
+    throwOnOperationInfoHmis(
+      locationResponse.data?.upsertHmisNoteLocation,
+      'The location could not be attached.',
+    );
   }
 
   async function applyServices(
@@ -62,7 +71,7 @@ export function useApplyNoteLinksHmis(clientHmisId: string) {
       splitBucket(bucket);
 
     for (const s of toCreateStandard) {
-      await createServiceRequest({
+      const result = await createServiceRequest({
         variables: {
           data: {
             clientHmisId,
@@ -72,18 +81,28 @@ export function useApplyNoteLinksHmis(clientHmisId: string) {
           },
         },
       });
+
+      throwOnOperationInfoHmis(
+        result.data?.createHmisNoteServiceRequest,
+        'A service could not be attached.',
+      );
     }
 
     for (const s of toDeleteStandard) {
-      await deleteService({
+      const result = await deleteService({
         variables: {
           data: { serviceRequestId: s.serviceRequestId, noteHmisId },
         },
       });
+
+      throwOnOperationInfoHmis(
+        result.data?.removeHmisNoteServiceRequest,
+        'A service could not be removed.',
+      );
     }
 
     for (const o of toCreateOther) {
-      await createServiceRequest({
+      const result = await createServiceRequest({
         variables: {
           data: {
             clientHmisId,
@@ -93,14 +112,24 @@ export function useApplyNoteLinksHmis(clientHmisId: string) {
           },
         },
       });
+
+      throwOnOperationInfoHmis(
+        result.data?.createHmisNoteServiceRequest,
+        'A service could not be attached.',
+      );
     }
 
     for (const o of toDeleteOther) {
-      await deleteService({
+      const result = await deleteService({
         variables: {
           data: { serviceRequestId: o.serviceRequestId, noteHmisId },
         },
       });
+
+      throwOnOperationInfoHmis(
+        result.data?.removeHmisNoteServiceRequest,
+        'A service could not be removed.',
+      );
     }
   }
 
