@@ -89,6 +89,7 @@ export default function DocumentsHmis({
               onPress={handlePress}
               clientId={clientId}
               disabled={deletingIds.has(file.id)}
+              testId={`hmis-document-${file.id}`}
             />
           ))}
         </View>
