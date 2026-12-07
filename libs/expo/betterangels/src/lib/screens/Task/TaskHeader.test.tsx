@@ -130,20 +130,27 @@ it('reports the edit form opening without a creation journey', async () => {
   expect(mocks.showModalScreen).toHaveBeenCalled();
 });
 
-it('reports a persisted edit', async () => {
+/** Every capture of `event`, so a one-argument call can be asserted exactly. */
+function captures(event: string) {
+  return mocks.captureAnalytics.mock.calls.filter(([name]) => name === event);
+}
+
+it('reports a content edit without calling it a transition', async () => {
+  mocks.formValues = { ...mocks.formValues, description: 'Left a voicemail' };
   mocks.updateTask.mockResolvedValue(confirmedUpdate(TaskStatusEnum.ToDo));
 
   const { close, content } = await openForm();
 
   await fireEvent.press(content.getByText('submit task form'));
 
-  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
-    AnalyticsEvent.TaskUpdated,
-  );
+  expect(captures(AnalyticsEvent.TaskUpdated)).toEqual([
+    [AnalyticsEvent.TaskUpdated, { source: TaskStatusUpdateSource.TaskForm }],
+  ]);
+  expect(captures(AnalyticsEvent.TaskStatusUpdated)).toEqual([]);
   expect(close).toHaveBeenCalled();
 });
 
-it('reports a status the form changed', async () => {
+it('reports a status change without calling it an edit', async () => {
   mocks.formValues = { ...mocks.formValues, status: TaskStatusEnum.Completed };
   mocks.updateTask.mockResolvedValue(confirmedUpdate(TaskStatusEnum.Completed));
 
@@ -151,33 +158,46 @@ it('reports a status the form changed', async () => {
 
   await fireEvent.press(content.getByText('submit task form'));
 
-  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
-    AnalyticsEvent.TaskStatusUpdated,
-    {
-      from: 'to_do',
-      to: 'completed',
-      source: TaskStatusUpdateSource.TaskForm,
-    },
-  );
+  expect(captures(AnalyticsEvent.TaskStatusUpdated)).toEqual([
+    [
+      AnalyticsEvent.TaskStatusUpdated,
+      {
+        from: 'to_do',
+        to: 'completed',
+        source: TaskStatusUpdateSource.TaskForm,
+      },
+    ],
+  ]);
+  expect(captures(AnalyticsEvent.TaskUpdated)).toEqual([]);
 });
 
-it('does not report a status change when the form left it alone', async () => {
+it('reports both when the save changes content and status', async () => {
+  mocks.formValues = {
+    ...mocks.formValues,
+    description: 'Left a voicemail',
+    status: TaskStatusEnum.InProgress,
+  };
+  mocks.updateTask.mockResolvedValue(
+    confirmedUpdate(TaskStatusEnum.InProgress),
+  );
+
+  const { content } = await openForm();
+
+  await fireEvent.press(content.getByText('submit task form'));
+
+  expect(captures(AnalyticsEvent.TaskUpdated)).toHaveLength(1);
+  expect(captures(AnalyticsEvent.TaskStatusUpdated)).toHaveLength(1);
+});
+
+it('reports nothing when the save changes nothing', async () => {
   mocks.updateTask.mockResolvedValue(confirmedUpdate(TaskStatusEnum.ToDo));
 
   const { content } = await openForm();
 
   await fireEvent.press(content.getByText('submit task form'));
 
-  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
-    AnalyticsEvent.TaskUpdated,
-  );
-  // `task_updated` is a one-argument capture, so match on the event name
-  // rather than on an argument list a no-op call could never satisfy.
-  expect(
-    mocks.captureAnalytics.mock.calls.filter(
-      ([event]) => event === AnalyticsEvent.TaskStatusUpdated,
-    ),
-  ).toEqual([]);
+  expect(captures(AnalyticsEvent.TaskUpdated)).toEqual([]);
+  expect(captures(AnalyticsEvent.TaskStatusUpdated)).toEqual([]);
 });
 
 it('reports neither event when the edit is refused', async () => {
@@ -194,13 +214,8 @@ it('reports neither event when the edit is refused', async () => {
 
   await fireEvent.press(content.getByText('submit task form'));
 
-  expect(
-    mocks.captureAnalytics.mock.calls.filter(
-      ([event]) =>
-        event === AnalyticsEvent.TaskUpdated ||
-        event === AnalyticsEvent.TaskStatusUpdated,
-    ),
-  ).toEqual([]);
+  expect(captures(AnalyticsEvent.TaskUpdated)).toEqual([]);
+  expect(captures(AnalyticsEvent.TaskStatusUpdated)).toEqual([]);
   expect(mocks.showSnackbar).toHaveBeenCalled();
   expect(close).not.toHaveBeenCalled();
 });

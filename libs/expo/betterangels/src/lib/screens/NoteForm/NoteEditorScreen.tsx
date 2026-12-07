@@ -30,6 +30,11 @@ import { InteractionsDocument } from '../../ui-components/InteractionList';
 import NoteForm from './NoteForm';
 import { reportPersistedTasks } from './reportPersistedTasks';
 import {
+  type PersistedTasks,
+  reportTaskEdits,
+  snapshotPersistedTasks,
+} from './reportTaskEdits';
+import {
   NOTE_FORM_EMPTY_STATE,
   NoteFormSchema,
   TNoteFormInputs,
@@ -96,12 +101,23 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
 
   const hasSeededForm = useRef(false);
 
+  /**
+   * The tasks the form loaded, so a save can report what it changed.
+   *
+   * Empty in create mode, where every task is new and reported as a creation.
+   */
+  const seededTasks = useRef<PersistedTasks>(new Map());
+
   useEffect(() => {
     if (hasSeededForm.current || !data?.note || isCreateMode) {
       return;
     }
     hasSeededForm.current = true;
-    reset(formDataFromNote(data.note));
+
+    const seeded = formDataFromNote(data.note);
+
+    seededTasks.current = snapshotPersistedTasks(seeded.tasks);
+    reset(seeded);
   }, [data, isCreateMode, reset]);
 
   const form = watch();
@@ -228,6 +244,7 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
         // interaction is saved. The update branch below reports them the
         // same way, since an edit persists them too.
         reportPersistedTasks(formValues.tasks, reportedTaskFlowIds.current);
+        reportTaskEdits(formValues.tasks, seededTasks.current);
 
         await apolloClient.refetchQueries({
           include: [InteractionsDocument],
@@ -258,6 +275,10 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
         // the edit path's counterpart to the create branch above: without it a
         // task added while editing shows as started and never completed.
         reportPersistedTasks(formValues.tasks, reportedTaskFlowIds.current);
+
+        // Editing a task the interaction already had is a change the save
+        // persisted, not a creation — `reportTaskEdits` owns that half.
+        reportTaskEdits(formValues.tasks, seededTasks.current);
       }
 
       if (isSubmitted) {

@@ -115,15 +115,21 @@ export const AnalyticsEvent = {
   /** The task was successfully persisted. */
   TaskCreated: 'task_created',
   /**
-   * An existing task was updated through its edit form.
+   * An existing task was updated through a form.
    *
-   * The completion for `task_form_opened { mode: edit }`, which otherwise has
-   * no end. It carries no properties while the task detail is the only surface
-   * that edits a task; a second one adds a required `source`, and that then
-   * forces every call site to choose.
+   * The completion for `task_form_opened { mode: edit }`. It reports only a
+   * change to something other than the status: a save that moves nothing but
+   * the status is `task_status_updated`, so the two are disjoint and a save
+   * that changes both reports both.
    */
   TaskUpdated: 'task_updated',
-  /** A task's status changed through one of the controls that set it. */
+  /**
+   * A task's status changed through one of the controls that set it.
+   *
+   * `to` is the status the server persisted; `from` is the status the control
+   * showed the worker, which is what the move means to them (a stale list can
+   * still show a status the row has since left).
+   */
   TaskStatusUpdated: 'task_status_updated',
 
   /* Shelter search (shared with shelter-web) ------------------------------- */
@@ -168,8 +174,7 @@ export function toAnalyticsValue<T extends string>(value: T): Lowercase<T> {
  * `ClientViewTabEnum`.
  */
 export type ClientProfileTabValue =
-  | Lowercase<ClientViewTabEnum>
-  | Lowercase<ClientHmisTabEnum>;
+  Lowercase<ClientViewTabEnum> | Lowercase<ClientHmisTabEnum>;
 
 /**
  * Where an interaction can be started.
@@ -233,12 +238,26 @@ export type TaskPersistence =
 export const TaskStatusUpdateSource = {
   TaskCard: 'task_card',
   TaskDetail: 'task_detail',
-  /** The status field in the task's edit form. */
+  /** The status field in the task's own edit form, opened from the detail. */
   TaskForm: 'task_form',
+  /** The task modal inside the interaction form. */
+  InteractionForm: 'interaction_form',
 } as const;
 
 export type TaskStatusUpdateSource =
   (typeof TaskStatusUpdateSource)[keyof typeof TaskStatusUpdateSource];
+
+/**
+ * The forms that can write a task's fields.
+ *
+ * Narrower than `TaskStatusUpdateSource`: a card or the detail's inline control
+ * can set a status but cannot edit a task, so neither may report a
+ * `task_updated`.
+ */
+export type TaskUpdateSource = Extract<
+  TaskStatusUpdateSource,
+  'task_form' | 'interaction_form'
+>;
 
 /** `TaskStatusEnum` as it appears on an event — see `toAnalyticsValue`. */
 export type TaskStatusValue = Lowercase<TaskStatusEnum>;
@@ -355,7 +374,9 @@ export type AnalyticsEventProperties = {
     flow_id: string;
     persistence: TaskPersistence;
   };
-  [AnalyticsEvent.TaskUpdated]: Record<string, never>;
+  [AnalyticsEvent.TaskUpdated]: {
+    source: TaskUpdateSource;
+  };
   [AnalyticsEvent.TaskStatusUpdated]: {
     from: TaskStatusValue;
     to: TaskStatusValue;
