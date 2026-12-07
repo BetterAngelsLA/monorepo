@@ -9,8 +9,11 @@ import {
   Button,
   DeleteModal,
   Form,
+  TextBold,
+  TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 import { useEffect, useRef, useState } from 'react';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import { ServiceRequestTypeEnum } from '../../../apollo';
@@ -64,6 +67,7 @@ export function NoteEditHmis(props: TProps) {
   const { handleSubmit, reset, formState } = methods;
 
   const [isDeleting, setIsDeleting] = useState(false);
+  const [partialSave, setPartialSave] = useState(false);
   const initialLocationRef = useRef<TNoteFormInputsHmis['location']>(undefined);
 
   const {
@@ -158,12 +162,12 @@ export function NoteEditHmis(props: TProps) {
         void apolloClient.refetchQueries({
           include: [HmisNoteLinkagesDocument],
         });
+        setPartialSave(true);
         showSnackbar({
           message:
             'The note was saved, but some details did not attach. Reopen it to finish.',
           type: 'error',
         });
-        router.back();
 
         return;
       }
@@ -237,7 +241,7 @@ export function NoteEditHmis(props: TProps) {
     );
   }
 
-  const disabled = formState.isSubmitting || isDeleting;
+  const disabled = formState.isSubmitting || isDeleting || partialSave;
 
   return (
     <FormProvider {...methods}>
@@ -248,9 +252,26 @@ export function NoteEditHmis(props: TProps) {
           disabled,
         }}
       >
+        {partialSave && (
+          <View style={styles.partialSave}>
+            <TextBold size="sm">The note was saved</TextBold>
+            <TextRegular size="sm">
+              Some details did not attach. Reopen the note to finish them.
+            </TextRegular>
+            <Button
+              title="Back to note"
+              variant="primary"
+              size="full"
+              fontSize="sm"
+              accessibilityHint="returns to the note"
+              onPress={router.back}
+            />
+          </View>
+        )}
+
         <NoteFormHmis
           clientHmisId={clientHmisId}
-          disabled={isDeleting}
+          disabled={isDeleting || partialSave}
           editing
         />
 
@@ -273,3 +294,13 @@ export function NoteEditHmis(props: TProps) {
     </FormProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  partialSave: {
+    gap: 8,
+    padding: 12,
+    marginBottom: 12,
+    borderRadius: 8,
+    backgroundColor: '#FFF5E5',
+  },
+});
