@@ -245,7 +245,15 @@ export class HmisTransport {
 
       if (options.signal) {
         if (options.signal.aborted) {
-          xhr.abort();
+          // Some native XHR implementations do not call onabort for a request
+          // that was never sent, which would leave this promise pending.
+          fail(
+            new ErrorHmisDirect('Upload cancelled', 0, {
+              ...requestContext,
+              response: null,
+              requestError: 'Upload cancelled',
+            }),
+          );
           return;
         }
 

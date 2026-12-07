@@ -212,7 +212,11 @@ describe('UploadModalHmis', () => {
         base64_file_content: 'data:application/pdf;base64,base64data',
         file_name: 'doc.pdf',
       },
-      expect.objectContaining({ signal: expect.anything() }),
+      expect.objectContaining({
+        signal: expect.anything(),
+        onProgress: expect.any(Function),
+        onBodySent: expect.any(Function),
+      }),
     );
     expect(mocks.invalidateQueries).toHaveBeenCalledWith({
       queryKey: ['hmis', 'clientFiles'],

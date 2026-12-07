@@ -42,6 +42,10 @@ function toErrorMessage(err: unknown): string {
   }
 
   if (err instanceof ErrorHmisDirect) {
+    if (err.debugInfo?.requestError === 'Network request failed') {
+      return 'Upload failed. Check your connection and try again.';
+    }
+
     if (err.status === 401) {
       return 'Your HMIS session has expired. Please log in again.';
     }
@@ -201,20 +205,16 @@ export default function UploadModalHmis(props: TProps) {
         <View style={styles.progressOverlay}>
           <UploadItemRow
             filename={document?.name ?? 'Document'}
-            status={
-              phase === 'processing'
-                ? 'uploaded'
-                : phase === 'preparing'
-                  ? 'pending'
-                  : 'uploading'
-            }
+            status={phase === 'preparing' ? 'pending' : 'uploading'}
             progressPct={
-              phase === 'uploading' && progress && progress.totalBytes > 0
-                ? (progress.bytesSent / progress.totalBytes) * 100
-                : null
+              phase === 'processing'
+                ? 100
+                : phase === 'uploading' && progress && progress.totalBytes > 0
+                  ? (progress.bytesSent / progress.totalBytes) * 100
+                  : null
             }
             onCancel={
-              phase === 'uploading'
+              phase !== 'idle'
                 ? () => abortRef.current?.abort()
                 : undefined
             }
