@@ -54,10 +54,7 @@ export function HmisDocumentMenuSheet(props: TProps) {
 
   const deleteFile = async () => {
     if (!hmisId) {
-      showSnackbar({
-        message: 'Sorry, this document could not be deleted.',
-        type: 'error',
-      });
+      setModalState('closed');
       onClose();
 
       return;
@@ -69,10 +66,10 @@ export function HmisDocumentMenuSheet(props: TProps) {
 
     try {
       await apiClient.deleteClientFile(hmisId, fileId);
-      await queryClient.invalidateQueries({
+      showSnackbar({ message: 'Document deleted.', type: 'success' });
+      void queryClient.invalidateQueries({
         queryKey: CLIENT_FILES_QUERY_KEY,
       });
-      showSnackbar({ message: 'Document deleted.', type: 'success' });
     } catch (error) {
       if (isAuthErrorHmisDirect(error)) {
         await forceSignOut();
@@ -116,11 +113,11 @@ export function HmisDocumentMenuSheet(props: TProps) {
 
       <DeleteModal
         isVisible={modalState === 'confirmDelete'}
-        title={`Delete ${fileTypeLabel}?`}
-        body={`All data associated with this ${fileTypeLabel} will be deleted.`}
+        title={`Delete ${label}?`}
+        body="This removes the document from Clarity."
         onDelete={deleteFile}
         onCancel={() => setModalState('menuOpen')}
-        deleteableItemName={fileTypeLabel}
+        deleteableItemName={label}
       />
     </>
   );

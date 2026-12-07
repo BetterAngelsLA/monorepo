@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   showSnackbar: vi.fn(),
   forceSignOut: vi.fn(),
   onClose: vi.fn(),
+  navigate: vi.fn(),
 }));
 
 vi.mock('@monorepo/expo/shared/ui-components', async () => {
@@ -25,18 +26,29 @@ vi.mock('@monorepo/expo/shared/ui-components', async () => {
     DeleteModal: ({
       isVisible,
       onDelete,
+      onCancel,
     }: {
       isVisible: boolean;
       onDelete: () => void;
+      onCancel: () => void;
     }) =>
       isVisible
         ? React.createElement(
-            Pressable,
-            {
-              accessibilityLabel: 'confirm delete',
-              onPress: onDelete,
-            },
-            React.createElement(Text, null, 'confirm'),
+            React.Fragment,
+            null,
+            React.createElement(
+              Pressable,
+              {
+                accessibilityLabel: 'confirm delete',
+                onPress: onDelete,
+              },
+              React.createElement(Text, null, 'confirm'),
+            ),
+            React.createElement(
+              Pressable,
+              { accessibilityLabel: 'cancel delete', onPress: onCancel },
+              React.createElement(Text, null, 'cancel'),
+            ),
           )
         : null,
   };
@@ -49,19 +61,30 @@ vi.mock('../../../../ui-components/DocumentMenuSheet/DocumentMenu', async () => 
   return {
     DocumentMenu: ({
       onDelete,
+      onView,
     }: {
       onDelete: () => void;
+      onView: () => void;
     }) =>
       React.createElement(
-        Pressable,
-        { accessibilityLabel: 'delete image', onPress: onDelete },
-        React.createElement(Text, null, 'delete'),
+        React.Fragment,
+        null,
+        React.createElement(
+          Pressable,
+          { accessibilityLabel: 'delete image', onPress: onDelete },
+          React.createElement(Text, null, 'delete'),
+        ),
+        React.createElement(
+          Pressable,
+          { accessibilityLabel: 'view image', onPress: onView },
+          React.createElement(Text, null, 'view'),
+        ),
       ),
   };
 });
 
 vi.mock('expo-router', () => ({
-  useRouter: () => ({ navigate: vi.fn() }),
+  useRouter: () => ({ navigate: mocks.navigate }),
 }));
 
 vi.mock('@tanstack/react-query', () => ({
@@ -122,7 +145,33 @@ describe('HmisDocumentMenuSheet', () => {
     expect(mocks.onClose).toHaveBeenCalled();
   });
 
-  it('closes with an error when there is no client id to delete against', async () => {
+  it('navigates to the file view with the sheet params', async () => {
+    const view = await renderSheet();
+
+    fireEvent.press(view.getByLabelText('view image'));
+
+    expect(mocks.navigate).toHaveBeenCalledWith({
+      pathname: '/hmis-file/9',
+      params: {
+        label: 'Photo ID Card',
+        createdAt: '2026-12-06T00:00:00Z',
+        clientId: undefined,
+      },
+    });
+  });
+
+  it('returns to the menu when the confirmation is cancelled', async () => {
+    const view = await renderSheet();
+
+    fireEvent.press(view.getByLabelText('delete image'));
+    await waitFor(() => view.getByLabelText('cancel delete'));
+    fireEvent.press(view.getByLabelText('cancel delete'));
+
+    await waitFor(() => view.getByLabelText('delete image'));
+    expect(mocks.deleteClientFile).not.toHaveBeenCalled();
+  });
+
+  it('closes without a false failure when there is no client id', async () => {
     const view = await render(
       <HmisDocumentMenuSheet
         fileId={9}
@@ -137,13 +186,26 @@ describe('HmisDocumentMenuSheet', () => {
     await waitFor(() => view.getByLabelText('confirm delete'));
     fireEvent.press(view.getByLabelText('confirm delete'));
 
+    await waitFor(() => expect(mocks.onClose).toHaveBeenCalled());
+    expect(mocks.showSnackbar).not.toHaveBeenCalled();
+    expect(mocks.deleteClientFile).not.toHaveBeenCalled();
+  });
+
+  it('reports a non-auth delete failure without invalidating', async () => {
+    mocks.deleteClientFile.mockRejectedValue(new Error('boom'));
+    const view = await renderSheet();
+
+    fireEvent.press(view.getByLabelText('delete image'));
+    await waitFor(() => view.getByLabelText('confirm delete'));
+    fireEvent.press(view.getByLabelText('confirm delete'));
+
     await waitFor(() =>
       expect(mocks.showSnackbar).toHaveBeenCalledWith({
         message: 'Sorry, this document could not be deleted.',
         type: 'error',
       }),
     );
-    expect(mocks.deleteClientFile).not.toHaveBeenCalled();
+    expect(mocks.invalidateQueries).not.toHaveBeenCalled();
     expect(mocks.onClose).toHaveBeenCalled();
   });
 

@@ -93,13 +93,18 @@ export default function DocumentsHmis({
       )}
       {!!selected && (
         <HmisDocumentMenuSheet
+          key={selected.file.id}
           clientId={clientId}
           fileId={selected.file.id}
           fileTypeLabel={selected.fileTypeLabel}
           hmisId={hmisId}
           label={selected.label}
           createdAt={selected.createdAt}
-          onClose={() => setSelected(undefined)}
+          onClose={() =>
+            setSelected((current) =>
+              current?.file.id === selected.file.id ? undefined : current,
+            )
+          }
         />
       )}
     </Accordion>
