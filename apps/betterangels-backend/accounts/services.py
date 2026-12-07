@@ -642,10 +642,10 @@ def _all_role_defs() -> tuple[RoleDef, ...]:
     own cutover.
     """
     from accounts.groups import ORG_ADMIN_ROLES
-    from notes.groups import CASEWORKER_ROLE
+    from notes.groups import CASEWORKER_ROLE, HMIS_MEMBER_ROLE
     from shelters.groups import ROLES
 
-    return (*ROLES, *ORG_ADMIN_ROLES, CASEWORKER_ROLE)
+    return (*ROLES, *ORG_ADMIN_ROLES, CASEWORKER_ROLE, HMIS_MEMBER_ROLE)
 
 
 def _rename_legacy_group(group: Group) -> str:

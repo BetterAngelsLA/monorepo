@@ -1,7 +1,13 @@
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import { SearchBar, TextBold } from '@monorepo/expo/shared/ui-components';
-import { ElementType, useState } from 'react';
+import { router } from 'expo-router';
+import { ElementType, useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import {
+  InteractionCreationSource,
+  InteractionOriginScreen,
+  isFlowId,
+} from '../../analytics';
 import {
   ClientCard,
   ClientProfileList,
@@ -10,8 +16,36 @@ import {
   HorizontalContainer,
 } from '../../ui-components';
 
-export function ClientsAddInteraction({ Logo }: { Logo: ElementType }) {
+type TProps = {
+  Logo: ElementType;
+  /** Carried from the blue-plus row; absent on a direct link. */
+  interactionFlowId?: string;
+  interactionOriginScreen?: InteractionOriginScreen;
+};
+
+export function ClientsAddInteraction({
+  Logo,
+  interactionFlowId,
+  interactionOriginScreen,
+}: TProps) {
   const [search, setSearch] = useState('');
+
+  // A hand-edited URL must not turn an arbitrary string into an event property.
+  const flowId = isFlowId(interactionFlowId) ? interactionFlowId : undefined;
+
+  /**
+   * The picker owns the id it was opened with.
+   *
+   * Retiring it when a client is chosen — rather than on mount — is what stops
+   * a second pick from reusing a journey that already completed. The pick is
+   * recorded as `interaction_form_opened` (source `blue_plus`), i.e. the step
+   * that follows the sheet's `interaction_add_pressed`; clearing on mount would
+   * let the first pick mint a fresh id and orphan that start. A re-pick has no
+   * id, so it starts a journey of its own — the sheet's journey already ended.
+   */
+  const consumeInteractionFlowId = useCallback(() => {
+    router.setParams({ interactionFlowId: undefined });
+  }, []);
 
   return (
     <View style={styles.container}>
@@ -41,7 +75,15 @@ export function ClientsAddInteraction({ Logo }: { Logo: ElementType }) {
             search,
           }}
           renderItem={(client) => (
-            <CreateClientInteractionBtn clientProfileId={client.id}>
+            <CreateClientInteractionBtn
+              clientProfileId={client.id}
+              source={InteractionCreationSource.BluePlus}
+              flowId={flowId}
+              originScreen={
+                interactionOriginScreen ?? InteractionOriginScreen.Clients
+              }
+              beforeAction={flowId ? consumeInteractionFlowId : undefined}
+            >
               <ClientCard type="card" client={client} />
             </CreateClientInteractionBtn>
           )}

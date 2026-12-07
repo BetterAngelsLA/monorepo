@@ -1,20 +1,23 @@
 import type { ReactElement } from 'react';
-import { HmisClientProfileType } from '../../../../apollo';
+import { THmisClientProfile } from '../../../../apollo';
 import { ClientProfileSectionEnum } from '../../../../screenRouting';
+import { ClientHmisTabEnum, TClientHmisTab } from '../../clientHmisTab';
 import { ClientViewTabEnum } from '../../../Client/clientViewTab';
 import { ClientDocsViewHmis } from '../ClientDocsViewHmis';
+import { ClientHistoryViewHmis } from '../ClientHistoryViewHmis';
 import { ClientInteractionsViewHmis } from '../ClientInteractionsViewHmis';
 import { ClientLocationsViewHmis } from '../ClientLocationsViewHmis';
 import { ClientProfileViewHmis } from '../ClientProfileViewHmis';
+import { ClientProgramsViewHmis } from '../ClientProgramsViewHmis';
 import { ClientTasksViewHmis } from '../ClientTasksViewHmis';
 
 type RenderArgs = {
-  client?: HmisClientProfileType;
+  client?: THmisClientProfile;
   openCard?: ClientProfileSectionEnum | null;
 };
 
 const tabRendererMap: Partial<
-  Record<ClientViewTabEnum, (args: RenderArgs) => ReactElement | null>
+  Record<TClientHmisTab, (args: RenderArgs) => ReactElement | null>
 > = {
   [ClientViewTabEnum.Profile]: ({ client, openCard }) => (
     <ClientProfileViewHmis client={client} openCard={openCard} />
@@ -26,15 +29,21 @@ const tabRendererMap: Partial<
     <ClientInteractionsViewHmis client={client} />
   ),
   [ClientViewTabEnum.Locations]: ({ client }) => (
-    <ClientLocationsViewHmis clientProfileId={client?.id} />
+    <ClientLocationsViewHmis clientHmisId={client?.hmisId ?? undefined} />
   ),
   [ClientViewTabEnum.Tasks]: ({ client }) => (
     <ClientTasksViewHmis client={client} />
   ),
+  [ClientHmisTabEnum.History]: ({ client }) => (
+    <ClientHistoryViewHmis hmisClientId={client?.hmisId ?? ''} />
+  ),
+  [ClientHmisTabEnum.Programs]: ({ client }) => (
+    <ClientProgramsViewHmis hmisClientId={client?.hmisId ?? ''} />
+  ),
 };
 
 export function renderTabComponent(
-  tabKey: ClientViewTabEnum,
+  tabKey: TClientHmisTab,
   args: RenderArgs,
 ): ReactElement | null {
   const Component = tabRendererMap[tabKey];

@@ -20,13 +20,13 @@ export const useResetClientInteractionsMapStateHmis = () => {
         return nullStateHmis;
       }
 
-      const clientIdChanged = prev.clientProfileId !== newId;
+      const clientIdChanged = prev.clientHmisId !== newId;
 
       if (!clientIdChanged) {
         return prev;
       }
 
-      return { ...nullStateHmis, clientProfileId: newId };
+      return { ...nullStateHmis, clientHmisId: newId };
     });
   };
 };

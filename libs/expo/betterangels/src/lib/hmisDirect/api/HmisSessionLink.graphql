@@ -1,0 +1,10 @@
+mutation HmisSessionLink($cookies: String!) {
+  hmisSessionLink(cookies: $cookies) {
+    ... on HmisLoginSuccess {
+      __typename
+    }
+    ... on HmisLoginError {
+      message
+    }
+  }
+}

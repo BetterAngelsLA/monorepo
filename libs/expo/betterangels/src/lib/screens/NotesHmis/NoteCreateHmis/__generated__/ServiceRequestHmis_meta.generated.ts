@@ -21,8 +21,8 @@ export const removeServiceRequestHmisSuccessTypename: Extract<
   NonNullable<RemoveServiceRequestHmisMutation['removeHmisNoteServiceRequest']> extends readonly (infer _T)[]
     ? _T
     : NonNullable<RemoveServiceRequestHmisMutation['removeHmisNoteServiceRequest']>,
-  { __typename: 'HmisNoteType' }
->['__typename'] = 'HmisNoteType';
+  { __typename: 'DeletedObjectType' }
+>['__typename'] = 'DeletedObjectType';
 
 export const removeServiceRequestHmisMeta = {
   operationKey: removeServiceRequestHmisOperationKey,

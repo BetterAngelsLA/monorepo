@@ -1,9 +1,11 @@
+import { PlusIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { formatScalarDate } from '@monorepo/shared/scalars';
 import { Image } from 'expo-image';
 import { ReplayMask } from '../ReplayMask';
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import IconButton from '../IconButton';
 import TextRegular from '../TextRegular';
 
 interface IFileCardProps {
@@ -14,11 +16,20 @@ interface IFileCardProps {
   createdAt: string;
   testId?: string;
   disabled?: boolean;
+  onDelete?: () => void;
 }
 
 export function FileCard(props: IFileCardProps) {
-  const { onPress, url, filename, createdAt, thumbnail, testId, disabled } =
-    props;
+  const {
+    onPress,
+    url,
+    filename,
+    createdAt,
+    thumbnail,
+    testId,
+    disabled,
+    onDelete,
+  } = props;
 
   const content = (
     <>
@@ -49,7 +60,7 @@ export function FileCard(props: IFileCardProps) {
     </>
   );
 
-  return (
+  const row = (
     <Pressable
       onPress={onPress}
       testID={testId}
@@ -66,10 +77,37 @@ export function FileCard(props: IFileCardProps) {
       {content}
     </Pressable>
   );
+
+  if (!onDelete) {
+    return row;
+  }
+
+  return (
+    <View style={styles.rowWithAction}>
+      {row}
+      <IconButton
+        onPress={onDelete}
+        variant="secondary"
+        borderColor={Colors.NEUTRAL_LIGHT}
+        height="sm"
+        width="sm"
+        accessibilityLabel="delete document"
+        accessibilityHint="deletes this document"
+      >
+        <PlusIcon rotate="45deg" size={10} color={Colors.PRIMARY_EXTRA_DARK} />
+      </IconButton>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  rowWithAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacings.xs,
+  },
   row: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

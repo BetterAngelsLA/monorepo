@@ -22,11 +22,17 @@ export function useInitialLocation(
   const [defaultLocation] = useUserDefaultNoteLocation();
 
   const editingRef = useRef(editing);
-  editingRef.current = editing;
   const locationRef = useRef(location);
-  locationRef.current = location;
   const setValueRef = useRef(setValue);
-  setValueRef.current = setValue;
+
+  // Kept in an effect rather than assigned during render: writing a ref while
+  // rendering is what `react-hooks/refs` rejects, and the consumers below only
+  // read these after a commit. Declared first so it runs before them.
+  useEffect(() => {
+    editingRef.current = editing;
+    locationRef.current = location;
+    setValueRef.current = setValue;
+  });
 
   useEffect(() => {
     if (

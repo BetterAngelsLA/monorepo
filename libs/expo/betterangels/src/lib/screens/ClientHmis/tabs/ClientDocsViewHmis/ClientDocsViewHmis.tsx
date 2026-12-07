@@ -11,7 +11,7 @@ import {
 } from '@monorepo/expo/shared/ui-components';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView } from 'react-native';
-import { HmisClientProfileType } from '../../../../apollo';
+import { THmisClientProfile } from '../../../../apollo';
 import { useFileCategoryAndNamesHmis } from '../../../../hooks';
 import { useClientFiles } from '../../../../hooks/fileMetadataHmis';
 import { useModalScreen } from '../../../../providers';
@@ -22,24 +22,20 @@ import { groupFilesByCategory } from './groupFilesByCategory';
 export function ClientDocsViewHmis({
   client,
 }: {
-  client: HmisClientProfileType | undefined;
+  client: THmisClientProfile | undefined;
 }) {
   const { showModalScreen } = useModalScreen();
   const meta = useFileCategoryAndNamesHmis();
 
   useEffect(() => {
     if (meta.error) {
-      console.error(
-        '[ClientDocsViewHmis] File categories/names failed to load:',
-        meta.error,
-      );
+      console.error('[ClientDocsViewHmis] file categories/names failed', {
+        name: meta.error instanceof Error ? meta.error.name : 'unknown',
+      });
     }
   }, [meta.error]);
 
-  const filesQuery = useClientFiles(
-    client?.id,
-    client?.hmisId as string | undefined,
-  );
+  const filesQuery = useClientFiles(client?.hmisId as string | undefined);
 
   const isLoading = meta.loading || filesQuery.isLoading;
   const files = useMemo(() => filesQuery.data ?? [], [filesQuery.data]);

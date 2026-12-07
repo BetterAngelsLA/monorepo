@@ -6469,6 +6469,7 @@ __metadata:
     react-native-svg-transformer: "npm:1.5.2"
     react-native-walkthrough-tooltip: "npm:^1.6.0"
     react-native-web: "npm:0.21.2"
+    react-native-webview: "npm:13.16.1"
     react-native-worklets: "npm:0.10.1"
     react-refresh: "npm:^0.18.0"
     react-router: "npm:^7.18.5"
@@ -26439,6 +26440,19 @@ __metadata:
     react: ^18.0.0 || ^19.0.0
     react-dom: ^18.0.0 || ^19.0.0
   checksum: 10/32f785541660c25326d6ef863afb7b07259b884c2faf083b2d9ea44677bf2423a5b805478f83531be7c9b0260d98997def720000c033d178fd55fecfe6336211
+  languageName: node
+  linkType: hard
+
+"react-native-webview@npm:13.16.1":
+  version: 13.16.1
+  resolution: "react-native-webview@npm:13.16.1"
+  dependencies:
+    escape-string-regexp: "npm:^4.0.0"
+    invariant: "npm:2.2.4"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: 10/3b97550ccc7ad3f205342a9bdea31c83b2d8b9ab011d76a30a8b8f7a2738a0579238b1502bd0101e6210b3af6037dca8cf38276ad1705687d72a8fd3ed0138dd
   languageName: node
   linkType: hard
 

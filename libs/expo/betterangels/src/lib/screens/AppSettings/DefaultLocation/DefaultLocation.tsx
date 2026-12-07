@@ -1,11 +1,12 @@
 import { LocationPinIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import {
   FieldCard,
   MapLocationPicker,
   PROVIDER_GOOGLE,
+  ReplayMask,
   TextBold,
   TextMedium,
   TextRegular,
@@ -110,7 +111,10 @@ export function DefaultLocation() {
           defaultLocation.latitude
         ) && (
           <>
-            <View style={{ paddingBottom: Spacings.md }}>
+            {/* `MapView` is the raw native map, not `MapViewport`: a map is
+                drawn by its own layer and passes through PostHog's masking, so
+                without this the pinned location is recorded as pixels. */}
+            <ReplayMask style={{ paddingBottom: Spacings.md }}>
               <MapView
                 zoomEnabled={false}
                 scrollEnabled={false}
@@ -133,7 +137,7 @@ export function DefaultLocation() {
                   <LocationPinIcon size="2xl" />
                 </Marker>
               </MapView>
-            </View>
+            </ReplayMask>
           </>
         )}
       </FieldCard>

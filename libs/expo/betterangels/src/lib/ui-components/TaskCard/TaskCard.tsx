@@ -10,18 +10,16 @@ import TaskCardClient from './TaskCardClient';
 
 type TaskCardVariant = 'default' | 'withoutClient';
 
-export type TClientProfileKind = 'clientProfile' | 'hmisClientProfile';
-
 type TaskCardProps = {
   task: TaskType;
   onPress?: (task: TaskType) => void;
-  onClientPress?: (clientProfileId: string, kind: TClientProfileKind) => void;
+  onClientPress?: (clientProfileId: string) => void;
   variant?: TaskCardVariant;
 };
 
 export function TaskCard(props: TaskCardProps) {
   const { task, onPress, onClientPress, variant = 'default' } = props;
-  const { clientProfile, hmisClientProfile } = task;
+  const { clientProfile } = task;
 
   return (
     <View style={styles.container}>
@@ -49,22 +47,7 @@ export function TaskCard(props: TaskCardProps) {
               profilePhotoUrl={clientProfile.profilePhoto?.url}
               onPress={
                 onClientPress
-                  ? () => onClientPress(clientProfile.id, 'clientProfile')
-                  : undefined
-              }
-            />
-          )}
-
-          {variant !== 'withoutClient' && hmisClientProfile && (
-            <TaskCardClient
-              style={styles.person}
-              firstName={hmisClientProfile.firstName}
-              lastName={hmisClientProfile.lastName}
-              profilePhotoUrl={hmisClientProfile.profilePhoto?.url}
-              onPress={
-                onClientPress
-                  ? () =>
-                      onClientPress(hmisClientProfile.id, 'hmisClientProfile')
+                  ? () => onClientPress(clientProfile.id)
                   : undefined
               }
             />

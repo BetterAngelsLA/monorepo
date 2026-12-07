@@ -12,7 +12,7 @@ class TaskAdmin(ExportActionMixin, admin.ModelAdmin):
     list_display = (
         "task_summary",
         "client_profile_name",
-        "hmis_client_profile",
+        "client_hmis_id",
         "created_by_name",
         "assignee",
         "team",
@@ -21,7 +21,7 @@ class TaskAdmin(ExportActionMixin, admin.ModelAdmin):
         "created_at",
         "updated_at",
         "note",
-        "hmis_note",
+        "hmis_note_hmis_id",
     )
     list_filter = (
         "organization",

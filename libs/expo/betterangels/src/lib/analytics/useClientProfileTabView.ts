@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { ClientViewTabEnum } from '../screens/Client/clientViewTab';
+import type { ClientHmisTabEnum } from '../screens/ClientHmis/clientHmisTab';
 import { AnalyticsEvent, toAnalyticsValue } from './events';
 import { captureAnalytics } from './track';
 
@@ -21,7 +22,7 @@ import { captureAnalytics } from './track';
  * visit; re-rendering the same profile does not.
  */
 export function useClientProfileTabView(
-  tab: ClientViewTabEnum,
+  tab: ClientViewTabEnum | ClientHmisTabEnum,
   clientProfileId: string,
 ): void {
   const lastKey = useRef<string | null>(null);

@@ -10,7 +10,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
-  HmisClientProfileType,
+  THmisClientProfile,
   TaskStatusEnum,
   TaskType,
   toTaskFilter,
@@ -46,7 +46,7 @@ function getInitialTaskFilters(): TModelFilters {
 }
 
 type TProps = {
-  client: HmisClientProfileType | undefined;
+  client: THmisClientProfile | undefined;
 };
 
 export function ClientTasksViewHmis(props: TProps) {
@@ -76,16 +76,16 @@ export function ClientTasksViewHmis(props: TProps) {
   }
 
   const onSubmit = async (task: TaskFormData, closeForm: () => void) => {
-    if (!client?.id || !activeOrgId) return;
+    if (!client?.hmisId || !activeOrgId) return;
     try {
-      const result = await createTask({
+      await createTask({
         variables: {
           data: {
             summary: task.summary ?? '',
             description: task.description,
             status: task.status,
             teamId: task.teamId ?? undefined,
-            hmisClientProfile: client.id,
+            clientHmisId: client.hmisId,
             organizationId: activeOrgId,
           },
         },
@@ -93,17 +93,17 @@ export function ClientTasksViewHmis(props: TProps) {
         awaitRefetchQueries: true,
       });
 
-      if (result.data?.createTask.__typename === 'OperationInfo') {
-        console.log(result.data.createTask.messages);
-      }
-
       closeForm();
-    } catch (e) {
+    } catch (taskError) {
       showSnackbar({
         message: 'Error creating a task.',
         type: 'error',
       });
-      console.error(e);
+      // GraphQL errors can echo client and note ids; log the failure, not the
+      // payload.
+      console.error('[ClientTasksViewHmis] createTask failed', {
+        name: taskError instanceof Error ? taskError.name : 'unknown',
+      });
     }
   };
 
@@ -157,7 +157,7 @@ export function ClientTasksViewHmis(props: TProps) {
   const serverFilters = toTaskFilter({
     search,
     ...toModelFilterValues(currentFilters),
-    hmisClientProfileLookup: { exact: client.id },
+    clientHmisIds: client.hmisId ? [client.hmisId] : undefined,
   });
 
   return (

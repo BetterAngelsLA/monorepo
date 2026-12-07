@@ -4,7 +4,7 @@ import { useFeatureFlagActive } from '@monorepo/react/shared';
 import { StyleSheet, View } from 'react-native';
 import { FeatureFlags, pagePaddingHorizontal } from '../../static';
 import {
-  getDebugCopyTextHmisDirect,
+  getDebugCopyTextHmis,
   type HmisDirectRequestDebugInfo,
 } from '../api';
 
@@ -43,7 +43,7 @@ export function DebugRow(props: TProps) {
         {label}
       </TextRegular>
       <CopyButton
-        textToCopy={getDebugCopyTextHmisDirect(debugInfo)}
+        textToCopy={getDebugCopyTextHmis(debugInfo)}
         testID={testID}
       />
     </View>

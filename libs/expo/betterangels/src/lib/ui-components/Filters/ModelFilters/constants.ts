@@ -31,11 +31,6 @@ export const modelFilterConfigDefault: Record<
     headerTitle: 'Filter - Client',
     searchPlaceholder: 'Search clients',
   },
-  hmisClientProfiles: {
-    buttonLabel: 'Clients',
-    headerTitle: 'Filter - Client',
-    searchPlaceholder: 'Search clients',
-  },
   taskStatus: {
     buttonLabel: 'Status',
     headerTitle: 'Filter - Status',

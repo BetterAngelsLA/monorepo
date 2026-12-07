@@ -1,5 +1,14 @@
 import { ClientViewTabEnum } from '../screens/Client/clientViewTab';
-import { AnalyticsEvent, toAnalyticsValue } from './events';
+import { ClientHmisTabEnum } from '../screens/ClientHmis/clientHmisTab';
+import {
+  AnalyticsEvent,
+  InteractionAccessSource,
+  InteractionCreationSource,
+  InteractionOriginScreen,
+  isInteractionCreationSource,
+  isInteractionOriginScreen,
+  toAnalyticsValue,
+} from './events';
 
 const eventNames = Object.values(AnalyticsEvent);
 
@@ -27,11 +36,51 @@ it('names every event in snake_case', () => {
  * test cannot disagree with the app.
  */
 it('drops every attribute value to snake_case', () => {
-  const values = Object.values(ClientViewTabEnum).map((tab) =>
-    toAnalyticsValue(tab),
-  );
+  const values = [
+    ...Object.values(InteractionAccessSource),
+    ...Object.values(InteractionCreationSource),
+    ...Object.values(InteractionOriginScreen),
+    ...Object.values(ClientViewTabEnum).map((tab) => toAnalyticsValue(tab)),
+    ...Object.values(ClientHmisTabEnum).map((tab) => toAnalyticsValue(tab)),
+  ];
 
   for (const value of values) {
     expect(value).toMatch(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/);
   }
+});
+
+it('covers every interaction-creation entry point', () => {
+  expect(Object.values(InteractionCreationSource).sort()).toEqual([
+    'blue_plus',
+    'client_card_menu',
+    'client_profile_interactions_tab',
+    'client_summary',
+  ]);
+});
+
+it('distinguishes the surfaces an interaction can be opened from', () => {
+  expect(Object.values(InteractionAccessSource).sort()).toEqual([
+    'client_profile_interactions_tab',
+    'client_profile_locations_tab',
+    'interactions_screen',
+  ]);
+});
+
+describe('route-param guards', () => {
+  it('accepts only known interaction sources', () => {
+    expect(
+      isInteractionCreationSource(InteractionCreationSource.BluePlus),
+    ).toBe(true);
+    // A hand-edited URL must not become an event property.
+    expect(isInteractionCreationSource('some-client-name')).toBe(false);
+    expect(isInteractionCreationSource(undefined)).toBe(false);
+  });
+
+  it('accepts only known origin screens', () => {
+    expect(
+      isInteractionOriginScreen(InteractionOriginScreen.Interactions),
+    ).toBe(true);
+    expect(isInteractionOriginScreen('note_form')).toBe(false);
+    expect(isInteractionOriginScreen(null)).toBe(false);
+  });
 });

@@ -1,56 +1,61 @@
-import { CombinedGraphQLErrors } from '@apollo/client';
-import { useApolloClient, useMutation } from '@apollo/client/react';
+import { useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { Form } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
-import {
-  extractExtensionFieldErrors,
-  ServiceRequestTypeEnum,
-} from '../../../apollo';
-import { applyManualFormErrors } from '../../../errors';
+import { useRef } from 'react';
+import { ServiceRequestTypeEnum } from '../../../apollo';
+import { HMIS_QUERY_KEY_ROOT } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
-import { InteractionListHmisDocument } from '../../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
-import { ClientViewTabEnum } from '../../Client/clientViewTab';
+import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
+import { useHmisApiClient } from '../../../hmisDirect/hooks';
+import {
+  buildCreateNoteBodyHmis,
+  createdNoteIdHmis,
+} from './buildCreateNoteBodyHmis';
+import {
+  emptySubmitStateHmis,
+  submitCreateNoteHmis,
+  type TSubmitCreateNoteHmisState,
+  type TSubmitCreateNoteHmisStep,
+} from './submitCreateNoteHmis';
 import {
   NoteFormHmis,
   NoteFormSchemaHmis,
   NoteFormSchemaOutputHmis,
   TNoteFormInputsHmis,
 } from '../NoteFormHmis';
-import {
-  getNoteFormEmptyStateHmis,
-  NoteFormFieldNamesHmis,
-} from '../NoteFormHmis/formSchema';
+import { getNoteFormEmptyStateHmis } from '../NoteFormHmis/formSchema';
 import splitBucket, { TBucket } from '../utils/splitBucket';
 import { useApplyTasks } from '../utils/useApplyTasks';
-import { CreateNoteHmisDocument } from './__generated__/createClientNoteHmis.generated';
 import {
   CreateServiceRequestHmisDocument,
   RemoveServiceRequestHmisDocument,
 } from './__generated__/ServiceRequestHmis.generated';
-import { UpdateNoteLocationHmisDocument } from './__generated__/updateNoteLocationHmis.generated';
+import { UpsertHmisNoteLocationHmisDocument } from './__generated__/upsertHmisNoteLocation.generated';
 
 type TProps = {
-  clientId: string;
+  /** The client's Clarity id — the backend links it on demand. */
+  clientHmisId: string;
   arrivedFrom?: string;
 };
 
 export function NoteCreateHmis(props: TProps) {
-  const { clientId } = props;
+  const { clientHmisId } = props;
 
   const router = useRouter();
-  const apolloClient = useApolloClient();
+  const { apiClient } = useHmisApiClient();
+  const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
-  const [createHmisNote] = useMutation(CreateNoteHmisDocument);
-  const [updateHmisNoteLocation] = useMutation(UpdateNoteLocationHmisDocument);
+  const [upsertHmisNoteLocation] = useMutation(UpsertHmisNoteLocationHmisDocument);
   const [deleteService] = useMutation(RemoveServiceRequestHmisDocument);
   const [createServiceRequest] = useMutation(CreateServiceRequestHmisDocument);
 
   const { applyTasks } = useApplyTasks();
 
   async function applyBucket(
-    id: string,
+    noteHmisId: string,
     type: ServiceRequestTypeEnum,
     bucket: TBucket | undefined,
   ) {
@@ -62,7 +67,8 @@ export function NoteCreateHmis(props: TProps) {
       await createServiceRequest({
         variables: {
           data: {
-            hmisNoteId: id,
+            clientHmisId,
+            noteHmisId,
             serviceRequestType: type,
             serviceId: s.serviceId,
           },
@@ -76,8 +82,7 @@ export function NoteCreateHmis(props: TProps) {
         variables: {
           data: {
             serviceRequestId: s.serviceRequestId,
-            hmisNoteId: id,
-            serviceRequestType: type,
+            noteHmisId,
           },
         },
       });
@@ -88,7 +93,8 @@ export function NoteCreateHmis(props: TProps) {
       await createServiceRequest({
         variables: {
           data: {
-            hmisNoteId: id,
+            clientHmisId,
+            noteHmisId,
             serviceRequestType: type,
             serviceOther: o.serviceOther.trim(),
           },
@@ -102,13 +108,17 @@ export function NoteCreateHmis(props: TProps) {
         variables: {
           data: {
             serviceRequestId: o.serviceRequestId,
-            hmisNoteId: id,
-            serviceRequestType: type,
+            noteHmisId,
           },
         },
       });
     }
   }
+
+  // The note id and the steps that already finished, shared across retries.
+  const submitStateRef = useRef<TSubmitCreateNoteHmisState>(
+    emptySubmitStateHmis(),
+  );
 
   const methods = useForm<TNoteFormInputsHmis>({
     resolver: zodResolver(NoteFormSchemaHmis),
@@ -118,97 +128,116 @@ export function NoteCreateHmis(props: TProps) {
 
   const onSubmit: SubmitHandler<TNoteFormInputsHmis> = async (values) => {
     try {
-      // 1. Separate Draft Tasks from the Note fields
-      // We do this because 'draftTasks' is not part of the HmisNoteSchemaOutput
+      // 1. Separate Draft Tasks from the Note fields: 'draftTasks' is not part
+      //    of the parsed note.
       const { tasks, ...noteFields } = values;
 
       // 2. Validate/Parse Note fields
       const payload = NoteFormSchemaOutputHmis.parse(noteFields);
       const { location, services, ...rest } = payload;
 
-      // 3. Create Note
-      const createResponse = await createHmisNote({
-        variables: {
-          data: {
-            hmisClientProfileId: clientId,
-            ...rest,
-          },
-        },
-        errorPolicy: 'all',
-      });
+      const clientProgramId = rest.refClientProgram || undefined;
+      const draftServices = services ?? {};
+      const steps: TSubmitCreateNoteHmisStep[] = [];
 
-      const { data, error } = createResponse;
-
-      // Handle Validation Errors
-      if (CombinedGraphQLErrors.is(error)) {
-        const fieldErrors = extractExtensionFieldErrors(
-          error,
-          NoteFormFieldNamesHmis,
-        );
-        if (fieldErrors.length) {
-          applyManualFormErrors(fieldErrors, methods.setError);
-          return;
-        }
-      }
-
-      // Handle Generic Errors
-      if (error) {
-        throw new Error(error.message);
-      }
-
-      const newNote = data?.createHmisNote;
-
-      if (newNote?.__typename !== 'HmisNoteType' || !newNote?.id) {
-        throw new Error('Failed to create HMIS Note');
-      }
-
-      const hmisNoteId = newNote.id;
+      // 3. Attach what we own to the note Clarity creates. There is no local
+      //    note row: the location, services and tasks name the note by its
+      //    Clarity id, and nothing is created until Clarity has that id.
       if (location) {
-        await updateHmisNoteLocation({
-          variables: {
-            data: {
-              id: hmisNoteId,
-              location: {
-                point: [location.longitude, location.latitude],
-                address: {
-                  formattedAddress: location.formattedAddress,
-                  addressComponents: JSON.stringify(location.components ?? []),
+        steps.push({
+          key: 'location',
+          run: async (noteHmisId) => {
+            const locationResponse = await upsertHmisNoteLocation({
+              variables: {
+                data: {
+                  clientHmisId,
+                  noteHmisId,
+                  location: {
+                    point: [location.longitude, location.latitude],
+                    address: {
+                      formattedAddress: location.formattedAddress,
+                      addressComponents: JSON.stringify(
+                        location.components ?? [],
+                      ),
+                    },
+                  },
                 },
               },
-            },
+              errorPolicy: 'all',
+            });
+
+            if (locationResponse.error) {
+              throw new Error(locationResponse.error.message);
+            }
           },
         });
       }
-      // 4. Create Tasks (Link to the new Note)
 
-      await applyTasks(tasks, hmisNoteId, clientId);
-
-      const draftServices = services ?? {};
-
-      await applyBucket(
-        hmisNoteId,
-        ServiceRequestTypeEnum.Provided,
-        draftServices[ServiceRequestTypeEnum.Provided],
-      );
-
-      await applyBucket(
-        hmisNoteId,
-        ServiceRequestTypeEnum.Requested,
-        draftServices[ServiceRequestTypeEnum.Requested],
-      );
-
-      await apolloClient.refetchQueries({
-        include: [InteractionListHmisDocument],
+      steps.push({
+        key: 'tasks',
+        run: (noteHmisId) => applyTasks(tasks, noteHmisId, clientHmisId),
       });
 
-      // 5. Success - Redirect
-      router.replace(
-        `/client/${clientId}?activeTab=${ClientViewTabEnum.Interactions}`,
-      );
+      for (const type of [
+        ServiceRequestTypeEnum.Provided,
+        ServiceRequestTypeEnum.Requested,
+      ]) {
+        steps.push({
+          key: `services-${type}`,
+          run: (noteHmisId) =>
+            applyBucket(noteHmisId, type, draftServices[type]),
+        });
+      }
+
+      // 4. Create the note in Clarity from the device — the backend is not
+      //    involved and never sees the HMIS session — then run the steps.
+      await submitCreateNoteHmis({
+        state: submitStateRef.current,
+        createNote: async () => {
+          const { data: createdNote } = await apiClient.createNote(
+            clientHmisId,
+            {
+              clientNote: buildCreateNoteBodyHmis(rest, clientProgramId),
+              fields: 'id',
+            },
+            clientProgramId,
+          );
+
+          const createdHmisId = createdNoteIdHmis(createdNote);
+
+          if (!createdHmisId) {
+            throw new Error('Clarity did not return a note id');
+          }
+
+          return createdHmisId;
+        },
+        steps,
+        onSaved: () => {
+          // The Interactions tab reads Clarity through react-query, not
+          // Apollo, so the new note appears by invalidating that key.
+          queryClient.invalidateQueries({
+            queryKey: [HMIS_QUERY_KEY_ROOT, 'clientNotes'],
+          });
+
+          // The Clarity screen, for the same reason the create-client flow
+          // uses it: the local row is only a link.
+          router.replace(clientDetailRouteHmis(clientHmisId));
+        },
+      });
     } catch (error) {
-      console.error('[HmisNoteCreate] error:', error);
+      // Status only: the error object carries Clarity's raw response body.
+      console.error(
+        '[HmisNoteCreate] error:',
+        error instanceof Error ? error.name : 'unknown error',
+      );
+      // Clarity assigns the note id, so there is no transaction to roll back: a
+      // failure after the note exists leaves it in Clarity with part of what we
+      // own attached. Say so, and let the retry finish the remaining steps
+      // against the note that is already there.
       showSnackbar({
-        message: 'Something went wrong. Please try again.',
+        message: submitStateRef.current.noteHmisId
+          ? 'The note was saved to Clarity, but some of its details were not. Try again to finish.'
+          : 'Something went wrong. Please try again.',
         type: 'error',
       });
     }
@@ -228,7 +257,7 @@ export function NoteCreateHmis(props: TProps) {
           disabled: isSubmitting,
         }}
       >
-        <NoteFormHmis clientId={clientId} />
+        <NoteFormHmis clientHmisId={clientHmisId} />
       </Form.Page>
     </FormProvider>
   );
