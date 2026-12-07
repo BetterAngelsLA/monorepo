@@ -77,7 +77,6 @@ describe('pendingAttachHmis storage', () => {
     expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
   });
 
-
   it('migrates a legacy host-less record onto the current host key', async () => {
     const { hmisBaseUrl: _host, ...legacy } = pending;
     const set = vi.mocked(SecureStore.setItemAsync);
