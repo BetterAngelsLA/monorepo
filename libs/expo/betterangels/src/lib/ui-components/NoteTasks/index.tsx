@@ -18,7 +18,7 @@ import {
 } from '../../analytics';
 import { useActiveOrgId, useSnackbar } from '../../hooks';
 import { useModalScreen } from '../../providers';
-import { DraftTask as LocalDraftTask } from '../../screens/NotesHmis/NoteFormHmis/formSchema';
+import type { DraftTask as LocalDraftTask } from '../../screens/NoteForm/schema';
 import { CreateTaskDocument } from '../TaskForm/__generated__/createTask.generated';
 import { DeleteTaskDocument } from '../TaskForm/__generated__/deleteTask.generated';
 import { deleteTaskMeta } from '../TaskForm/__generated__/deleteTask_meta.generated';

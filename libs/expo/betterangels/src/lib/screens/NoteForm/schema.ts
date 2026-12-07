@@ -35,7 +35,14 @@ export const NoteFormSchema = z.object({
   publicNote: z.string(),
 });
 
-export type DraftTask = z.infer<typeof TaskFormSchema>;
+/**
+ * A task held in the interaction form before that interaction is saved.
+ *
+ * The form's own task type, so it carries `taskFlowId` (see `NoteTaskSchema`).
+ * `NoteTasks` is typed with it too, which is what keeps the correlation id on
+ * the task between the modal that mints it and the save that reports it.
+ */
+export type DraftTask = z.infer<typeof NoteTaskSchema>;
 
 export type TNoteFormInputs = z.input<typeof NoteFormSchema>;
 

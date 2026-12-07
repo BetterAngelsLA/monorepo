@@ -1,6 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { AnalyticsEvent, TaskCreationSource } from '../../analytics';
+import { TaskStatusEnum } from '../../apollo';
 import NoteTasks from './index';
 
 const mocks = vi.hoisted(() => ({
@@ -48,7 +49,23 @@ vi.mock('../../providers', () => ({
   useModalScreen: () => ({ showModalScreen: mocks.showModalScreen }),
 }));
 
-vi.mock('./NoteTasksModal', () => ({ default: () => null }));
+vi.mock('./NoteTasksModal', () => ({
+  default: ({ onSubmit }: { onSubmit?: (data: unknown) => void }) => (
+    <Text
+      onPress={() =>
+        onSubmit?.({
+          summary: 'Call the client',
+          description: '',
+          status: 'TO_DO',
+          teamId: null,
+          assigneeId: null,
+        })
+      }
+    >
+      submit task
+    </Text>
+  ),
+}));
 
 const scrollRef = { current: null };
 
@@ -98,4 +115,75 @@ it('does not report opening an existing task as a new journey', async () => {
     AnalyticsEvent.TaskFormOpened,
     expect.anything(),
   );
+});
+
+it('puts the journey id on the draft task it saves', async () => {
+  const onDraftTasksChange = vi.fn();
+
+  const view = await render(
+    <NoteTasks
+      clientProfileId="client-1"
+      isDraftMode
+      tasks={[{ id: 'task-1', summary: 'Existing' }]}
+      onDraftTasksChange={onDraftTasksChange}
+      scrollRef={scrollRef}
+    />,
+  );
+
+  await fireEvent.press(view.getByText('Add Another Task'));
+
+  const content = await render(
+    mocks.showModalScreen.mock.calls[0][0].renderContent({ close: vi.fn() }),
+  );
+
+  await fireEvent.press(content.getByText('submit task'));
+
+  /**
+   * This is what pairs `task_form_opened` with the `task_created` the
+   * interaction save reports. If it stops being carried here, the funnel loses
+   * every interaction-form task completion without any test noticing.
+   */
+  expect(onDraftTasksChange).toHaveBeenCalledWith([
+    expect.objectContaining({ id: 'task-1' }),
+    expect.objectContaining({
+      summary: 'Call the client',
+      taskFlowId: FLOW_ID,
+    }),
+  ]);
+});
+
+it('keeps a draft task journey id when the draft is edited', async () => {
+  const onDraftTasksChange = vi.fn();
+
+  const view = await render(
+    <NoteTasks
+      clientProfileId="client-1"
+      isDraftMode
+      tasks={[
+        {
+          id: 'temp-1',
+          summary: 'Existing',
+          description: '',
+          status: TaskStatusEnum.ToDo,
+          teamId: null,
+          assigneeId: null,
+          taskFlowId: 'flow-existing',
+        },
+      ]}
+      onDraftTasksChange={onDraftTasksChange}
+      scrollRef={scrollRef}
+    />,
+  );
+
+  await fireEvent.press(view.getByText('Existing'));
+
+  const content = await render(
+    mocks.showModalScreen.mock.calls[0][0].renderContent({ close: vi.fn() }),
+  );
+
+  await fireEvent.press(content.getByText('submit task'));
+
+  expect(onDraftTasksChange).toHaveBeenCalledWith([
+    expect.objectContaining({ id: 'temp-1', taskFlowId: 'flow-existing' }),
+  ]);
 });
