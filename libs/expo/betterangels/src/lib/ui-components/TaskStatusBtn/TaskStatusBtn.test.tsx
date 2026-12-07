@@ -16,14 +16,16 @@ const mocks = vi.hoisted(() => ({
   onChange: undefined as ((status: string) => void) | undefined,
   value: undefined as string | undefined,
   captureAnalytics: vi.fn(),
+  identify: vi.fn((ref: { id: string }) => `TaskType:${ref.id}`),
+  modify: vi.fn(),
 }));
 
 vi.mock('@apollo/client/react', () => ({
   useMutation: () => [mocks.mutate],
   useApolloClient: () => ({
     cache: {
-      identify: vi.fn(),
-      modify: vi.fn(),
+      identify: mocks.identify,
+      modify: mocks.modify,
     },
   }),
 }));
@@ -34,10 +36,7 @@ vi.mock('../../hooks', () => ({
 
 vi.mock('../SelectStatus', () => ({
   __esModule: true,
-  default: (props: {
-    onChange: (status: string) => void;
-    value: string;
-  }) => {
+  default: (props: { onChange: (status: string) => void; value: string }) => {
     mocks.onChange = props.onChange;
     mocks.value = props.value;
 
@@ -56,6 +55,8 @@ beforeEach(() => {
   mocks.mutate.mockReset();
   mocks.showSnackbar.mockReset();
   mocks.captureAnalytics.mockReset();
+  mocks.identify.mockClear();
+  mocks.modify.mockClear();
   mocks.onChange = undefined;
   mocks.value = undefined;
 });
@@ -146,7 +147,7 @@ it('records nothing when the server returns no status', async () => {
   expect(mocks.value).toBe(TaskStatusEnum.ToDo);
 });
 
-it('does not record a refused update', async () => {
+it('surfaces a refused update without recording it', async () => {
   mocks.mutate.mockResolvedValue({
     data: {
       updateTask: {
@@ -158,6 +159,43 @@ it('does not record a refused update', async () => {
 
   await changeStatus();
 
+  // The only reason the server gave is the worker's only clue: the control
+  // stays where it was, so a silent refusal reads as a dead button.
+  expect(mocks.showSnackbar).toHaveBeenCalledWith({
+    message: 'not allowed',
+    type: 'error',
+  });
+  expect(mocks.captureAnalytics).not.toHaveBeenCalled();
+  // The control must not show a status the server refused.
+  expect(mocks.value).toBe(TaskStatusEnum.ToDo);
+});
+
+it('rolls the control and the cache back when the mutation throws', async () => {
+  mocks.mutate.mockRejectedValue(new Error('network down'));
+
+  await changeStatus();
+
+  expect(mocks.showSnackbar).toHaveBeenCalledWith({
+    message: 'Something went wrong. Please try again.',
+    type: 'error',
+  });
+  expect(mocks.value).toBe(TaskStatusEnum.ToDo);
+  expect(mocks.modify).toHaveBeenCalledWith({
+    id: 'TaskType:task-1',
+    fields: { status: expect.any(Function) },
+  });
+  expect(mocks.captureAnalytics).not.toHaveBeenCalled();
+});
+
+it('treats a response with no task as a failure', async () => {
+  mocks.mutate.mockResolvedValue({ data: {} });
+
+  await changeStatus();
+
+  expect(mocks.showSnackbar).toHaveBeenCalledWith({
+    message: 'Something went wrong. Please try again.',
+    type: 'error',
+  });
   expect(mocks.captureAnalytics).not.toHaveBeenCalled();
 });
 

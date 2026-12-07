@@ -110,12 +110,28 @@ export function TaskStatusBtn(props: TaskStatusBtnProps) {
       }
 
       /**
-       * `OperationInfo` is a refusal, not a status change — and the server
-       * decides what the status became. `status` is nullable in the payload, so
-       * a `TaskType` without one is not a confirmed move either: the control
-       * keeps the value it had and nothing is reported.
+       * A refusal arrives as `OperationInfo` in `data`, not as a thrown error,
+       * so it needs handling here: the worker tapped a status and nothing
+       * moved, and `messages[0]` is the only reason the server gave. Without
+       * this the control simply does nothing, which reads as a dead button.
        */
-      if (updatedTask.__typename === 'TaskType' && updatedTask.status) {
+      if (updatedTask.__typename === 'OperationInfo') {
+        showSnackbar({
+          message:
+            updatedTask.messages[0]?.message ??
+            'Could not update the status. Please try again.',
+          type: 'error',
+        });
+
+        return;
+      }
+
+      /**
+       * The server decides what the status became. `status` is nullable in the
+       * payload, so a `TaskType` without one is not a confirmed move either:
+       * the control keeps the value it had and nothing is reported.
+       */
+      if (updatedTask.status) {
         const persisted = updatedTask.status;
 
         // Only a persisted status may move the control. Setting the requested
