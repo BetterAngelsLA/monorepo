@@ -96,9 +96,12 @@ describe('pendingAttachHmis storage', () => {
       expect.stringContaining('"hmisBaseUrl":"https://clarity.test"'),
       { keychainAccessible: 'after-first-unlock' },
     );
-    expect(del).toHaveBeenCalledWith(
-      expect.not.stringContaining('68747470733a2f2f636c61726974792e74657374'),
-    );
+    expect(del).toHaveBeenCalled();
+    expect(
+      del.mock.calls.every(([key]) =>
+        !String(key).includes('68747470733a2f2f636c61726974792e74657374'),
+      ),
+    ).toBe(true);
   });
 
   it('reports a store failure without throwing', async () => {
