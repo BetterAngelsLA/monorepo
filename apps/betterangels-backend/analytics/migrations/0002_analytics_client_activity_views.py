@@ -293,8 +293,8 @@ SELECT
     -- Not a `has_note` flag: a task can hang off an HMIS note instead, and a false
     -- would then read as "no parent" rather than "a parent we did not look for".
     CASE
-        WHEN t.note_id IS NOT NULL      THEN 'note'
-        WHEN t.hmis_note_id IS NOT NULL THEN 'hmis_note'
+        WHEN t.note_id IS NOT NULL THEN 'note'
+        WHEN nullif(btrim(t.hmis_note_hmis_id), '') IS NOT NULL THEN 'hmis_note'
         ELSE 'standalone'
     END AS task_origin,
     t.created_by_id IS NOT NULL AS has_creator,
@@ -349,9 +349,12 @@ WHERE r.client_profile_id IS NOT NULL
 class Migration(migrations.Migration):
     # `analytics/0001` already pins clients, common, notes, tasks and contenttypes; only
     # referrals is new here, so it is the one dependency that is not already implied.
+    # `tasks/0009` is pinned explicitly: `client_task` reads `hmis_note_hmis_id`, which
+    # that migration introduces.
     dependencies = [
         ("analytics", "0001_analytics_client_summary_view"),
         ("referrals", "0002_initial"),
+        ("tasks", "0009_task_hmis_note_id"),
     ]
 
     operations = [

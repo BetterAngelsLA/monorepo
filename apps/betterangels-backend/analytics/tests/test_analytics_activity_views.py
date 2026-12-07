@@ -19,7 +19,6 @@ from model_bakery import baker
 from accounts.models import Organization
 from clients.models import ClientProfile
 from common.models import Attachment
-from hmis.models import HmisNote
 from notes.models import Note, OrganizationService, ServiceRequest
 from referrals.models import Referral
 from tasks.models import Task
@@ -236,13 +235,15 @@ def test_service_views_skip_notes_without_a_client() -> None:
 def test_task_presence_flags_do_not_expose_the_text() -> None:
     client = baker.make(ClientProfile, first_name="Dale")
     baker.make(Task, client_profile=client, summary="Follow up", description=None)
+    baker.make(Task, client_profile=client, summary="Follow up", description="Call back tomorrow")
 
-    (row,) = rows_of("client_task")
+    rows = rows_of("client_task")
+    flags = sorted((row["has_summary"], row["has_description"]) for row in rows)
 
     # `summary` is required, so its flag is always true — kept for a uniform surface.
-    assert row["has_summary"] is True
-    assert row["has_description"] is False
-    assert "Follow up" not in str(row.values())
+    assert flags == [(True, False), (True, True)]
+    assert "Follow up" not in str(rows)
+    assert "Call back tomorrow" not in str(rows)
 
 
 @pytest.mark.django_db
@@ -251,10 +252,9 @@ def test_task_origin_covers_every_parent_kind() -> None:
     org = baker.make(Organization)
     client = baker.make(ClientProfile, first_name="Dale")
     note = baker.make(Note, client_profile=client, organization=org)
-    hmis_note = baker.make(HmisNote)
 
     baker.make(Task, client_profile=client, summary="From a note", note=note)
-    baker.make(Task, client_profile=client, summary="From an HMIS note", hmis_note=hmis_note)
+    baker.make(Task, client_profile=client, summary="From an HMIS note", hmis_note_hmis_id="517")
     baker.make(Task, client_profile=client, summary="No parent")
 
     origins = sorted(str(row["task_origin"]) for row in rows_of("client_task"))
