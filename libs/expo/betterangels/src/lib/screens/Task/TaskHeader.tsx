@@ -2,7 +2,13 @@ import { useMutation } from '@apollo/client/react';
 import { EditButton, TextRegular } from '@monorepo/expo/shared/ui-components';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { AnalyticsEvent, FormMode, captureAnalytics } from '../../analytics';
+import {
+  AnalyticsEvent,
+  FormMode,
+  TaskStatusUpdateSource,
+  captureAnalytics,
+  toAnalyticsValue,
+} from '../../analytics';
 import { TaskStatusEnum } from '../../apollo';
 import { useSnackbar } from '../../hooks';
 import { useModalScreen } from '../../providers';
@@ -23,6 +29,15 @@ type TTaskHeaderProps = {
 
 export default function TaskHeader(props: TTaskHeaderProps) {
   const { task, id, arrivedFrom } = props;
+
+  /**
+   * The persisted status the form opens with.
+   *
+   * `onSubmit`'s own `task` parameter is the form's values and shadows this
+   * prop, so the "before" side of a status change has to be read here — and
+   * from this render, so the mutation's cache update cannot move it.
+   */
+  const persistedStatus = task.status ?? TaskStatusEnum.ToDo;
 
   const { showSnackbar } = useSnackbar();
   const { showModalScreen } = useModalScreen();
@@ -130,6 +145,24 @@ export default function TaskHeader(props: TTaskHeaderProps) {
         return toSubmitResult(
           payload.messages as { field?: string | null; message: string }[],
         );
+      }
+
+      if (payload?.__typename === 'TaskType') {
+        captureAnalytics(AnalyticsEvent.TaskUpdated);
+
+        /**
+         * The form's status field is the other control that sets a status; the
+         * inline control reports its own. A save that leaves the status alone
+         * is not a transition — and a task with no status reads as "to do",
+         * which is what the form shows and what it writes back.
+         */
+        if (payload.status && payload.status !== persistedStatus) {
+          captureAnalytics(AnalyticsEvent.TaskStatusUpdated, {
+            from: toAnalyticsValue(persistedStatus),
+            to: toAnalyticsValue(payload.status),
+            source: TaskStatusUpdateSource.TaskForm,
+          });
+        }
       }
 
       closeForm();

@@ -114,7 +114,16 @@ export const AnalyticsEvent = {
   TaskFormOpened: 'task_form_opened',
   /** The task was successfully persisted. */
   TaskCreated: 'task_created',
-  /** A task's status changed through the status control. */
+  /**
+   * An existing task was updated through its edit form.
+   *
+   * The completion for `task_form_opened { mode: edit }`, which otherwise has
+   * no end. It carries no properties while the task detail is the only surface
+   * that edits a task; a second one adds a required `source`, and that then
+   * forces every call site to choose.
+   */
+  TaskUpdated: 'task_updated',
+  /** A task's status changed through one of the controls that set it. */
   TaskStatusUpdated: 'task_status_updated',
 
   /* Shelter search (shared with shelter-web) ------------------------------- */
@@ -220,10 +229,12 @@ export const TaskPersistence = {
 export type TaskPersistence =
   (typeof TaskPersistence)[keyof typeof TaskPersistence];
 
-/** Which status control the worker used. */
+/** Which control changed the status. */
 export const TaskStatusUpdateSource = {
   TaskCard: 'task_card',
   TaskDetail: 'task_detail',
+  /** The status field in the task's edit form. */
+  TaskForm: 'task_form',
 } as const;
 
 export type TaskStatusUpdateSource =
@@ -328,18 +339,23 @@ export type AnalyticsEventProperties = {
     source: TaskAccessSource;
   };
 
-  [AnalyticsEvent.TaskFormOpened]: {
-    /** The creation entry point; absent for the edit form. */
-    source?: TaskCreationSource;
-    mode: FormMode;
-    /** Present for a creation journey; the edit form has none. */
-    flow_id?: string;
-  };
+  [AnalyticsEvent.TaskFormOpened]:
+    | {
+        mode: (typeof FormMode)['Create'];
+        /** Where the task was started. */
+        source: TaskCreationSource;
+        /** Pairs this start with the `task_created` that completes it. */
+        flow_id: string;
+      }
+    | {
+        mode: (typeof FormMode)['Edit'];
+      };
   [AnalyticsEvent.TaskCreated]: {
     source: TaskCreationSource;
     flow_id: string;
     persistence: TaskPersistence;
   };
+  [AnalyticsEvent.TaskUpdated]: Record<string, never>;
   [AnalyticsEvent.TaskStatusUpdated]: {
     from: TaskStatusValue;
     to: TaskStatusValue;

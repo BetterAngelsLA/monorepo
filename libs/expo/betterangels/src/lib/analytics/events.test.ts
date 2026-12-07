@@ -95,10 +95,11 @@ it('records both task persistence outcomes', () => {
   ]);
 });
 
-it('attributes task status updates to the surface that changed them', () => {
+it('attributes task status updates to the control that changed them', () => {
   expect(Object.values(TaskStatusUpdateSource).sort()).toEqual([
     'task_card',
     'task_detail',
+    'task_form',
   ]);
 });
 
