@@ -18,10 +18,27 @@ const mocks = vi.hoisted(() => ({
   captureAnalytics: vi.fn(),
   identify: vi.fn((ref: { id: string }) => `TaskType:${ref.id}`),
   modify: vi.fn(),
+  /**
+   * The mutation's `update(cache)` callback, captured from the options.
+   *
+   * The mocked hook never runs it, so a test that cares about the cache has to
+   * call it with the response the mutation returned.
+   */
+  updateCache: undefined as
+    ((cache: unknown, result: { data?: unknown }) => void) | undefined,
 }));
 
 vi.mock('@apollo/client/react', () => ({
-  useMutation: () => [mocks.mutate],
+  useMutation: (
+    _document: unknown,
+    options?: {
+      update?: (cache: unknown, result: { data?: unknown }) => void;
+    },
+  ) => {
+    mocks.updateCache = options?.update;
+
+    return [mocks.mutate];
+  },
   useApolloClient: () => ({
     cache: {
       identify: mocks.identify,
@@ -59,6 +76,7 @@ beforeEach(() => {
   mocks.modify.mockClear();
   mocks.onChange = undefined;
   mocks.value = undefined;
+  mocks.updateCache = undefined;
 });
 
 async function changeStatus(next = TaskStatusEnum.Completed) {
@@ -128,7 +146,7 @@ it('reports the status the server persisted, not the one requested', async () =>
 });
 
 it('records nothing when the server returns no status', async () => {
-  mocks.mutate.mockResolvedValue({
+  const response = {
     data: {
       updateTask: {
         __typename: 'TaskType',
@@ -137,7 +155,9 @@ it('records nothing when the server returns no status', async () => {
         updatedAt: '2026-11-30T12:00:00.000Z',
       },
     },
-  });
+  };
+
+  mocks.mutate.mockResolvedValue(response);
 
   await changeStatus();
 
@@ -145,6 +165,20 @@ it('records nothing when the server returns no status', async () => {
   // keeps what it had and nothing is reported.
   expect(mocks.captureAnalytics).not.toHaveBeenCalled();
   expect(mocks.value).toBe(TaskStatusEnum.ToDo);
+
+  // The cache keeps the status it had too, so the pill and the list agree.
+  mocks.updateCache?.(
+    { identify: mocks.identify, modify: mocks.modify },
+    response,
+  );
+
+  const modifier = mocks.modify.mock.calls[0][0] as {
+    fields: { status: (existing: unknown) => unknown };
+  };
+
+  expect(modifier.fields.status(TaskStatusEnum.InProgress)).toBe(
+    TaskStatusEnum.InProgress,
+  );
 });
 
 it('surfaces a refused update without recording it', async () => {
@@ -184,6 +218,13 @@ it('rolls the control and the cache back when the mutation throws', async () => 
     id: 'TaskType:task-1',
     fields: { status: expect.any(Function) },
   });
+
+  // The rollback must restore the status the control showed, not just exist.
+  const rollback = mocks.modify.mock.calls[0][0] as {
+    fields: { status: () => unknown };
+  };
+
+  expect(rollback.fields.status()).toBe(TaskStatusEnum.ToDo);
   expect(mocks.captureAnalytics).not.toHaveBeenCalled();
 });
 

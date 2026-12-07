@@ -95,7 +95,9 @@ export function TaskStatusBtn(props: TaskStatusBtnProps) {
             cache.modify({
               id: entityId,
               fields: {
-                status: () => payload.status,
+                // A payload without a status leaves the cached status alone:
+                // the control keeps its value too, and the two must agree.
+                status: (existing) => payload.status ?? existing,
                 updatedAt: () => payload.updatedAt ?? new Date().toISOString(),
               },
             });
