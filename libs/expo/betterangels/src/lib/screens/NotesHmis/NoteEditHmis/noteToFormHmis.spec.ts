@@ -96,7 +96,6 @@ describe('noteToFormHmis', () => {
   });
 });
 
-
 describe('sameLocationHmis', () => {
   it('does not throw when a point-only draft has no address', () => {
     expect(
