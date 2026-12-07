@@ -16,6 +16,7 @@ vi.mock('expo-secure-store', () => ({
 const pending: TPendingAttach = {
   clientHmisId: 'client-1',
   noteHmisId: 'note-1',
+  createdAt: Date.now(),
   steps: [
     {
       key: 'location',
@@ -51,11 +52,37 @@ describe('pendingAttachHmis storage', () => {
     await expect(getPendingAttachHmis('note-1')).resolves.toBeNull();
   });
 
-  it('clears the record', async () => {
+  it('ignores a record with an unknown step', async () => {
+    vi.mocked(SecureStore.getItemAsync).mockResolvedValue(
+      JSON.stringify({
+        ...pending,
+        steps: [{ key: 'made-up', value: 1 }],
+      }),
+    );
+
+    await expect(getPendingAttachHmis('note-1')).resolves.toBeNull();
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalled();
+  });
+
+  it('prunes a record older than a week', async () => {
+    vi.mocked(SecureStore.getItemAsync).mockResolvedValue(
+      JSON.stringify({ ...pending, createdAt: Date.now() - 8 * 24 * 60 * 60 * 1000 }),
+    );
+
+    await expect(getPendingAttachHmis('note-1')).resolves.toBeNull();
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(
+      expect.stringContaining('note-1'),
+    );
+  });
+
+  it('clears the note-scoped record once', async () => {
     vi.mocked(SecureStore.deleteItemAsync).mockResolvedValue(undefined);
 
     await clearPendingAttachHmis('note-1');
 
-    expect(SecureStore.deleteItemAsync).toHaveBeenCalled();
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(1);
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(
+      expect.stringContaining('note-1'),
+    );
   });
 });

@@ -140,6 +140,8 @@ export function NoteCreateHmis(props: TProps) {
     } catch (error) {
       const noteHmisId = submitStateRef.current.noteHmisId;
 
+      let pendingStored = true;
+
       if (noteHmisId) {
         const pending = buildPendingStepsHmis({
           location: values.location,
@@ -149,7 +151,7 @@ export function NoteCreateHmis(props: TProps) {
         });
 
         if (pending.length) {
-          void storePendingAttachHmis({
+          pendingStored = await storePendingAttachHmis({
             clientHmisId,
             noteHmisId,
             steps: pending,
@@ -168,7 +170,9 @@ export function NoteCreateHmis(props: TProps) {
       // against the note that is already there.
       showSnackbar({
         message: submitStateRef.current.noteHmisId
-          ? 'The note was saved to Clarity, but some of its details were not. Try again to finish.'
+          ? pendingStored
+            ? 'The note was saved to Clarity, but some of its details were not. Try again to finish.'
+            : 'The note was saved to Clarity, but its details could not be queued. Try again before leaving this screen.'
           : 'Something went wrong. Please try again.',
         type: 'error',
       });

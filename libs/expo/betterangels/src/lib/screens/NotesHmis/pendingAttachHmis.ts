@@ -34,9 +34,66 @@ export type TPendingAttach = {
   clientHmisId: string;
   noteHmisId: string;
   steps: TPendingAttachStep[];
+  /** When the record was written; stale records are pruned on read. */
+  createdAt: number;
 };
 
 const KEY_PREFIX = 'hmis.pending-note-attach.';
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function isLocation(value: unknown): value is NonNullable<LocationDraft> {
+  if (!value || typeof value !== 'object') return false;
+
+  const location = value as LocationDraft;
+
+  return (
+    typeof location?.latitude === 'number' &&
+    typeof location?.longitude === 'number' &&
+    typeof location?.formattedAddress === 'string'
+  );
+}
+
+function isPendingStep(value: unknown): value is TPendingAttachStep {
+  if (!value || typeof value !== 'object') return false;
+
+  const step = value as Partial<TPendingAttachStep>;
+
+  switch (step.key) {
+    case 'location':
+      return isLocation(step.location);
+    case 'tasks':
+      return Array.isArray(step.tasks);
+    case `services-${ServiceRequestTypeEnum.Provided}`:
+    case `services-${ServiceRequestTypeEnum.Requested}`: {
+      const bucket = (step as { bucket?: unknown }).bucket;
+      const expectedType =
+        step.key === `services-${ServiceRequestTypeEnum.Provided}`
+          ? ServiceRequestTypeEnum.Provided
+          : ServiceRequestTypeEnum.Requested;
+
+      return (
+        typeof bucket === 'object' &&
+        (step as { type?: unknown }).type === expectedType
+      );
+    }
+    default:
+      return false;
+  }
+}
+
+function isPendingAttach(value: unknown): value is TPendingAttach {
+  if (!value || typeof value !== 'object') return false;
+
+  const pending = value as Partial<TPendingAttach>;
+
+  return (
+    typeof pending.clientHmisId === 'string' &&
+    typeof pending.noteHmisId === 'string' &&
+    typeof pending.createdAt === 'number' &&
+    Array.isArray(pending.steps) &&
+    pending.steps.every(isPendingStep)
+  );
+}
 
 function storageKey(noteHmisId: string): string {
   return `${KEY_PREFIX}${encodeURIComponent(noteHmisId)}`;
@@ -48,12 +105,16 @@ function storageKey(noteHmisId: string): string {
  * keychain, not AsyncStorage; it is deleted as soon as a retry succeeds.
  */
 export async function storePendingAttachHmis(
-  pending: TPendingAttach,
+  pending: Omit<TPendingAttach, 'createdAt'> & { createdAt?: number },
 ): Promise<boolean> {
   try {
-    await SecureStore.setItemAsync(storageKey(pending.noteHmisId), JSON.stringify(pending), {
-      keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
-    });
+    await SecureStore.setItemAsync(
+      storageKey(pending.noteHmisId),
+      JSON.stringify({ ...pending, createdAt: Date.now() }),
+      {
+        keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
+      },
+    );
     return true;
   } catch (error) {
     // The value is PHI; never log it. The caller still tells the user the
@@ -75,15 +136,19 @@ export async function getPendingAttachHmis(
 
     const parsed: unknown = JSON.parse(raw);
 
-    if (
-      !parsed ||
-      typeof parsed !== 'object' ||
-      !Array.isArray((parsed as TPendingAttach).steps)
-    ) {
+    if (!isPendingAttach(parsed)) {
+      await clearPendingAttachHmis(noteHmisId);
+
       return null;
     }
 
-    return parsed as TPendingAttach;
+    if (Date.now() - parsed.createdAt > MAX_AGE_MS) {
+      await clearPendingAttachHmis(noteHmisId);
+
+      return null;
+    }
+
+    return parsed;
   } catch {
     return null;
   }
@@ -107,6 +172,8 @@ export function pendingStepLabelHmis(step: TPendingAttachStep): string {
       return 'provided services';
     case `services-${ServiceRequestTypeEnum.Requested}`:
       return 'requested services';
+    default:
+      return 'details';
   }
 }
 
@@ -146,7 +213,10 @@ export function buildPendingStepsHmis(args: {
 export async function retryPendingAttachStepsHmis(
   pending: TPendingAttach,
   actions: TPendingAttachActions,
+  onProgress?: (pending: TPendingAttach) => Promise<void> | void,
 ): Promise<void> {
+  let remaining = pending.steps;
+
   for (const step of pending.steps) {
     if (step.key === 'location') {
       await actions.applyLocation(pending.noteHmisId, step.location);
@@ -159,5 +229,10 @@ export async function retryPendingAttachStepsHmis(
     } else {
       await actions.applyServices(pending.noteHmisId, step.type, step.bucket);
     }
+
+    remaining = remaining.slice(1);
+
+    // Persist after every step: a later failure must not replay this one.
+    await onProgress?.({ ...pending, steps: remaining });
   }
 }

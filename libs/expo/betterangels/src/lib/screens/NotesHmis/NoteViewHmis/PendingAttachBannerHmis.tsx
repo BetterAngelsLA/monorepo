@@ -2,7 +2,6 @@ import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import {
   Button,
   TextBold,
-  TextButton,
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { StyleSheet, View } from 'react-native';
@@ -12,7 +11,6 @@ import {
 } from '../pendingAttachHmis';
 
 type TProps = {
-  onEdit: () => void;
   onRetry: () => void;
   retrying: boolean;
   steps: TPendingAttachStep[];
@@ -28,7 +26,7 @@ function listLabels(steps: TPendingAttachStep[]): string {
 
 /** The note exists in Clarity, but some of what we own did not attach. */
 export function PendingAttachBannerHmis(props: TProps) {
-  const { onEdit, onRetry, retrying, steps } = props;
+  const { onRetry, retrying, steps } = props;
 
   if (!steps.length) return null;
 
@@ -50,13 +48,6 @@ export function PendingAttachBannerHmis(props: TProps) {
             accessibilityHint="retry attaching the missing note details"
           />
         </View>
-        <TextButton
-          title="Open note"
-          fontSize="sm"
-          disabled={retrying}
-          onPress={onEdit}
-          accessibilityHint="open the note form to finish the details"
-        />
       </View>
     </View>
   );

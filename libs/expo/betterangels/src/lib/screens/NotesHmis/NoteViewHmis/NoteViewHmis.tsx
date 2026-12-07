@@ -27,6 +27,7 @@ import {
   clearPendingAttachHmis,
   getPendingAttachHmis,
   retryPendingAttachStepsHmis,
+  storePendingAttachHmis,
   TPendingAttach,
 } from '../pendingAttachHmis';
 import { useApplyNoteLinksHmis } from '../utils/useApplyNoteLinksHmis';
@@ -90,11 +91,17 @@ export function NoteViewHmis(props: TProps) {
     setRetrying(true);
 
     try {
-      await retryPendingAttachStepsHmis(pending, {
-        applyLocation,
-        applyServices,
-        applyTasks,
-      });
+      await retryPendingAttachStepsHmis(
+        pending,
+        { applyLocation, applyServices, applyTasks },
+        async (next) => {
+          setPending(next.steps.length ? next : null);
+
+          if (next.steps.length) {
+            await storePendingAttachHmis(next);
+          }
+        },
+      );
 
       await clearPendingAttachHmis(pending.noteHmisId);
       setPending(null);
@@ -167,12 +174,6 @@ export function NoteViewHmis(props: TProps) {
             onRetry={() => {
               void retryPendingAttach();
             }}
-            onEdit={() =>
-              router.navigate({
-                pathname: '/notes-hmis/[id]/edit',
-                params: { id: noteHmisId, clientHmisId },
-              })
-            }
           />
         )}
 

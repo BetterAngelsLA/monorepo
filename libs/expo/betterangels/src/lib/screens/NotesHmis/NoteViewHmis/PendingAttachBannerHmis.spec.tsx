@@ -51,7 +51,6 @@ describe('PendingAttachBannerHmis', () => {
         steps={steps}
         retrying={false}
         onRetry={onRetry}
-        onEdit={vi.fn()}
       />,
     );
 
@@ -63,29 +62,12 @@ describe('PendingAttachBannerHmis', () => {
     expect(onRetry).toHaveBeenCalled();
   });
 
-  it('opens the note form instead', async () => {
-    const onEdit = vi.fn();
-    const view = await render(
-      <PendingAttachBannerHmis
-        steps={steps}
-        retrying={false}
-        onRetry={vi.fn()}
-        onEdit={onEdit}
-      />,
-    );
-
-    fireEvent.press(view.getByLabelText('Open note'));
-
-    expect(onEdit).toHaveBeenCalled();
-  });
-
   it('renders nothing without missing steps', async () => {
     const view = await render(
       <PendingAttachBannerHmis
         steps={[]}
         retrying={false}
         onRetry={vi.fn()}
-        onEdit={vi.fn()}
       />,
     );
 

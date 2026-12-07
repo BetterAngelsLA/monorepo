@@ -57,6 +57,7 @@ describe('retryPendingAttachStepsHmis', () => {
     const pending: TPendingAttach = {
       clientHmisId: 'client-1',
       noteHmisId: 'note-1',
+      createdAt: Date.now(),
       steps: [
         { key: 'location', location },
         {
@@ -72,8 +73,9 @@ describe('retryPendingAttachStepsHmis', () => {
       applyServices: vi.fn().mockResolvedValue(undefined),
       applyTasks: vi.fn().mockResolvedValue(undefined),
     };
+    const onProgress = vi.fn();
 
-    await retryPendingAttachStepsHmis(pending, actions);
+    await retryPendingAttachStepsHmis(pending, actions, onProgress);
 
     expect(actions.applyLocation).toHaveBeenCalledWith('note-1', location);
     expect(actions.applyServices).toHaveBeenCalledWith(
@@ -81,10 +83,8 @@ describe('retryPendingAttachStepsHmis', () => {
       ServiceRequestTypeEnum.Provided,
       { serviceRequests: [] },
     );
-    expect(actions.applyTasks).toHaveBeenCalledWith(
-      [],
-      'note-1',
-      'client-1',
-    );
+    expect(actions.applyTasks).toHaveBeenCalledWith([], 'note-1', 'client-1');
+    expect(onProgress).toHaveBeenCalledTimes(3);
+    expect(onProgress.mock.calls[2][0].steps).toEqual([]);
   });
 });
