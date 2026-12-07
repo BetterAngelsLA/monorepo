@@ -272,7 +272,7 @@ describe('HmisDocumentMenuSheet', () => {
     await waitFor(() => view.getByLabelText('confirm delete'));
     fireEvent.press(view.getByLabelText('confirm delete'));
 
-    await waitFor(() => expect(mocks.onClose).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.forceSignOut).toHaveBeenCalled());
     expect(mocks.onDeletingChange).toHaveBeenLastCalledWith(false);
     expect(mocks.showSnackbar).not.toHaveBeenCalled();
   });
