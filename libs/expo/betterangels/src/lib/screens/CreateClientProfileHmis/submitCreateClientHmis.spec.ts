@@ -10,7 +10,10 @@ const formData = {
   nameSuffix: undefined,
 };
 
-const createApi = () => ({ createClient: vi.fn() });
+const createApi = () => ({
+  createClient: vi.fn(),
+  createClientProgram: vi.fn(),
+});
 
 describe('submitCreateClientHmis', () => {
   beforeEach(() => {
@@ -38,7 +41,7 @@ describe('submitCreateClientHmis', () => {
         }),
       }),
     );
-    expect(Object.keys(apiClient)).toEqual(['createClient']);
+    expect(apiClient.createClientProgram).not.toHaveBeenCalled();
   });
 
   it('does not navigate when the create fails, and logs the name only', async () => {

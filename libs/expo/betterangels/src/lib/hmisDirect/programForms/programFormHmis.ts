@@ -216,8 +216,14 @@ function answerToPayload(
   field: HmisDirectScreenField,
   answer: THmisProgramAnswer | undefined,
 ): unknown {
-  if (answer === undefined || answer === null || answer === '') {
+  if (answer === undefined) {
     return undefined;
+  }
+
+  // Clearing a prefilled field must write the cleared value, not leave the
+  // value Clarity seeded the form with.
+  if (answer === null || answer === '') {
+    return null;
   }
 
   switch (fieldKind(field)) {
@@ -226,13 +232,19 @@ function answerToPayload(
     case 'number': {
       const value = typeof answer === 'number' ? answer : Number(answer);
 
-      return Number.isFinite(value) ? value : undefined;
+      if (!Number.isFinite(value)) {
+        throw new Error(`${fieldLabel(field)} must be a number.`);
+      }
+
+      return value;
     }
     case 'date':
       if (answer instanceof Date) {
-        return Number.isNaN(answer.getTime())
-          ? undefined
-          : format(answer, 'yyyy-MM-dd');
+        if (Number.isNaN(answer.getTime())) {
+          throw new Error(`${fieldLabel(field)} is not a valid date.`);
+        }
+
+        return format(answer, 'yyyy-MM-dd');
       }
 
       return String(answer);
@@ -243,7 +255,11 @@ function answerToPayload(
           candidate.code === String(answer),
       );
 
-      return option ? optionPayloadValue(option) : undefined;
+      if (!option) {
+        throw new Error(`${fieldLabel(field)} has an unsupported answer.`);
+      }
+
+      return optionPayloadValue(option);
     }
     default:
       return String(answer);
@@ -288,6 +304,13 @@ export function buildHmisEnrolmentPayload(args: {
 
     if (!isScreenFieldVisible(field, screenValues)) {
       disabledFields.push(name);
+
+      // A field that was answered and then hidden must not submit its stale
+      // answer. Read-only fields are Clarity-computed; leave those alone.
+      if (!field.readonly) {
+        screenValues[name] = null;
+      }
+
       continue;
     }
 

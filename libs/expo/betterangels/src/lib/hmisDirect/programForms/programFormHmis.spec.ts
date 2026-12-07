@@ -184,6 +184,40 @@ describe('buildHmisEnrolmentPayload', () => {
     expect(disabled).not.toContain('chronic_2');
   });
 
+  it("writes a cleared prefilled field instead of leaving Clarity's seed", () => {
+    const moveIn = field({
+      id: 8,
+      type: 1,
+      display_name: 'Housing Move-In Date',
+      field: { name: 'move_in_date', ref_field_type: 4 },
+    });
+
+    const payload = buildHmisEnrolmentPayload({
+      programId: 11,
+      screenFields: [programDate, moveIn],
+      emptyScreenValues: {
+        program_date: '2026-12-07',
+        move_in_date: '2026-11-01',
+      },
+      answers: { move_in_date: null },
+    });
+
+    expect(payload.screenValues.move_in_date).toBeNull();
+  });
+
+  it('clears an answer when its field becomes hidden', () => {
+    const payload = buildHmisEnrolmentPayload({
+      programId: 11,
+      screenFields: [programDate, priorResidence, chronicTimes],
+      emptyScreenValues: { ...emptyScreenValues, client_hoh_or_adult: 0 },
+      answers: { prior_residence: '116', chronic_2: '1' },
+    });
+
+    expect(payload.screenValues.chronic_2).toBeNull();
+    const disabled = JSON.parse(String(payload.screenValues.disabledFields));
+    expect(disabled).toContain('chronic_2');
+  });
+
   it('marks a conditioned field disabled while its condition is false', () => {
     const payload = buildHmisEnrolmentPayload({
       programId: 11,

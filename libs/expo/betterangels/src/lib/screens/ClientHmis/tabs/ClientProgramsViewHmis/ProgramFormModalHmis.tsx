@@ -9,7 +9,7 @@ import {
   TextButton,
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -130,6 +130,7 @@ export function ProgramFormModalHmis(props: TProps) {
   >({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const seededFormRef = useRef<string | null>(null);
 
   const selected: HmisDirectAvailableProgram | null =
     programs.find((program) => program.id === programHmisId) ?? null;
@@ -159,15 +160,29 @@ export function ProgramFormModalHmis(props: TProps) {
   }, [visible, programs, programHmisId]);
 
   useEffect(() => {
-    if (!form) {
+    if (!visible) {
+      seededFormRef.current = null;
       return;
     }
 
+    if (!form || programHmisId === null) {
+      return;
+    }
+
+    // A refetch of the same program/screen must not throw away edits. A new
+    // program (even one reusing the same screen) gets a fresh seed.
+    const formKey = `${programHmisId}:${form.screen.id}`;
+
+    if (seededFormRef.current === formKey) {
+      return;
+    }
+
+    seededFormRef.current = formKey;
     setAnswers(
       initialAnswers(form.screen.screenFields, form.emptyScreenValues),
     );
     setSubmitError(null);
-  }, [form]);
+  }, [visible, form, programHmisId]);
 
   const values = useMemo(
     () => ({ ...(form?.emptyScreenValues ?? {}), ...answers }),
