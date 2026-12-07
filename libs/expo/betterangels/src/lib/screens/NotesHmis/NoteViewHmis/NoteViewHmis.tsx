@@ -6,8 +6,8 @@ import {
   TextButton,
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
-import { useNavigation, useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   isAuthErrorHmisDirect,
@@ -18,10 +18,19 @@ import {
   useHmisRelink,
 } from '../../../hmisDirect/hooks';
 import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
+import { useSnackbar } from '../../../hooks';
 import { HeaderSlot } from '../../../navigation';
 import { MainScrollContainer } from '../../../ui-components';
 import { NoteHmisLoadState } from '../NoteHmisLoadState';
 import { HmisNoteLinkagesDocument } from '../graphql/__generated__/noteLinkages.generated';
+import {
+  clearPendingAttachHmis,
+  getPendingAttachHmis,
+  retryPendingAttachStepsHmis,
+  TPendingAttach,
+} from '../pendingAttachHmis';
+import { useApplyNoteLinksHmis } from '../utils/useApplyNoteLinksHmis';
+import { PendingAttachBannerHmis } from './PendingAttachBannerHmis';
 
 type TProps = {
   /** The client's Clarity id: every Clarity note call is addressed under it. */
@@ -38,6 +47,11 @@ export function NoteViewHmis(props: TProps) {
   const router = useRouter();
   const { apiUrl } = useApiConfig();
   const relink = useHmisRelink(resolveHmisBaseUrl(apiUrl));
+  const { showSnackbar } = useSnackbar();
+  const { applyLocation, applyServices, applyTasks } =
+    useApplyNoteLinksHmis(clientHmisId);
+  const [pending, setPending] = useState<TPendingAttach | null>(null);
+  const [retrying, setRetrying] = useState(false);
 
   const {
     data: note,
@@ -47,11 +61,57 @@ export function NoteViewHmis(props: TProps) {
   } = useClientNoteHmis(clientHmisId, noteHmisId);
 
   // Our attachments only: the note's own content is Clarity's.
-  const { data: linkagesData } = useQuery(HmisNoteLinkagesDocument, {
-    variables: { clientHmisId, noteHmisId },
-    skip: !clientHmisId || !noteHmisId,
-    fetchPolicy: 'cache-and-network',
-  });
+  const { data: linkagesData, refetch: refetchLinkages } = useQuery(
+    HmisNoteLinkagesDocument,
+    {
+      variables: { clientHmisId, noteHmisId },
+      skip: !clientHmisId || !noteHmisId,
+      fetchPolicy: 'cache-and-network',
+    },
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      void getPendingAttachHmis(noteHmisId).then((value) => {
+        if (active) setPending(value);
+      });
+
+      return () => {
+        active = false;
+      };
+    }, [noteHmisId]),
+  );
+
+  const retryPendingAttach = async () => {
+    if (!pending || retrying) return;
+
+    setRetrying(true);
+
+    try {
+      await retryPendingAttachStepsHmis(pending, {
+        applyLocation,
+        applyServices,
+        applyTasks,
+      });
+
+      await clearPendingAttachHmis(pending.noteHmisId);
+      setPending(null);
+      void refetchLinkages();
+      showSnackbar({
+        message: 'The missing details were added to the note.',
+        type: 'success',
+      });
+    } catch {
+      showSnackbar({
+        message: 'Some details still could not be added. Try again.',
+        type: 'error',
+      });
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   useEffect(() => {
     navigation.setOptions({
@@ -100,6 +160,22 @@ export function NoteViewHmis(props: TProps) {
   return (
     <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT} ref={scrollRef}>
       <View style={styles.container}>
+        {!!pending && (
+          <PendingAttachBannerHmis
+            steps={pending.steps}
+            retrying={retrying}
+            onRetry={() => {
+              void retryPendingAttach();
+            }}
+            onEdit={() =>
+              router.navigate({
+                pathname: '/notes-hmis/[id]/edit',
+                params: { id: noteHmisId, clientHmisId },
+              })
+            }
+          />
+        )}
+
         {!!note.title && <TextBold>{note.title}</TextBold>}
         {!!note.date && <TextRegular size="sm">{note.date}</TextRegular>}
 

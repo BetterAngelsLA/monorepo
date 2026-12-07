@@ -50,11 +50,12 @@ retries only the steps that failed (`appliedStepsRef`), and the snackbar says th
 note was saved with details missing. Leaving the screen loses that state: the
 note stays in Clarity with no way to finish it from the app.
 
-**Do.** Record the pending attach (Clarity note id + which steps are outstanding)
-so it survives the screen: either a small backend table keyed by note id with a
-retry worker, or a banner on the note view that lists the missing links and
-offers the retry. The second is cheaper and keeps the backend out of the note's
-content.
+**Done (device-side retry).** The creator writes the outstanding steps and
+their values to the keychain, keyed by Clarity note id. The note view reads that
+record and shows a banner naming what did not attach with a one-tap **Retry**
+that replays only those steps; a successful replay deletes the record. If the
+record cannot be stored, the existing snackbar still tells the user the note
+was saved with details missing.
 
 **Done when.** A user who backgrounds the app mid-attach sees the outstanding
 work on the note and can finish it in one tap.

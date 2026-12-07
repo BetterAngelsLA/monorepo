@@ -1,4 +1,3 @@
-import { useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { Form } from '@monorepo/expo/shared/ui-components';
@@ -27,13 +26,12 @@ import {
   TNoteFormInputsHmis,
 } from '../NoteFormHmis';
 import { getNoteFormEmptyStateHmis } from '../NoteFormHmis/formSchema';
-import splitBucket, { TBucket } from '../utils/splitBucket';
-import { useApplyTasks } from '../utils/useApplyTasks';
+import { useApplyNoteLinksHmis } from '../utils/useApplyNoteLinksHmis';
 import {
-  CreateServiceRequestHmisDocument,
-  RemoveServiceRequestHmisDocument,
-} from './__generated__/ServiceRequestHmis.generated';
-import { UpsertHmisNoteLocationHmisDocument } from './__generated__/upsertHmisNoteLocation.generated';
+  buildPendingStepsHmis,
+  clearPendingAttachHmis,
+  storePendingAttachHmis,
+} from '../pendingAttachHmis';
 
 type TProps = {
   /** The client's Clarity id — the backend links it on demand. */
@@ -48,72 +46,8 @@ export function NoteCreateHmis(props: TProps) {
   const { apiClient } = useHmisApiClient();
   const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
-  const [upsertHmisNoteLocation] = useMutation(UpsertHmisNoteLocationHmisDocument);
-  const [deleteService] = useMutation(RemoveServiceRequestHmisDocument);
-  const [createServiceRequest] = useMutation(CreateServiceRequestHmisDocument);
-
-  const { applyTasks } = useApplyTasks();
-
-  async function applyBucket(
-    noteHmisId: string,
-    type: ServiceRequestTypeEnum,
-    bucket: TBucket | undefined,
-  ) {
-    const { toCreateStandard, toDeleteStandard, toCreateOther, toDeleteOther } =
-      splitBucket(bucket);
-
-    // create standard
-    for (const s of toCreateStandard) {
-      await createServiceRequest({
-        variables: {
-          data: {
-            clientHmisId,
-            noteHmisId,
-            serviceRequestType: type,
-            serviceId: s.serviceId,
-          },
-        },
-      });
-    }
-
-    // delete standard
-    for (const s of toDeleteStandard) {
-      await deleteService({
-        variables: {
-          data: {
-            serviceRequestId: s.serviceRequestId,
-            noteHmisId,
-          },
-        },
-      });
-    }
-
-    // create “other”
-    for (const o of toCreateOther) {
-      await createServiceRequest({
-        variables: {
-          data: {
-            clientHmisId,
-            noteHmisId,
-            serviceRequestType: type,
-            serviceOther: o.serviceOther.trim(),
-          },
-        },
-      });
-    }
-
-    // delete “other”
-    for (const o of toDeleteOther) {
-      await deleteService({
-        variables: {
-          data: {
-            serviceRequestId: o.serviceRequestId,
-            noteHmisId,
-          },
-        },
-      });
-    }
-  }
+  const { applyLocation, applyServices, applyTasks } =
+    useApplyNoteLinksHmis(clientHmisId);
 
   // The note id and the steps that already finished, shared across retries.
   const submitStateRef = useRef<TSubmitCreateNoteHmisState>(
@@ -146,30 +80,7 @@ export function NoteCreateHmis(props: TProps) {
       if (location) {
         steps.push({
           key: 'location',
-          run: async (noteHmisId) => {
-            const locationResponse = await upsertHmisNoteLocation({
-              variables: {
-                data: {
-                  clientHmisId,
-                  noteHmisId,
-                  location: {
-                    point: [location.longitude, location.latitude],
-                    address: {
-                      formattedAddress: location.formattedAddress,
-                      addressComponents: JSON.stringify(
-                        location.components ?? [],
-                      ),
-                    },
-                  },
-                },
-              },
-              errorPolicy: 'all',
-            });
-
-            if (locationResponse.error) {
-              throw new Error(locationResponse.error.message);
-            }
-          },
+          run: (noteHmisId) => applyLocation(noteHmisId, location),
         });
       }
 
@@ -185,7 +96,7 @@ export function NoteCreateHmis(props: TProps) {
         steps.push({
           key: `services-${type}`,
           run: (noteHmisId) =>
-            applyBucket(noteHmisId, type, draftServices[type]),
+            applyServices(noteHmisId, type, draftServices[type]),
         });
       }
 
@@ -213,6 +124,8 @@ export function NoteCreateHmis(props: TProps) {
         },
         steps,
         onSaved: () => {
+          void clearPendingAttachHmis(submitStateRef.current.noteHmisId ?? '');
+
           // The Interactions tab reads Clarity through react-query, not
           // Apollo, so the new note appears by invalidating that key.
           queryClient.invalidateQueries({
@@ -225,6 +138,25 @@ export function NoteCreateHmis(props: TProps) {
         },
       });
     } catch (error) {
+      const noteHmisId = submitStateRef.current.noteHmisId;
+
+      if (noteHmisId) {
+        const pending = buildPendingStepsHmis({
+          location: values.location,
+          services: values.services,
+          tasks: values.tasks,
+          applied: submitStateRef.current.applied,
+        });
+
+        if (pending.length) {
+          void storePendingAttachHmis({
+            clientHmisId,
+            noteHmisId,
+            steps: pending,
+          });
+        }
+      }
+
       // Status only: the error object carries Clarity's raw response body.
       console.error(
         '[HmisNoteCreate] error:',
