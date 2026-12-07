@@ -1,22 +1,16 @@
-import { TextRegular } from '@monorepo/expo/shared/ui-components';
-import { StyleSheet, View } from 'react-native';
+import { LocationPinIcon } from '@monorepo/expo/shared/icons';
+import { View } from 'react-native';
+import { HmisEmptyState } from '../../HmisEmptyState';
+import { hmisEmptyLocationsCopy } from '../../hmisEmptyCopy';
 
 export function EmptyState() {
   return (
-    <View style={styles.container}>
-      <View style={styles.content}>
-        <TextRegular>No Interactions found</TextRegular>
-      </View>
+    <View style={{ flex: 1, justifyContent: 'center' }}>
+      <HmisEmptyState
+        icon={<LocationPinIcon size="2xl" />}
+        title={hmisEmptyLocationsCopy.title}
+        body={hmisEmptyLocationsCopy.body}
+      />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  content: {
-    marginTop: 100,
-  },
-});
