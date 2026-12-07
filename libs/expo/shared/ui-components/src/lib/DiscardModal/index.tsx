@@ -38,6 +38,7 @@ export default function DiscardModal({
       if (disabled) return;
 
       if (!when) {
+        button.props.onPress?.(e);
         onDiscard();
 
         return;
@@ -85,6 +86,7 @@ export default function DiscardModal({
               variant="primary"
               size="full"
               fontSize="sm"
+              disabled={disabled}
               onPress={() => {
                 onDiscard();
                 setVisible(false);

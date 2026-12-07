@@ -6,9 +6,10 @@ import {
   Form,
   TextButton,
 } from '@monorepo/expo/shared/ui-components';
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { Alert } from 'react-native';
 import { ServiceRequestTypeEnum } from '../../../apollo';
 import { HMIS_QUERY_KEY_ROOT } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
@@ -49,6 +50,8 @@ export function NoteCreateHmis(props: TProps) {
   const { clientHmisId } = props;
 
   const router = useRouter();
+  const navigation = useNavigation();
+  const savedRef = useRef(false);
   const { apiClient } = useHmisApiClient();
   const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
@@ -252,6 +255,26 @@ export function NoteCreateHmis(props: TProps) {
     formState: { isSubmitting, isDirty },
   } = methods;
 
+  useEffect(() => {
+    return navigation.addListener('beforeRemove', (event) => {
+      if (!isDirty || isSubmitting || savedRef.current) return;
+
+      event.preventDefault();
+      Alert.alert(
+        'Discard interaction?',
+        'All data in this interaction will be lost.',
+        [
+          { text: 'Keep Editing', style: 'cancel' },
+          {
+            text: 'Discard',
+            style: 'destructive',
+            onPress: () => navigation.dispatch(event.data.action),
+          },
+        ],
+      );
+    });
+  }, [navigation, isDirty, isSubmitting]);
+
   const cancelButton = (
     <DiscardModal
       title="Discard interaction?"
@@ -262,7 +285,9 @@ export function NoteCreateHmis(props: TProps) {
       button={
         <TextButton
           fontSize="sm"
-          accessibilityHint="discards interaction"
+          accessibilityHint={
+            isDirty ? 'asks before discarding' : 'discards interaction'
+          }
           title="Cancel"
         />
       }
