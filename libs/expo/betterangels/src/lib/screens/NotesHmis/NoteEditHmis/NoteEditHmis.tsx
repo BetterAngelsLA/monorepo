@@ -1,8 +1,4 @@
-import {
-  useApolloClient,
-  useMutation,
-  useQuery,
-} from '@apollo/client/react';
+import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -39,7 +35,11 @@ import {
 } from '../NoteFormHmis';
 import { getNoteFormEmptyStateHmis } from '../NoteFormHmis/formSchema';
 import { useApplyNoteLinksHmis } from '../utils/useApplyNoteLinksHmis';
-import { buildUpdateNoteBodyHmis, deleteNoteWithUnlinkHmis } from './noteEditActionsHmis';
+import {
+  buildUpdateNoteBodyHmis,
+  deleteNoteWithUnlinkHmis,
+} from './noteEditActionsHmis';
+import { shouldBlockNoteEditHmis } from './noteEditLoadStateHmis';
 import { noteToFormHmis, sameLocationHmis } from './noteToFormHmis';
 
 type TProps = {
@@ -90,20 +90,24 @@ export function NoteEditHmis(props: TProps) {
 
   const [unlinkNote] = useMutation(UnlinkHmisNoteDocument);
 
-  useEffect(() => {
-    // A cache-and-network refetch must not overwrite edits in progress.
-    if (!note || linkagesLoading || formState.isDirty) return;
+  function refreshNoteHmis() {
+    // The Interactions tab reads Clarity through react-query, and the edit form
+    // reads links through Apollo; both need the fresh Clarity state.
+    void queryClient.invalidateQueries({ queryKey: [HMIS_QUERY_KEY_ROOT] });
+    void apolloClient.refetchQueries({
+      include: [HmisNoteLinkagesDocument],
+    });
+  }
 
-    const formValues = noteToFormHmis(note, linkagesData?.hmisNoteLinkages);
+  useEffect(() => {
+    // Hydrate from cached data immediately, but never overwrite edits already
+    // in progress. A background refetch is allowed to update an untouched form.
+    if (!note || !linkagesData || formState.isDirty) return;
+
+    const formValues = noteToFormHmis(note, linkagesData.hmisNoteLinkages);
     initialLocationRef.current = formValues.location;
     reset(formValues);
-  }, [
-    note,
-    linkagesData,
-    linkagesLoading,
-    formState.isDirty,
-    reset,
-  ]);
+  }, [note, linkagesData, formState.isDirty, reset]);
 
   const onSubmit: SubmitHandler<TNoteFormInputsHmis> = async (values) => {
     let noteSaved = false;
@@ -146,22 +150,13 @@ export function NoteEditHmis(props: TProps) {
         await applyTasks(tasks, noteHmisId, clientHmisId);
       }
 
-      // The Interactions tab reads Clarity through react-query, so the list
-      // would keep rendering the pre-edit title and body.
-      queryClient.invalidateQueries({ queryKey: [HMIS_QUERY_KEY_ROOT] });
-      void apolloClient.refetchQueries({
-        include: [HmisNoteLinkagesDocument],
-      });
-
+      refreshNoteHmis();
       router.back();
     } catch (submitError) {
       if (noteSaved) {
         // The note itself is saved; a retry here would replay rows that may
         // already have been created. Send the user back to a fresh read.
-        queryClient.invalidateQueries({ queryKey: [HMIS_QUERY_KEY_ROOT] });
-        void apolloClient.refetchQueries({
-          include: [HmisNoteLinkagesDocument],
-        });
+        refreshNoteHmis();
         setPartialSave(true);
         showSnackbar({
           message:
@@ -234,7 +229,9 @@ export function NoteEditHmis(props: TProps) {
     );
   }
 
-  if (linkagesLoading || linkagesError) {
+  // Only block the form when there is no cached linkage data. A background
+  // refetch sets loading (and can error) while the cached form is still usable.
+  if (shouldBlockNoteEditHmis(linkagesData, linkagesLoading, linkagesError)) {
     return (
       <NoteHmisLoadState
         error={linkagesError}

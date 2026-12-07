@@ -6,6 +6,7 @@ import {
 } from '../NoteCreateHmis/__generated__/ServiceRequestHmis.generated';
 import { UpsertHmisNoteLocationHmisDocument } from '../NoteCreateHmis/__generated__/upsertHmisNoteLocation.generated';
 import type { LocationDraft } from '../NoteFormHmis';
+import { throwOnOperationInfoHmis } from './operationInfoHmis';
 import splitBucket, { TBucket } from './splitBucket';
 import { useApplyTasks } from './useApplyTasks';
 
@@ -15,23 +16,12 @@ import { useApplyTasks } from './useApplyTasks';
  * Shared by create and edit: both attach a location, services and tasks to a
  * note that Clarity owns, and neither can do it until Clarity has the note id.
  */
-function throwOnOperationInfo(
-  payload: { __typename?: string; messages?: { message: string }[] } | null | undefined,
-  fallback: string,
-): void {
-  if (payload?.__typename === 'OperationInfo') {
-    throw new Error(payload.messages?.[0]?.message || fallback);
-  }
-}
-
 export function useApplyNoteLinksHmis(clientHmisId: string) {
   const [upsertHmisNoteLocation] = useMutation(
     UpsertHmisNoteLocationHmisDocument,
   );
   const [deleteService] = useMutation(RemoveServiceRequestHmisDocument);
-  const [createServiceRequest] = useMutation(
-    CreateServiceRequestHmisDocument,
-  );
+  const [createServiceRequest] = useMutation(CreateServiceRequestHmisDocument);
   const { applyTasks } = useApplyTasks();
 
   async function applyLocation(
@@ -61,7 +51,7 @@ export function useApplyNoteLinksHmis(clientHmisId: string) {
       throw new Error(locationResponse.error.message);
     }
 
-    throwOnOperationInfo(
+    throwOnOperationInfoHmis(
       locationResponse.data?.upsertHmisNoteLocation,
       'The location could not be attached.',
     );
@@ -87,7 +77,7 @@ export function useApplyNoteLinksHmis(clientHmisId: string) {
         },
       });
 
-      throwOnOperationInfo(
+      throwOnOperationInfoHmis(
         result.data?.createHmisNoteServiceRequest,
         'A service could not be attached.',
       );
@@ -100,7 +90,7 @@ export function useApplyNoteLinksHmis(clientHmisId: string) {
         },
       });
 
-      throwOnOperationInfo(
+      throwOnOperationInfoHmis(
         result.data?.removeHmisNoteServiceRequest,
         'A service could not be removed.',
       );
@@ -118,7 +108,7 @@ export function useApplyNoteLinksHmis(clientHmisId: string) {
         },
       });
 
-      throwOnOperationInfo(
+      throwOnOperationInfoHmis(
         result.data?.createHmisNoteServiceRequest,
         'A service could not be attached.',
       );
@@ -131,7 +121,7 @@ export function useApplyNoteLinksHmis(clientHmisId: string) {
         },
       });
 
-      throwOnOperationInfo(
+      throwOnOperationInfoHmis(
         result.data?.removeHmisNoteServiceRequest,
         'A service could not be removed.',
       );

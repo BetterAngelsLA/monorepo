@@ -121,7 +121,7 @@ export function NoteCreateHmis(props: TProps) {
         onSaved: () => {
           // The Interactions tab reads Clarity through react-query, not
           // Apollo, so the new note appears by invalidating that key.
-          queryClient.invalidateQueries({
+          void queryClient.invalidateQueries({
             queryKey: [HMIS_QUERY_KEY_ROOT, 'clientNotes'],
           });
 

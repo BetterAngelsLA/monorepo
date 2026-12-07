@@ -273,7 +273,9 @@ describe('HmisDocumentMenuSheet', () => {
     fireEvent.press(view.getByLabelText('confirm delete'));
 
     await waitFor(() => expect(mocks.forceSignOut).toHaveBeenCalled());
-    expect(mocks.onDeletingChange).toHaveBeenLastCalledWith(false);
+    await waitFor(() =>
+      expect(mocks.onDeletingChange).toHaveBeenLastCalledWith(false),
+    );
     expect(mocks.showSnackbar).not.toHaveBeenCalled();
   });
 
@@ -287,8 +289,10 @@ describe('HmisDocumentMenuSheet', () => {
     await waitFor(() => view.getByLabelText('confirm delete'));
     fireEvent.press(view.getByLabelText('confirm delete'));
 
-    await waitFor(() => expect(mocks.onClose).toHaveBeenCalled());
-    expect(mocks.onDeletingChange).toHaveBeenLastCalledWith(false);
+    await waitFor(() => expect(mocks.forceSignOut).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(mocks.onDeletingChange).toHaveBeenLastCalledWith(false),
+    );
     expect(mocks.showSnackbar).not.toHaveBeenCalled();
   });
 });

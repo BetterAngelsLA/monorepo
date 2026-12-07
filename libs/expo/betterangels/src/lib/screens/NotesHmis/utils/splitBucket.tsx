@@ -1,3 +1,5 @@
+import { isTemporaryIdHmis } from './isTemporaryIdHmis';
+
 export type TBucket = {
   serviceRequests?: {
     id?: string;
@@ -22,7 +24,7 @@ export default function splitBucket(bucket?: TBucket) {
     .filter(
       (s) =>
         !!s.id &&
-        !s.id.startsWith('tmp-') &&
+        !isTemporaryIdHmis(s.id) &&
         !!s.markedForDeletion &&
         !s.serviceOther,
     )
@@ -48,7 +50,7 @@ export default function splitBucket(bucket?: TBucket) {
     .filter(
       (o) =>
         !!o.id &&
-        !o.id.startsWith('tmp-') &&
+        !isTemporaryIdHmis(o.id) &&
         !!o.markedForDeletion &&
         !!o.serviceOther,
     )

@@ -80,13 +80,13 @@ function toTasks(tasks: TLinkages['tasks'] | undefined) {
   return (tasks ?? [])
     .filter((task) => (task.summary ?? '').trim().length > 0)
     .map((task) => ({
-    id: task.id,
-    summary: task.summary ?? '',
-    teamId: task.team?.id ?? null,
-    assigneeId: task.assignee?.id ?? null,
-    description: task.description ?? null,
-    status: (task.status as TaskStatusEnum | null) ?? null,
-  }));
+      id: task.id,
+      summary: task.summary ?? '',
+      teamId: task.team?.id ?? null,
+      assigneeId: task.assignee?.id ?? null,
+      description: task.description ?? null,
+      status: (task.status as TaskStatusEnum | null) ?? null,
+    }));
 }
 
 /**
@@ -102,8 +102,7 @@ export function noteToFormHmis(
     title: note.title ?? '',
     date: toFormDate(note.date),
     refClientProgram:
-      note.ref_client_program === null ||
-      note.ref_client_program === undefined
+      note.ref_client_program === null || note.ref_client_program === undefined
         ? ''
         : String(note.ref_client_program),
     note: stripHtml(note.note ?? ''),

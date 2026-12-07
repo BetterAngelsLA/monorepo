@@ -6,6 +6,7 @@ import { DeleteTaskDocument } from '../../../ui-components/TaskForm/__generated_
 import { UpdateTaskDocument } from '../../../ui-components/TaskForm/__generated__/updateTask.generated';
 import type { DraftTask } from '../NoteFormHmis';
 import splitTasks from './splitTasks';
+import { throwOnOperationInfoHmis } from './operationInfoHmis';
 import { toClearableId } from './toClearableId';
 
 export function useApplyTasks() {
@@ -47,12 +48,10 @@ export function useApplyTasks() {
             },
           });
 
-          if (result.data?.createTask?.__typename === 'OperationInfo') {
-            throw new Error(
-              result.data.createTask.messages?.[0]?.message ||
-                'A task could not be created.',
-            );
-          }
+          throwOnOperationInfoHmis(
+            result.data?.createTask,
+            'A task could not be created.',
+          );
         }
       }
 
@@ -61,12 +60,10 @@ export function useApplyTasks() {
           variables: { id: String(s.id) },
         });
 
-        if (result.data?.deleteTask?.__typename === 'OperationInfo') {
-          throw new Error(
-            result.data.deleteTask.messages?.[0]?.message ||
-              'A task could not be deleted.',
-          );
-        }
+        throwOnOperationInfoHmis(
+          result.data?.deleteTask,
+          'A task could not be deleted.',
+        );
       }
 
       for (const s of toUpdateTask) {
@@ -85,12 +82,10 @@ export function useApplyTasks() {
           },
         });
 
-        if (result.data?.updateTask?.__typename === 'OperationInfo') {
-          throw new Error(
-            result.data.updateTask.messages?.[0]?.message ||
-              'A task could not be saved.',
-          );
-        }
+        throwOnOperationInfoHmis(
+          result.data?.updateTask,
+          'A task could not be saved.',
+        );
       }
     },
     [activeOrgId, createTask, deleteTask, updateTask],
