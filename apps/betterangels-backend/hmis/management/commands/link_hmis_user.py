@@ -17,9 +17,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         email = options["email"].strip().lower()
         raw_host = options["host"]
-        host = hmis_host_from_url(
-            raw_host if "://" in raw_host else f"https://{raw_host}"
-        )
+        host = hmis_host_from_url(raw_host if "://" in raw_host else f"https://{raw_host}")
         hmis_user_id = options["hmis_user_id"]
 
         link = HmisUserLink.objects.filter(hmis_host=host, hmis_user_id=hmis_user_id).first()
