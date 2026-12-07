@@ -1,9 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { Form } from '@monorepo/expo/shared/ui-components';
-import { useRouter } from 'expo-router';
+import {
+  DiscardModal,
+  Form,
+  TextButton,
+} from '@monorepo/expo/shared/ui-components';
+import { useNavigation, useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { Alert } from 'react-native';
 import { HMIS_QUERY_KEY_ROOT } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
 import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
@@ -40,6 +45,9 @@ export function NoteCreateHmis(props: TProps) {
   const { clientHmisId } = props;
 
   const router = useRouter();
+  const navigation = useNavigation();
+  const savedRef = useRef(false);
+  const discardConfirmedRef = useRef(false);
   const { apiClient } = useHmisApiClient();
   const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
@@ -118,6 +126,8 @@ export function NoteCreateHmis(props: TProps) {
         },
         steps,
         onSaved: () => {
+          savedRef.current = true;
+
           // The Interactions tab reads Clarity through react-query, not
           // Apollo, so the new note appears by invalidating that key.
           void queryClient.invalidateQueries({
@@ -149,6 +159,8 @@ export function NoteCreateHmis(props: TProps) {
       });
 
       if (noteHmisId) {
+        // The note exists in Clarity; this is a partial save, not a discard.
+        savedRef.current = true;
         router.replace({
           pathname: '/notes-hmis/[id]',
           params: { id: noteHmisId, clientHmisId },
@@ -159,8 +171,75 @@ export function NoteCreateHmis(props: TProps) {
 
   const {
     handleSubmit,
-    formState: { isSubmitting },
+    formState: { isSubmitting, isDirty },
   } = methods;
+
+  useEffect(() => {
+    return navigation.addListener('beforeRemove', (event) => {
+      if (savedRef.current || discardConfirmedRef.current) {
+        return;
+      }
+
+      // Do not let a native back or swipe abandon an in-flight create. The
+      // saved/partial-save paths set savedRef before navigating.
+      if (isSubmitting) {
+        event.preventDefault();
+        return;
+      }
+
+      if (!isDirty) {
+        return;
+      }
+
+      event.preventDefault();
+      Alert.alert(
+        'Discard interaction?',
+        'All data in this interaction will be lost.',
+        [
+          { text: 'Keep Editing', style: 'cancel' },
+          {
+            text: 'Discard',
+            style: 'destructive',
+            onPress: () => {
+              discardConfirmedRef.current = true;
+              navigation.dispatch(event.data.action);
+            },
+          },
+        ],
+      );
+    });
+  }, [navigation, isDirty, isSubmitting]);
+
+  // A native-stack swipe is dismissed before JS sees `beforeRemove`; disable
+  // the gesture while dirty so the listener can actually prevent the exit.
+  useEffect(() => {
+    navigation.setOptions({
+      gestureEnabled: !isDirty,
+      headerBackButtonMenuEnabled: !isDirty,
+    });
+  }, [navigation, isDirty]);
+
+  const cancelButton = (
+    <DiscardModal
+      title="Discard interaction?"
+      body="All data in this interaction will be lost."
+      onDiscard={() => {
+        discardConfirmedRef.current = true;
+        router.back();
+      }}
+      when={isDirty}
+      disabled={isSubmitting}
+      button={
+        <TextButton
+          fontSize="sm"
+          accessibilityHint={
+            isDirty ? 'asks before discarding' : 'discards interaction'
+          }
+          title="Cancel"
+        />
+      }
+    />
+  );
 
   return (
     <FormProvider {...methods}>
@@ -168,6 +247,7 @@ export function NoteCreateHmis(props: TProps) {
         actionProps={{
           onSubmit: handleSubmit(onSubmit),
           onLeftBtnClick: router.back,
+          cancel: cancelButton,
           disabled: isSubmitting,
         }}
       >
