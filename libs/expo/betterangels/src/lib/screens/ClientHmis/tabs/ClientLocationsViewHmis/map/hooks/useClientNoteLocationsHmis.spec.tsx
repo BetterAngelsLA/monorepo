@@ -1,5 +1,7 @@
 import { renderHook } from '@testing-library/react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { HmisNoteLocationsCountDocument } from '../__generated__/locationsCount.generated';
+import { HmisNoteLocationsDocument } from '../__generated__/locations.generated';
 import { useClientNoteLocationsHmis } from './useClientNoteLocationsHmis';
 
 const mocks = vi.hoisted(() => ({
@@ -125,20 +127,40 @@ describe('useClientNoteLocationsHmis', () => {
   });
 
   it('does not claim truncation when the count is absent', async () => {
-    mocks.useQuery.mockReturnValue({
-      data: {
-        hmisNoteLocations: [
-          { noteHmisId: '418', location: point(-118.25, 34.05) },
-        ],
-      },
-      loading: false,
-      error: null,
-    });
+    mocks.useQuery.mockImplementation((document: unknown) =>
+      document === HmisNoteLocationsCountDocument
+        ? { data: undefined, loading: false, error: null }
+        : {
+            data: {
+              hmisNoteLocations: [
+                { noteHmisId: '418', location: point(-118.25, 34.05) },
+              ],
+            },
+            loading: false,
+            error: null,
+          },
+    );
     mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }], 1));
 
     const { result } = await renderLocations('client-1');
 
     expect(result.current.truncated).toBe(false);
+  });
+
+  it('surfaces an unauthenticated count-query error', async () => {
+    const countError = Object.assign(new Error('Unauthorized'), {
+      graphQLErrors: [{ extensions: { code: 'UNAUTHENTICATED' } }],
+    });
+    mocks.useQuery.mockImplementation((document: unknown) =>
+      document === HmisNoteLocationsCountDocument
+        ? { data: undefined, loading: false, error: countError }
+        : locations([{ noteHmisId: '418', location: point(-118.25, 34.05) }]),
+    );
+    mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }], 1));
+
+    const { result } = await renderLocations('client-1');
+
+    expect(result.current.error).toBe(countError);
   });
 
   it('is not truncated when both counts are complete', async () => {
