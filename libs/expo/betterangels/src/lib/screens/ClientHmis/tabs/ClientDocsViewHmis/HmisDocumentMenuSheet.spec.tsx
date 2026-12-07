@@ -179,9 +179,8 @@ describe('HmisDocumentMenuSheet', () => {
     expect(mocks.onDeletingChange).not.toHaveBeenCalledWith(false);
 
     request.resolve({ data: {}, debugInfo: {} });
-    await waitFor(() =>
-      expect(mocks.onDeletingChange).toHaveBeenNthCalledWith(2, false),
-    );
+    await waitFor(() => expect(mocks.onClose).toHaveBeenCalled());
+    expect(mocks.onDeletingChange).not.toHaveBeenCalledWith(false);
   });
 
   it('does not re-enable the row when the refetch rejects', async () => {
