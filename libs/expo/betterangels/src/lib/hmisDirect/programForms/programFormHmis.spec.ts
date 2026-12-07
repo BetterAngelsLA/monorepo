@@ -112,6 +112,15 @@ describe('isScreenFieldVisible', () => {
     expect(isScreenFieldVisible(chronicTimes, values)).toBe(true);
   });
 
+  it('hides read-only computed fields', () => {
+    expect(
+      isScreenFieldVisible(
+        field({ id: 7, type: 1, display_name: 'Total', readonly: 1 }),
+        {},
+      ),
+    ).toBe(false);
+  });
+
   it('hides headers, markers and blank names', () => {
     expect(
       isScreenFieldVisible(

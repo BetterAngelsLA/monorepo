@@ -203,6 +203,7 @@ export function isScreenFieldVisible(
     field.type !== 1 ||
     !name ||
     field.hidden ||
+    field.readonly ||
     field.field?.ref_field_type === 9
   ) {
     return false;
