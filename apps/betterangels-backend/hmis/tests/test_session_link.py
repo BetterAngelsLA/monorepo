@@ -181,8 +181,14 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
         with patch.object(settings, "HMIS_TRUST_X_FORWARDED_FOR", True, create=True):
             self.assertEqual(_client_address(spoofed), "203.0.113.7")
 
-        with patch.object(settings, "HMIS_TRUST_X_FORWARDED_FOR", False, create=True):
-            self.assertEqual(_client_address(request), "10.0.0.1")
+        # A public remote is never trusted implicitly, even with the flag off.
+        public = Mock(
+            META={
+                "REMOTE_ADDR": "8.8.8.8",
+                "HTTP_X_FORWARDED_FOR": "203.0.113.7",
+            }
+        )
+        self.assertEqual(_client_address(public), "8.8.8.8")
 
     def test_a_malformed_hmis_url_is_configuration_error(self) -> None:
         with patch.object(settings, "HMIS_REST_URL", "https://"):

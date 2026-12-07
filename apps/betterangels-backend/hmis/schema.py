@@ -1,3 +1,4 @@
+import ipaddress
 from typing import Any, cast
 
 import requests
@@ -92,7 +93,16 @@ def _client_address(request: Any) -> str:
     """
     remote = request.META.get("REMOTE_ADDR") or "unknown"
 
-    if getattr(settings, "HMIS_TRUST_X_FORWARDED_FOR", False):
+    # An address on a private network is the load balancer in this deployment;
+    # trusting its forwarded hop avoids one shared bucket for every client.
+    # Public callers are never trusted implicitly, so a spoofed header cannot
+    # rotate their bucket.
+    try:
+        private_proxy = ipaddress.ip_address(remote).is_private
+    except ValueError:
+        private_proxy = False
+
+    if private_proxy or getattr(settings, "HMIS_TRUST_X_FORWARDED_FOR", False):
         forwarded = [
             hop.strip()
             for hop in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")
