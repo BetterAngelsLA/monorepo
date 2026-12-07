@@ -13,7 +13,6 @@ import {
   AnalyticsEvent,
   InteractionCreationSource,
   TaskCreationSource,
-  TaskPersistence,
   TaskStatusUpdateSource,
   TaskUpdateSource,
 } from '../../analytics';
@@ -403,7 +402,6 @@ it('reports the tasks an edit persisted, and only the new ones', async () => {
     {
       source: TaskCreationSource.InteractionForm,
       flow_id: 'task-flow-1',
-      persistence: TaskPersistence.InteractionSave,
     },
   ]);
 });
@@ -420,7 +418,6 @@ it('reports a task added while creating the interaction', async () => {
     {
       source: TaskCreationSource.InteractionForm,
       flow_id: 'task-flow-1',
-      persistence: TaskPersistence.InteractionSave,
     },
   );
 });

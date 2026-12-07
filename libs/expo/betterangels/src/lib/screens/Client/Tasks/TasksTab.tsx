@@ -15,7 +15,6 @@ import {
   FormMode,
   TaskAccessSource,
   TaskCreationSource,
-  TaskPersistence,
   captureAnalytics,
   createFlowId,
 } from '../../../analytics';
@@ -127,7 +126,6 @@ export function TasksTab(props: TProps) {
         captureAnalytics(AnalyticsEvent.TaskCreated, {
           source: TaskCreationSource.ClientProfileTasksTab,
           flow_id: flowId,
-          persistence: TaskPersistence.Live,
         });
       }
 

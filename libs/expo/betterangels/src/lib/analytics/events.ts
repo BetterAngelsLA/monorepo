@@ -114,7 +114,14 @@ export const AnalyticsEvent = {
    * nothing.
    */
   TaskFormOpened: 'task_form_opened',
-  /** The task was successfully persisted. */
+  /**
+   * The task was successfully persisted.
+   *
+   * A task added inside the interaction form is reported when that interaction
+   * is saved, not when its modal closes. `source` says which path it came from,
+   * and the event's own time says when it landed — a separate property would
+   * only restate the source.
+   */
   TaskCreated: 'task_created',
   /**
    * An existing task was updated through a form.
@@ -223,21 +230,6 @@ export const TaskCreationSource = {
 
 export type TaskCreationSource =
   (typeof TaskCreationSource)[keyof typeof TaskCreationSource];
-
-/**
- * When the task became durable.
- *
- * Tasks added inside the interaction form are only persisted when that
- * interaction is saved, so their completion is reported then, not when the task
- * modal closes. "Save for later" persists them too, in a draft interaction.
- */
-export const TaskPersistence = {
-  Live: 'live',
-  InteractionSave: 'interaction_save',
-} as const;
-
-export type TaskPersistence =
-  (typeof TaskPersistence)[keyof typeof TaskPersistence];
 
 /**
  * The forms that can write a task's fields.
@@ -381,7 +373,6 @@ export type AnalyticsEventProperties = {
   [AnalyticsEvent.TaskCreated]: {
     source: TaskCreationSource;
     flow_id: string;
-    persistence: TaskPersistence;
   };
   [AnalyticsEvent.TaskUpdated]: {
     source: TaskUpdateSource;

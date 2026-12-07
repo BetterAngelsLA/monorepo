@@ -1,8 +1,4 @@
-import {
-  AnalyticsEvent,
-  TaskCreationSource,
-  TaskPersistence,
-} from '../../analytics';
+import { AnalyticsEvent, TaskCreationSource } from '../../analytics';
 import { TaskStatusEnum } from '../../apollo';
 import { reportPersistedTasks } from './reportPersistedTasks';
 import type { TNoteFormInputs } from './schema';
@@ -47,7 +43,6 @@ it('reports each task added in the form as persisted by the save', () => {
     {
       source: TaskCreationSource.InteractionForm,
       flow_id: 'flow-1',
-      persistence: TaskPersistence.InteractionSave,
     },
   );
   expect(mocks.captureAnalytics).toHaveBeenNthCalledWith(
@@ -56,7 +51,6 @@ it('reports each task added in the form as persisted by the save', () => {
     {
       source: TaskCreationSource.InteractionForm,
       flow_id: 'flow-2',
-      persistence: TaskPersistence.InteractionSave,
     },
   );
 });
@@ -93,7 +87,6 @@ it('does not report the same task again on a repeated save', () => {
     {
       source: TaskCreationSource.InteractionForm,
       flow_id: 'flow-1',
-      persistence: TaskPersistence.InteractionSave,
     },
   );
 });

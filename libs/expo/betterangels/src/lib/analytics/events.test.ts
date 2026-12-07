@@ -8,7 +8,6 @@ import {
   InteractionOriginScreen,
   TaskAccessSource,
   TaskCreationSource,
-  TaskPersistence,
   TaskStatusUpdateSource,
   TaskUpdateSource,
   isInteractionCreationSource,
@@ -50,7 +49,6 @@ it('drops every attribute value to snake_case', () => {
     ...Object.values(ClientHmisTabEnum).map((tab) => toAnalyticsValue(tab)),
     ...Object.values(TaskAccessSource),
     ...Object.values(TaskCreationSource),
-    ...Object.values(TaskPersistence),
     ...Object.values(TaskStatusUpdateSource),
     ...Object.values(TaskStatusEnum).map((status) => toAnalyticsValue(status)),
   ];
@@ -85,13 +83,6 @@ it('distinguishes the surfaces a record can be opened from', () => {
   expect(Object.values(TaskAccessSource).sort()).toEqual([
     'client_profile_tasks_tab',
     'tasks_screen',
-  ]);
-});
-
-it('records both task persistence outcomes', () => {
-  expect(Object.values(TaskPersistence).sort()).toEqual([
-    'interaction_save',
-    'live',
   ]);
 });
 

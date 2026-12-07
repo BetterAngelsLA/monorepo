@@ -1,7 +1,6 @@
 import {
   AnalyticsEvent,
   TaskCreationSource,
-  TaskPersistence,
   captureAnalytics,
 } from '../../analytics';
 import type { TNoteFormInputs } from './schema';
@@ -32,7 +31,6 @@ export function reportPersistedTasks(
     captureAnalytics(AnalyticsEvent.TaskCreated, {
       source: TaskCreationSource.InteractionForm,
       flow_id: flowId,
-      persistence: TaskPersistence.InteractionSave,
     });
   }
 }

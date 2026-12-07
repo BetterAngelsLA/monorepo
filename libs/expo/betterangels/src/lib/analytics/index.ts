@@ -9,7 +9,6 @@ export {
   ShelterSearchSource,
   TaskAccessSource,
   TaskCreationSource,
-  TaskPersistence,
   TaskStatusUpdateSource,
   TaskUpdateSource,
   isInteractionCreationSource,

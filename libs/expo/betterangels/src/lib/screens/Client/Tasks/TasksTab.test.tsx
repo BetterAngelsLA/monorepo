@@ -5,7 +5,6 @@ import {
   AnalyticsEvent,
   TaskAccessSource,
   TaskCreationSource,
-  TaskPersistence,
 } from '../../../analytics';
 import { TasksTab } from './TasksTab';
 
@@ -148,7 +147,6 @@ it('reports the form opening and the task it created', async () => {
     {
       source: TaskCreationSource.ClientProfileTasksTab,
       flow_id: FLOW_ID,
-      persistence: TaskPersistence.Live,
     },
   );
   expect(close).toHaveBeenCalled();
