@@ -28,8 +28,7 @@ const mocks = vi.hoisted(() => ({
   setOptions: vi.fn(),
   submit: undefined as (() => void) | undefined,
   formSetValue: undefined as
-    | ((name: string, value: unknown, options?: unknown) => void)
-    | undefined,
+    ((name: string, value: unknown, options?: unknown) => void) | undefined,
   noteData: undefined as { note: unknown } | undefined,
 }));
 
@@ -221,8 +220,7 @@ it('stays quiet when the entry point supplied no flow id', async () => {
  */
 async function renderDiscard() {
   const options = mocks.setOptions.mock.calls.at(-1)?.[0] as
-    | { headerLeft?: () => ReactElement }
-    | undefined;
+    { headerLeft?: () => ReactElement } | undefined;
   const headerLeft = options?.headerLeft;
 
   expect(headerLeft).toBeDefined();
@@ -411,5 +409,24 @@ it('reports nothing when the edit is refused', async () => {
   await fireEvent.press(view.getByText('submit'));
 
   expect(mocks.captureAnalytics).not.toHaveBeenCalled();
+  expect(mocks.showSnackbar).toHaveBeenCalled();
+});
+
+it('reports no task when the create is refused', async () => {
+  // A refused create persists neither the interaction nor the draft task the
+  // form was holding, so the task's journey must not be completed either.
+  mocks.createNote.mockResolvedValue({
+    data: { createNote: { __typename: 'OperationInfo', messages: [] } },
+  });
+  const view = await renderScreen();
+
+  await seedTasks([draftTask('Call the client', 'task-flow-1')]);
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.captureAnalytics).not.toHaveBeenCalledWith(
+    AnalyticsEvent.TaskCreated,
+    expect.anything(),
+  );
   expect(mocks.showSnackbar).toHaveBeenCalled();
 });

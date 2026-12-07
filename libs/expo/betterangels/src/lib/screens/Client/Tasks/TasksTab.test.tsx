@@ -189,3 +189,24 @@ it('keeps the form open when the server refuses the task', async () => {
   );
   expect(close).not.toHaveBeenCalled();
 });
+
+it('reports no creation when the response carries no task', async () => {
+  // Only a returned `TaskType` is a created task; the positive check, not
+  // "anything that is not an OperationInfo".
+  mocks.createTask.mockResolvedValue({ data: {} });
+
+  const view = await render(<TasksTab client={client} />);
+
+  await fireEvent.press(view.getByText('add'));
+
+  const content = await render(
+    mocks.showModalScreen.mock.calls[0][0].renderContent({ close: vi.fn() }),
+  );
+
+  await fireEvent.press(content.getByText('submit task'));
+
+  expect(mocks.captureAnalytics).not.toHaveBeenCalledWith(
+    AnalyticsEvent.TaskCreated,
+    expect.anything(),
+  );
+});
