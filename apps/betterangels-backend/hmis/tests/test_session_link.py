@@ -207,18 +207,39 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
         self.assertIn("must include a host", response["errors"][0]["message"])
 
     def test_the_session_link_has_an_attempt_budget(self) -> None:
-        with patch("hmis.services.requests.get") as get:
+        # Use a real cookie so each allowed attempt reaches Clarity; a blank
+        # cookie returns before requests.get and would make call-count
+        # assertions vacuous.
+        with self._with_clarity(status=401) as get:
             for _ in range(schema_module.HMIS_SESSION_LINK_MAX_ATTEMPTS):
-                self._link(cookies="   ")
+                payload = self._link()
+                self.assertEqual(payload["__typename"], "HmisLoginError")
 
             response = self.execute_graphql(
                 SESSION_LINK_MUTATION,
-                variables={"cookies": "   "},
+                variables={"cookies": COOKIE_HEADER},
             )
 
         self.assertTrue(response.get("errors"))
         self.assertIn("Too many HMIS sign-in attempts", response["errors"][0]["message"])
-        get.assert_not_called()
+        self.assertEqual(get.call_count, schema_module.HMIS_SESSION_LINK_MAX_ATTEMPTS)
+
+    def test_a_successful_login_clears_the_attempt_budget(self) -> None:
+        with self._with_clarity(status=401):
+            for _ in range(schema_module.HMIS_SESSION_LINK_MAX_ATTEMPTS - 1):
+                self._link()
+
+        with self._with_clarity(payload={"id": 92, "email": "clear@example.com"}):
+            payload = self._link()
+
+        self.assertEqual(payload["__typename"], "HmisLoginSuccess")
+
+        # The success cleared the bucket, so a subsequent failure is allowed
+        # through instead of being rejected at the old threshold.
+        with self._with_clarity(status=401) as get:
+            self._link()
+
+        self.assertEqual(get.call_count, 1)
 
     def test_agency_that_is_not_an_object_does_not_raise(self) -> None:
         with self._with_clarity(payload={"id": 91, "email": "agency@example.com", "agency": "nope"}):

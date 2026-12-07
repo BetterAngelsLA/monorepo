@@ -22,16 +22,18 @@ class Command(BaseCommand):
 
         link = HmisUserLink.objects.filter(hmis_host=host, hmis_user_id=hmis_user_id).first()
 
-        if options["unlink"]:
-            if link is None:
-                raise CommandError("No link exists for that identity.")
-            link.delete()
-            self.stdout.write(self.style.SUCCESS("Link removed."))
-            return
-
         user = User.objects.filter(email=email).first()
         if user is None:
             raise CommandError("No matching BetterAngels account.")
+
+        if options["unlink"]:
+            if link is None:
+                raise CommandError("No link exists for that identity.")
+            if link.user_id != user.id:
+                raise CommandError("That Clarity identity is linked to another user.")
+            link.delete()
+            self.stdout.write(self.style.SUCCESS("Link removed."))
+            return
 
         if link is not None and link.user_id != user.id:
             raise CommandError("That Clarity identity is already linked to another user.")

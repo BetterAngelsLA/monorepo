@@ -129,6 +129,10 @@ def _client_address(request: Any) -> str:
     return str(remote)
 
 
+def _session_link_key(request: Any) -> str:
+    return f"hmis-session-link:{_client_address(request)}"
+
+
 def _enforce_session_link_limit(request: Any) -> None:
     """Refuse after too many attempts from one address in the window.
 
@@ -136,7 +140,7 @@ def _enforce_session_link_limit(request: Any) -> None:
     the common path. A lost race can only cost a caller one extra attempt, not
     let one through.
     """
-    key = f"hmis-session-link:{_client_address(request)}"
+    key = _session_link_key(request)
 
     if cache.add(key, 1, timeout=HMIS_SESSION_LINK_WINDOW_SECONDS):
         return
@@ -148,12 +152,14 @@ def _enforce_session_link_limit(request: Any) -> None:
         cache.set(key, 1, timeout=HMIS_SESSION_LINK_WINDOW_SECONDS)
         return
 
+    if attempts > HMIS_SESSION_LINK_MAX_ATTEMPTS:
+        # Do not touch the TTL on a rejected attempt: otherwise a retrying
+        # client, or a shared office address, extends its own lockout forever.
+        raise ValidationError("Too many HMIS sign-in attempts. Try again later.")
+
     # Redis can drop the key between add/incr; touching after incr guarantees
     # the recreated counter still expires.
     cache.touch(key, timeout=HMIS_SESSION_LINK_WINDOW_SECONDS)
-
-    if attempts > HMIS_SESSION_LINK_MAX_ATTEMPTS:
-        raise ValidationError("Too many HMIS sign-in attempts. Try again later.")
 
 
 def _require_clarity_id(value: str, what: str) -> None:
@@ -342,6 +348,11 @@ class Mutation:
         django_login(request, user, backend=backend)
         request.session[HMIS_SESSION_KEY_NAME] = True
         link.save(update_fields=["verified_at"])
+
+        # A successful login should not spend a shared address's attempt budget.
+        # Failures still count, so this cannot be used to widen a brute-force
+        # window without a valid Clarity session.
+        cache.delete(_session_link_key(request))
 
         return HmisLoginSuccess(user=cast(CurrentUserType, user))
 

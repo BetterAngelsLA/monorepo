@@ -56,6 +56,7 @@ env = environ.Env(
     HMIS_REST_URL=(str, ""),
     HMIS_TRUST_X_FORWARDED_FOR=(bool, False),
     HMIS_BACKFILL_HOST=(str, ""),
+    HMIS_BACKFILL_ALLOW_INSTANCE_CHANGE=(bool, False),
     HMIS_TRUSTED_PROXY_CIDRS=(list, []),
     HMIS_TOKEN_KEY=(str, ""),
     IS_LOCAL_DEV=(bool, False),
@@ -481,6 +482,8 @@ HMIS_TRUST_X_FORWARDED_FOR = env("HMIS_TRUST_X_FORWARDED_FOR")
 # Explicit host for the 0010 HmisUserLink backfill. Required when that migration
 # runs with existing rows; do not infer it from the current REST URL.
 HMIS_BACKFILL_HOST = env("HMIS_BACKFILL_HOST")
+# Only for a deliberate instance switch during the 0010 backfill.
+HMIS_BACKFILL_ALLOW_INSTANCE_CHANGE = env("HMIS_BACKFILL_ALLOW_INSTANCE_CHANGE")
 # Explicit proxy CIDRs. Empty means "trust a private REMOTE_ADDR" (the load
 # balancer); a public proxy must be listed explicitly.
 HMIS_TRUSTED_PROXY_CIDRS = env("HMIS_TRUSTED_PROXY_CIDRS")

@@ -66,7 +66,11 @@ These predate the direct-read work but are load-bearing for it.
 - **`HmisUserLink` is now instance-scoped — done.** The link carries the
   Clarity host (`hmis_host`) and matches on host + id, so an id verified
   against sandbox cannot authenticate production. Existing rows were backfilled
-  from `HMIS_REST_URL`.
+  from `HMIS_BACKFILL_HOST`, which must name the same instance as
+  `HMIS_REST_URL`; a mismatch fails the migration rather than stamping links
+  with a host they can never match. Set
+  `HMIS_BACKFILL_ALLOW_INSTANCE_CHANGE=true` only for a deliberate instance
+  switch.
 - **`hmisSessionLink` now has an attempt budget — done.** The mutation is still
   anonymous by necessity: it is the first login, so there is no BA session to
   require. It is limited per remote address (20 attempts / 5 minutes) instead;

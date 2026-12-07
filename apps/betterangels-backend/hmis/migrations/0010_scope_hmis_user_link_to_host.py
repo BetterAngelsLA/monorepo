@@ -1,7 +1,33 @@
 from urllib.parse import urlsplit
 
+from django.db.models import Count
+
 from django.conf import settings
 from django.db import migrations, models
+
+
+def _normalized_host(raw: str) -> str:
+    """Normalize a host or URL exactly like the login path does.
+
+    A bare host (the form the link command documents) gets a scheme so it is
+    accepted here too, rather than failing with a misleading "must name the
+    host" error.
+    """
+    if "://" not in raw:
+        raw = f"https://{raw}"
+
+    parts = urlsplit(raw)
+    hostname = (parts.hostname or "").strip().lower()
+
+    if not hostname:
+        raise RuntimeError(
+            "HMIS_BACKFILL_HOST must name the Clarity host for existing HmisUserLink rows"
+        )
+
+    if parts.port and parts.port not in (80, 443):
+        return f"{hostname}:{parts.port}"
+
+    return hostname
 
 
 def backfill_host(apps, schema_editor):
@@ -11,29 +37,60 @@ def backfill_host(apps, schema_editor):
     without a host those rows would never match a login again and the users
     would be asked to re-link (which the email guard now refuses).
     """
-    parts = urlsplit(getattr(settings, "HMIS_BACKFILL_HOST", ""))
-    hostname = (parts.hostname or "").strip().lower()
-
-    if hostname:
-        host = (
-            f"{hostname}:{parts.port}"
-            if parts.port and parts.port not in (80, 443)
-            else hostname
-        )
-    else:
-        host = ""
+    raw_backfill = getattr(settings, "HMIS_BACKFILL_HOST", "")
+    raw_deployment = getattr(settings, "HMIS_REST_URL", "")
 
     HmisUserLink = apps.get_model("hmis", "HmisUserLink")
+    has_rows = HmisUserLink.objects.exists()
 
-    if not host:
-        if HmisUserLink.objects.exists():
+    if not raw_backfill.strip():
+        if has_rows:
             raise RuntimeError(
                 "HMIS_BACKFILL_HOST must name the Clarity host for existing HmisUserLink rows"
             )
 
         return
 
+    host = _normalized_host(raw_backfill)
+
+    # Refuse a host this deployment does not actually talk to: the links would
+    # be stamped with a host that can never match, and the new email guard
+    # would prevent those users from re-creating the link by signing in.
+    if raw_deployment.strip():
+        deployment_host = _normalized_host(raw_deployment)
+        allow_change = getattr(settings, "HMIS_BACKFILL_ALLOW_INSTANCE_CHANGE", False)
+
+        if host != deployment_host and not allow_change:
+            raise RuntimeError(
+                "HMIS_BACKFILL_HOST does not match HMIS_REST_URL "
+                f"({host!r} != {deployment_host!r}); set "
+                "HMIS_BACKFILL_ALLOW_INSTANCE_CHANGE=true only if the existing "
+                "links were verified against that other instance"
+            )
+
     HmisUserLink.objects.filter(hmis_host="").update(hmis_host=host)
+
+
+def prepare_reverse(apps, schema_editor):
+    """Fail with instructions if two hosts share a Clarity user id.
+
+    The old schema had a global unique constraint on `hmis_user_id`; rolling
+    back to it cannot represent the host-scoped rows this migration allows.
+    """
+    HmisUserLink = apps.get_model("hmis", "HmisUserLink")
+    duplicates = (
+        HmisUserLink.objects.values("hmis_user_id")
+        .annotate(total=Count("id"))
+        .filter(total__gt=1)
+        .values_list("hmis_user_id", flat=True)[:5]
+    )
+
+    duplicate_ids = list(duplicates)
+    if duplicate_ids:
+        raise RuntimeError(
+            "Cannot reverse 0010: the same Clarity user id exists on multiple hosts "
+            f"({duplicate_ids}). Remove the duplicate links first."
+        )
 
 
 class Migration(migrations.Migration):
@@ -53,7 +110,7 @@ class Migration(migrations.Migration):
             name="hmis_user_id",
             field=models.PositiveIntegerField(),
         ),
-        migrations.RunPython(backfill_host, migrations.RunPython.noop),
+        migrations.RunPython(backfill_host, prepare_reverse),
         migrations.AddConstraint(
             model_name="hmisuserlink",
             constraint=models.UniqueConstraint(
