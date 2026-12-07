@@ -13,13 +13,15 @@ that has a location recorded against it, unbounded. The map draws all pins at
 once, so a page token would only make the client loop — the set, not the
 request, is what needs bounding.
 
-**Do.**
-- Interim: a server-side cap (newest N) with a documented constant, and map copy
-  that says pins are limited when the cap is hit.
-- Real fix: a viewport query — `hmisNoteLocations(clientHmisId, bbox, window)`
-  (`hmis_note_locations` in Python) returning pins inside the map's region, plus a count for what is outside.
-  `useClientNoteLocationsHmis` already tracks a `truncated` flag; it will read
-  it from that count instead of comparing page size to `total_count`.
+**Done (interim).** `hmis_note_locations` returns the newest
+`HMIS_NOTE_LOCATIONS_MAX` (500) rows and `hmis_note_locations_count` returns the
+full count, so the map shows its truncation notice when the cap or the notes
+page hides data.
+
+**Remaining (real fix).** A viewport query —
+`hmisNoteLocations(clientHmisId, bbox, window)` (`hmis_note_locations` in
+Python) returning pins inside the map's region, plus a count for what is
+outside. The client's `truncated` flag already reads a count.
 
 **Done when.** A client with thousands of located notes opens the Locations tab
 without a multi-megabyte response, and the count the map shows matches the pins

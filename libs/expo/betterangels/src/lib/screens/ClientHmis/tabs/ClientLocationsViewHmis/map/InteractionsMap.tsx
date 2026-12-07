@@ -8,17 +8,18 @@ import {
   MapViewport,
   TClusterPoint,
   TMapView,
-  TextRegular,
   panMap,
   regionDeltaMap,
   useClusters,
 } from '@monorepo/expo/shared/ui-components';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Region } from 'react-native-maps';
 import { useSnackbar } from '../../../../../hooks';
 import { useClientInteractionsMapStateHmis } from '../../../../../state';
 import { EmptyState } from '../EmptyState';
+import { LocationsDatesIncompleteNotice } from './LocationsDatesIncompleteNotice';
+import { LocationsTruncatedNotice } from './LocationsTruncatedNotice';
 import { useInteractionPointFeatures } from './hooks/useInteractionPointFeatures';
 import { useInteractionsMapRegion } from './hooks/useInteractionsMapRegion';
 import { TClusterInteraction } from './types';
@@ -52,8 +53,14 @@ export function InteractionsMap(props: TProps) {
   const [_mapState, setMapState] = useClientInteractionsMapStateHmis();
 
   // 1. Pull data
-  const { pointFeatures, loading, error, interactions, truncated } =
-    useInteractionPointFeatures(clientHmisId);
+  const {
+    pointFeatures,
+    loading,
+    error,
+    interactions,
+    truncated,
+    datesIncomplete,
+  } = useInteractionPointFeatures(clientHmisId);
 
   // 2. Derive clusters
   const {
@@ -98,16 +105,20 @@ export function InteractionsMap(props: TProps) {
     [],
   );
 
+  useEffect(() => {
+    if (!error) return;
+
+    showSnackbar({
+      message: 'Sorry, we could not load the interactions. Please try again.',
+      type: 'error',
+    });
+  }, [error, showSnackbar]);
+
   if (loading) {
     return <LoadingView />;
   }
 
   if (error) {
-    showSnackbar({
-      message: 'Sorry, we could not load the interactions. Please try again.',
-      type: 'error',
-    });
-
     return null;
   }
 
@@ -193,33 +204,29 @@ export function InteractionsMap(props: TProps) {
 
   return (
     <View style={styles.container}>
-      {truncated && (
-        <TextRegular size="xs" style={styles.notice}>
-          Showing this client's most recent notes. Older locations may be
-          missing — Clarity returns notes a page at a time.
-        </TextRegular>
-      )}
+      {truncated && <LocationsTruncatedNotice />}
+      {datesIncomplete && <LocationsDatesIncompleteNotice />}
       <MapViewport
-      ref={mapRef}
-      enableUserLocation={true}
-      style={styles.map}
-      provider="google"
-      initialRegion={mapRegion}
-      onRegionChangeComplete={onRegionChangeComplete}
-      onMapReady={() => {
-        updateClustersForRegion(mapRegion);
-      }}
-    >
-      <MapClusters
-        mapRef={mapRef}
-        clusters={clusters}
-        clusterRenderer={renderClusterIconFn}
-        pointRenderer={renderPointWithLabel}
-        onClusterPress={onClusterPress}
-        onPointPress={(p) => {
-          onMarkerPress(p.properties.id);
+        ref={mapRef}
+        enableUserLocation={true}
+        style={styles.map}
+        provider="google"
+        initialRegion={mapRegion}
+        onRegionChangeComplete={onRegionChangeComplete}
+        onMapReady={() => {
+          updateClustersForRegion(mapRegion);
         }}
-      />
+      >
+        <MapClusters
+          mapRef={mapRef}
+          clusters={clusters}
+          clusterRenderer={renderClusterIconFn}
+          pointRenderer={renderPointWithLabel}
+          onClusterPress={onClusterPress}
+          onPointPress={(p) => {
+            onMarkerPress(p.properties.id);
+          }}
+        />
       </MapViewport>
     </View>
   );
