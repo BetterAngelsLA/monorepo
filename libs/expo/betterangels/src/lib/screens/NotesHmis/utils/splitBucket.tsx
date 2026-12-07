@@ -23,7 +23,8 @@ export default function splitBucket(bucket?: TBucket) {
       (s) =>
         !!s.id &&
         !s.id.startsWith('tmp-') &&
-        !!s.markedForDeletion,
+        !!s.markedForDeletion &&
+        !s.serviceOther,
     )
     // safe: filtered above
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
