@@ -166,7 +166,7 @@ describe('useClientNoteLocationsHmis', () => {
     expect(result.current.truncated).toBe(false);
   });
 
-  it('surfaces an unauthenticated count-query error', async () => {
+  it('does not let an auxiliary count-query error hide locations', async () => {
     const countError = Object.assign(new Error('Unauthorized'), {
       graphQLErrors: [{ extensions: { code: 'UNAUTHENTICATED' } }],
     });
@@ -179,7 +179,8 @@ describe('useClientNoteLocationsHmis', () => {
 
     const { result } = await renderLocations('client-1');
 
-    expect(result.current.error).toBe(countError);
+    expect(result.current.error).toBeNull();
+    expect(result.current.interactions).toHaveLength(1);
   });
 
   it('is not truncated when both counts are complete', async () => {
