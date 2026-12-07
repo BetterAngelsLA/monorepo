@@ -32,7 +32,7 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
     },
   );
 
-  const { notes, total: totalNotes } = useClientNotesHmis(clientHmisId);
+  const { notes, hasMore: hasMoreNotes } = useClientNotesHmis(clientHmisId);
 
   const datesByNoteId = useMemo(() => {
     const dates = new Map<string, string | null>();
@@ -85,6 +85,7 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
     error: error ?? countAuthError,
     truncated:
       totalLocations !== undefined && totalLocations > rows.length,
-    datesIncomplete: totalNotes > notes.length,
+    datesIncomplete:
+      hasMoreNotes && interactions.some((interaction) => !interaction.date),
   };
 }

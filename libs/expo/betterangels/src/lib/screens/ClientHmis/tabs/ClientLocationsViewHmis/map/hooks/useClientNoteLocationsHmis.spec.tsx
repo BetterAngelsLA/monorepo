@@ -32,7 +32,8 @@ const locations = (
 const notes = (
   rows: { id: number | string; date?: string | null }[],
   total = rows.length,
-) => ({ notes: rows, total });
+  hasMore = total > rows.length,
+) => ({ notes: rows, total, hasMore });
 
 const renderLocations = async (clientHmisId: string) =>
   await renderHook(() => useClientNoteLocationsHmis(clientHmisId));
@@ -114,7 +115,7 @@ describe('useClientNoteLocationsHmis', () => {
     expect(result.current.truncated).toBe(true);
   });
 
-  it('reports truncation when the notes page hides dates', async () => {
+  it('sets datesIncomplete without claiming truncation when the notes page hides dates', async () => {
     mocks.useQuery.mockReturnValue(
       locations([{ noteHmisId: '418', location: point(-118.25, 34.05) }]),
     );
