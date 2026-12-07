@@ -1,7 +1,12 @@
 import CookieManager from '@preeternal/react-native-cookie-manager';
+import {
+  CSRF_COOKIE_NAME,
+  CSRF_COOKIE_PATH,
+  CSRF_HEADER_NAME,
+} from './constants';
 
 /**
- * Clarity 2.0 CSRF handling.
+ * Clarity 2.0 CSRF handling — **native build**.
  *
  * Yii guards every mutating `/api1` request: `GET /api1/csrf-cookie` sets a
  * `YII-XSRF-TOKEN` cookie, and the same value must come back in the
@@ -9,10 +14,13 @@ import CookieManager from '@preeternal/react-native-cookie-manager';
  * `403 {"message":"CSRF token mismatch."}`.
  *
  * The value is not decoded — unlike the Laravel `XSRF-TOKEN` flow.
+ *
+ * Reading the cookie needs `@preeternal/react-native-cookie-manager`, whose
+ * import-time `TurboModuleRegistry.getEnforcing('CookieManager')` throws in a
+ * browser, so this file has an inert `.web.ts` counterpart: HMIS support on web
+ * is deferred. Keep the export surface identical.
  */
-export const CSRF_COOKIE_PATH = '/api1/csrf-cookie';
-export const CSRF_COOKIE_NAME = 'YII-XSRF-TOKEN';
-export const CSRF_HEADER_NAME = 'X-YII-XSRF-TOKEN';
+export { CSRF_COOKIE_NAME, CSRF_COOKIE_PATH, CSRF_HEADER_NAME };
 
 /**
  * The token already on the device, or `null` when there is none.
