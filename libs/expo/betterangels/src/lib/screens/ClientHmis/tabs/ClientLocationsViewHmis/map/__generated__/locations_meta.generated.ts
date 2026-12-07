@@ -2,15 +2,4 @@
 
 import type { HmisNoteLocationsQuery } from './locations.generated';
 
-export const hmisNoteLocationsOperationKey: keyof Omit<HmisNoteLocationsQuery, '__typename'> = 'hmisNoteLocations';
-export const hmisNoteLocationsSuccessTypename: Extract<
-  NonNullable<HmisNoteLocationsQuery['hmisNoteLocations']> extends readonly (infer _T)[]
-    ? _T
-    : NonNullable<HmisNoteLocationsQuery['hmisNoteLocations']>,
-  { __typename: 'HmisNoteLocationType' }
->['__typename'] = 'HmisNoteLocationType';
-
-export const hmisNoteLocationsMeta = {
-  operationKey: hmisNoteLocationsOperationKey,
-  successTypename: hmisNoteLocationsSuccessTypename,
-} as const;
+export const hmisNoteLocationsOperationKey: keyof Omit<HmisNoteLocationsQuery, '__typename'> = 'hmisNoteLocationsCount';

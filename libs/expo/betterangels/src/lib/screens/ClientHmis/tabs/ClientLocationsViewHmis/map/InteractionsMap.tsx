@@ -8,7 +8,6 @@ import {
   MapViewport,
   TClusterPoint,
   TMapView,
-  TextRegular,
   panMap,
   regionDeltaMap,
   useClusters,
@@ -19,6 +18,7 @@ import { Region } from 'react-native-maps';
 import { useSnackbar } from '../../../../../hooks';
 import { useClientInteractionsMapStateHmis } from '../../../../../state';
 import { EmptyState } from '../EmptyState';
+import { LocationsTruncatedNotice } from './LocationsTruncatedNotice';
 import { useInteractionPointFeatures } from './hooks/useInteractionPointFeatures';
 import { useInteractionsMapRegion } from './hooks/useInteractionsMapRegion';
 import { TClusterInteraction } from './types';
@@ -193,12 +193,7 @@ export function InteractionsMap(props: TProps) {
 
   return (
     <View style={styles.container}>
-      {truncated && (
-        <TextRegular size="xs" style={styles.notice}>
-          Showing this client's most recent notes. Older locations may be
-          missing — Clarity returns notes a page at a time.
-        </TextRegular>
-      )}
+      {truncated && <LocationsTruncatedNotice />}
       <MapViewport
       ref={mapRef}
       enableUserLocation={true}

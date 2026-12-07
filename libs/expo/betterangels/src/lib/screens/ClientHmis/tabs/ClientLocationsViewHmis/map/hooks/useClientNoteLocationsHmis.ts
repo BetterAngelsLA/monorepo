@@ -10,8 +10,9 @@ import { HmisNoteLocationsDocument } from '../__generated__/locations.generated'
  * the two are joined by note id. Locations we hold always come back; a note
  * whose date is not in the fetched page simply has none.
  *
- * `truncated` is set when Clarity reports more notes than were fetched, so the
- * map can say so instead of silently dropping pins.
+ * `truncated` is set when the server cap hid location rows, or when Clarity
+ * reports more notes than were fetched (some pins then have no date), so the
+ * map can say so instead of silently dropping data.
  */
 export function useClientNoteLocationsHmis(clientHmisId: string) {
   const { data, loading, error } = useQuery(HmisNoteLocationsDocument, {
@@ -30,8 +31,11 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
     return dates;
   }, [notes]);
 
+  const rows = data?.hmisNoteLocations ?? [];
+  const totalLocations = data?.hmisNoteLocationsCount ?? rows.length;
+
   const interactions = useMemo(() => {
-    return (data?.hmisNoteLocations ?? [])
+    return rows
       .filter((entry) => Boolean(entry.location?.point))
       .map((entry) => ({
         id: entry.noteHmisId,
@@ -48,12 +52,12 @@ export function useClientNoteLocationsHmis(clientHmisId: string) {
 
         return b.date.localeCompare(a.date);
       });
-  }, [data, datesByNoteId]);
+  }, [rows, datesByNoteId]);
 
   return {
     interactions,
     loading,
     error,
-    truncated: totalNotes > notes.length,
+    truncated: totalLocations > rows.length || totalNotes > notes.length,
   };
 }

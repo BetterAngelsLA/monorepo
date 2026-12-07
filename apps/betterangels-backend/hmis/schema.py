@@ -70,6 +70,12 @@ class HmisDirective:
 
 HMIS_NOTE_ID_MAX_LENGTH = 50
 
+#: Interim bound on a client's location rows. The map is the consumer and it
+#: cannot use a page token (it would only loop), so the response itself is
+#: bounded until the query takes a viewport. The count endpoint tells the client
+#: when this cap was hit.
+HMIS_NOTE_LOCATIONS_MAX = 500
+
 
 def _require_clarity_id(value: str, what: str) -> None:
     """Reject an id the link columns cannot hold.
@@ -114,9 +120,11 @@ class Query:
 
     @strawberry_django.field
     def hmis_note_locations(self, info: Info, client_hmis_id: str) -> list[HmisNoteLocationType]:
-        """Every note of this client that has a location recorded against it.
+        """The newest located notes of this client, capped for the map.
 
         Only ours: the notes themselves are Clarity's and are read from Clarity.
+        ``hmis_note_locations_count`` reports the full set so the map can say
+        when the cap hid pins.
         """
         return cast(
             list[HmisNoteLocationType],
@@ -126,9 +134,17 @@ class Query:
                     organization_id__in=hmis_organization_ids(_caller(info)),
                 )
                 .select_related("location", "location__address")
-                .order_by("-created_at")
+                .order_by("-created_at")[:HMIS_NOTE_LOCATIONS_MAX]
             ),
         )
+
+    @strawberry_django.field
+    def hmis_note_locations_count(self, info: Info, client_hmis_id: str) -> int:
+        """How many located notes this client has, including capped-away rows."""
+        return HmisNoteLocation.objects.filter(
+            client_hmis_id=client_hmis_id,
+            organization_id__in=hmis_organization_ids(_caller(info)),
+        ).count()
 
     @strawberry_django.field
     def hmis_note_linkages(self, info: Info, client_hmis_id: str, note_hmis_id: str) -> HmisNoteLinkagesType:

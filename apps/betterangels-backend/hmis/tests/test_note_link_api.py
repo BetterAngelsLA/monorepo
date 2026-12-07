@@ -1,6 +1,7 @@
 """The note linkage endpoints: what we own about a note Clarity owns."""
 
 from typing import Any, Dict
+from unittest.mock import patch
 
 from model_bakery import baker
 
@@ -253,6 +254,32 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         locations = response["data"]["hmisNoteLocations"]
         self.assertEqual([loc["noteHmisId"] for loc in locations], [NOTE_HMIS_ID])
         self.assertIsNotNone(locations[0]["location"]["point"])
+
+    def test_the_location_query_is_capped_and_reports_the_full_count(self) -> None:
+        for index in range(3):
+            baker.make(
+                HmisNoteLocation,
+                organization=self.org_1,
+                client_hmis_id="cap-client",
+                note_hmis_id=f"cap-{index}",
+            )
+
+        with patch("hmis.schema.HMIS_NOTE_LOCATIONS_MAX", 2):
+            response = self.execute_graphql(
+                """
+                query ($clientHmisId: String!) {
+                    hmisNoteLocationsCount(clientHmisId: $clientHmisId)
+                    hmisNoteLocations(clientHmisId: $clientHmisId) {
+                        noteHmisId
+                    }
+                }
+                """,
+                {"clientHmisId": "cap-client"},
+            )
+
+        self.assertNotIn("errors", response)
+        self.assertEqual(len(response["data"]["hmisNoteLocations"]), 2)
+        self.assertEqual(response["data"]["hmisNoteLocationsCount"], 3)
 
     def test_linkages_of_a_note_we_hold_nothing_about_is_empty(self) -> None:
         response = self._linkages(note_hmis_id="never-seen")

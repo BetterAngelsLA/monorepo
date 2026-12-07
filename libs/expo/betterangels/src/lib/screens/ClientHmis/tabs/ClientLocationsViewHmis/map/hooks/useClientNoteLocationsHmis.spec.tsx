@@ -20,8 +20,9 @@ const point = (longitude: number, latitude: number) => ({
 
 const locations = (
   rows: { noteHmisId: string; location?: { point: number[] } | null }[],
+  count = rows.length,
 ) => ({
-  data: { hmisNoteLocations: rows },
+  data: { hmisNoteLocations: rows, hmisNoteLocationsCount: count },
   loading: false,
   error: null,
 });
@@ -97,23 +98,40 @@ describe('useClientNoteLocationsHmis', () => {
     expect(mocks.useClientNotesHmis).toHaveBeenCalledWith('');
   });
 
-  it('reports truncation only when Clarity holds more notes than were fetched', async () => {
+  it('reports truncation when the server cap hid location rows', async () => {
+    mocks.useQuery.mockReturnValue(
+      locations(
+        [{ noteHmisId: '418', location: point(-118.25, 34.05) }],
+        3,
+      ),
+    );
+    mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }], 1));
+
+    const { result } = await renderLocations('client-1');
+
+    expect(result.current.truncated).toBe(true);
+  });
+
+  it('reports truncation when the notes page hides dates', async () => {
     mocks.useQuery.mockReturnValue(
       locations([{ noteHmisId: '418', location: point(-118.25, 34.05) }]),
     );
     mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }], 3));
 
-    const first = await renderLocations('client-1');
+    const { result } = await renderLocations('client-1');
 
-    expect(first.result.current.truncated).toBe(true);
+    expect(result.current.truncated).toBe(true);
+  });
 
-    mocks.useClientNotesHmis.mockReturnValue(
-      notes([{ id: '418' }, { id: '419' }, { id: '420' }], 3),
+  it('is not truncated when both counts are complete', async () => {
+    mocks.useQuery.mockReturnValue(
+      locations([{ noteHmisId: '418', location: point(-118.25, 34.05) }]),
     );
+    mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }], 1));
 
-    const second = await renderLocations('client-1');
+    const { result } = await renderLocations('client-1');
 
-    expect(second.result.current.truncated).toBe(false);
+    expect(result.current.truncated).toBe(false);
   });
 
   it('passes the list loading and error through', async () => {

@@ -1,4 +1,5 @@
 query HmisNoteLocations($clientHmisId: String!) {
+  hmisNoteLocationsCount(clientHmisId: $clientHmisId)
   hmisNoteLocations(clientHmisId: $clientHmisId) {
     noteHmisId
     location {
