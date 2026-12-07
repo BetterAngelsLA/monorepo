@@ -62,9 +62,9 @@ describe('useClientNoteLocationsHmis', () => {
     ]);
   });
 
-  it('drops a location without a point and keeps a date-less row last', async () => {
-    // A row with no date must keep the backend's position rather than sort to
-    // the top — "no date" is not "most recent".
+  it('drops a location without a point and puts dated rows first', async () => {
+    // "No date" is not "most recent", and it must not take the index-0 slot
+    // used for the "Last Seen" label.
     mocks.useQuery.mockReturnValue(
       locations([
         { noteHmisId: '418', location: point(-118.25, 34.05) },
@@ -79,8 +79,8 @@ describe('useClientNoteLocationsHmis', () => {
     const { result } = await renderLocations('client-1');
 
     expect(result.current.interactions.map((i) => i.id)).toEqual([
-      '418',
       '420',
+      '418',
     ]);
   });
 
