@@ -99,6 +99,7 @@ parameter, it should be a new field, not a hidden argument on this one.
 
 ## Tracking
 
-This skeleton is intentionally incomplete. The skipped tests in
+This skeleton is intentionally incomplete and is tracked in #2779. The
+skipped tests in
 `apps/betterangels-backend/hmis/tests/test_viewport_locations.py` describe the
 acceptance cases; replace their `skip` markers as the implementation lands.
