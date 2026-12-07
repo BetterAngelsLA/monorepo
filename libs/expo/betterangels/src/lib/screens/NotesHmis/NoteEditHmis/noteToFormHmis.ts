@@ -1,4 +1,4 @@
-import { isoToDateSafe } from '@monorepo/shared/scalars';
+import { parseDateString } from '@monorepo/shared/scalars';
 import { ServiceRequestTypeEnum, TaskStatusEnum } from '../../../apollo';
 import type { HmisDirectClientNoteItem } from '../../../hmisDirect/api';
 import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
@@ -9,23 +9,6 @@ import type {
 } from '../NoteFormHmis/formSchema';
 
 type TLinkages = HmisNoteLinkagesQuery['hmisNoteLinkages'];
-
-/** A Clarity date (`yyyy-MM-dd`) as the local Date the form carries. */
-function toFormDate(value?: string | null): Date | undefined {
-  if (!value) return undefined;
-
-  const calendarDate = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-
-  if (calendarDate) {
-    return new Date(
-      Number(calendarDate[1]),
-      Number(calendarDate[2]) - 1,
-      Number(calendarDate[3]),
-    );
-  }
-
-  return isoToDateSafe(value);
-}
 
 function toLocation(
   location: TLinkages['location'] | undefined,
@@ -100,7 +83,7 @@ export function noteToFormHmis(
 ): TNoteFormInputsHmis {
   return {
     title: note.title ?? '',
-    date: toFormDate(note.date),
+    date: parseDateString(note.date),
     refClientProgram:
       note.ref_client_program === null || note.ref_client_program === undefined
         ? ''
