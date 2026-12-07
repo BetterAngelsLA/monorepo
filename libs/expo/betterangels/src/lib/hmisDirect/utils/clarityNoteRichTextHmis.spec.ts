@@ -40,5 +40,11 @@ describe('clarity note rich text', () => {
         '<p>one</p><script>alert(1)</script><p>two</p>',
       ),
     ).toBe('one\n\ntwo');
+
+    expect(
+      clarityHtmlToMarkdownHmis(
+        '<p>one</p><scr<script>ipt>alert(1)</scr</script>ipt><p>two</p>',
+      ),
+    ).not.toContain('script');
   });
 });

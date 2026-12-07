@@ -155,8 +155,17 @@ export function markdownToClarityHtmlHmis(text: string): string {
  * `buildUpdateNoteBodyHmis`).
  */
 export function clarityHtmlToMarkdownHmis(html: string): string {
-  let text = html
-    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, '')
+  let text = html;
+
+  // Nested or malformed tags can survive one pass; keep reducing until the
+  // string is stable before converting the remaining supported markup.
+  let previous = '';
+  while (previous !== text) {
+    previous = text;
+    text = text.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, '');
+  }
+
+  text = text
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/p\s*>/gi, '\n\n')
     .replace(/<p(\s[^>]*)?>/gi, '')
@@ -166,8 +175,14 @@ export function clarityHtmlToMarkdownHmis(html: string): string {
     .replace(/<\/(em|i)\s*>/gi, '_')
     .replace(/<li(\s[^>]*)?>/gi, '- ')
     .replace(/<\/li\s*>/gi, '\n')
-    .replace(/<\/?(ul|ol)(\s[^>]*)?>/gi, '\n')
-    .replace(/<[^>]+>/g, '');
+    .replace(/<\/?(ul|ol)(\s[^>]*)?>/gi, '\n');
+
+  previous = '';
+
+  while (previous !== text) {
+    previous = text;
+    text = text.replace(/<[^>]*>/g, '');
+  }
 
   text = decodeHtml(text)
     .replace(/\n{3,}/g, '\n\n')
