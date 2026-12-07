@@ -13,6 +13,10 @@ import {
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  prefixMarkdownLine,
+  wrapMarkdownSelection,
+} from '../../hmisDirect/utils/noteEditorMarkdownHmis';
 import { generateGirpNote } from './generateGirpNote';
 
 export type TGirpServiceType = {
@@ -48,25 +52,26 @@ export function GirpNoteForm(props: TProps) {
 
   const wrapSelection = (marker: string, placeholder: string) => {
     const { start, end } = selectionRef.current;
-    const selected = localNote.slice(start, end) || placeholder;
-    const next =
-      localNote.slice(0, start) +
-      marker +
-      selected +
-      marker +
-      localNote.slice(end);
+    const result = wrapMarkdownSelection(
+      localNote,
+      start,
+      end,
+      marker,
+      placeholder,
+    );
 
-    setLocalNote(next);
+    setLocalNote(result.text);
     inputRef.current?.focus();
   };
 
   const prefixLine = (prefix: string) => {
-    const { start } = selectionRef.current;
-    const lineStart = localNote.lastIndexOf('\n', Math.max(start - 1, 0)) + 1;
-    const next =
-      localNote.slice(0, lineStart) + prefix + localNote.slice(lineStart);
+    const result = prefixMarkdownLine(
+      localNote,
+      selectionRef.current.start,
+      prefix,
+    );
 
-    setLocalNote(next);
+    setLocalNote(result.text);
     inputRef.current?.focus();
   };
 
