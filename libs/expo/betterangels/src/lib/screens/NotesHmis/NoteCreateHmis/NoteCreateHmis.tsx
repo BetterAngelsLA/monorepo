@@ -141,9 +141,10 @@ export function NoteCreateHmis(props: TProps) {
       const noteHmisId = submitStateRef.current.noteHmisId;
 
       let pendingStored = true;
+      let droppedLocationMessage: string | null = null;
 
       if (noteHmisId) {
-        const pending = buildPendingStepsHmis({
+        const { steps: pending, droppedLocation } = buildPendingStepsHmis({
           location: values.location,
           services: values.services,
           tasks: values.tasks,
@@ -156,6 +157,11 @@ export function NoteCreateHmis(props: TProps) {
             noteHmisId,
             steps: pending,
           });
+        }
+
+        if (droppedLocation) {
+          droppedLocationMessage =
+            'The note was saved to Clarity, but its location was incomplete and was not attached.';
         }
       }
 
@@ -171,7 +177,8 @@ export function NoteCreateHmis(props: TProps) {
       showSnackbar({
         message: submitStateRef.current.noteHmisId
           ? pendingStored
-            ? 'The note was saved to Clarity, but some of its details were not. Try again to finish.'
+            ? (droppedLocationMessage ??
+              'The note was saved to Clarity, but some of its details were not. Try again to finish.')
             : 'The note was saved to Clarity, but its details could not be queued. Try again before leaving this screen.'
           : 'Something went wrong. Please try again.',
         type: 'error',

@@ -13,7 +13,7 @@ const location = {
 
 describe('buildPendingStepsHmis', () => {
   it('keeps only the steps the submit state did not mark applied', () => {
-    const steps = buildPendingStepsHmis({
+    const { steps, droppedLocation } = buildPendingStepsHmis({
       location,
       services: {
         [ServiceRequestTypeEnum.Provided]: {
@@ -38,10 +38,11 @@ describe('buildPendingStepsHmis', () => {
       'tasks',
       `services-${ServiceRequestTypeEnum.Provided}`,
     ]);
+    expect(droppedLocation).toBe(false);
   });
 
   it('is empty when everything applied', () => {
-    const steps = buildPendingStepsHmis({
+    const { steps, droppedLocation } = buildPendingStepsHmis({
       location,
       services: {},
       tasks: [],

@@ -8,7 +8,10 @@ import type {
 import type { TBucket } from './utils/splitBucket';
 
 type TPendingAttachActions = {
-  applyLocation: (noteHmisId: string, location: NonNullable<LocationDraft>) => Promise<void>;
+  applyLocation: (
+    noteHmisId: string,
+    location: NonNullable<LocationDraft>,
+  ) => Promise<void>;
   applyServices: (
     noteHmisId: string,
     type: ServiceRequestTypeEnum,
@@ -156,7 +159,9 @@ export async function getPendingAttachHmis(
   }
 }
 
-export async function clearPendingAttachHmis(noteHmisId: string): Promise<void> {
+export async function clearPendingAttachHmis(
+  noteHmisId: string,
+): Promise<void> {
   try {
     await SecureStore.deleteItemAsync(storageKey(noteHmisId));
   } catch {
@@ -180,21 +185,31 @@ export function pendingStepLabelHmis(step: TPendingAttachStep): string {
 }
 
 /** The steps still outstanding after a failed create, from its submit state. */
+export type TBuildPendingStepsHmisResult = {
+  steps: TPendingAttachStep[];
+  /** A location was entered but cannot be retried because it has no point. */
+  droppedLocation: boolean;
+};
+
 export function buildPendingStepsHmis(args: {
   services?: ServicesDraft;
   location?: LocationDraft;
   tasks?: DraftTask[];
   applied: Record<string, boolean>;
-}): TPendingAttachStep[] {
+}): TBuildPendingStepsHmisResult {
   const { applied, location, services, tasks } = args;
   const steps: TPendingAttachStep[] = [];
+  let droppedLocation = false;
 
-  if (
-    location &&
-    isCompletePendingLocationHmis(location) &&
-    !applied.location
-  ) {
-    steps.push({ key: 'location', location });
+  if (location && !applied.location) {
+    if (isCompletePendingLocationHmis(location)) {
+      steps.push({ key: 'location', location });
+    } else {
+      // The caller says the location was saved with the note, but a retry
+      // could not attach it without a point. Keep the loss visible instead of
+      // quietly omitting the step.
+      droppedLocation = true;
+    }
   }
 
   if (tasks?.length && !applied.tasks) {
@@ -212,7 +227,7 @@ export function buildPendingStepsHmis(args: {
     }
   }
 
-  return steps;
+  return { steps, droppedLocation };
 }
 
 /**
