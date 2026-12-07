@@ -23,7 +23,29 @@ export function useAvailableProgramsHmis(clientHmisId: string) {
 
   const query = useQuery({
     queryKey: getAvailableProgramsHmisQueryKey(baseUrl, clientHmisId),
-    queryFn: () => apiClient.getAvailablePrograms(clientHmisId),
+    queryFn: async () => {
+      const first = await apiClient.getAvailablePrograms(clientHmisId, 1);
+      const pageCount = first.data._meta?.page_count ?? 1;
+
+      if (pageCount <= 1) return first;
+
+      const rest = await Promise.all(
+        Array.from({ length: pageCount - 1 }, (_, index) =>
+          apiClient.getAvailablePrograms(clientHmisId, index + 2),
+        ),
+      );
+
+      return {
+        ...first,
+        data: {
+          ...first.data,
+          items: [
+            ...first.data.items,
+            ...rest.flatMap((result) => result.data.items),
+          ],
+        },
+      };
+    },
     enabled: !!clientHmisId,
     retry: false,
     staleTime: HMIS_QUERY_STALE_TIME_MS,

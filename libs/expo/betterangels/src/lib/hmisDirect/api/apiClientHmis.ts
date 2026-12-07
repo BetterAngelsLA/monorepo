@@ -262,6 +262,7 @@ class ApiClient {
    */
   getAvailablePrograms(
     clientId: string,
+    page = 1,
   ): Promise<HmisDirectRequestResult<GetAvailableProgramsResponseHmisDirect>> {
     return this.transport.get<GetAvailableProgramsResponseHmisDirect>(
       `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
@@ -269,7 +270,7 @@ class ApiClient {
       )}/available-programs`,
       {
         expand: 'template',
-        page: '1',
+        page: String(page),
         per_page: '50',
         fields: AVAILABLE_PROGRAMS_FIELDS.join(','),
       },
