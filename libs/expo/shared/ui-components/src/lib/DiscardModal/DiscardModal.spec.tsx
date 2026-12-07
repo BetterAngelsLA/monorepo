@@ -61,11 +61,31 @@ describe('DiscardModal', () => {
     const view = await renderDiscard({
       onDiscard,
       disabled: true,
-      when: false,
+      when: true,
     });
 
     fireEvent.press(view.getByText('Cancel'));
 
     expect(onDiscard).not.toHaveBeenCalled();
+    expect(view.queryByText('Keep Editing')).toBeNull();
+  });
+
+  it('still runs a trigger handler on the immediate-discard path', async () => {
+    const onDiscard = vi.fn();
+    const onPress = vi.fn();
+    const view = await render(
+      <DiscardModal
+        title="Discard changes?"
+        body="Any unsaved changes will be lost."
+        onDiscard={onDiscard}
+        when={false}
+        button={<TextButton title="Cancel" onPress={onPress} />}
+      />,
+    );
+
+    fireEvent.press(view.getByText('Cancel'));
+
+    expect(onPress).toHaveBeenCalled();
+    expect(onDiscard).toHaveBeenCalled();
   });
 });
