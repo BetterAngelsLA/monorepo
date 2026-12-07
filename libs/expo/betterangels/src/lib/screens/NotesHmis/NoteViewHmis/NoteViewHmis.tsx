@@ -47,7 +47,8 @@ export function NoteViewHmis(props: TProps) {
   const navigation = useNavigation();
   const router = useRouter();
   const { apiUrl } = useApiConfig();
-  const relink = useHmisRelink(resolveHmisBaseUrl(apiUrl));
+  const hmisBaseUrl = resolveHmisBaseUrl(apiUrl);
+  const relink = useHmisRelink(hmisBaseUrl);
   const { showSnackbar } = useSnackbar();
   const { applyLocation, applyServices, applyTasks } =
     useApplyNoteLinksHmis(clientHmisId);
@@ -75,14 +76,17 @@ export function NoteViewHmis(props: TProps) {
     useCallback(() => {
       let active = true;
 
-      void getPendingAttachHmis(noteHmisId).then((value) => {
+      void getPendingAttachHmis(noteHmisId, {
+        clientHmisId,
+        hmisBaseUrl,
+      }).then((value) => {
         if (active) setPending(value);
       });
 
       return () => {
         active = false;
       };
-    }, [noteHmisId]),
+    }, [noteHmisId, clientHmisId, hmisBaseUrl]),
   );
 
   const retryPendingAttach = async () => {

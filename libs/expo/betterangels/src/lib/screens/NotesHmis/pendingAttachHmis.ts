@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { ServiceRequestTypeEnum } from '../../apollo';
 import type {
@@ -35,6 +36,8 @@ export type TPendingAttachStep =
 
 export type TPendingAttach = {
   clientHmisId: string;
+  /** The Clarity host the note belongs to; note ids are only unique per host. */
+  hmisBaseUrl: string;
   noteHmisId: string;
   steps: TPendingAttachStep[];
   /** When the record was written; stale records are pruned on read. */
@@ -42,6 +45,7 @@ export type TPendingAttach = {
 };
 
 const KEY_PREFIX = 'hmis.pending-note-attach.';
+const INDEX_KEY = 'hmis.pending-note-attach.index';
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function isCompletePendingLocationHmis(
@@ -93,6 +97,7 @@ function isPendingAttach(value: unknown): value is TPendingAttach {
 
   return (
     typeof pending.clientHmisId === 'string' &&
+    typeof pending.hmisBaseUrl === 'string' &&
     typeof pending.noteHmisId === 'string' &&
     typeof pending.createdAt === 'number' &&
     Array.isArray(pending.steps) &&
@@ -101,7 +106,46 @@ function isPendingAttach(value: unknown): value is TPendingAttach {
 }
 
 function storageKey(noteHmisId: string): string {
-  return `${KEY_PREFIX}${encodeURIComponent(noteHmisId)}`;
+  // SecureStore keys allow only [A-Za-z0-9_.-]. Percent-encoding a note id
+  // introduces '%', which makes the key invalid; replace each unsafe char with
+  // a hex escape that stays inside the alphabet.
+  const safe = noteHmisId.replace(
+    /[^\w.-]/g,
+    (char) => `_${char.charCodeAt(0).toString(16)}_`,
+  );
+
+  return `${KEY_PREFIX}${safe}`;
+}
+
+async function rememberPendingKey(noteHmisId: string): Promise<void> {
+  try {
+    const raw = await AsyncStorage.getItem(INDEX_KEY);
+    const ids: string[] = raw ? JSON.parse(raw) : [];
+
+    if (!ids.includes(noteHmisId)) {
+      await AsyncStorage.setItem(INDEX_KEY, JSON.stringify([...ids, noteHmisId]));
+    }
+  } catch {
+    // The record is still readable by note id; only sign-out cleanup is weaker.
+  }
+}
+
+async function forgetPendingKey(noteHmisId: string): Promise<void> {
+  try {
+    const raw = await AsyncStorage.getItem(INDEX_KEY);
+    if (!raw) return;
+
+    const ids: string[] = JSON.parse(raw);
+    const next = ids.filter((id) => id !== noteHmisId);
+
+    if (next.length) {
+      await AsyncStorage.setItem(INDEX_KEY, JSON.stringify(next));
+    } else {
+      await AsyncStorage.removeItem(INDEX_KEY);
+    }
+  } catch {
+    // Same as above: best effort.
+  }
 }
 
 /**
@@ -120,6 +164,7 @@ export async function storePendingAttachHmis(
         keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
       },
     );
+    await rememberPendingKey(pending.noteHmisId);
     return true;
   } catch (error) {
     // The value is PHI; never log it. The caller still tells the user the
@@ -133,6 +178,7 @@ export async function storePendingAttachHmis(
 
 export async function getPendingAttachHmis(
   noteHmisId: string,
+  expected?: { clientHmisId: string; hmisBaseUrl: string },
 ): Promise<TPendingAttach | null> {
   try {
     const raw = await SecureStore.getItemAsync(storageKey(noteHmisId));
@@ -153,6 +199,15 @@ export async function getPendingAttachHmis(
       return null;
     }
 
+    if (
+      expected &&
+      (parsed.clientHmisId !== expected.clientHmisId ||
+        parsed.hmisBaseUrl !== expected.hmisBaseUrl)
+    ) {
+      await clearPendingAttachHmis(noteHmisId);
+      return null;
+    }
+
     return parsed;
   } catch {
     return null;
@@ -166,6 +221,22 @@ export async function clearPendingAttachHmis(
     await SecureStore.deleteItemAsync(storageKey(noteHmisId));
   } catch {
     // Nothing useful to do; the retry path clears it again on success.
+  }
+
+  await forgetPendingKey(noteHmisId);
+}
+
+/** Delete every pending record; called from the user-session teardown. */
+export async function clearAllPendingAttachHmis(): Promise<void> {
+  try {
+    const raw = await AsyncStorage.getItem(INDEX_KEY);
+    if (!raw) return;
+
+    const ids: string[] = JSON.parse(raw);
+    await Promise.all(ids.map((id) => clearPendingAttachHmis(id)));
+    await AsyncStorage.removeItem(INDEX_KEY);
+  } catch {
+    // Session teardown is best effort; the records still expire after 7 days.
   }
 }
 
@@ -223,7 +294,9 @@ export function buildPendingStepsHmis(args: {
     const bucket = services?.[type];
 
     if (bucket && !applied[`services-${type}`]) {
-      steps.push({ key: `services-${type}`, type, bucket });
+      if ((bucket.serviceRequests ?? []).length > 0) {
+        steps.push({ key: `services-${type}`, type, bucket });
+      }
     }
   }
 

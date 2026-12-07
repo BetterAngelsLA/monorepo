@@ -29,6 +29,7 @@ import {
 } from './noteEditActionsHmis';
 import { MainScrollContainer } from '../../../ui-components';
 import { NoteHmisLoadState } from '../NoteHmisLoadState';
+import { clearPendingAttachHmis } from '../pendingAttachHmis';
 import { UnlinkHmisNoteDocument } from '../graphql/__generated__/unlinkHmisNote.generated';
 
 type TProps = {
@@ -118,7 +119,10 @@ export function NoteEditHmis(props: TProps) {
             variables: { data: { clientHmisId, noteHmisId } },
             errorPolicy: 'all',
           }).then(() => undefined),
-        onDeleted: () => router.replace(clientDetailRouteHmis(clientHmisId)),
+        onDeleted: () => {
+          void clearPendingAttachHmis(noteHmisId);
+          router.replace(clientDetailRouteHmis(clientHmisId));
+        },
       });
     } catch (deleteError) {
       if (isAuthErrorHmisDirect(deleteError)) {

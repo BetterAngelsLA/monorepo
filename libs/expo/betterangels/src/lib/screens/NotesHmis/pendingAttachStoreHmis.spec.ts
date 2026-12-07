@@ -15,6 +15,7 @@ vi.mock('expo-secure-store', () => ({
 
 const pending: TPendingAttach = {
   clientHmisId: 'client-1',
+  hmisBaseUrl: 'https://clarity.test',
   noteHmisId: 'note-1',
   createdAt: Date.now(),
   steps: [
@@ -38,6 +39,21 @@ describe('pendingAttachHmis storage', () => {
     expect(set.mock.calls[0][0]).toContain('note-1');
 
     await expect(getPendingAttachHmis('note-1')).resolves.toEqual(pending);
+  });
+
+  it('refuses a record for another client or Clarity host', async () => {
+    vi.mocked(SecureStore.getItemAsync).mockResolvedValue(
+      JSON.stringify(pending),
+    );
+    vi.mocked(SecureStore.deleteItemAsync).mockResolvedValue(undefined);
+
+    await expect(
+      getPendingAttachHmis('note-1', {
+        clientHmisId: 'client-2',
+        hmisBaseUrl: 'https://clarity.test',
+      }),
+    ).resolves.toBeNull();
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalled();
   });
 
   it('reports a store failure without throwing', async () => {

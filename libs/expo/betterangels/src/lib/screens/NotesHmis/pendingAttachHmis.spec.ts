@@ -70,6 +70,7 @@ describe('retryPendingAttachStepsHmis', () => {
   it('replays each stored step against the existing note id', async () => {
     const pending: TPendingAttach = {
       clientHmisId: 'client-1',
+      hmisBaseUrl: 'https://clarity.test',
       noteHmisId: 'note-1',
       createdAt: Date.now(),
       steps: [

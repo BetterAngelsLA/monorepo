@@ -43,7 +43,7 @@ export function NoteCreateHmis(props: TProps) {
   const { clientHmisId } = props;
 
   const router = useRouter();
-  const { apiClient } = useHmisApiClient();
+  const { apiClient, baseUrl } = useHmisApiClient();
   const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
   const { applyLocation, applyServices, applyTasks } =
@@ -154,6 +154,7 @@ export function NoteCreateHmis(props: TProps) {
         if (pending.length) {
           pendingStored = await storePendingAttachHmis({
             clientHmisId,
+            hmisBaseUrl: baseUrl,
             noteHmisId,
             steps: pending,
           });
