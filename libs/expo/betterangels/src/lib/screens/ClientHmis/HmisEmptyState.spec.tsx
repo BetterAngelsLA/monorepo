@@ -4,7 +4,9 @@ import { HmisEmptyState } from './HmisEmptyState';
 import {
   getHmisEmptyInteractionsCopy,
   hmisEmptyDocumentsCopy,
+  hmisEmptyHistoryCopy,
   hmisEmptyLocationsCopy,
+  hmisEmptyProgramsCopy,
 } from './hmisEmptyCopy';
 
 vi.mock('@monorepo/expo/shared/ui-components', async () => {
@@ -51,6 +53,18 @@ describe('HmisEmptyState', () => {
       getHmisEmptyInteractionsCopy(true),
       'No notes yet',
       'Add a note and it will appear here.',
+    ],
+    [
+      'history',
+      hmisEmptyHistoryCopy,
+      'No history yet',
+      'Changes and services recorded in Clarity will appear here.',
+    ],
+    [
+      'programs',
+      hmisEmptyProgramsCopy,
+      'No programs yet',
+      'Program enrollments from Clarity will appear here.',
     ],
     [
       'unlinked interactions',

@@ -20,3 +20,13 @@ export function getHmisEmptyInteractionsCopy(isLinked: boolean) {
         body: 'This client is not linked to Clarity, so its notes cannot be shown.',
       };
 }
+
+export const hmisEmptyHistoryCopy = {
+  title: 'No history yet',
+  body: 'Changes and services recorded in Clarity will appear here.',
+} as const;
+
+export const hmisEmptyProgramsCopy = {
+  title: 'No programs yet',
+  body: 'Program enrollments from Clarity will appear here.',
+} as const;

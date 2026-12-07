@@ -1,9 +1,11 @@
+import { FolderIcon } from '@monorepo/expo/shared/icons';
 import { Colors } from '@monorepo/expo/shared/static';
-import { TextRegular } from '@monorepo/expo/shared/ui-components';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { pagePaddingHorizontal } from '../../../../static';
 import { DebugRow } from '../../../../hmisDirect/components';
 import { useClientProgramsHmis } from '../../../../hmisDirect/hooks';
+import { HmisEmptyState } from '../../HmisEmptyState';
+import { hmisEmptyProgramsCopy } from '../../hmisEmptyCopy';
 import { ProgramCard } from './components';
 
 const PROGRAMS_ERROR_TITLE = 'HMIS programs failed';
@@ -47,9 +49,10 @@ export function ClientProgramsViewHmis(props: TProps) {
         onRefresh={refetch}
         hasMore={false}
         ListEmptyComponent={
-          <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-            No programs found.
-          </TextRegular>
+          <HmisEmptyState
+            icon={<FolderIcon size="2xl" color={Colors.PRIMARY} />}
+            {...hmisEmptyProgramsCopy}
+          />
         }
         style={{ paddingHorizontal: pagePaddingHorizontal }}
       />
