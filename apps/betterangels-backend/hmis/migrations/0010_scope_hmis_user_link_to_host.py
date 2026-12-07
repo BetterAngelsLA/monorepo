@@ -1,9 +1,8 @@
 from urllib.parse import urlsplit
 
-from django.db.models import Count
-
 from django.conf import settings
 from django.db import migrations, models
+from django.db.models import Count
 
 
 def _normalized_host(raw: str) -> str:
@@ -20,12 +19,15 @@ def _normalized_host(raw: str) -> str:
     hostname = (parts.hostname or "").strip().lower()
 
     if not hostname:
-        raise RuntimeError(
-            "HMIS_BACKFILL_HOST must name the Clarity host for existing HmisUserLink rows"
-        )
+        raise RuntimeError("HMIS_BACKFILL_HOST must name the Clarity host for existing HmisUserLink rows")
 
-    if parts.port and parts.port not in (80, 443):
-        return f"{hostname}:{parts.port}"
+    try:
+        port = parts.port
+    except ValueError:
+        raise RuntimeError("HMIS_BACKFILL_HOST must name the Clarity host for existing HmisUserLink rows")
+
+    if port and port not in (80, 443):
+        return f"{hostname}:{port}"
 
     return hostname
 
@@ -45,9 +47,7 @@ def backfill_host(apps, schema_editor):
 
     if not raw_backfill.strip():
         if has_rows:
-            raise RuntimeError(
-                "HMIS_BACKFILL_HOST must name the Clarity host for existing HmisUserLink rows"
-            )
+            raise RuntimeError("HMIS_BACKFILL_HOST must name the Clarity host for existing HmisUserLink rows")
 
         return
 
@@ -105,12 +105,8 @@ class Migration(migrations.Migration):
             field=models.CharField(db_index=True, default="", max_length=255),
             preserve_default=False,
         ),
-        migrations.AlterField(
-            model_name="hmisuserlink",
-            name="hmis_user_id",
-            field=models.PositiveIntegerField(),
-        ),
-        migrations.RunPython(backfill_host, prepare_reverse),
+        # Add the replacement before dropping the old unique constraint: the
+        # table must never be without a uniqueness backstop for a Clarity id.
         migrations.AddConstraint(
             model_name="hmisuserlink",
             constraint=models.UniqueConstraint(
@@ -118,4 +114,10 @@ class Migration(migrations.Migration):
                 name="hmis_user_link_host_user_unique",
             ),
         ),
+        migrations.AlterField(
+            model_name="hmisuserlink",
+            name="hmis_user_id",
+            field=models.PositiveIntegerField(),
+        ),
+        migrations.RunPython(backfill_host, prepare_reverse),
     ]
