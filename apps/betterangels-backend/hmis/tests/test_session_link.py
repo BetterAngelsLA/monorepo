@@ -224,7 +224,7 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
         self.assertIn("Too many HMIS sign-in attempts", response["errors"][0]["message"])
         self.assertEqual(get.call_count, schema_module.HMIS_SESSION_LINK_MAX_ATTEMPTS)
 
-    def test_a_successful_login_clears_the_attempt_budget(self) -> None:
+    def test_a_successful_login_gives_back_one_attempt(self) -> None:
         with self._with_clarity(status=401):
             for _ in range(schema_module.HMIS_SESSION_LINK_MAX_ATTEMPTS - 1):
                 self._link()
@@ -234,8 +234,8 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
 
         self.assertEqual(payload["__typename"], "HmisLoginSuccess")
 
-        # The success cleared the bucket, so a subsequent failure is allowed
-        # through instead of being rejected at the old threshold.
+        # The success gave one attempt back; a subsequent failure is still
+        # allowed through instead of being rejected at the old threshold.
         with self._with_clarity(status=401) as get:
             self._link()
 

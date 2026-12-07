@@ -349,10 +349,13 @@ class Mutation:
         request.session[HMIS_SESSION_KEY_NAME] = True
         link.save(update_fields=["verified_at"])
 
-        # A successful login should not spend a shared address's attempt budget.
-        # Failures still count, so this cannot be used to widen a brute-force
-        # window without a valid Clarity session.
-        cache.delete(_session_link_key(request))
+        # A successful login gives back one attempt rather than clearing the
+        # bucket: a valid cookie must not buy an unlimited fresh budget for
+        # guessing another cookie from the same address.
+        try:
+            cache.incr(_session_link_key(request), -1)
+        except ValueError:
+            pass
 
         return HmisLoginSuccess(user=cast(CurrentUserType, user))
 
