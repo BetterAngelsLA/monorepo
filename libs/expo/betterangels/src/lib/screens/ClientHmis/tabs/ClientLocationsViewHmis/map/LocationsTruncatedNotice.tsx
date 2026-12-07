@@ -1,5 +1,6 @@
-import { StyleSheet } from 'react-native';
+import { Spacings } from '@monorepo/expo/shared/static';
 import { TextRegular } from '@monorepo/expo/shared/ui-components';
+import { StyleSheet } from 'react-native';
 
 /** Shown when the server cap or the notes page hid located notes. */
 export function LocationsTruncatedNotice() {
@@ -12,7 +13,7 @@ export function LocationsTruncatedNotice() {
 
 const styles = StyleSheet.create({
   notice: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: Spacings.sm,
+    paddingVertical: Spacings.xs,
   },
 });
