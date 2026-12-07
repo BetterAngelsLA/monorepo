@@ -10,6 +10,11 @@ import { throwOnOperationInfoHmis } from './operationInfoHmis';
 import splitBucket, { TBucket } from './splitBucket';
 import { useApplyTasks } from './useApplyTasks';
 
+export const SERVICE_REQUEST_TYPES_HMIS = [
+  ServiceRequestTypeEnum.Provided,
+  ServiceRequestTypeEnum.Requested,
+] as const;
+
 /**
  * Writes the BetterAngels-owned parts of a note around its Clarity id.
  *

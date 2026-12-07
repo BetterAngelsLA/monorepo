@@ -12,7 +12,6 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useEffect, useRef, useState } from 'react';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
-import { ServiceRequestTypeEnum } from '../../../apollo';
 import { useSnackbar } from '../../../hooks';
 import {
   HMIS_QUERY_KEY_ROOT,
@@ -34,7 +33,10 @@ import {
   TNoteFormInputsHmis,
 } from '../NoteFormHmis';
 import { getNoteFormEmptyStateHmis } from '../NoteFormHmis/formSchema';
-import { useApplyNoteLinksHmis } from '../utils/useApplyNoteLinksHmis';
+import {
+  SERVICE_REQUEST_TYPES_HMIS,
+  useApplyNoteLinksHmis,
+} from '../utils/useApplyNoteLinksHmis';
 import {
   buildUpdateNoteBodyHmis,
   deleteNoteWithUnlinkHmis,
@@ -139,10 +141,7 @@ export function NoteEditHmis(props: TProps) {
         await applyLocation(noteHmisId, location);
       }
 
-      for (const type of [
-        ServiceRequestTypeEnum.Provided,
-        ServiceRequestTypeEnum.Requested,
-      ]) {
+      for (const type of SERVICE_REQUEST_TYPES_HMIS) {
         await applyServices(noteHmisId, type, services?.[type]);
       }
 

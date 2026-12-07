@@ -4,7 +4,6 @@ import { Form } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import { useRef } from 'react';
-import { ServiceRequestTypeEnum } from '../../../apollo';
 import { HMIS_QUERY_KEY_ROOT } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
 import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
@@ -26,7 +25,10 @@ import {
   TNoteFormInputsHmis,
 } from '../NoteFormHmis';
 import { getNoteFormEmptyStateHmis } from '../NoteFormHmis/formSchema';
-import { useApplyNoteLinksHmis } from '../utils/useApplyNoteLinksHmis';
+import {
+  SERVICE_REQUEST_TYPES_HMIS,
+  useApplyNoteLinksHmis,
+} from '../utils/useApplyNoteLinksHmis';
 
 type TProps = {
   /** The client's Clarity id — the backend links it on demand. */
@@ -84,10 +86,7 @@ export function NoteCreateHmis(props: TProps) {
         run: (noteHmisId) => applyTasks(tasks, noteHmisId, clientHmisId),
       });
 
-      for (const type of [
-        ServiceRequestTypeEnum.Provided,
-        ServiceRequestTypeEnum.Requested,
-      ]) {
+      for (const type of SERVICE_REQUEST_TYPES_HMIS) {
         steps.push({
           key: `services-${type}`,
           run: (noteHmisId) =>
