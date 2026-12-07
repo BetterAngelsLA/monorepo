@@ -18,6 +18,7 @@ import { Region } from 'react-native-maps';
 import { useSnackbar } from '../../../../../hooks';
 import { useClientInteractionsMapStateHmis } from '../../../../../state';
 import { EmptyState } from '../EmptyState';
+import { LocationsDatesIncompleteNotice } from './LocationsDatesIncompleteNotice';
 import { LocationsTruncatedNotice } from './LocationsTruncatedNotice';
 import { useInteractionPointFeatures } from './hooks/useInteractionPointFeatures';
 import { useInteractionsMapRegion } from './hooks/useInteractionsMapRegion';
@@ -52,8 +53,14 @@ export function InteractionsMap(props: TProps) {
   const [_mapState, setMapState] = useClientInteractionsMapStateHmis();
 
   // 1. Pull data
-  const { pointFeatures, loading, error, interactions, truncated } =
-    useInteractionPointFeatures(clientHmisId);
+  const {
+    pointFeatures,
+    loading,
+    error,
+    interactions,
+    truncated,
+    datesIncomplete,
+  } = useInteractionPointFeatures(clientHmisId);
 
   // 2. Derive clusters
   const {
@@ -194,6 +201,7 @@ export function InteractionsMap(props: TProps) {
   return (
     <View style={styles.container}>
       {truncated && <LocationsTruncatedNotice />}
+      {datesIncomplete && <LocationsDatesIncompleteNotice />}
       <MapViewport
       ref={mapRef}
       enableUserLocation={true}

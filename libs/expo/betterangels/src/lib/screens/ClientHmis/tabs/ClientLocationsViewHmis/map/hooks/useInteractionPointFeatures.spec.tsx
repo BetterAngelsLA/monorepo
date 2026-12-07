@@ -39,6 +39,7 @@ const locationResult = (
     loading: boolean;
     error: unknown;
     truncated: boolean;
+    datesIncomplete: boolean;
   }> = {},
 ) => ({
   interactions: [
@@ -48,6 +49,7 @@ const locationResult = (
   loading: false,
   error: null,
   truncated: false,
+  datesIncomplete: false,
   ...overrides,
 });
 
@@ -120,6 +122,7 @@ describe('useInteractionPointFeatures', () => {
         loading: true,
         error,
         truncated: true,
+        datesIncomplete: true,
       }),
     );
 
@@ -128,6 +131,7 @@ describe('useInteractionPointFeatures', () => {
     expect(result.current.loading).toBe(true);
     expect(result.current.error).toBe(error);
     expect(result.current.truncated).toBe(true);
+    expect(result.current.datesIncomplete).toBe(true);
     expect(result.current.interactions).toEqual([]);
   });
 });

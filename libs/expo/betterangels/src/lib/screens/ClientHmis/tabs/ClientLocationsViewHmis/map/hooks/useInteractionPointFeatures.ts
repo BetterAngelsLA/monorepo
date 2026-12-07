@@ -6,7 +6,7 @@ import { TClusterInteraction } from '../types';
 import { useClientNoteLocationsHmis } from './useClientNoteLocationsHmis';
 
 export function useInteractionPointFeatures(clientHmisId: string) {
-  const { interactions, loading, error, truncated } =
+  const { interactions, loading, error, truncated, datesIncomplete } =
     useClientNoteLocationsHmis(clientHmisId);
 
   const pointFeatures = useMemo<PointFeature<TClusterInteraction>[]>(() => {
@@ -25,5 +25,12 @@ export function useInteractionPointFeatures(clientHmisId: string) {
     );
   }, [interactions]);
 
-  return { pointFeatures, loading, error, interactions, truncated };
+  return {
+    pointFeatures,
+    loading,
+    error,
+    interactions,
+    truncated,
+    datesIncomplete,
+  };
 }
