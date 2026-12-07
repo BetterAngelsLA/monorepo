@@ -320,6 +320,71 @@ export interface HmisDirectListResponse<T> {
   _meta?: HmisDirectPaginationMeta;
 }
 
+/** A program the client can be enrolled in (Clarity `available-programs`). */
+export interface HmisDirectAvailableProgram {
+  id: number;
+  name: string;
+  alias?: string | null;
+  description?: string | null;
+  template?: {
+    enroll_screen?: number | null;
+    livingScreen?: { id?: number | null } | null;
+  } | null;
+}
+
+export interface GetAvailableProgramsResponseHmisDirect {
+  items: HmisDirectAvailableProgram[];
+  _meta?: HmisDirectPaginationMeta;
+  _links?: Record<string, unknown>;
+}
+
+/** One option on a Clarity screen picklist. */
+export interface HmisDirectScreenOption {
+  id: number;
+  field_name?: string | null;
+  value_name: string;
+  code: string;
+  sort?: number | null;
+  hidden?: number | null;
+  status?: number | null;
+}
+
+/** One field (or section/message) on a Clarity screen. */
+export interface HmisDirectScreenField {
+  id: number;
+  type: number;
+  display_name: string;
+  check?: number | null;
+  hidden?: number | null;
+  sort?: number | null;
+  protected?: number | null;
+  readonly?: number | null;
+  default_value?: string | null;
+  constraintConditions?: string | null;
+  field?: {
+    name?: string | null;
+    ref_field_type?: number | null;
+    ref_picklist_type?: number | null;
+    tooltip?: string | null;
+  } | null;
+  options?: HmisDirectScreenOption[] | null;
+}
+
+/** The screen that defines a program's enrollment form. */
+export interface HmisDirectScreen {
+  id: number;
+  name: string;
+  type?: number | null;
+  status?: number | null;
+  screenFields: HmisDirectScreenField[];
+}
+
+/** The empty enrollment record Clarity seeds a form with. */
+export interface HmisDirectEmptyEnrolment {
+  screenValues: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
 /** The `{ client, screenValues }` envelope Clarity's write endpoints take. */
 export type TClientWritePayloadHmisDirect = {
   client: Record<string, unknown>;
@@ -335,6 +400,10 @@ export type TUpdateClientPayloadHmisDirect = TClientWritePayloadHmisDirect;
 
 export type TClientProgramEnrolmentHmisDirect = {
   programId: number;
-  sex: number;
+  bed_assignment_id?: string | null;
+  familyMembersBeds?: Record<string, unknown>;
   screenValues: Record<string, unknown>;
+  InitialOccupancyForm?: { startDate?: string | null };
+  /** Retained for older callers; current forms carry sex in `screenValues`. */
+  sex?: number;
 };

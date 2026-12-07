@@ -277,6 +277,69 @@ describe('ApiClient.getClientPrograms (client programs)', () => {
   });
 });
 
+describe('ApiClient program enrollment (dynamic forms)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.hmisToken = 'token-1';
+  });
+
+  it('fetches the client available programs with the template screen', async () => {
+    setStoredToken('token-1');
+    fetchMock.mockResolvedValueOnce(responseWith(200, '{"items":[]}'));
+
+    const client = createApiClientHmis(BASE_URL);
+
+    await client.getAvailablePrograms('123');
+
+    const [url] = fetchMock.mock.calls[0];
+    const [path, queryString] = url.split('?');
+    const query = new URLSearchParams(queryString);
+
+    expect(path).toBe(`${BASE_URL}/api1/clients/123/available-programs`);
+    expect(query.get('expand')).toBe('template');
+    expect(query.get('fields')?.split(',')).toContain('template.enroll_screen');
+  });
+
+  it('fetches a screen with its fields, options and constraints', async () => {
+    setStoredToken('token-1');
+    fetchMock.mockResolvedValueOnce(responseWith(200, '{"screenFields":[]}'));
+
+    const client = createApiClientHmis(BASE_URL);
+
+    await client.getScreen(266);
+
+    const [url] = fetchMock.mock.calls[0];
+    const [path, queryString] = url.split('?');
+    const query = new URLSearchParams(queryString);
+    const fields = query.get('fields')?.split(',') ?? [];
+
+    expect(path).toBe(`${BASE_URL}/api1/screens/266`);
+    expect(query.get('expand')).toBe('screenFields');
+    expect(fields).toContain('screenFields.constraintConditions');
+    expect(fields).toContain('screenFields.options.*');
+    expect(fields).toContain('screenFields.field.name');
+  });
+
+  it('fetches the empty enrollment Clarity seeds the form with', async () => {
+    setStoredToken('token-1');
+    fetchMock.mockResolvedValueOnce(
+      responseWith(200, '{"screenValues":{"program_date":"2026-12-07"}}'),
+    );
+
+    const client = createApiClientHmis(BASE_URL);
+
+    await client.getEmptyEnrolment('123', 11);
+
+    const [url] = fetchMock.mock.calls[0];
+    const [path, queryString] = url.split('?');
+    const query = new URLSearchParams(queryString);
+
+    expect(path).toBe(`${BASE_URL}/api1/clients/123/programs/11/enroll/empty`);
+    expect(query.get('fields')).toBe('*,screenValues.*');
+  });
+});
+
 describe('ApiClient.createNote (note create)', () => {
   const payload = {
     clientNote: { title: 'Title', note: 'Body', date: '2026-12-04' },
@@ -313,7 +376,7 @@ describe('ApiClient.createNote (note create)', () => {
 
     const [url] = fetchMock.mock.calls[0];
     expect(url).toBe(
-      `${BASE_URL}/api1/clients/479/client-programs/42/client-notes`
+      `${BASE_URL}/api1/clients/479/client-programs/42/client-notes`,
     );
   });
 });

@@ -1,5 +1,12 @@
 import { FolderIcon } from '@monorepo/expo/shared/icons';
-import { Colors } from '@monorepo/expo/shared/static';
+import { Colors, Spacings } from '@monorepo/expo/shared/static';
+import {
+  Button,
+  TextBold,
+  TextRegular,
+} from '@monorepo/expo/shared/ui-components';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { pagePaddingHorizontal } from '../../../../static';
 import { DebugRow } from '../../../../hmisDirect/components';
@@ -7,6 +14,7 @@ import { useClientProgramsHmis } from '../../../../hmisDirect/hooks';
 import { HmisEmptyState } from '../../HmisEmptyState';
 import { hmisEmptyProgramsCopy } from '../../hmisEmptyCopy';
 import { ProgramCard } from './components';
+import { ProgramFormModalHmis } from './ProgramFormModalHmis';
 
 const PROGRAMS_ERROR_TITLE = 'HMIS programs failed';
 
@@ -21,6 +29,7 @@ type TProps = {
  */
 export function ClientProgramsViewHmis(props: TProps) {
   const { hmisClientId } = props;
+  const [enrollVisible, setEnrollVisible] = useState(false);
 
   const { data, debugInfo, error, isFetching, isError, isRefetching, refetch } =
     useClientProgramsHmis(hmisClientId);
@@ -35,6 +44,18 @@ export function ClientProgramsViewHmis(props: TProps) {
         testID="hmis-direct-programs-copy-debug-info"
         label="programs debug info"
       />
+
+      <View style={styles.header}>
+        <TextBold size="sm">Programs</TextBold>
+        <Button
+          title="Enroll"
+          onPress={() => setEnrollVisible(true)}
+          variant="primary"
+          fontSize="sm"
+          accessibilityHint="opens the program enrollment form"
+          testID="hmis-programs-enroll"
+        />
+      </View>
 
       <FocusedInfiniteList
         data={items}
@@ -56,6 +77,23 @@ export function ClientProgramsViewHmis(props: TProps) {
         }
         style={{ paddingHorizontal: pagePaddingHorizontal }}
       />
+
+      <ProgramFormModalHmis
+        visible={enrollVisible}
+        clientHmisId={hmisClientId}
+        onClose={() => setEnrollVisible(false)}
+        onEnrolled={() => void refetch()}
+      />
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacings.sm,
+    paddingVertical: Spacings.xs,
+  },
+});

@@ -31,6 +31,9 @@ import type {
   GetClientNotesResponseHmisDirect,
   HmisDirectClientNoteItem,
   GetClientProgramsResponseHmisDirect,
+  GetAvailableProgramsResponseHmisDirect,
+  HmisDirectEmptyEnrolment,
+  HmisDirectScreen,
   HmisDirectClientDetail,
   HmisDirectRequestResult,
   HmisDirectFileListParams,
@@ -67,6 +70,40 @@ const FILE_LIST_DEFAULTS: HmisDirectFileListParams = {
   per_page: '50',
   sort: 'name',
 };
+
+/** Programs a client can be enrolled in; `expand=template` carries the screen. */
+const AVAILABLE_PROGRAMS_FIELDS = [
+  'id',
+  'name',
+  'alias',
+  'description',
+  'template.enroll_screen',
+  'template.livingScreen.id',
+] as const;
+
+/** The screen metadata the enrollment form renderer needs. */
+const SCREEN_FIELDS = [
+  'id',
+  'name',
+  'type',
+  'status',
+  'screenFields.id',
+  'screenFields.type',
+  'screenFields.display_name',
+  'screenFields.default_value',
+  'screenFields.readonly',
+  'screenFields.maxlength',
+  'screenFields.protected',
+  'screenFields.check',
+  'screenFields.hidden',
+  'screenFields.sort',
+  'screenFields.field.name',
+  'screenFields.field.ref_field_type',
+  'screenFields.field.ref_picklist_type',
+  'screenFields.field.tooltip',
+  'screenFields.constraintConditions',
+  'screenFields.options.*',
+] as const;
 
 class ApiClient {
   private readonly transport: HmisTransport;
@@ -211,6 +248,70 @@ class ApiClient {
         ...CLIENT_PROGRAMS_DEFAULT_QUERY,
         ...definedOverrides,
         fields: fields.join(','),
+      },
+    );
+  }
+
+  /**
+   * The programs this client can be enrolled in.
+   *
+   * GET /api1/clients/{id}/available-programs?expand=template
+   *
+   * Clarity filters this list to the caller's agency and the program's
+   * availability window, so the app does not have to know program ids.
+   */
+  getAvailablePrograms(
+    clientId: string,
+  ): Promise<HmisDirectRequestResult<GetAvailableProgramsResponseHmisDirect>> {
+    return this.transport.get<GetAvailableProgramsResponseHmisDirect>(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/available-programs`,
+      {
+        expand: 'template',
+        page: '1',
+        per_page: '100',
+        fields: AVAILABLE_PROGRAMS_FIELDS.join(','),
+      },
+    );
+  }
+
+  /**
+   * One Clarity screen, including its fields, options and constraints.
+   *
+   * GET /api1/screens/{screenId}
+   */
+  getScreen(
+    screenId: number,
+  ): Promise<HmisDirectRequestResult<HmisDirectScreen>> {
+    return this.transport.get<HmisDirectScreen>(
+      `/api1/screens/${encodeURIComponent(String(screenId))}`,
+      {
+        expand: 'screenFields',
+        fields: SCREEN_FIELDS.join(','),
+      },
+    );
+  }
+
+  /**
+   * The empty enrollment record Clarity seeds a program's form with.
+   *
+   * GET /api1/clients/{id}/programs/{programId}/enroll/empty
+   *
+   * It carries the computed markers (`program_type_marker`,
+   * `program_hh_marker`, hidden defaults) the POST expects and the started
+   * `program_date`.
+   */
+  getEmptyEnrolment(
+    clientId: string,
+    programId: number,
+  ): Promise<HmisDirectRequestResult<HmisDirectEmptyEnrolment>> {
+    return this.transport.get<HmisDirectEmptyEnrolment>(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/programs/${encodeURIComponent(String(programId))}/enroll/empty`,
+      {
+        fields: '*,screenValues.*',
       },
     );
   }
