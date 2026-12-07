@@ -56,6 +56,7 @@ env = environ.Env(
     HMIS_REST_URL=(str, ""),
     HMIS_TRUST_X_FORWARDED_FOR=(bool, False),
     HMIS_BACKFILL_HOST=(str, ""),
+    HMIS_TRUSTED_PROXY_CIDRS=(list, []),
     HMIS_TOKEN_KEY=(str, ""),
     IS_LOCAL_DEV=(bool, False),
     LANGUAGE_COOKIE_SECURE=(bool, True),
@@ -480,6 +481,9 @@ HMIS_TRUST_X_FORWARDED_FOR = env("HMIS_TRUST_X_FORWARDED_FOR")
 # Explicit host for the 0010 HmisUserLink backfill. Required when that migration
 # runs with existing rows; do not infer it from the current REST URL.
 HMIS_BACKFILL_HOST = env("HMIS_BACKFILL_HOST")
+# Explicit proxy CIDRs. Empty means "trust a private REMOTE_ADDR" (the load
+# balancer); a public proxy must be listed explicitly.
+HMIS_TRUSTED_PROXY_CIDRS = env("HMIS_TRUSTED_PROXY_CIDRS")
 
 # Logging Configuration
 # https://django-structlog.readthedocs.io/en/latest/getting_started.html

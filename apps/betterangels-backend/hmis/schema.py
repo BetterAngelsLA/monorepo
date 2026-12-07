@@ -98,11 +98,23 @@ def _client_address(request: Any) -> str:
     # Public callers are never trusted implicitly, so a spoofed header cannot
     # rotate their bucket.
     try:
-        private_proxy = ipaddress.ip_address(remote).is_private
+        remote_ip = ipaddress.ip_address(remote)
     except ValueError:
-        private_proxy = False
+        remote_ip = None
 
-    if private_proxy or getattr(settings, "HMIS_TRUST_X_FORWARDED_FOR", False):
+    configured_proxies = getattr(settings, "HMIS_TRUSTED_PROXY_CIDRS", [])
+
+    if configured_proxies:
+        try:
+            trusted_proxy = remote_ip is not None and any(
+                remote_ip in ipaddress.ip_network(cidr, strict=False) for cidr in configured_proxies
+            )
+        except ValueError:
+            trusted_proxy = False
+    else:
+        trusted_proxy = bool(remote_ip and remote_ip.is_private)
+
+    if trusted_proxy or getattr(settings, "HMIS_TRUST_X_FORWARDED_FOR", False):
         forwarded = [
             hop.strip()
             for hop in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")
