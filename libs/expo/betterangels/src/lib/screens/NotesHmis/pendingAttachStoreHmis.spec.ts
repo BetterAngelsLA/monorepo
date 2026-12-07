@@ -81,7 +81,9 @@ describe('pendingAttachHmis storage', () => {
     const { hmisBaseUrl: _host, ...legacy } = pending;
     const set = vi.mocked(SecureStore.setItemAsync);
     const get = vi.mocked(SecureStore.getItemAsync);
+    const del = vi.mocked(SecureStore.deleteItemAsync);
     set.mockResolvedValue(undefined);
+    del.mockResolvedValue(undefined);
     get.mockImplementation((key: string) =>
       Promise.resolve(key.includes('2e') ? null : JSON.stringify(legacy)),
     );
@@ -92,6 +94,9 @@ describe('pendingAttachHmis storage', () => {
     expect(set).toHaveBeenCalledWith(
       expect.stringContaining('68747470733a2f2f636c61726974792e74657374'),
       expect.stringContaining('"hmisBaseUrl":"https://clarity.test"'),
+    );
+    expect(del).toHaveBeenCalledWith(
+      expect.not.stringContaining('68747470733a2f2f636c61726974792e74657374'),
     );
   });
 
