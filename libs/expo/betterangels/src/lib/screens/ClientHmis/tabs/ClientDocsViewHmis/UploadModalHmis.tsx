@@ -213,8 +213,10 @@ export default function UploadModalHmis(props: TProps) {
                   ? (progress.bytesSent / progress.totalBytes) * 100
                   : null
             }
+            // Once the body is sent Clarity may already have saved the file;
+            // aborting then would hide the result and invite a duplicate.
             onCancel={
-              phase !== 'idle'
+              phase === 'uploading'
                 ? () => abortRef.current?.abort()
                 : undefined
             }

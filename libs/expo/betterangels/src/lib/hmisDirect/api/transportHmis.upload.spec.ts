@@ -133,6 +133,16 @@ describe('HmisTransport.upload', () => {
     expect(second.headers['X-YII-XSRF-TOKEN']).toBe('token-2');
   });
 
+  it('rejects immediately when the signal is already aborted', async () => {
+    const transport = new HmisTransport('https://clarity.test');
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(
+      transport.upload('/api1/x', {}, { signal: controller.signal }),
+    ).rejects.toMatchObject({ status: 0 });
+  });
+
   it('aborts the XHR when the signal aborts', async () => {
     const transport = new HmisTransport('https://clarity.test');
     const controller = new AbortController();
