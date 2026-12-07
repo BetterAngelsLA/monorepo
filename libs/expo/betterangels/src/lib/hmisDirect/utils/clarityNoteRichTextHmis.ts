@@ -177,7 +177,12 @@ export function clarityHtmlToMarkdownHmis(html: string): string {
       const items = String(inner)
         .split(/<li(?:\s[^>]*)?>/i)
         .slice(1)
-        .map((item) => item.replace(/<\/li\s*>/gi, '').trim());
+        .map((item) =>
+          item
+            .replace(/<\/li\s*>/gi, '')
+            .replace(/\s*\n+\s*/g, ' ')
+            .trim(),
+        );
 
       return `\n${items
         .map((item, index) =>
