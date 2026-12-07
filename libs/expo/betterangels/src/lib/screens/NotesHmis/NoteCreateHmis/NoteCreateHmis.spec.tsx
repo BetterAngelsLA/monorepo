@@ -17,7 +17,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('expo-router', () => ({
   useRouter: () => ({ replace: mocks.replace, back: mocks.back }),
-  useNavigation: () => ({ addListener: mocks.addListener }),
+  useNavigation: () => ({
+    addListener: mocks.addListener,
+    setOptions: vi.fn(),
+  }),
 }));
 
 vi.mock('@apollo/client/react', () => ({

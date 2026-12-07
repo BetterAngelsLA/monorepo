@@ -52,6 +52,7 @@ export function NoteCreateHmis(props: TProps) {
   const router = useRouter();
   const navigation = useNavigation();
   const savedRef = useRef(false);
+  const discardConfirmedRef = useRef(false);
   const { apiClient } = useHmisApiClient();
   const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
@@ -259,7 +260,14 @@ export function NoteCreateHmis(props: TProps) {
 
   useEffect(() => {
     return navigation.addListener('beforeRemove', (event) => {
-      if (!isDirty || isSubmitting || savedRef.current) return;
+      if (
+        !isDirty ||
+        isSubmitting ||
+        savedRef.current ||
+        discardConfirmedRef.current
+      ) {
+        return;
+      }
 
       event.preventDefault();
       Alert.alert(
@@ -277,11 +285,23 @@ export function NoteCreateHmis(props: TProps) {
     });
   }, [navigation, isDirty, isSubmitting]);
 
+  // A native-stack swipe is dismissed before JS sees `beforeRemove`; disable
+  // the gesture while dirty so the listener can actually prevent the exit.
+  useEffect(() => {
+    navigation.setOptions({
+      gestureEnabled: !isDirty,
+      headerBackButtonMenuEnabled: !isDirty,
+    });
+  }, [navigation, isDirty]);
+
   const cancelButton = (
     <DiscardModal
       title="Discard interaction?"
       body="All data in this interaction will be lost."
-      onDiscard={router.back}
+      onDiscard={() => {
+        discardConfirmedRef.current = true;
+        router.back();
+      }}
       when={isDirty}
       disabled={isSubmitting}
       button={
