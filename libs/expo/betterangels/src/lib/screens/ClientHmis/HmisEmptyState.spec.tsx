@@ -17,8 +17,8 @@ vi.mock('@monorepo/expo/shared/ui-components', async () => {
 });
 
 describe('HmisEmptyState', () => {
-  it('renders the icon, title and explanation', async () => {
-    const { getByText, getByTestId } = await render(
+  it('renders the title and explanation, with the icon hidden', async () => {
+    const { getByText, queryByTestId } = await render(
       <HmisEmptyState
         icon={<Text testID="empty-icon">icon</Text>}
         title="No documents yet"
@@ -26,7 +26,7 @@ describe('HmisEmptyState', () => {
       />,
     );
 
-    expect(getByTestId('empty-icon')).toBeTruthy();
+    expect(queryByTestId('empty-icon')).toBeNull();
     expect(getByText('No documents yet')).toBeTruthy();
     expect(
       getByText('After you upload a document, it will appear here.'),

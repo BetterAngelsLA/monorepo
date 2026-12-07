@@ -12,8 +12,8 @@ export const hmisEmptyLocationsCopy = {
 export function getHmisEmptyInteractionsCopy(isLinked: boolean) {
   return isLinked
     ? {
-        title: 'No interactions yet',
-        body: 'Add an interaction and it will appear here.',
+        title: 'No notes yet',
+        body: 'Add a note and it will appear here.',
       }
     : {
         title: 'Clarity link missing',
