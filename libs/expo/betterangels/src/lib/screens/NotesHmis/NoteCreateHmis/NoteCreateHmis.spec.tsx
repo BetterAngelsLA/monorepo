@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   invalidateQueries: vi.fn(),
   showSnackbar: vi.fn(),
   applyTasks: vi.fn(),
+  submitCreateNoteHmis: vi.fn(),
 }));
 
 vi.mock('expo-router', () => ({
@@ -45,19 +46,41 @@ vi.mock('../utils/useApplyTasks', () => ({
 
 vi.mock('./submitCreateNoteHmis', () => ({
   emptySubmitStateHmis: () => ({ noteHmisId: null, applied: {} }),
-  submitCreateNoteHmis: async ({ onSaved }: { onSaved: () => void }) => {
-    onSaved();
-  },
+  submitCreateNoteHmis: (args: {
+    state: { noteHmisId: string | null };
+    onSaved: () => void;
+  }) => mocks.submitCreateNoteHmis(args),
 }));
 
 vi.mock('@monorepo/expo/shared/ui-components', () => ({
-  DiscardModal: ({ button }: { button: React.ReactNode }) => button,
+  DiscardModal: ({
+    button,
+    onDiscard,
+    disabled,
+  }: {
+    button: React.ReactNode;
+    onDiscard: () => void;
+    disabled?: boolean;
+  }) => (
+    <>
+      {button}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="discard"
+        accessibilityHint="test discard"
+        disabled={disabled}
+        onPress={onDiscard}
+      >
+        <Text>discard</Text>
+      </Pressable>
+    </>
+  ),
   Form: {
     Page: ({
       actionProps,
       children,
     }: {
-      actionProps: { onSubmit: () => void };
+      actionProps: { onSubmit: () => void; cancel?: React.ReactNode };
       children: React.ReactNode;
     }) => {
       const { isDirty } = useFormState();
@@ -66,6 +89,7 @@ vi.mock('@monorepo/expo/shared/ui-components', () => ({
         <>
           {children}
           <Text>{isDirty ? 'dirty' : 'clean'}</Text>
+          {actionProps.cancel}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="submit"
@@ -126,6 +150,9 @@ describe('NoteCreateHmis discard guard', () => {
     vi.clearAllMocks();
     mocks.addListener.mockReturnValue(vi.fn());
     mocks.applyTasks.mockResolvedValue(undefined);
+    mocks.submitCreateNoteHmis.mockImplementation(
+      async ({ onSaved }: { onSaved: () => void }) => onSaved(),
+    );
     vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   });
 
@@ -164,4 +191,75 @@ describe('NoteCreateHmis discard guard', () => {
     onBeforeRemove(savedEvent);
     expect(savedEvent.preventDefault).not.toHaveBeenCalled();
   });
+});
+
+it('does not let a native back abandon an in-flight create', async () => {
+  mocks.submitCreateNoteHmis.mockImplementation(
+    () => new Promise<void>(() => undefined),
+  );
+  const onBeforeRemove = vi.fn();
+  mocks.addListener.mockImplementation((_event: string, handler: unknown) => {
+    onBeforeRemove.mockImplementation(handler as () => void);
+    return vi.fn();
+  });
+
+  const view = await render(<NoteCreateHmis clientHmisId="client-1" />);
+
+  fireEvent.press(view.getByText('fill'));
+  await waitFor(() => expect(view.getByText('dirty')).toBeTruthy());
+  fireEvent.press(view.getByText('submit'));
+
+  const event = { preventDefault: vi.fn(), data: { action: {} } };
+  onBeforeRemove(event);
+  expect(event.preventDefault).toHaveBeenCalledTimes(1);
+});
+
+it('does not prompt when a partial save is taking the user to the note', async () => {
+  mocks.submitCreateNoteHmis.mockImplementation(
+    async ({ state }: { state: { noteHmisId: string | null } }) => {
+      state.noteHmisId = 'note-1';
+      throw new Error('partial');
+    },
+  );
+  const onBeforeRemove = vi.fn();
+  mocks.addListener.mockImplementation((_event: string, handler: unknown) => {
+    onBeforeRemove.mockImplementation(handler as () => void);
+    return vi.fn();
+  });
+
+  const view = await render(<NoteCreateHmis clientHmisId="client-1" />);
+
+  fireEvent.press(view.getByText('fill'));
+  await waitFor(() => expect(view.getByText('dirty')).toBeTruthy());
+  fireEvent.press(view.getByText('submit'));
+
+  await waitFor(() =>
+    expect(mocks.replace).toHaveBeenCalledWith({
+      pathname: '/notes-hmis/[id]',
+      params: { id: 'note-1', clientHmisId: 'client-1' },
+    }),
+  );
+
+  const event = { preventDefault: vi.fn(), data: { action: {} } };
+  onBeforeRemove(event);
+  expect(event.preventDefault).not.toHaveBeenCalled();
+});
+
+it('marks the custom discard as confirmed before navigating back', async () => {
+  const onBeforeRemove = vi.fn();
+  mocks.addListener.mockImplementation((_event: string, handler: unknown) => {
+    onBeforeRemove.mockImplementation(handler as () => void);
+    return vi.fn();
+  });
+
+  const view = await render(<NoteCreateHmis clientHmisId="client-1" />);
+
+  fireEvent.press(view.getByText('fill'));
+  await waitFor(() => expect(view.getByText('dirty')).toBeTruthy());
+  fireEvent.press(view.getByText('discard'));
+
+  expect(mocks.back).toHaveBeenCalled();
+  const event = { preventDefault: vi.fn(), data: { action: {} } };
+  onBeforeRemove(event);
+  expect(event.preventDefault).not.toHaveBeenCalled();
 });

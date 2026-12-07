@@ -56,6 +56,26 @@ describe('DiscardModal', () => {
     expect(view.queryByText('Keep Editing')).toBeNull();
   });
 
+  it('keeps an open prompt when the form becomes clean', async () => {
+    const onDiscard = vi.fn();
+    const view = await renderDiscard({ onDiscard });
+
+    fireEvent.press(view.getByText('Cancel'));
+    await waitFor(() => view.getByText('Keep Editing'));
+
+    await view.rerender(
+      <DiscardModal
+        title="Discard changes?"
+        body="Any unsaved changes will be lost."
+        onDiscard={onDiscard}
+        button={<TextButton title="Cancel" />}
+        when={false}
+      />,
+    );
+
+    expect(view.getByText('Keep Editing')).toBeTruthy();
+  });
+
   it('does nothing while the trigger is disabled', async () => {
     const onDiscard = vi.fn();
     const view = await renderDiscard({

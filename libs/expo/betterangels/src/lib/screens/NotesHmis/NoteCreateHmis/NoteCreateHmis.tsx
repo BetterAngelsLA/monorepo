@@ -159,6 +159,8 @@ export function NoteCreateHmis(props: TProps) {
       });
 
       if (noteHmisId) {
+        // The note exists in Clarity; this is a partial save, not a discard.
+        savedRef.current = true;
         router.replace({
           pathname: '/notes-hmis/[id]',
           params: { id: noteHmisId, clientHmisId },
@@ -174,12 +176,18 @@ export function NoteCreateHmis(props: TProps) {
 
   useEffect(() => {
     return navigation.addListener('beforeRemove', (event) => {
-      if (
-        !isDirty ||
-        isSubmitting ||
-        savedRef.current ||
-        discardConfirmedRef.current
-      ) {
+      if (savedRef.current || discardConfirmedRef.current) {
+        return;
+      }
+
+      // Do not let a native back or swipe abandon an in-flight create. The
+      // saved/partial-save paths set savedRef before navigating.
+      if (isSubmitting) {
+        event.preventDefault();
+        return;
+      }
+
+      if (!isDirty) {
         return;
       }
 
@@ -192,7 +200,10 @@ export function NoteCreateHmis(props: TProps) {
           {
             text: 'Discard',
             style: 'destructive',
-            onPress: () => navigation.dispatch(event.data.action),
+            onPress: () => {
+              discardConfirmedRef.current = true;
+              navigation.dispatch(event.data.action);
+            },
           },
         ],
       );

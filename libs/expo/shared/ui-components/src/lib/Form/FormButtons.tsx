@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, ReactElement, ReactNode } from 'react';
+import { ReactNode } from 'react';
 import BottomActions from '../BottomActions';
 import TextButton from '../TextButton';
 
@@ -28,21 +28,13 @@ export function FormButtons(props: TFormButtons) {
     return null;
   }
 
-  const cancelControl =
-    cancel && isValidElement(cancel)
-      ? cloneElement(
-          cancel as ReactElement<{ disabled?: boolean }>,
-          typeof disabled === 'boolean' ? { disabled } : {},
-        )
-      : cancel;
-
   return (
     <BottomActions
       disabled={disabled}
       submitTitle={submitTitle}
       onSubmit={onSubmit}
       cancel={
-        cancelControl ?? (
+        cancel ?? (
           <TextButton
             disabled={disabled}
             onPress={onLeftBtnClick}
