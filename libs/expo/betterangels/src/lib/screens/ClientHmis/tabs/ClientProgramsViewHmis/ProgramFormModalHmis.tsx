@@ -56,6 +56,9 @@ type TFormItem =
 const inputKind = (field: HmisDirectScreenField): THmisFieldKind =>
   fieldKind(field);
 
+const isCheckedValue = (value: unknown): boolean =>
+  value === true || value === 1 || value === '1';
+
 const answerFromClarity = (
   field: HmisDirectScreenField,
   value: unknown,
@@ -71,7 +74,7 @@ const answerFromClarity = (
       return Number.isNaN(date.getTime()) ? undefined : date;
     }
     case 'checkbox':
-      return value === true || value === 1 || value === '1';
+      return isCheckedValue(value);
     case 'number':
       return Number(value);
     case 'select':
@@ -303,6 +306,7 @@ export function ProgramFormModalHmis(props: TProps) {
             placeholder="Select"
             disabled={submitting}
             onChange={(next) => setAnswer(name, next ?? null)}
+            onClear={() => setAnswer(name, null)}
             testId={`program-field-${name}`}
           />
           {!!help && (
@@ -340,10 +344,10 @@ export function ProgramFormModalHmis(props: TProps) {
         <View key={field.id} style={styles.field}>
           <Checkbox
             label={label}
-            isChecked={value === true || value === 1 || value === '1'}
+            isChecked={isCheckedValue(value)}
             onCheck={() => {
               if (!submitting) {
-                setAnswer(name, !(value === true || value === 1));
+                setAnswer(name, !isCheckedValue(value));
               }
             }}
             accessibilityHint={`toggles ${fieldLabel(field)}`}

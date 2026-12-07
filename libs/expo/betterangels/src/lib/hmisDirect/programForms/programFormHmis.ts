@@ -84,15 +84,19 @@ function conditionFunctionMatches(
   const actual = stringValue(values[left]);
   const expected = right;
 
+  const hasValue = values[left] !== null && values[left] !== undefined && values[left] !== '';
+
   switch (fn) {
     case 'isEqualCondition':
       return actual === expected;
     case 'isNotEqualCondition':
-      return actual !== expected;
+      // A missing answer must not satisfy a "not equal" gate; otherwise every
+      // field conditioned on an unanswered question renders for the client.
+      return hasValue && actual !== expected;
     case 'isGreaterCondition':
-      return Number(actual) > Number(expected);
+      return hasValue && Number(actual) > Number(expected);
     case 'isLessCondition':
-      return Number(actual) < Number(expected);
+      return hasValue && Number(actual) < Number(expected);
     default:
       return false;
   }
@@ -264,7 +268,14 @@ function answerToPayload(
       );
 
       if (!option) {
-        throw new Error(`${fieldLabel(field)} has an unsupported answer.`);
+        // Clarity may seed a code no longer present in the option list (or
+        // return the screen without its options expansion); submit the code
+        // unchanged rather than blocking the whole enrollment.
+        const numeric = Number(answer);
+
+        return Number.isFinite(numeric) && String(numeric) === String(answer)
+          ? numeric
+          : String(answer);
       }
 
       return optionPayloadValue(option);
