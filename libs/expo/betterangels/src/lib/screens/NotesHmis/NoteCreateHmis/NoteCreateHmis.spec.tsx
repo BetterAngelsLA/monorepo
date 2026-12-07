@@ -66,7 +66,12 @@ vi.mock('@monorepo/expo/shared/ui-components', () => ({
         <>
           {children}
           <Text>{isDirty ? 'dirty' : 'clean'}</Text>
-          <Pressable onPress={actionProps.onSubmit}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="submit"
+            accessibilityHint="test submit"
+            onPress={actionProps.onSubmit}
+          >
             <Text>submit</Text>
           </Pressable>
         </>
@@ -97,7 +102,12 @@ vi.mock('../NoteFormHmis', async () => {
     };
 
     return (
-      <Pressable onPress={fill}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="fill"
+        accessibilityHint="test fill"
+        onPress={fill}
+      >
         <Text>fill</Text>
       </Pressable>
     );
@@ -116,7 +126,7 @@ describe('NoteCreateHmis discard guard', () => {
     vi.clearAllMocks();
     mocks.addListener.mockReturnValue(vi.fn());
     mocks.applyTasks.mockResolvedValue(undefined);
-    vi.spyOn(Alert, 'alert').mockImplementation(() => {});
+    vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   });
 
   it('lets the saved note navigate away without a discard prompt', async () => {
