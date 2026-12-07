@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react-native';
+import type { StyleProp, TextStyle } from 'react-native';
 import { ClarityNoteBodyHmis } from './ClarityNoteBodyHmis';
 
 vi.mock('@monorepo/expo/shared/ui-components', async () => {
@@ -6,7 +7,7 @@ vi.mock('@monorepo/expo/shared/ui-components', async () => {
   const { Text } = await import('react-native');
 
   return {
-    TextRegular: ({ children, style }: { children: React.ReactNode; style?: unknown }) =>
+    TextRegular: ({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) =>
       React.createElement(Text, { style }, children),
   };
 });
