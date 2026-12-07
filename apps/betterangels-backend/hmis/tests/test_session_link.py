@@ -2,6 +2,7 @@ from typing import Any, Dict, Optional
 from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.db import IntegrityError
 from django.test import TestCase, override_settings
 
@@ -10,11 +11,13 @@ from common.constants import HMIS_SESSION_KEY_NAME
 from common.tests.utils import GraphQLBaseTestCase
 from hmis import schema as schema_module
 from hmis.models import HmisUserLink
+from hmis.schema import _client_address
 from hmis.services import CannotProvisionHmisUser
 
 User = get_user_model()
 
 HMIS_REST_URL = "https://clarity.example.com"
+HMIS_HOST = "clarity.example.com"
 COOKIE_HEADER = "session=abc; YII-XSRF-TOKEN=def"
 
 SESSION_LINK_MUTATION = """
@@ -53,6 +56,10 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
     Clarity is the identity provider here, so every rejection has to look the
     same and nothing may be minted from a payload that is not a session.
     """
+
+    def setUp(self) -> None:
+        super().setUp()
+        cache.clear()
 
     def _link(self, cookies: str = COOKIE_HEADER) -> Dict[str, Any]:
         response = self.execute_graphql(SESSION_LINK_MUTATION, variables={"cookies": cookies})
@@ -127,7 +134,7 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
         """Two people from a new agency signing in at once: the loser's first
         attempt hits the winner's unique constraint, and the retry joins it."""
         user = User.objects.create(username="raced", email="raced@example.com", is_active=True)
-        link = HmisUserLink.objects.create(user=user, hmis_user_id=96)
+        link = HmisUserLink.objects.create(user=user, hmis_host=HMIS_HOST, hmis_user_id=96)
 
         with self._with_clarity(payload={"id": 96, "email": "raced@example.com"}):
             with patch.object(
@@ -139,6 +146,109 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
 
         self.assertEqual(payload["__typename"], "HmisLoginSuccess")
         self.assertEqual(ensure.call_count, 2)
+
+    def test_a_link_from_another_clarity_host_is_not_used(self) -> None:
+        user = User.objects.create(username="other-host", email="other@example.com", is_active=True)
+        HmisUserLink.objects.create(
+            user=user,
+            hmis_host="sandbox.example.com",
+            hmis_user_id=98,
+        )
+
+        with self._with_clarity(payload={"id": 98, "email": "other@example.com"}):
+            payload = self._link()
+
+        self.assertEqual(payload["__typename"], "HmisLoginError")
+        self.assertNotIn("_auth_user_id", self.graphql_client.session)
+
+    def test_a_trusted_proxy_uses_the_forwarded_client_address(self) -> None:
+        request = Mock(
+            META={
+                "REMOTE_ADDR": "10.0.0.1",
+                "HTTP_X_FORWARDED_FOR": "203.0.113.7, 10.0.0.1",
+            }
+        )
+
+        with patch.object(settings, "HMIS_TRUST_X_FORWARDED_FOR", True, create=True):
+            self.assertEqual(_client_address(request), "203.0.113.7")
+
+        spoofed = Mock(
+            META={
+                "REMOTE_ADDR": "10.0.0.1",
+                "HTTP_X_FORWARDED_FOR": "198.51.100.9, 203.0.113.7, 10.0.0.1",
+            }
+        )
+        with patch.object(settings, "HMIS_TRUST_X_FORWARDED_FOR", True, create=True):
+            self.assertEqual(_client_address(spoofed), "203.0.113.7")
+
+        # A public remote is never trusted implicitly, even with the flag off.
+        public = Mock(
+            META={
+                "REMOTE_ADDR": "8.8.8.8",
+                "HTTP_X_FORWARDED_FOR": "203.0.113.7",
+            }
+        )
+        with patch.object(settings, "HMIS_TRUST_X_FORWARDED_FOR", False, create=True):
+            self.assertEqual(_client_address(public), "8.8.8.8")
+
+        # With the flag on the public caller's forwarded hop is trusted, but
+        # only after the rightmost-hop selection above.
+        with patch.object(settings, "HMIS_TRUST_X_FORWARDED_FOR", True, create=True):
+            self.assertEqual(_client_address(public), "203.0.113.7")
+
+    def test_a_malformed_hmis_url_is_configuration_error(self) -> None:
+        with patch.object(settings, "HMIS_REST_URL", "https://"):
+            response = self.execute_graphql(
+                SESSION_LINK_MUTATION,
+                variables={"cookies": COOKIE_HEADER},
+            )
+
+        self.assertTrue(response.get("errors"))
+        self.assertIn("must include a host", response["errors"][0]["message"])
+
+    def test_the_session_link_has_an_attempt_budget(self) -> None:
+        # Use a real cookie so each allowed attempt reaches Clarity; a blank
+        # cookie returns before requests.get and would make call-count
+        # assertions vacuous.
+        with self._with_clarity(status=401) as get:
+            for _ in range(schema_module.HMIS_SESSION_LINK_MAX_ATTEMPTS):
+                payload = self._link()
+                self.assertEqual(payload["__typename"], "HmisLoginError")
+
+            response = self.execute_graphql(
+                SESSION_LINK_MUTATION,
+                variables={"cookies": COOKIE_HEADER},
+            )
+
+        self.assertTrue(response.get("errors"))
+        self.assertIn("Too many HMIS sign-in attempts", response["errors"][0]["message"])
+        self.assertEqual(get.call_count, schema_module.HMIS_SESSION_LINK_MAX_ATTEMPTS)
+
+    def test_a_successful_login_gives_back_one_attempt(self) -> None:
+        with self._with_clarity(status=401):
+            for _ in range(schema_module.HMIS_SESSION_LINK_MAX_ATTEMPTS - 1):
+                self._link()
+
+        with self._with_clarity(payload={"id": 92, "email": "clear@example.com"}):
+            payload = self._link()
+
+        self.assertEqual(payload["__typename"], "HmisLoginSuccess")
+
+        # A success refunds exactly one attempt, not the whole budget: count
+        # the failures still allowed before the endpoint refuses.
+        allowed = 0
+        with self._with_clarity(status=401):
+            for _ in range(schema_module.HMIS_SESSION_LINK_MAX_ATTEMPTS + 1):
+                response = self.execute_graphql(
+                    SESSION_LINK_MUTATION,
+                    variables={"cookies": COOKIE_HEADER},
+                )
+                if response.get("errors"):
+                    break
+                allowed += 1
+
+        self.assertGreaterEqual(allowed, 1)
+        self.assertLess(allowed, schema_module.HMIS_SESSION_LINK_MAX_ATTEMPTS)
 
     def test_agency_that_is_not_an_object_does_not_raise(self) -> None:
         with self._with_clarity(payload={"id": 91, "email": "agency@example.com", "agency": "nope"}):
@@ -181,7 +291,7 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
 
     def test_already_linked_user_is_signed_in_again(self) -> None:
         user = User.objects.create(username="linked", email="linked@example.com", is_active=True)
-        HmisUserLink.objects.create(user=user, hmis_user_id=93)
+        HmisUserLink.objects.create(user=user, hmis_host=HMIS_HOST, hmis_user_id=93)
 
         with self._with_clarity(payload={"id": 93, "email": "linked@example.com"}):
             payload = self._link()

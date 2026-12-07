@@ -25,6 +25,7 @@ from tasks.models import Task
 
 AGENCY_ID = 7
 AGENCY_NAME = "Agency Seven"
+HMIS_HOST = "clarity.example.com"
 
 
 class EnsureHmisUserTestCase(TestCase):
@@ -39,6 +40,7 @@ class EnsureHmisUserTestCase(TestCase):
         agency_name: str = AGENCY_NAME,
     ) -> HmisUserLink:
         return ensure_hmis_user(
+            hmis_host=HMIS_HOST,
             hmis_user_id=hmis_user_id,
             email=email,
             first_name="Test",
@@ -57,6 +59,17 @@ class EnsureHmisUserTestCase(TestCase):
         profile = OrganizationProfile.objects.get(hmis_agency_id=AGENCY_ID)
         self.assertEqual(profile.organization.name, AGENCY_NAME)
         self.assertTrue(profile.organization.users.filter(pk=link.user.pk).exists())
+
+    def _login_on_host(self, host: str, hmis_user_id: int, email: str) -> HmisUserLink:
+        return ensure_hmis_user(
+            hmis_host=host,
+            hmis_user_id=hmis_user_id,
+            email=email,
+            first_name="Test",
+            last_name="User",
+            agency_id=AGENCY_ID,
+            agency_name=AGENCY_NAME,
+        )
 
     def test_a_second_user_from_the_same_agency_joins_the_existing_organization(self) -> None:
         first = self._login(101, "first@example.com")
@@ -88,7 +101,7 @@ class EnsureHmisUserTestCase(TestCase):
     def test_a_returning_user_without_an_organization_gains_one(self) -> None:
         # A link that predates organization provisioning: user, no org.
         user, _ = get_or_create_user_by_email("old@example.com")
-        HmisUserLink.objects.create(user=user, hmis_user_id=101)
+        HmisUserLink.objects.create(user=user, hmis_host=HMIS_HOST, hmis_user_id=101)
         self.assertFalse(user.organizations_organization.exists())
 
         link = self._login(101, "old@example.com")
@@ -96,6 +109,27 @@ class EnsureHmisUserTestCase(TestCase):
         self.assertEqual(link.user_id, user.pk)
         org = OrganizationProfile.objects.get(hmis_agency_id=AGENCY_ID).organization
         self.assertTrue(user.organizations_organization.filter(pk=org.pk).exists())
+
+    def test_a_link_on_another_clarity_host_does_not_match(self) -> None:
+        other = self._login_on_host("sandbox.example.com", 101, "sandbox@example.com")
+
+        current = self._login(101, "current@example.com")
+
+        self.assertNotEqual(current.user_id, other.user_id)
+        self.assertEqual(
+            HmisUserLink.objects.filter(hmis_user_id=101).count(),
+            2,
+            "the same numeric id on two Clarity hosts is two identities",
+        )
+
+    def test_a_first_login_cannot_take_over_an_existing_account_by_email(self) -> None:
+        existing, _ = get_or_create_user_by_email("taken@example.com")
+
+        with self.assertRaises(CannotProvisionHmisUser):
+            self._login(101, "taken@example.com")
+
+        existing.refresh_from_db()
+        self.assertFalse(HmisUserLink.objects.filter(user=existing).exists())
 
     def test_a_changed_clarity_email_does_not_repoint_the_link(self) -> None:
         first = self._login(101, "before@example.com")
