@@ -152,6 +152,7 @@ describe('useClientNoteLocationsHmis', () => {
             data: {
               hmisNoteLocations: [
                 { noteHmisId: '418', location: point(-118.25, 34.05) },
+                { noteHmisId: '999', location: null },
               ],
             },
             loading: false,
