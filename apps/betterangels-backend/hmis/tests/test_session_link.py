@@ -188,7 +188,13 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
                 "HTTP_X_FORWARDED_FOR": "203.0.113.7",
             }
         )
-        self.assertEqual(_client_address(public), "8.8.8.8")
+        with patch.object(settings, "HMIS_TRUST_X_FORWARDED_FOR", False, create=True):
+            self.assertEqual(_client_address(public), "8.8.8.8")
+
+        # With the flag on the public caller's forwarded hop is trusted, but
+        # only after the rightmost-hop selection above.
+        with patch.object(settings, "HMIS_TRUST_X_FORWARDED_FOR", True, create=True):
+            self.assertEqual(_client_address(public), "203.0.113.7")
 
     def test_a_malformed_hmis_url_is_configuration_error(self) -> None:
         with patch.object(settings, "HMIS_REST_URL", "https://"):
