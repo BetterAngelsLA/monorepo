@@ -55,6 +55,7 @@ env = environ.Env(
     HMIS_HOST=(str, ""),
     HMIS_REST_URL=(str, ""),
     HMIS_TRUST_X_FORWARDED_FOR=(bool, False),
+    HMIS_BACKFILL_HOST=(str, ""),
     HMIS_TOKEN_KEY=(str, ""),
     IS_LOCAL_DEV=(bool, False),
     LANGUAGE_COOKIE_SECURE=(bool, True),
@@ -476,6 +477,9 @@ HMIS_REST_URL = env("HMIS_REST_URL")
 # Set when the app is behind a proxy that appends the real client address to
 # X-Forwarded-For; without it a single proxy address would share the budget.
 HMIS_TRUST_X_FORWARDED_FOR = env("HMIS_TRUST_X_FORWARDED_FOR")
+# Explicit host for the 0010 HmisUserLink backfill. Required when that migration
+# runs with existing rows; do not infer it from the current REST URL.
+HMIS_BACKFILL_HOST = env("HMIS_BACKFILL_HOST")
 
 # Logging Configuration
 # https://django-structlog.readthedocs.io/en/latest/getting_started.html

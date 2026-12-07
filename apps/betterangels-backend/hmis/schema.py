@@ -126,6 +126,10 @@ def _enforce_session_link_limit(request: Any) -> None:
         cache.set(key, 1, timeout=HMIS_SESSION_LINK_WINDOW_SECONDS)
         return
 
+    # Redis can drop the key between add/incr; touching after incr guarantees
+    # the recreated counter still expires.
+    cache.touch(key, timeout=HMIS_SESSION_LINK_WINDOW_SECONDS)
+
     if attempts > HMIS_SESSION_LINK_MAX_ATTEMPTS:
         raise ValidationError("Too many HMIS sign-in attempts. Try again later.")
 

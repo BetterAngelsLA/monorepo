@@ -1,4 +1,4 @@
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.db import migrations, models
@@ -11,15 +11,24 @@ def backfill_host(apps, schema_editor):
     without a host those rows would never match a login again and the users
     would be asked to re-link (which the email guard now refuses).
     """
-    hmis_rest_url = getattr(settings, "HMIS_REST_URL", "")
-    host = urlparse(hmis_rest_url).netloc.strip().lower()
+    parts = urlsplit(getattr(settings, "HMIS_BACKFILL_HOST", ""))
+    hostname = (parts.hostname or "").strip().lower()
+
+    if hostname:
+        host = (
+            f"{hostname}:{parts.port}"
+            if parts.port and parts.port not in (80, 443)
+            else hostname
+        )
+    else:
+        host = ""
 
     HmisUserLink = apps.get_model("hmis", "HmisUserLink")
 
     if not host:
         if HmisUserLink.objects.exists():
             raise RuntimeError(
-                "HMIS_REST_URL must name a host to backfill existing HmisUserLink rows"
+                "HMIS_BACKFILL_HOST must name the Clarity host for existing HmisUserLink rows"
             )
 
         return

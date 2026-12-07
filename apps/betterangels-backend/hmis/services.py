@@ -21,7 +21,7 @@ import logging
 from dataclasses import dataclass
 from http.cookies import SimpleCookie
 from typing import Any, Optional
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 
 import requests
 from django.db import IntegrityError, transaction
@@ -183,12 +183,18 @@ def hmis_host_from_url(base_url: str) -> str:
     numeric user-id space, so an id alone must never authenticate the other
     instance.
     """
-    host = urlparse(base_url).netloc.strip().lower()
+    parts = urlsplit(base_url)
+    hostname = (parts.hostname or "").strip().lower()
 
-    if not host:
+    if not hostname:
         raise ValueError("HMIS_REST_URL must include a host")
 
-    return host
+    # Do not key on userinfo, default ports, or casing. Adding/removing :443
+    # must not orphan every link.
+    if parts.port and parts.port not in (80, 443):
+        return f"{hostname}:{parts.port}"
+
+    return hostname
 
 
 @transaction.atomic
@@ -233,10 +239,22 @@ def ensure_hmis_user(
             defaults={"first_name": first_name, "last_name": last_name},
         )
 
-        if not created or not user.is_active:
-            # Another writer created the account between the check above and
-            # this call; the same takeover concern applies. Deactivated users
-            # must not come back through a first login either.
+        if not created:
+            # Another first login may have created both the user and the link
+            # between our lookup and this call; join that link, but never adopt
+            # an account we did not just create.
+            raced = (
+                HmisUserLink.objects.select_related("user")
+                .filter(hmis_host=hmis_host, hmis_user_id=hmis_user_id)
+                .first()
+            )
+
+            if raced is not None:
+                return raced
+
+            raise CannotProvisionHmisUser
+
+        if not user.is_active:
             raise CannotProvisionHmisUser
 
         ensure_agency_membership(user=user, agency_id=agency_id, agency_name=agency_name)
