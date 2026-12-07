@@ -1,3 +1,5 @@
+import { isTemporaryIdHmis } from './isTemporaryIdHmis';
+
 export type TBucket = {
   serviceRequests?: {
     id?: string;
@@ -19,7 +21,13 @@ export default function splitBucket(bucket?: TBucket) {
 
   // DELETE standard: persisted rows (has id) explicitly marked for deletion
   const toDeleteStandard = serviceRequests
-    .filter((s) => !!s.id && !!s.markedForDeletion)
+    .filter(
+      (s) =>
+        !!s.id &&
+        !isTemporaryIdHmis(s.id) &&
+        !!s.markedForDeletion &&
+        !s.serviceOther,
+    )
     // safe: filtered above
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     .map((s) => ({ serviceRequestId: s.id! }));
@@ -39,7 +47,13 @@ export default function splitBucket(bucket?: TBucket) {
 
   // DELETE “other”: persisted (has serviceRequestId) and marked for deletion
   const toDeleteOther = serviceRequests
-    .filter((o) => !!o.id && !!o.markedForDeletion && !!o.serviceOther)
+    .filter(
+      (o) =>
+        !!o.id &&
+        !isTemporaryIdHmis(o.id) &&
+        !!o.markedForDeletion &&
+        !!o.serviceOther,
+    )
     // safe: filtered above
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     .map((o) => ({ serviceRequestId: o.id! }));

@@ -6,6 +6,7 @@ import { DeleteTaskDocument } from '../../../ui-components/TaskForm/__generated_
 import { UpdateTaskDocument } from '../../../ui-components/TaskForm/__generated__/updateTask.generated';
 import type { DraftTask } from '../NoteFormHmis';
 import splitTasks from './splitTasks';
+import { throwOnOperationInfoHmis } from './operationInfoHmis';
 import { toClearableId } from './toClearableId';
 
 export function useApplyTasks() {
@@ -32,7 +33,7 @@ export function useApplyTasks() {
 
       if (activeOrgId) {
         for (const s of toCreateTask) {
-          await createTask({
+          const result = await createTask({
             variables: {
               data: {
                 summary: s.summary || '',
@@ -46,17 +47,27 @@ export function useApplyTasks() {
               },
             },
           });
+
+          throwOnOperationInfoHmis(
+            result.data?.createTask,
+            'A task could not be created.',
+          );
         }
       }
 
       for (const s of toDeleteTask) {
-        await deleteTask({
+        const result = await deleteTask({
           variables: { id: String(s.id) },
         });
+
+        throwOnOperationInfoHmis(
+          result.data?.deleteTask,
+          'A task could not be deleted.',
+        );
       }
 
       for (const s of toUpdateTask) {
-        await updateTask({
+        const result = await updateTask({
           variables: {
             data: {
               // safe: splitTasks guarantees id for update tasks
@@ -70,6 +81,11 @@ export function useApplyTasks() {
             },
           },
         });
+
+        throwOnOperationInfoHmis(
+          result.data?.updateTask,
+          'A task could not be saved.',
+        );
       }
     },
     [activeOrgId, createTask, deleteTask, updateTask],
