@@ -6,8 +6,8 @@ vi.mock('@monorepo/expo/shared/ui-components', async () => {
   const { Text } = await import('react-native');
 
   return {
-    TextRegular: ({ children }: { children: React.ReactNode }) =>
-      React.createElement(Text, null, children),
+    TextRegular: ({ children, style }: { children: React.ReactNode; style?: unknown }) =>
+      React.createElement(Text, { style }, children),
   };
 });
 
@@ -17,10 +17,11 @@ describe('ClarityNoteBodyHmis', () => {
       <ClarityNoteBodyHmis html="<p><strong>Bold</strong> and <em>italic</em></p><ul><li>one</li><li>two</li></ul>" />,
     );
 
-    expect(view.getByText('Bold')).toBeTruthy();
+    expect(view.getByText('Bold')).toHaveStyle({ fontWeight: '700' });
     expect(view.getByText('and ')).toBeTruthy();
     expect(view.getByText('one')).toBeTruthy();
     expect(view.getByText('two')).toBeTruthy();
+    expect(view.getAllByText('•', { exact: true })).toHaveLength(2);
   });
 
   it('renders nothing for empty HTML', async () => {

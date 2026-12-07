@@ -4,9 +4,9 @@ export function wrapMarkdownSelection(
   start: number,
   end: number,
   marker: string,
-  placeholder: string,
+  _placeholder?: string,
 ): { text: string; cursor: number } {
-  const selected = text.slice(start, end) || placeholder;
+  const selected = text.slice(start, end);
   const next =
     text.slice(0, start) + marker + selected + marker + text.slice(end);
 
@@ -20,7 +20,22 @@ export function prefixMarkdownLine(
   prefix: string,
 ): { text: string; cursor: number } {
   const lineStart = text.lastIndexOf('\n', Math.max(cursor - 1, 0)) + 1;
-  const next = text.slice(0, lineStart) + prefix + text.slice(lineStart);
+  const lineEnd = text.indexOf('\n', lineStart);
+  const end = lineEnd === -1 ? text.length : lineEnd;
+  const line = text.slice(lineStart, end);
+  const existing = /^(\s*)([-*]|\d+[.)])\s+/.exec(line);
+  const requestedOrdered = /^\d/.test(prefix);
+  const existingOrdered = existing ? /^\d/.test(existing[2]) : false;
 
-  return { text: next, cursor: cursor + prefix.length };
+  const replacement =
+    existing && requestedOrdered === existingOrdered
+      ? line.slice(existing[0].length)
+      : prefix + (existing ? line.slice(existing[0].length) : line);
+  const next =
+    text.slice(0, lineStart) + replacement + text.slice(end);
+
+  return {
+    text: next,
+    cursor: lineStart + replacement.length,
+  };
 }

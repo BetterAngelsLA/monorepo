@@ -17,6 +17,7 @@ import {
   useClientNoteHmis,
   useHmisRelink,
 } from '../../../hmisDirect/hooks';
+import { clarityHtmlToMarkdownHmis } from '../../../hmisDirect/utils/clarityNoteRichTextHmis';
 import { HeaderSlot } from '../../../navigation';
 import { MainScrollContainer } from '../../../ui-components';
 import { NoteHmisLoadState } from '../NoteHmisLoadState';
@@ -95,6 +96,7 @@ export function NoteViewHmis(props: TProps) {
 
   const linkages = linkagesData?.hmisNoteLinkages;
   const street = linkages?.location?.address?.street;
+  const noteMarkdown = clarityHtmlToMarkdownHmis(note.note ?? '');
 
   return (
     <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT} ref={scrollRef}>
@@ -102,7 +104,7 @@ export function NoteViewHmis(props: TProps) {
         {!!note.title && <TextBold>{note.title}</TextBold>}
         {!!note.date && <TextRegular size="sm">{note.date}</TextRegular>}
 
-        {!!note.note && (
+        {!!noteMarkdown && (
           <View>
             <TextBold mb="xs">Note</TextBold>
             <View style={styles.noteContainer}>

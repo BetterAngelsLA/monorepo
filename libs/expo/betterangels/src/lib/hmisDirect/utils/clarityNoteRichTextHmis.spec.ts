@@ -15,6 +15,13 @@ describe('clarity note rich text', () => {
     expect(clarityHtmlToMarkdownHmis(html)).toBe(md);
   });
 
+  it('round-trips ordered lists as numbers, not bullets', () => {
+    const html = markdownToClarityHtmlHmis('1. one\n2. two');
+
+    expect(html).toBe('<ol><li>one</li><li>two</li></ol>');
+    expect(clarityHtmlToMarkdownHmis(html)).toBe('1. one\n2. two');
+  });
+
   it('renders numbered lists and paragraphs', () => {
     const blocks = parseClarityNoteMarkdownHmis(
       'Intro\n\n1. first\n2. second',
@@ -45,6 +52,6 @@ describe('clarity note rich text', () => {
       clarityHtmlToMarkdownHmis(
         '<p>one</p><scr<script>ipt>alert(1)</scr</script>ipt><p>two</p>',
       ),
-    ).not.toContain('script');
+    ).toBe('one\n\ntwo');
   });
 });

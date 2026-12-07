@@ -11,12 +11,13 @@ describe('buildUpdateNoteBodyHmis', () => {
   it('sends Clarity its own HTML back when the text did not change', () => {
     const body = buildUpdateNoteBodyHmis({
       ...base,
-      originalBody: '<p>Met at the shelter.</p><p>Second paragraph.</p>',
-      noteText: 'Met at the shelter.\n\nSecond paragraph.',
+      originalBody:
+        '<p><strong>Met</strong> at the shelter.</p><p>Second paragraph.</p>',
+      noteText: '**Met** at the shelter.\n\nSecond paragraph.',
     });
 
     expect(body.clientNote.note).toBe(
-      '<p>Met at the shelter.</p><p>Second paragraph.</p>',
+      '<p><strong>Met</strong> at the shelter.</p><p>Second paragraph.</p>',
     );
   });
 

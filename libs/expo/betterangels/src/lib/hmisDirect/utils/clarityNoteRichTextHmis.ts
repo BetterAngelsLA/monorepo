@@ -173,9 +173,18 @@ export function clarityHtmlToMarkdownHmis(html: string): string {
     .replace(/<\/(strong|b)\s*>/gi, '**')
     .replace(/<(em|i)(\s[^>]*)?>/gi, '_')
     .replace(/<\/(em|i)\s*>/gi, '_')
-    .replace(/<li(\s[^>]*)?>/gi, '- ')
-    .replace(/<\/li\s*>/gi, '\n')
-    .replace(/<\/?(ul|ol)(\s[^>]*)?>/gi, '\n');
+    .replace(/<(ul|ol)(\s[^>]*)?>([\s\S]*?)<\/\1>/gi, (_match, tag, _attrs, inner) => {
+      const items = String(inner)
+        .split(/<li(?:\s[^>]*)?>/i)
+        .slice(1)
+        .map((item) => item.replace(/<\/li\s*>/gi, '').trim());
+
+      return `\n${items
+        .map((item, index) =>
+          `${String(tag).toLowerCase() === 'ol' ? `${index + 1}. ` : '- '}${item}`,
+        )
+        .join('\n')}\n`;
+    });
 
   previous = '';
 
