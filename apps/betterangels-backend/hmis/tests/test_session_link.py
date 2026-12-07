@@ -234,12 +234,21 @@ class HmisSessionLinkMutationTests(GraphQLBaseTestCase, TestCase):
 
         self.assertEqual(payload["__typename"], "HmisLoginSuccess")
 
-        # The success gave one attempt back; a subsequent failure is still
-        # allowed through instead of being rejected at the old threshold.
-        with self._with_clarity(status=401) as get:
-            self._link()
+        # A success refunds exactly one attempt, not the whole budget: count
+        # the failures still allowed before the endpoint refuses.
+        allowed = 0
+        with self._with_clarity(status=401):
+            for _ in range(schema_module.HMIS_SESSION_LINK_MAX_ATTEMPTS + 1):
+                response = self.execute_graphql(
+                    SESSION_LINK_MUTATION,
+                    variables={"cookies": COOKIE_HEADER},
+                )
+                if response.get("errors"):
+                    break
+                allowed += 1
 
-        self.assertEqual(get.call_count, 1)
+        self.assertGreaterEqual(allowed, 1)
+        self.assertLess(allowed, schema_module.HMIS_SESSION_LINK_MAX_ATTEMPTS)
 
     def test_agency_that_is_not_an_object_does_not_raise(self) -> None:
         with self._with_clarity(payload={"id": 91, "email": "agency@example.com", "agency": "nope"}):

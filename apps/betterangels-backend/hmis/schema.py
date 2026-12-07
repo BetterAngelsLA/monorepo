@@ -353,9 +353,16 @@ class Mutation:
         # bucket: a valid cookie must not buy an unlimited fresh budget for
         # guessing another cookie from the same address.
         try:
-            cache.incr(_session_link_key(request), -1)
+            remaining = cache.incr(_session_link_key(request), -1)
         except ValueError:
             pass
+        else:
+            if remaining < 0:
+                cache.set(
+                    _session_link_key(request),
+                    0,
+                    timeout=HMIS_SESSION_LINK_WINDOW_SECONDS,
+                )
 
         return HmisLoginSuccess(user=cast(CurrentUserType, user))
 
