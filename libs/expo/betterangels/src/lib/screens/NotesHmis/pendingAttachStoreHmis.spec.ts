@@ -79,56 +79,6 @@ describe('pendingAttachHmis storage', () => {
     expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
   });
 
-  it('reads the exact pre-host key for an id with unsafe characters', async () => {
-    const legacy = { ...pending, noteHmisId: 'note/1' };
-    const get = vi.mocked(SecureStore.getItemAsync);
-    vi.mocked(SecureStore.setItemAsync).mockResolvedValue(undefined);
-    vi.mocked(SecureStore.deleteItemAsync).mockResolvedValue(undefined);
-    get.mockImplementation((key: string) =>
-      Promise.resolve(
-        key === 'hmis.pending-note-attach.note_2f_1'
-          ? JSON.stringify(legacy)
-          : null,
-      ),
-    );
-
-    await expect(
-      getPendingAttachHmis('note/1', {
-        clientHmisId: 'client-1',
-        hmisBaseUrl: host,
-      }),
-    ).resolves.toEqual(legacy);
-    expect(get).toHaveBeenCalledWith('hmis.pending-note-attach.note_2f_1');
-  });
-
-  it('migrates a legacy host-less record onto the current host key', async () => {
-    const { hmisBaseUrl: _host, ...legacy } = pending;
-    const set = vi.mocked(SecureStore.setItemAsync);
-    const get = vi.mocked(SecureStore.getItemAsync);
-    const del = vi.mocked(SecureStore.deleteItemAsync);
-    set.mockResolvedValue(undefined);
-    del.mockResolvedValue(undefined);
-    get.mockImplementation((key: string) =>
-      Promise.resolve(key.includes('2e') ? null : JSON.stringify(legacy)),
-    );
-
-    await expect(getPendingAttachHmis('note-1', expected)).resolves.toEqual(
-      pending,
-    );
-    expect(set).toHaveBeenCalledWith(
-      expect.stringContaining('68747470733a2f2f636c61726974792e74657374'),
-      expect.stringContaining('"hmisBaseUrl":"https://clarity.test"'),
-      { keychainAccessible: 'after-first-unlock' },
-    );
-    expect(del).toHaveBeenCalled();
-    expect(
-      del.mock.calls.every(
-        ([key]) =>
-          !String(key).includes('68747470733a2f2f636c61726974792e74657374'),
-      ),
-    ).toBe(true);
-  });
-
   it('reports a store failure without throwing', async () => {
     vi.mocked(SecureStore.setItemAsync).mockRejectedValue(new Error('nope'));
 
@@ -174,11 +124,9 @@ describe('pendingAttachHmis storage', () => {
 
     await clearPendingAttachHmis('note-1', host);
 
-    expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(2);
-    const keys = vi
-      .mocked(SecureStore.deleteItemAsync)
-      .mock.calls.map((call) => String(call[0]));
-    expect(keys.some((key) => key.includes('note-1'))).toBe(true);
-    expect(keys.some((key) => key.includes('6e6f74652d31'))).toBe(true);
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(1);
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(
+      expect.stringContaining('6e6f74652d31'),
+    );
   });
 });

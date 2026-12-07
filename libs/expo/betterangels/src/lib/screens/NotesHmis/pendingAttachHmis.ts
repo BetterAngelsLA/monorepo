@@ -97,8 +97,7 @@ function isPendingAttach(value: unknown): value is TPendingAttach {
 
   return (
     typeof pending.clientHmisId === 'string' &&
-    (typeof pending.hmisBaseUrl === 'string' ||
-      pending.hmisBaseUrl === undefined) &&
+    typeof pending.hmisBaseUrl === 'string' &&
     typeof pending.noteHmisId === 'string' &&
     typeof pending.createdAt === 'number' &&
     Array.isArray(pending.steps) &&
@@ -119,19 +118,6 @@ function storageKey(hmisBaseUrl: string, noteHmisId: string): string {
   return `${KEY_PREFIX}${encodeKeyPart(hmisBaseUrl)}.${encodeKeyPart(
     noteHmisId,
   )}`;
-}
-
-/** The pre-host key format, kept byte-for-byte so a queued draft survives an update. */
-function legacyStorageKey(noteHmisId: string): string {
-  // This is the exact encoder shipped before host-scoped keys. It preserves
-  // word characters and hex-escapes the rest with `_<code>_`; it is not the
-  // newer all-hex encoder and not `encodeURIComponent`.
-  const safe = noteHmisId.replace(
-    /[^\w.-]/g,
-    (char) => `_${char.charCodeAt(0).toString(16)}_`,
-  );
-
-  return `${KEY_PREFIX}${safe}`;
 }
 
 async function rememberPendingKey(key: string): Promise<boolean> {
@@ -211,19 +197,9 @@ export async function getPendingAttachHmis(
   expected: { clientHmisId: string; hmisBaseUrl: string },
 ): Promise<TPendingAttach | null> {
   const key = storageKey(expected.hmisBaseUrl, noteHmisId);
-  const legacyKey = legacyStorageKey(noteHmisId);
 
   try {
-    let raw = await SecureStore.getItemAsync(key);
-    let legacy = false;
-
-    // Old builds wrote a host-less key. Read it once, stamp the host we are
-    // currently talking to, and move it to the new key so queued drafts are
-    // not lost on upgrade.
-    if (!raw) {
-      raw = await SecureStore.getItemAsync(legacyKey);
-      legacy = !!raw;
-    }
+    const raw = await SecureStore.getItemAsync(key);
 
     if (!raw) return null;
 
@@ -231,26 +207,16 @@ export async function getPendingAttachHmis(
 
     if (!isPendingAttach(parsed)) {
       await deleteStoredKey(key);
-      await deleteStoredKey(legacyKey);
       await forgetPendingKey(key);
-      await forgetPendingKey(legacyKey);
-      await forgetPendingKey(noteHmisId);
 
       return null;
     }
 
     if (Date.now() - parsed.createdAt > MAX_AGE_MS) {
       await deleteStoredKey(key);
-      await deleteStoredKey(legacyKey);
       await forgetPendingKey(key);
-      await forgetPendingKey(legacyKey);
-      await forgetPendingKey(noteHmisId);
 
       return null;
-    }
-
-    if (parsed.hmisBaseUrl === undefined) {
-      parsed.hmisBaseUrl = expected.hmisBaseUrl;
     }
 
     // A mismatch means this key belongs to another client/host. Do not delete
@@ -261,16 +227,6 @@ export async function getPendingAttachHmis(
       parsed.hmisBaseUrl !== expected.hmisBaseUrl
     ) {
       return null;
-    }
-
-    if (legacy) {
-      await SecureStore.setItemAsync(key, JSON.stringify(parsed), {
-        keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
-      });
-      await deleteStoredKey(legacyKey);
-      await forgetPendingKey(legacyKey);
-      await forgetPendingKey(noteHmisId);
-      await rememberPendingKey(key);
     }
 
     return parsed;
@@ -285,13 +241,8 @@ export async function clearPendingAttachHmis(
 ): Promise<void> {
   const key = storageKey(hmisBaseUrl, noteHmisId);
 
-  const legacyKey = legacyStorageKey(noteHmisId);
-
   await deleteStoredKey(key);
-  await deleteStoredKey(legacyKey);
   await forgetPendingKey(key);
-  await forgetPendingKey(legacyKey);
-  await forgetPendingKey(noteHmisId);
 }
 
 /** Delete every pending record; called from the user-session teardown. */
@@ -302,11 +253,9 @@ export async function clearAllPendingAttachHmis(): Promise<void> {
 
     const keys: string[] = JSON.parse(raw);
     await Promise.all(
-      keys.map((entry) =>
-        deleteStoredKey(
-          entry.startsWith(KEY_PREFIX) ? entry : legacyStorageKey(entry),
-        ),
-      ),
+      keys
+        .filter((entry) => entry.startsWith(KEY_PREFIX))
+        .map((entry) => deleteStoredKey(entry)),
     );
     await AsyncStorage.removeItem(INDEX_KEY);
   } catch {
