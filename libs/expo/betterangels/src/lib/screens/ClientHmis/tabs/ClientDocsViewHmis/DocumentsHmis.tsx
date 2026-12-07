@@ -2,19 +2,12 @@ import type { ClientFile, FileName } from '@monorepo/expo/shared/clients';
 import { FolderIcon, FolderOpenIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { Accordion } from '@monorepo/expo/shared/ui-components';
-import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { useCallback, useMemo } from 'react';
-import { Alert, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
 import * as R from 'remeda';
-import { CLIENT_FILES_QUERY_KEY, useSnackbar } from '../../../../hooks';
-import { isAuthErrorHmisDirect } from '../../../../hmisDirect/api';
-import {
-  useHmisApiClient,
-  useHmisFileHeadersHmis,
-  useHmisSignOut,
-} from '../../../../hmisDirect/hooks';
+import { useHmisFileHeadersHmis } from '../../../../hmisDirect/hooks';
 import { DocumentItemHmis } from './DocumentItemHmis';
+import { HmisDocumentMenuSheet } from './HmisDocumentMenuSheet';
 
 export interface DocumentsHmisProps {
   expanded: undefined | string | null;
@@ -38,10 +31,34 @@ export default function DocumentsHmis({
   hmisId,
 }: DocumentsHmisProps) {
   const { headers, baseUrl } = useHmisFileHeadersHmis();
-  const { apiClient } = useHmisApiClient();
-  const queryClient = useQueryClient();
-  const { showSnackbar } = useSnackbar();
-  const forceSignOut = useHmisSignOut();
+  const [deletingIds, setDeletingIds] = useState<Set<number>>(() => new Set());
+  const [selected, setSelected] = useState<{
+    file: ClientFile;
+    label: string;
+    createdAt: string;
+    fileTypeLabel: string;
+  }>();
+
+  // Once the refreshed list no longer has a pending file, its id can leave
+  // the disabled set. Until then the row stays disabled, even if the refetch
+  // failed or was paused.
+  useEffect(() => {
+    setDeletingIds((current) => {
+      const next = new Set(
+        [...current].filter((id) => data.some((file) => file.id === id)),
+      );
+
+      return next.size === current.size ? current : next;
+    });
+  }, [data]);
+
+  // A refetch can remove the selected file (another worker deleted it). Close
+  // the sheet instead of leaving View/Delete pointed at a missing document.
+  useEffect(() => {
+    if (selected && !data.some((file) => file.id === selected.file.id)) {
+      setSelected(undefined);
+    }
+  }, [data, selected]);
 
   const isExpanded = expanded === accordionKey;
   const fileNameMap = useMemo(
@@ -49,56 +66,18 @@ export default function DocumentsHmis({
     [fileNames],
   );
 
-  const handleDelete = useCallback(
-    (fileId: number) => {
-      if (!hmisId) return;
-
-      const remove = async () => {
-        try {
-          await apiClient.deleteClientFile(hmisId, fileId);
-          await queryClient.invalidateQueries({
-            queryKey: CLIENT_FILES_QUERY_KEY,
-          });
-        } catch (error) {
-          // A dead session found by this mutation never reaches the query
-          // watcher, so handle the forced sign-out here too.
-          if (isAuthErrorHmisDirect(error)) {
-            await forceSignOut();
-
-            return;
-          }
-
-          // The error carries the request/response; log the shape only.
-          console.error('[ClientDocsViewHmis] delete failed', {
-            name: error instanceof Error ? error.name : 'unknown',
-          });
-          showSnackbar({
-            message: 'Sorry, this document could not be deleted.',
-            type: 'error',
-          });
-        }
-      };
-
-      Alert.alert(
-        'Delete document?',
-        'This removes the document from Clarity.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Delete', style: 'destructive', onPress: remove },
-        ],
-      );
-    },
-    [apiClient, forceSignOut, hmisId, queryClient, showSnackbar],
-  );
-
   const handlePress = useCallback(
-    (id: number, params: { label: string; createdAt: string }) => {
-      router.navigate({
-        pathname: `/hmis-file/${id}`,
-        params: { ...params, clientId, hmisId },
-      });
+    (
+      id: number,
+      params: { label: string; createdAt: string; fileTypeLabel: string },
+    ) => {
+      const file = data.find((item) => item.id === id);
+
+      if (file && !deletingIds.has(file.id)) {
+        setSelected({ file, ...params });
+      }
     },
-    [clientId, hmisId],
+    [data, deletingIds],
   );
 
   return (
@@ -129,11 +108,41 @@ export default function DocumentsHmis({
               baseUrl={baseUrl}
               headers={headers}
               onPress={handlePress}
-              onDelete={() => handleDelete(file.id)}
               clientId={clientId}
+              disabled={deletingIds.has(file.id)}
+              testId={`hmis-document-${file.id}`}
             />
           ))}
         </View>
+      )}
+      {!!selected && (
+        <HmisDocumentMenuSheet
+          key={selected.file.id}
+          clientId={clientId}
+          fileId={selected.file.id}
+          fileTypeLabel={selected.fileTypeLabel}
+          hmisId={hmisId}
+          label={selected.label}
+          createdAt={selected.createdAt}
+          onClose={() =>
+            setSelected((current) =>
+              current === selected ? undefined : current,
+            )
+          }
+          onDeletingChange={(deleting) =>
+            setDeletingIds((current) => {
+              const next = new Set(current);
+
+              if (deleting) {
+                next.add(selected.file.id);
+              } else {
+                next.delete(selected.file.id);
+              }
+
+              return next;
+            })
+          }
+        />
       )}
     </Accordion>
   );

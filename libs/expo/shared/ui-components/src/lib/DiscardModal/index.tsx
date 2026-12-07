@@ -13,6 +13,13 @@ type TProps = {
   body: string;
   onDiscard: () => void;
   button: ReactElement<ButtonProps>;
+  /**
+   * Ask before discarding. When false the trigger discards immediately, which
+   * lets a caller keep one mounted modal and still let an untouched form leave
+   * without a prompt.
+   */
+  when?: boolean;
+  disabled?: boolean;
 };
 
 export default function DiscardModal({
@@ -20,11 +27,23 @@ export default function DiscardModal({
   body,
   onDiscard,
   button,
+  when = true,
+  disabled = false,
 }: TProps) {
   const [visible, setVisible] = useState(false);
 
   const clonedButton = cloneElement(button, {
+    disabled: disabled || button.props.disabled,
     onPress: (e: GestureResponderEvent) => {
+      if (disabled) return;
+
+      if (!when) {
+        button.props.onPress?.(e);
+        onDiscard();
+
+        return;
+      }
+
       setVisible(true);
       button.props.onPress?.(e);
     },
@@ -33,7 +52,8 @@ export default function DiscardModal({
   return (
     <>
       {clonedButton}
-      <BasicModal visible={visible} onClose={() => setVisible(false)}>
+      {visible && (
+        <BasicModal visible onClose={() => setVisible(false)}>
         <TextBold size="lg">{title}</TextBold>
         <TextRegular size="sm" style={{ marginTop: Spacings.sm }}>
           {body}
@@ -66,6 +86,7 @@ export default function DiscardModal({
               variant="primary"
               size="full"
               fontSize="sm"
+              disabled={disabled}
               onPress={() => {
                 onDiscard();
                 setVisible(false);
@@ -73,7 +94,8 @@ export default function DiscardModal({
             />
           </View>
         </View>
-      </BasicModal>
+        </BasicModal>
+      )}
     </>
   );
 }

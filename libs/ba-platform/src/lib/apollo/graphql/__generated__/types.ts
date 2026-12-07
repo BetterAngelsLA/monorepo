@@ -61,6 +61,7 @@ export type AddressInput = {
 export type AddressType = {
   __typename: 'AddressType';
   city?: Maybe<Scalars['String']['output']>;
+  formattedAddress?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   state?: Maybe<Scalars['String']['output']>;
   street?: Maybe<Scalars['String']['output']>;
