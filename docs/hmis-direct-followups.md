@@ -23,6 +23,8 @@ page hides data.
 Python) returning pins inside the map's region, plus a count for what is
 outside. The client's `truncated` flag already reads a count.
 
+**Tracked in.** #2779 (draft skeleton; depends on #2772).
+
 **Done when.** A client with thousands of located notes opens the Locations tab
 without a multi-megabyte response, and the count the map shows matches the pins
 it draws.
