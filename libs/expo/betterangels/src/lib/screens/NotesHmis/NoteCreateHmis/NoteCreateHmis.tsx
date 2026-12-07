@@ -1,11 +1,9 @@
-import { useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { Form } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import { useRef } from 'react';
-import { ServiceRequestTypeEnum } from '../../../apollo';
 import { HMIS_QUERY_KEY_ROOT } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
 import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
@@ -27,13 +25,10 @@ import {
   TNoteFormInputsHmis,
 } from '../NoteFormHmis';
 import { getNoteFormEmptyStateHmis } from '../NoteFormHmis/formSchema';
-import splitBucket, { TBucket } from '../utils/splitBucket';
-import { useApplyTasks } from '../utils/useApplyTasks';
 import {
-  CreateServiceRequestHmisDocument,
-  RemoveServiceRequestHmisDocument,
-} from './__generated__/ServiceRequestHmis.generated';
-import { UpsertHmisNoteLocationHmisDocument } from './__generated__/upsertHmisNoteLocation.generated';
+  SERVICE_REQUEST_TYPES_HMIS,
+  useApplyNoteLinksHmis,
+} from '../utils/useApplyNoteLinksHmis';
 
 type TProps = {
   /** The client's Clarity id — the backend links it on demand. */
@@ -48,72 +43,8 @@ export function NoteCreateHmis(props: TProps) {
   const { apiClient } = useHmisApiClient();
   const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
-  const [upsertHmisNoteLocation] = useMutation(UpsertHmisNoteLocationHmisDocument);
-  const [deleteService] = useMutation(RemoveServiceRequestHmisDocument);
-  const [createServiceRequest] = useMutation(CreateServiceRequestHmisDocument);
-
-  const { applyTasks } = useApplyTasks();
-
-  async function applyBucket(
-    noteHmisId: string,
-    type: ServiceRequestTypeEnum,
-    bucket: TBucket | undefined,
-  ) {
-    const { toCreateStandard, toDeleteStandard, toCreateOther, toDeleteOther } =
-      splitBucket(bucket);
-
-    // create standard
-    for (const s of toCreateStandard) {
-      await createServiceRequest({
-        variables: {
-          data: {
-            clientHmisId,
-            noteHmisId,
-            serviceRequestType: type,
-            serviceId: s.serviceId,
-          },
-        },
-      });
-    }
-
-    // delete standard
-    for (const s of toDeleteStandard) {
-      await deleteService({
-        variables: {
-          data: {
-            serviceRequestId: s.serviceRequestId,
-            noteHmisId,
-          },
-        },
-      });
-    }
-
-    // create “other”
-    for (const o of toCreateOther) {
-      await createServiceRequest({
-        variables: {
-          data: {
-            clientHmisId,
-            noteHmisId,
-            serviceRequestType: type,
-            serviceOther: o.serviceOther.trim(),
-          },
-        },
-      });
-    }
-
-    // delete “other”
-    for (const o of toDeleteOther) {
-      await deleteService({
-        variables: {
-          data: {
-            serviceRequestId: o.serviceRequestId,
-            noteHmisId,
-          },
-        },
-      });
-    }
-  }
+  const { applyLocation, applyServices, applyTasks } =
+    useApplyNoteLinksHmis(clientHmisId);
 
   // The note id and the steps that already finished, shared across retries.
   const submitStateRef = useRef<TSubmitCreateNoteHmisState>(
@@ -146,30 +77,7 @@ export function NoteCreateHmis(props: TProps) {
       if (location) {
         steps.push({
           key: 'location',
-          run: async (noteHmisId) => {
-            const locationResponse = await upsertHmisNoteLocation({
-              variables: {
-                data: {
-                  clientHmisId,
-                  noteHmisId,
-                  location: {
-                    point: [location.longitude, location.latitude],
-                    address: {
-                      formattedAddress: location.formattedAddress,
-                      addressComponents: JSON.stringify(
-                        location.components ?? [],
-                      ),
-                    },
-                  },
-                },
-              },
-              errorPolicy: 'all',
-            });
-
-            if (locationResponse.error) {
-              throw new Error(locationResponse.error.message);
-            }
-          },
+          run: (noteHmisId) => applyLocation(noteHmisId, location),
         });
       }
 
@@ -178,14 +86,11 @@ export function NoteCreateHmis(props: TProps) {
         run: (noteHmisId) => applyTasks(tasks, noteHmisId, clientHmisId),
       });
 
-      for (const type of [
-        ServiceRequestTypeEnum.Provided,
-        ServiceRequestTypeEnum.Requested,
-      ]) {
+      for (const type of SERVICE_REQUEST_TYPES_HMIS) {
         steps.push({
           key: `services-${type}`,
           run: (noteHmisId) =>
-            applyBucket(noteHmisId, type, draftServices[type]),
+            applyServices(noteHmisId, type, draftServices[type]),
         });
       }
 
@@ -215,7 +120,7 @@ export function NoteCreateHmis(props: TProps) {
         onSaved: () => {
           // The Interactions tab reads Clarity through react-query, not
           // Apollo, so the new note appears by invalidating that key.
-          queryClient.invalidateQueries({
+          void queryClient.invalidateQueries({
             queryKey: [HMIS_QUERY_KEY_ROOT, 'clientNotes'],
           });
 
@@ -230,16 +135,25 @@ export function NoteCreateHmis(props: TProps) {
         '[HmisNoteCreate] error:',
         error instanceof Error ? error.name : 'unknown error',
       );
+      const noteHmisId = submitStateRef.current.noteHmisId;
+
       // Clarity assigns the note id, so there is no transaction to roll back: a
       // failure after the note exists leaves it in Clarity with part of what we
-      // own attached. Say so, and let the retry finish the remaining steps
-      // against the note that is already there.
+      // own attached. Do not retry this step in place — rows before the failure
+      // may already exist. Send the user to the note to finish from a fresh read.
       showSnackbar({
-        message: submitStateRef.current.noteHmisId
-          ? 'The note was saved to Clarity, but some of its details were not. Try again to finish.'
+        message: noteHmisId
+          ? 'The note was saved to Clarity, but some of its details were not. Open the note to finish.'
           : 'Something went wrong. Please try again.',
         type: 'error',
       });
+
+      if (noteHmisId) {
+        router.replace({
+          pathname: '/notes-hmis/[id]',
+          params: { id: noteHmisId, clientHmisId },
+        });
+      }
     }
   };
 

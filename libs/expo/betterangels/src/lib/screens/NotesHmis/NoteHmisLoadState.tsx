@@ -14,6 +14,8 @@ type TProps = {
   error: unknown;
   isLoading: boolean;
   hasNote: boolean;
+  /** The note loaded, but our saved attachments did not. */
+  attachmentError?: boolean;
   onRelink: () => void;
   onRetry: () => void;
 };
@@ -27,7 +29,8 @@ type TProps = {
  * Returns `null` when there is a note to render.
  */
 export function NoteHmisLoadState(props: TProps): ReactElement | null {
-  const { error, isLoading, hasNote, onRelink, onRetry } = props;
+  const { error, isLoading, hasNote, attachmentError, onRelink, onRetry } =
+    props;
 
   if (isAuthErrorHmisDirect(error)) {
     return (
@@ -50,6 +53,32 @@ export function NoteHmisLoadState(props: TProps): ReactElement | null {
 
   if (isLoading) {
     return <LoadingView />;
+  }
+
+  if (attachmentError && hasNote) {
+    return (
+      <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT}>
+        <View style={{ gap: Spacings.sm, padding: Spacings.sm }}>
+          <TextBold size="sm">We could not load this note's saved details.</TextBold>
+          <TextRegular size="sm">
+            The note is still in Clarity; its location, services and tasks did
+            not load. Try again, or sign in to HMIS if your session expired.
+          </TextRegular>
+          <TextButton
+            regular
+            title="Try again"
+            accessibilityHint="load the note and its saved details again"
+            onPress={onRetry}
+          />
+          <TextButton
+            regular
+            title="Sign in to HMIS"
+            accessibilityHint="sign in to HMIS again"
+            onPress={onRelink}
+          />
+        </View>
+      </MainScrollContainer>
+    );
   }
 
   if (error || !hasNote) {

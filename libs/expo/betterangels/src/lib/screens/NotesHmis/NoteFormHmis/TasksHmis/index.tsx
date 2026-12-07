@@ -42,7 +42,11 @@ export default function TasksHmis(props: TasksHmisProps) {
           task={taskProp}
           closeModal={close}
           onSubmit={(data) =>
-            setValue('tasks', [data, ...tasks.filter((t) => t.id !== data.id)])
+            setValue(
+              'tasks',
+              [data, ...tasks.filter((t) => t.id !== data.id)],
+              { shouldDirty: true },
+            )
           }
           onDelete={
             taskProp?.id
@@ -55,6 +59,7 @@ export default function TasksHmis(props: TasksHmisProps) {
                       }
                       return t;
                     }),
+                    { shouldDirty: true },
                   )
               : undefined
           }
