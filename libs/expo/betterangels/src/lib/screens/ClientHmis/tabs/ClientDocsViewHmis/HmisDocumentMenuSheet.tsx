@@ -66,13 +66,17 @@ export function HmisDocumentMenuSheet(props: TProps) {
     // native modal down mid-flight can re-present the sheet underneath.
     setModalState('closed');
     onDeletingChange?.(true);
+    let refetched = false;
 
     try {
       await apiClient.deleteClientFile(hmisId, fileId);
       showSnackbar({ message: 'Document deleted.', type: 'success' });
-      void queryClient.invalidateQueries({
+      await queryClient.invalidateQueries({
         queryKey: CLIENT_FILES_QUERY_KEY,
       });
+      // The row is gone from the refetched list now; re-enable the id once.
+      onDeletingChange?.(false);
+      refetched = true;
     } catch (error) {
       if (isAuthErrorHmisDirect(error)) {
         await forceSignOut();
@@ -88,7 +92,12 @@ export function HmisDocumentMenuSheet(props: TProps) {
         type: 'error',
       });
     } finally {
-      onDeletingChange?.(false);
+      // Keep the row disabled until the refetched list no longer contains it;
+      // otherwise the still-visible deleted row can be tapped again.
+      if (!refetched) {
+        onDeletingChange?.(false);
+      }
+
       onClose();
     }
   };
