@@ -235,6 +235,16 @@ export async function getPendingAttachHmis(
   }
 }
 
+/** Erasure-only: the never-released bare-id index format, so sign-out purges it. */
+function legacyCleanupKey(noteHmisId: string): string {
+  const safe = noteHmisId.replace(
+    /[^\w.-]/g,
+    (char) => `_${char.charCodeAt(0).toString(16)}_`,
+  );
+
+  return `${KEY_PREFIX}${safe}`;
+}
+
 export async function clearPendingAttachHmis(
   noteHmisId: string,
   hmisBaseUrl: string,
@@ -253,9 +263,11 @@ export async function clearAllPendingAttachHmis(): Promise<void> {
 
     const keys: string[] = JSON.parse(raw);
     await Promise.all(
-      keys
-        .filter((entry) => entry.startsWith(KEY_PREFIX))
-        .map((entry) => deleteStoredKey(entry)),
+      keys.map((entry) =>
+        deleteStoredKey(
+          entry.startsWith(KEY_PREFIX) ? entry : legacyCleanupKey(entry),
+        ),
+      ),
     );
     await AsyncStorage.removeItem(INDEX_KEY);
   } catch {

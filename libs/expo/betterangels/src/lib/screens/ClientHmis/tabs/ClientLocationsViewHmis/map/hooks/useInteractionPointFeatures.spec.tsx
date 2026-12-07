@@ -122,6 +122,15 @@ describe('useInteractionPointFeatures', () => {
 
     expect(result.current.truncated).toBe(false);
     expect(result.current.datesIncomplete).toBe(true);
+
+    mocks.useClientNoteLocationsHmis.mockReturnValue(
+      locationResult({ truncated: true, datesIncomplete: false }),
+    );
+
+    const inverse = await renderFeatures('client-1');
+
+    expect(inverse.result.current.truncated).toBe(true);
+    expect(inverse.result.current.datesIncomplete).toBe(false);
   });
 
   it('passes the list state through', async () => {
