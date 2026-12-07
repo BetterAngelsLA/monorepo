@@ -92,6 +92,8 @@ export function NoteEditHmis(props: TProps) {
   ]);
 
   const onSubmit: SubmitHandler<TNoteFormInputsHmis> = async (values) => {
+    let noteSaved = false;
+
     try {
       const { tasks, ...noteFields } = values;
       const payload = NoteFormSchemaOutputHmis.parse(noteFields);
@@ -108,6 +110,7 @@ export function NoteEditHmis(props: TProps) {
           refClientProgram: rest.refClientProgram || null,
         }),
       );
+      noteSaved = true;
 
       // An untouched location is already correct; re-upserting it would
       // replace the stored address components with the fields we can read.
@@ -130,6 +133,20 @@ export function NoteEditHmis(props: TProps) {
 
       router.back();
     } catch (submitError) {
+      if (noteSaved) {
+        // The note itself is saved; a retry here would replay rows that may
+        // already have been created. Send the user back to a fresh read.
+        queryClient.invalidateQueries({ queryKey: [HMIS_QUERY_KEY_ROOT] });
+        showSnackbar({
+          message:
+            'The note was saved, but some details did not attach. Reopen it to finish.',
+          type: 'error',
+        });
+        router.back();
+
+        return;
+      }
+
       if (isAuthErrorHmisDirect(submitError)) {
         showSnackbar({
           message: 'Your HMIS session has expired. Sign in to HMIS again.',
