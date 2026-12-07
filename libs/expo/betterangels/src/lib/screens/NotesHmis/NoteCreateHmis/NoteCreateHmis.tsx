@@ -31,6 +31,11 @@ import {
 } from '../NoteFormHmis';
 import { getNoteFormEmptyStateHmis } from '../NoteFormHmis/formSchema';
 import {
+  buildPendingStepsHmis,
+  clearPendingAttachHmis,
+  storePendingAttachHmis,
+} from '../pendingAttachHmis';
+import {
   SERVICE_REQUEST_TYPES_HMIS,
   useApplyNoteLinksHmis,
 } from '../utils/useApplyNoteLinksHmis';
@@ -48,7 +53,7 @@ export function NoteCreateHmis(props: TProps) {
   const navigation = useNavigation();
   const savedRef = useRef(false);
   const discardConfirmedRef = useRef(false);
-  const { apiClient } = useHmisApiClient();
+  const { apiClient, baseUrl } = useHmisApiClient();
   const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
   const { applyLocation, applyServices, applyTasks } =
@@ -128,6 +133,11 @@ export function NoteCreateHmis(props: TProps) {
         onSaved: () => {
           savedRef.current = true;
 
+          const noteHmisId = submitStateRef.current.noteHmisId;
+          if (noteHmisId) {
+            void clearPendingAttachHmis(noteHmisId, baseUrl);
+          }
+
           // The Interactions tab reads Clarity through react-query, not
           // Apollo, so the new note appears by invalidating that key.
           void queryClient.invalidateQueries({
@@ -147,13 +157,42 @@ export function NoteCreateHmis(props: TProps) {
       );
       const noteHmisId = submitStateRef.current.noteHmisId;
 
+      let pendingStored = true;
+      let droppedLocationMessage: string | null = null;
+
+      if (noteHmisId) {
+        const { steps: pending, droppedLocation } = buildPendingStepsHmis({
+          location: values.location,
+          services: values.services,
+          tasks: values.tasks,
+          applied: submitStateRef.current.applied,
+        });
+
+        if (pending.length) {
+          pendingStored = await storePendingAttachHmis({
+            clientHmisId,
+            hmisBaseUrl: baseUrl,
+            noteHmisId,
+            steps: pending,
+          });
+        }
+
+        if (droppedLocation) {
+          droppedLocationMessage =
+            'The note was saved to Clarity, but its location was incomplete and was not attached.';
+        }
+      }
+
       // Clarity assigns the note id, so there is no transaction to roll back: a
       // failure after the note exists leaves it in Clarity with part of what we
       // own attached. Do not retry this step in place — rows before the failure
       // may already exist. Send the user to the note to finish from a fresh read.
       showSnackbar({
         message: noteHmisId
-          ? 'The note was saved to Clarity, but some of its details were not. Open the note to finish.'
+          ? pendingStored
+            ? (droppedLocationMessage ??
+              'The note was saved to Clarity, but some of its details were not. Try again to finish.')
+            : 'The note was saved to Clarity, but its details could not be queued. Try again before leaving this screen.'
           : 'Something went wrong. Please try again.',
         type: 'error',
       });

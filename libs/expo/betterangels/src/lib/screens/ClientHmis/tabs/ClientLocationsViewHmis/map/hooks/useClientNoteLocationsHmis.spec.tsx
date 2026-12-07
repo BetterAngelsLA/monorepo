@@ -166,20 +166,32 @@ describe('useClientNoteLocationsHmis', () => {
     expect(result.current.truncated).toBe(false);
   });
 
-  it('surfaces an unauthenticated count-query error', async () => {
+  it('does not let an auxiliary count-query error hide locations', async () => {
     const countError = Object.assign(new Error('Unauthorized'), {
       graphQLErrors: [{ extensions: { code: 'UNAUTHENTICATED' } }],
     });
+    const noteDate = '2024-01-02T03:04:05.000Z';
     mocks.useQuery.mockImplementation((document: unknown) =>
       document === HmisNoteLocationsCountDocument
-        ? { data: undefined, loading: false, error: countError }
+        ? { data: undefined, loading: true, error: countError }
         : locations([{ noteHmisId: '418', location: point(-118.25, 34.05) }]),
     );
-    mocks.useClientNotesHmis.mockReturnValue(notes([{ id: '418' }], 1));
+    mocks.useClientNotesHmis.mockReturnValue(
+      notes([{ id: '418', date: noteDate }], 1),
+    );
 
     const { result } = await renderLocations('client-1');
 
-    expect(result.current.error).toBe(countError);
+    expect(mocks.useQuery).toHaveBeenCalledWith(
+      HmisNoteLocationsCountDocument,
+      expect.anything(),
+    );
+    expect(result.current.loading).toBe(false);
+    expect(result.current.error).toBeNull();
+    expect(result.current.interactions[0]).toMatchObject({
+      id: '418',
+      date: noteDate,
+    });
   });
 
   it('is not truncated when both counts are complete', async () => {

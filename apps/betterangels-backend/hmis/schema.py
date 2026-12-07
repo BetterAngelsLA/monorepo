@@ -87,6 +87,7 @@ def _note_locations_queryset(info: Info, client_hmis_id: str) -> QuerySet:
     return HmisNoteLocation.objects.filter(
         client_hmis_id=client_hmis_id,
         location__isnull=False,
+        location__point__isnull=False,
         organization_id__in=hmis_organization_ids(_caller(info)),
     )
 

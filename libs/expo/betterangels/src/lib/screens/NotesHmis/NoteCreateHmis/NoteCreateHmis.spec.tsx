@@ -44,6 +44,12 @@ vi.mock('../utils/useApplyTasks', () => ({
   useApplyTasks: () => ({ applyTasks: mocks.applyTasks }),
 }));
 
+vi.mock('../pendingAttachHmis', () => ({
+  buildPendingStepsHmis: () => ({ steps: [], droppedLocation: null }),
+  clearPendingAttachHmis: vi.fn().mockResolvedValue(undefined),
+  storePendingAttachHmis: vi.fn().mockResolvedValue(true),
+}));
+
 vi.mock('./submitCreateNoteHmis', () => ({
   emptySubmitStateHmis: () => ({ noteHmisId: null, applied: {} }),
   submitCreateNoteHmis: (args: {

@@ -4,6 +4,7 @@ query HmisNoteLinkages($clientHmisId: String!, $noteHmisId: String!) {
       id
       point
       address {
+        id
         street
         city
         state

@@ -25,6 +25,7 @@ import {
 } from '../../../hmisDirect/hooks';
 import { HmisNoteLinkagesDocument } from '../graphql/__generated__/noteLinkages.generated';
 import { NoteHmisLoadState } from '../NoteHmisLoadState';
+import { clearPendingAttachHmis } from '../pendingAttachHmis';
 import { UnlinkHmisNoteDocument } from '../graphql/__generated__/unlinkHmisNote.generated';
 import {
   NoteFormHmis,
@@ -192,7 +193,10 @@ export function NoteEditHmis(props: TProps) {
             variables: { data: { clientHmisId, noteHmisId } },
             errorPolicy: 'all',
           }).then(() => undefined),
-        onDeleted: () => router.replace(clientDetailRouteHmis(clientHmisId)),
+        onDeleted: () => {
+          void clearPendingAttachHmis(noteHmisId, baseUrl);
+          router.replace(clientDetailRouteHmis(clientHmisId));
+        },
       });
     } catch (deleteError) {
       if (isAuthErrorHmisDirect(deleteError)) {
