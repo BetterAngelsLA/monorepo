@@ -29,13 +29,9 @@ vi.mock('@apollo/client/react', () => ({
 }));
 
 vi.mock('@monorepo/expo/shared/ui-components', () => ({
-  IconButton: ({
-    onPress,
-    children,
-  }: {
-    onPress?: () => void;
-    children?: ReactNode;
-  }) => <Text onPress={onPress}>add</Text>,
+  IconButton: ({ onPress }: { onPress?: () => void }) => (
+    <Text onPress={onPress}>add</Text>
+  ),
   SearchBar: () => null,
   TextRegular: () => null,
 }));

@@ -6,7 +6,6 @@ import {
   InteractionAccessSource,
   InteractionCreationSource,
   InteractionOriginScreen,
-  FormMode,
   TaskAccessSource,
   TaskCreationSource,
   TaskPersistence,
