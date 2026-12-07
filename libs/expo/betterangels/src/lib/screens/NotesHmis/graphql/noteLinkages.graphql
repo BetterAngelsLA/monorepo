@@ -4,10 +4,12 @@ query HmisNoteLinkages($clientHmisId: String!, $noteHmisId: String!) {
       id
       point
       address {
+        id
         street
         city
         state
         zipCode
+        formattedAddress
       }
     }
     providedServices {
@@ -28,6 +30,13 @@ query HmisNoteLinkages($clientHmisId: String!, $noteHmisId: String!) {
       id
       summary
       status
+      description
+      team {
+        id
+      }
+      assignee {
+        id
+      }
     }
   }
 }

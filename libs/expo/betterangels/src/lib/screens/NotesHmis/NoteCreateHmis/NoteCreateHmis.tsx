@@ -1,11 +1,14 @@
-import { useMutation } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { Form } from '@monorepo/expo/shared/ui-components';
-import { useRouter } from 'expo-router';
+import {
+  DiscardModal,
+  Form,
+  TextButton,
+} from '@monorepo/expo/shared/ui-components';
+import { useNavigation, useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
-import { useRef } from 'react';
-import { ServiceRequestTypeEnum } from '../../../apollo';
+import { useEffect, useRef } from 'react';
+import { Alert } from 'react-native';
 import { HMIS_QUERY_KEY_ROOT } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
 import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
@@ -27,13 +30,15 @@ import {
   TNoteFormInputsHmis,
 } from '../NoteFormHmis';
 import { getNoteFormEmptyStateHmis } from '../NoteFormHmis/formSchema';
-import splitBucket, { TBucket } from '../utils/splitBucket';
-import { useApplyTasks } from '../utils/useApplyTasks';
 import {
-  CreateServiceRequestHmisDocument,
-  RemoveServiceRequestHmisDocument,
-} from './__generated__/ServiceRequestHmis.generated';
-import { UpsertHmisNoteLocationHmisDocument } from './__generated__/upsertHmisNoteLocation.generated';
+  buildPendingStepsHmis,
+  clearPendingAttachHmis,
+  storePendingAttachHmis,
+} from '../pendingAttachHmis';
+import {
+  SERVICE_REQUEST_TYPES_HMIS,
+  useApplyNoteLinksHmis,
+} from '../utils/useApplyNoteLinksHmis';
 
 type TProps = {
   /** The client's Clarity id — the backend links it on demand. */
@@ -45,75 +50,14 @@ export function NoteCreateHmis(props: TProps) {
   const { clientHmisId } = props;
 
   const router = useRouter();
-  const { apiClient } = useHmisApiClient();
+  const navigation = useNavigation();
+  const savedRef = useRef(false);
+  const discardConfirmedRef = useRef(false);
+  const { apiClient, baseUrl } = useHmisApiClient();
   const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
-  const [upsertHmisNoteLocation] = useMutation(UpsertHmisNoteLocationHmisDocument);
-  const [deleteService] = useMutation(RemoveServiceRequestHmisDocument);
-  const [createServiceRequest] = useMutation(CreateServiceRequestHmisDocument);
-
-  const { applyTasks } = useApplyTasks();
-
-  async function applyBucket(
-    noteHmisId: string,
-    type: ServiceRequestTypeEnum,
-    bucket: TBucket | undefined,
-  ) {
-    const { toCreateStandard, toDeleteStandard, toCreateOther, toDeleteOther } =
-      splitBucket(bucket);
-
-    // create standard
-    for (const s of toCreateStandard) {
-      await createServiceRequest({
-        variables: {
-          data: {
-            clientHmisId,
-            noteHmisId,
-            serviceRequestType: type,
-            serviceId: s.serviceId,
-          },
-        },
-      });
-    }
-
-    // delete standard
-    for (const s of toDeleteStandard) {
-      await deleteService({
-        variables: {
-          data: {
-            serviceRequestId: s.serviceRequestId,
-            noteHmisId,
-          },
-        },
-      });
-    }
-
-    // create “other”
-    for (const o of toCreateOther) {
-      await createServiceRequest({
-        variables: {
-          data: {
-            clientHmisId,
-            noteHmisId,
-            serviceRequestType: type,
-            serviceOther: o.serviceOther.trim(),
-          },
-        },
-      });
-    }
-
-    // delete “other”
-    for (const o of toDeleteOther) {
-      await deleteService({
-        variables: {
-          data: {
-            serviceRequestId: o.serviceRequestId,
-            noteHmisId,
-          },
-        },
-      });
-    }
-  }
+  const { applyLocation, applyServices, applyTasks } =
+    useApplyNoteLinksHmis(clientHmisId);
 
   // The note id and the steps that already finished, shared across retries.
   const submitStateRef = useRef<TSubmitCreateNoteHmisState>(
@@ -146,30 +90,7 @@ export function NoteCreateHmis(props: TProps) {
       if (location) {
         steps.push({
           key: 'location',
-          run: async (noteHmisId) => {
-            const locationResponse = await upsertHmisNoteLocation({
-              variables: {
-                data: {
-                  clientHmisId,
-                  noteHmisId,
-                  location: {
-                    point: [location.longitude, location.latitude],
-                    address: {
-                      formattedAddress: location.formattedAddress,
-                      addressComponents: JSON.stringify(
-                        location.components ?? [],
-                      ),
-                    },
-                  },
-                },
-              },
-              errorPolicy: 'all',
-            });
-
-            if (locationResponse.error) {
-              throw new Error(locationResponse.error.message);
-            }
-          },
+          run: (noteHmisId) => applyLocation(noteHmisId, location),
         });
       }
 
@@ -178,14 +99,11 @@ export function NoteCreateHmis(props: TProps) {
         run: (noteHmisId) => applyTasks(tasks, noteHmisId, clientHmisId),
       });
 
-      for (const type of [
-        ServiceRequestTypeEnum.Provided,
-        ServiceRequestTypeEnum.Requested,
-      ]) {
+      for (const type of SERVICE_REQUEST_TYPES_HMIS) {
         steps.push({
           key: `services-${type}`,
           run: (noteHmisId) =>
-            applyBucket(noteHmisId, type, draftServices[type]),
+            applyServices(noteHmisId, type, draftServices[type]),
         });
       }
 
@@ -213,9 +131,16 @@ export function NoteCreateHmis(props: TProps) {
         },
         steps,
         onSaved: () => {
+          savedRef.current = true;
+
+          const noteHmisId = submitStateRef.current.noteHmisId;
+          if (noteHmisId) {
+            void clearPendingAttachHmis(noteHmisId, baseUrl);
+          }
+
           // The Interactions tab reads Clarity through react-query, not
           // Apollo, so the new note appears by invalidating that key.
-          queryClient.invalidateQueries({
+          void queryClient.invalidateQueries({
             queryKey: [HMIS_QUERY_KEY_ROOT, 'clientNotes'],
           });
 
@@ -230,23 +155,130 @@ export function NoteCreateHmis(props: TProps) {
         '[HmisNoteCreate] error:',
         error instanceof Error ? error.name : 'unknown error',
       );
+      const noteHmisId = submitStateRef.current.noteHmisId;
+
+      let pendingStored = true;
+      let droppedLocationMessage: string | null = null;
+
+      if (noteHmisId) {
+        const { steps: pending, droppedLocation } = buildPendingStepsHmis({
+          location: values.location,
+          services: values.services,
+          tasks: values.tasks,
+          applied: submitStateRef.current.applied,
+        });
+
+        if (pending.length) {
+          pendingStored = await storePendingAttachHmis({
+            clientHmisId,
+            hmisBaseUrl: baseUrl,
+            noteHmisId,
+            steps: pending,
+          });
+        }
+
+        if (droppedLocation) {
+          droppedLocationMessage =
+            'The note was saved to Clarity, but its location was incomplete and was not attached.';
+        }
+      }
+
       // Clarity assigns the note id, so there is no transaction to roll back: a
       // failure after the note exists leaves it in Clarity with part of what we
-      // own attached. Say so, and let the retry finish the remaining steps
-      // against the note that is already there.
+      // own attached. Do not retry this step in place — rows before the failure
+      // may already exist. Send the user to the note to finish from a fresh read.
       showSnackbar({
-        message: submitStateRef.current.noteHmisId
-          ? 'The note was saved to Clarity, but some of its details were not. Try again to finish.'
+        message: noteHmisId
+          ? pendingStored
+            ? (droppedLocationMessage ??
+              'The note was saved to Clarity, but some of its details were not. Try again to finish.')
+            : 'The note was saved to Clarity, but its details could not be queued. Try again before leaving this screen.'
           : 'Something went wrong. Please try again.',
         type: 'error',
       });
+
+      if (noteHmisId) {
+        // The note exists in Clarity; this is a partial save, not a discard.
+        savedRef.current = true;
+        router.replace({
+          pathname: '/notes-hmis/[id]',
+          params: { id: noteHmisId, clientHmisId },
+        });
+      }
     }
   };
 
   const {
     handleSubmit,
-    formState: { isSubmitting },
+    formState: { isSubmitting, isDirty },
   } = methods;
+
+  useEffect(() => {
+    return navigation.addListener('beforeRemove', (event) => {
+      if (savedRef.current || discardConfirmedRef.current) {
+        return;
+      }
+
+      // Do not let a native back or swipe abandon an in-flight create. The
+      // saved/partial-save paths set savedRef before navigating.
+      if (isSubmitting) {
+        event.preventDefault();
+        return;
+      }
+
+      if (!isDirty) {
+        return;
+      }
+
+      event.preventDefault();
+      Alert.alert(
+        'Discard interaction?',
+        'All data in this interaction will be lost.',
+        [
+          { text: 'Keep Editing', style: 'cancel' },
+          {
+            text: 'Discard',
+            style: 'destructive',
+            onPress: () => {
+              discardConfirmedRef.current = true;
+              navigation.dispatch(event.data.action);
+            },
+          },
+        ],
+      );
+    });
+  }, [navigation, isDirty, isSubmitting]);
+
+  // A native-stack swipe is dismissed before JS sees `beforeRemove`; disable
+  // the gesture while dirty so the listener can actually prevent the exit.
+  useEffect(() => {
+    navigation.setOptions({
+      gestureEnabled: !isDirty,
+      headerBackButtonMenuEnabled: !isDirty,
+    });
+  }, [navigation, isDirty]);
+
+  const cancelButton = (
+    <DiscardModal
+      title="Discard interaction?"
+      body="All data in this interaction will be lost."
+      onDiscard={() => {
+        discardConfirmedRef.current = true;
+        router.back();
+      }}
+      when={isDirty}
+      disabled={isSubmitting}
+      button={
+        <TextButton
+          fontSize="sm"
+          accessibilityHint={
+            isDirty ? 'asks before discarding' : 'discards interaction'
+          }
+          title="Cancel"
+        />
+      }
+    />
+  );
 
   return (
     <FormProvider {...methods}>
@@ -254,6 +286,7 @@ export function NoteCreateHmis(props: TProps) {
         actionProps={{
           onSubmit: handleSubmit(onSubmit),
           onLeftBtnClick: router.back,
+          cancel: cancelButton,
           disabled: isSubmitting,
         }}
       >

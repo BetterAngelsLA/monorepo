@@ -1,9 +1,11 @@
+import { ClockIcon } from '@monorepo/expo/shared/icons';
 import { Colors } from '@monorepo/expo/shared/static';
-import { TextRegular } from '@monorepo/expo/shared/ui-components';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { pagePaddingHorizontal } from '../../../../static';
 import { DebugRow } from '../../../../hmisDirect/components';
 import { useClientHistoryHmis } from '../../../../hmisDirect/hooks';
+import { HmisEmptyState } from '../../HmisEmptyState';
+import { hmisEmptyHistoryCopy } from '../../hmisEmptyCopy';
 import { HistoryCard } from './components';
 
 const HISTORY_ERROR_TITLE = 'HMIS history failed';
@@ -47,9 +49,10 @@ export function ClientHistoryViewHmis(props: TProps) {
         onRefresh={refetch}
         hasMore={false}
         ListEmptyComponent={
-          <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-            No history found.
-          </TextRegular>
+          <HmisEmptyState
+            icon={<ClockIcon size="2xl" color={Colors.PRIMARY} />}
+            {...hmisEmptyHistoryCopy}
+          />
         }
         style={{ paddingHorizontal: pagePaddingHorizontal }}
       />

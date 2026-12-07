@@ -42,12 +42,14 @@ const renderState = (overrides: {
   error?: unknown;
   isLoading?: boolean;
   hasNote?: boolean;
+  attachmentError?: boolean;
 } = {}) =>
   render(
     <NoteHmisLoadState
       error={overrides.error ?? null}
       isLoading={overrides.isLoading ?? false}
       hasNote={overrides.hasNote ?? true}
+      attachmentError={overrides.attachmentError}
       onRelink={() => undefined}
       onRetry={() => undefined}
     />,
@@ -95,6 +97,19 @@ describe('NoteHmisLoadState', () => {
 
     expect(screen.getByText('We could not load this note.')).toBeTruthy();
     expect(screen.getByTestId('text-button')).toBeTruthy();
+  });
+
+  it('does not claim a loaded note was deleted when its attachments fail', async () => {
+    await renderState({
+      error: new Error('linkages failed'),
+      hasNote: true,
+      attachmentError: true,
+    });
+
+    expect(
+      screen.getByText("We could not load this note's saved details."),
+    ).toBeTruthy();
+    expect(screen.queryByText('We could not load this note.')).toBeNull();
   });
 
   it('treats a note that is gone as a failed load', async () => {

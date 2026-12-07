@@ -1,11 +1,10 @@
 import { FileSearchIcon, PlusIcon } from '@monorepo/expo/shared/icons';
-import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
-import { StyleSheet, View } from 'react-native';
+import { Colors, Spacings } from '@monorepo/expo/shared/static';
+import { View } from 'react-native';
 
 import {
   IconButton,
   LoadingView,
-  TextBold,
   TextMedium,
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
@@ -15,6 +14,8 @@ import { THmisClientProfile } from '../../../../apollo';
 import { useFileCategoryAndNamesHmis } from '../../../../hooks';
 import { useClientFiles } from '../../../../hooks/fileMetadataHmis';
 import { useModalScreen } from '../../../../providers';
+import { HmisEmptyState } from '../../HmisEmptyState';
+import { hmisEmptyDocumentsCopy } from '../../hmisEmptyCopy';
 import DocumentsHmis from './DocumentsHmis';
 import UploadModalHmis from './UploadModalHmis';
 import { groupFilesByCategory } from './groupFilesByCategory';
@@ -91,25 +92,13 @@ export function ClientDocsViewHmis({
               : 'Failed to load documents.'}
           </TextRegular>
         ) : showEmpty ? (
-          <View style={[styles.container]}>
-            <View
-              style={{
-                height: 90,
-                width: 90,
-                flex: 1,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: Radiuses.xxxl,
-                backgroundColor: Colors.PRIMARY_EXTRA_LIGHT,
-                marginBottom: Spacings.md,
-              }}
-            >
+          <HmisEmptyState
+            icon={
               <FileSearchIcon size="2xl" color={Colors.PRIMARY} />
-            </View>
-            <TextBold mb="xs" size="sm">
-              No documents
-            </TextBold>
-          </View>
+            }
+            title={hmisEmptyDocumentsCopy.title}
+            body={hmisEmptyDocumentsCopy.body}
+          />
         ) : (
           filesByCategory.map(({ category, files: categoryFiles }) => (
             <DocumentsHmis
@@ -129,11 +118,3 @@ export function ClientDocsViewHmis({
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 100,
-  },
-});
