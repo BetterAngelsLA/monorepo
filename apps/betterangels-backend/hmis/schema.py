@@ -131,10 +131,11 @@ class Query:
             list(
                 HmisNoteLocation.objects.filter(
                     client_hmis_id=client_hmis_id,
+                    location__isnull=False,
                     organization_id__in=hmis_organization_ids(_caller(info)),
                 )
                 .select_related("location", "location__address")
-                .order_by("-created_at")[:HMIS_NOTE_LOCATIONS_MAX]
+                .order_by("-created_at", "-id")[:HMIS_NOTE_LOCATIONS_MAX]
             ),
         )
 
@@ -143,6 +144,7 @@ class Query:
         """How many located notes this client has, including capped-away rows."""
         return HmisNoteLocation.objects.filter(
             client_hmis_id=client_hmis_id,
+            location__isnull=False,
             organization_id__in=hmis_organization_ids(_caller(info)),
         ).count()
 

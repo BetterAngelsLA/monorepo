@@ -12,7 +12,7 @@ import {
   regionDeltaMap,
   useClusters,
 } from '@monorepo/expo/shared/ui-components';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Region } from 'react-native-maps';
 import { useSnackbar } from '../../../../../hooks';
@@ -105,16 +105,20 @@ export function InteractionsMap(props: TProps) {
     [],
   );
 
+  useEffect(() => {
+    if (!error) return;
+
+    showSnackbar({
+      message: 'Sorry, we could not load the interactions. Please try again.',
+      type: 'error',
+    });
+  }, [error, showSnackbar]);
+
   if (loading) {
     return <LoadingView />;
   }
 
   if (error) {
-    showSnackbar({
-      message: 'Sorry, we could not load the interactions. Please try again.',
-      type: 'error',
-    });
-
     return null;
   }
 
@@ -203,26 +207,26 @@ export function InteractionsMap(props: TProps) {
       {truncated && <LocationsTruncatedNotice />}
       {datesIncomplete && <LocationsDatesIncompleteNotice />}
       <MapViewport
-      ref={mapRef}
-      enableUserLocation={true}
-      style={styles.map}
-      provider="google"
-      initialRegion={mapRegion}
-      onRegionChangeComplete={onRegionChangeComplete}
-      onMapReady={() => {
-        updateClustersForRegion(mapRegion);
-      }}
-    >
-      <MapClusters
-        mapRef={mapRef}
-        clusters={clusters}
-        clusterRenderer={renderClusterIconFn}
-        pointRenderer={renderPointWithLabel}
-        onClusterPress={onClusterPress}
-        onPointPress={(p) => {
-          onMarkerPress(p.properties.id);
+        ref={mapRef}
+        enableUserLocation={true}
+        style={styles.map}
+        provider="google"
+        initialRegion={mapRegion}
+        onRegionChangeComplete={onRegionChangeComplete}
+        onMapReady={() => {
+          updateClustersForRegion(mapRegion);
         }}
-      />
+      >
+        <MapClusters
+          mapRef={mapRef}
+          clusters={clusters}
+          clusterRenderer={renderClusterIconFn}
+          pointRenderer={renderPointWithLabel}
+          onClusterPress={onClusterPress}
+          onPointPress={(p) => {
+            onMarkerPress(p.properties.id);
+          }}
+        />
       </MapViewport>
     </View>
   );

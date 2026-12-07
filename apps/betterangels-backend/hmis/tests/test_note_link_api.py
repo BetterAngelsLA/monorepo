@@ -262,7 +262,18 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
                 organization=self.org_1,
                 client_hmis_id="cap-client",
                 note_hmis_id=f"cap-{index}",
+                location=baker.make("common.Location", address=baker.make("common.Address")),
             )
+
+        # A row whose Location was deleted is not a pin and must not consume
+        # the cap or inflate the count.
+        baker.make(
+            HmisNoteLocation,
+            organization=self.org_1,
+            client_hmis_id="cap-client",
+            note_hmis_id="cap-unlocated",
+            location=None,
+        )
 
         with patch("hmis.schema.HMIS_NOTE_LOCATIONS_MAX", 2):
             response = self.execute_graphql(

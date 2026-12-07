@@ -2,7 +2,7 @@ import { Spacings } from '@monorepo/expo/shared/static';
 import { TextRegular } from '@monorepo/expo/shared/ui-components';
 import { StyleSheet } from 'react-native';
 
-/** Shown when the server cap or the notes page hid located notes. */
+/** Shown when the server cap hid located notes. */
 export function LocationsTruncatedNotice() {
   return (
     <TextRegular size="xs" style={styles.notice}>
