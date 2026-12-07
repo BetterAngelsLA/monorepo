@@ -15,7 +15,7 @@ export default function splitTasks(tasks?: DraftTask[]) {
 
   // DELETE tasks: persisted rows (has id) explicitly marked for deletion
   const toDeleteTask = draftTasks.filter(
-    (s) => !!s.id && !!s.markedForDeletion,
+    (s) => !!s.id && !s.id.includes('tmp-') && !!s.markedForDeletion,
   );
 
   return { toCreateTask, toUpdateTask, toDeleteTask };

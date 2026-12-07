@@ -1,4 +1,8 @@
-import { useQuery, useMutation } from '@apollo/client/react';
+import {
+  useApolloClient,
+  useMutation,
+  useQuery,
+} from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -7,7 +11,7 @@ import {
   Form,
 } from '@monorepo/expo/shared/ui-components';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import { ServiceRequestTypeEnum } from '../../../apollo';
 import { useSnackbar } from '../../../hooks';
@@ -33,7 +37,7 @@ import {
 import { getNoteFormEmptyStateHmis } from '../NoteFormHmis/formSchema';
 import { useApplyNoteLinksHmis } from '../utils/useApplyNoteLinksHmis';
 import { buildUpdateNoteBodyHmis, deleteNoteWithUnlinkHmis } from './noteEditActionsHmis';
-import { noteToFormHmis } from './noteToFormHmis';
+import { noteToFormHmis, sameLocationHmis } from './noteToFormHmis';
 
 type TProps = {
   clientHmisId: string;
@@ -47,6 +51,7 @@ export function NoteEditHmis(props: TProps) {
   const { showSnackbar } = useSnackbar();
   const queryClient = useQueryClient();
   const { apiClient, baseUrl } = useHmisApiClient();
+  const apolloClient = useApolloClient();
   const relink = useHmisRelink(baseUrl);
   const { applyLocation, applyServices, applyTasks } =
     useApplyNoteLinksHmis(clientHmisId);
@@ -59,6 +64,7 @@ export function NoteEditHmis(props: TProps) {
   const { handleSubmit, reset, formState } = methods;
 
   const [isDeleting, setIsDeleting] = useState(false);
+  const initialLocationRef = useRef<TNoteFormInputsHmis['location']>(undefined);
 
   const {
     data: note,
@@ -70,6 +76,8 @@ export function NoteEditHmis(props: TProps) {
   const {
     data: linkagesData,
     loading: linkagesLoading,
+    error: linkagesError,
+    refetch: refetchLinkages,
   } = useQuery(HmisNoteLinkagesDocument, {
     variables: { clientHmisId, noteHmisId },
     skip: !clientHmisId || !noteHmisId,
@@ -82,7 +90,9 @@ export function NoteEditHmis(props: TProps) {
     // A cache-and-network refetch must not overwrite edits in progress.
     if (!note || linkagesLoading || formState.isDirty) return;
 
-    reset(noteToFormHmis(note, linkagesData?.hmisNoteLinkages));
+    const formValues = noteToFormHmis(note, linkagesData?.hmisNoteLinkages);
+    initialLocationRef.current = formValues.location;
+    reset(formValues);
   }, [
     note,
     linkagesData,
@@ -114,7 +124,10 @@ export function NoteEditHmis(props: TProps) {
 
       // An untouched location is already correct; re-upserting it would
       // replace the stored address components with the fields we can read.
-      if (formState.dirtyFields.location) {
+      if (
+        formState.dirtyFields.location &&
+        !sameLocationHmis(location, initialLocationRef.current)
+      ) {
         await applyLocation(noteHmisId, location);
       }
 
@@ -125,11 +138,16 @@ export function NoteEditHmis(props: TProps) {
         await applyServices(noteHmisId, type, services?.[type]);
       }
 
-      await applyTasks(tasks, noteHmisId, clientHmisId);
+      if (formState.dirtyFields.tasks) {
+        await applyTasks(tasks, noteHmisId, clientHmisId);
+      }
 
       // The Interactions tab reads Clarity through react-query, so the list
       // would keep rendering the pre-edit title and body.
       queryClient.invalidateQueries({ queryKey: [HMIS_QUERY_KEY_ROOT] });
+      void apolloClient.refetchQueries({
+        include: [HmisNoteLinkagesDocument],
+      });
 
       router.back();
     } catch (submitError) {
@@ -137,6 +155,9 @@ export function NoteEditHmis(props: TProps) {
         // The note itself is saved; a retry here would replay rows that may
         // already have been created. Send the user back to a fresh read.
         queryClient.invalidateQueries({ queryKey: [HMIS_QUERY_KEY_ROOT] });
+        void apolloClient.refetchQueries({
+          include: [HmisNoteLinkagesDocument],
+        });
         showSnackbar({
           message:
             'The note was saved, but some details did not attach. Reopen it to finish.',
@@ -192,10 +213,17 @@ export function NoteEditHmis(props: TProps) {
     }
   };
 
-  if (isAuthErrorHmisDirect(error) || isLoading || !note || linkagesLoading) {
+  if (
+    isAuthErrorHmisDirect(error) ||
+    isAuthErrorHmisDirect(linkagesError) ||
+    isLoading ||
+    !note ||
+    linkagesLoading ||
+    linkagesError
+  ) {
     return (
       <NoteHmisLoadState
-        error={error}
+        error={error ?? linkagesError}
         isLoading={isLoading || linkagesLoading}
         hasNote={!!note}
         onRelink={() => {
@@ -203,6 +231,7 @@ export function NoteEditHmis(props: TProps) {
         }}
         onRetry={() => {
           void refetch();
+          void refetchLinkages();
         }}
       />
     );
@@ -219,7 +248,11 @@ export function NoteEditHmis(props: TProps) {
           disabled,
         }}
       >
-        <NoteFormHmis clientHmisId={clientHmisId} editing />
+        <NoteFormHmis
+          clientHmisId={clientHmisId}
+          disabled={isDeleting}
+          editing
+        />
 
         <DeleteModal
           body="The note is deleted in Clarity, and everything BetterAngels holds about it goes with it."

@@ -110,6 +110,8 @@ export function NoteFormHmis(props: TProps) {
   }, [programEnrollmentError, totalPrograms, programsLoading, editing]);
 
   useEffect(() => {
+    if (editing) return;
+
     if (!refClientProgramValue || !clientPrograms?.length) {
       return;
     }
@@ -143,6 +145,7 @@ export function NoteFormHmis(props: TProps) {
     clearErrors,
     getFieldState,
     submitCount,
+    editing,
   ]);
 
   function handleGirpFormOpen() {
@@ -212,7 +215,10 @@ export function NoteFormHmis(props: TProps) {
           disabled={formDisabled}
           placeholder="Enter title"
           onDelete={() => {
-            setValue('title', noteFormEmptyStateHmis.title);
+            setValue('title', noteFormEmptyStateHmis.title, {
+              shouldDirty: true,
+              shouldValidate: true,
+            });
           }}
         />
       </FieldCardHmisNote>

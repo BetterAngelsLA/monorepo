@@ -75,7 +75,9 @@ function toServices(
 }
 
 function toTasks(tasks: TLinkages['tasks'] | undefined) {
-  return (tasks ?? []).map((task) => ({
+  return (tasks ?? [])
+    .filter((task) => (task.summary ?? '').trim().length > 0)
+    .map((task) => ({
     id: task.id,
     summary: task.summary ?? '',
     teamId: task.team?.id ?? null,
@@ -110,4 +112,18 @@ export function noteToFormHmis(
     ),
     tasks: toTasks(linkages?.tasks),
   };
+}
+
+/** Whether a location is the same as the one the form was seeded from. */
+export function sameLocationHmis(
+  a: TNoteFormInputsHmis['location'],
+  b: TNoteFormInputsHmis['location'],
+): boolean {
+  if (!a || !b) return !a && !b;
+
+  return (
+    a.latitude === b.latitude &&
+    a.longitude === b.longitude &&
+    a.formattedAddress === b.formattedAddress
+  );
 }

@@ -32,7 +32,7 @@ export function useApplyTasks() {
 
       if (activeOrgId) {
         for (const s of toCreateTask) {
-          await createTask({
+          const result = await createTask({
             variables: {
               data: {
                 summary: s.summary || '',
@@ -46,17 +46,31 @@ export function useApplyTasks() {
               },
             },
           });
+
+          if (result.data?.createTask?.__typename === 'OperationInfo') {
+            throw new Error(
+              result.data.createTask.messages?.[0]?.message ||
+                'A task could not be created.',
+            );
+          }
         }
       }
 
       for (const s of toDeleteTask) {
-        await deleteTask({
+        const result = await deleteTask({
           variables: { id: String(s.id) },
         });
+
+        if (result.data?.deleteTask?.__typename === 'OperationInfo') {
+          throw new Error(
+            result.data.deleteTask.messages?.[0]?.message ||
+              'A task could not be deleted.',
+          );
+        }
       }
 
       for (const s of toUpdateTask) {
-        await updateTask({
+        const result = await updateTask({
           variables: {
             data: {
               // safe: splitTasks guarantees id for update tasks
@@ -70,6 +84,13 @@ export function useApplyTasks() {
             },
           },
         });
+
+        if (result.data?.updateTask?.__typename === 'OperationInfo') {
+          throw new Error(
+            result.data.updateTask.messages?.[0]?.message ||
+              'A task could not be saved.',
+          );
+        }
       }
     },
     [activeOrgId, createTask, deleteTask, updateTask],
