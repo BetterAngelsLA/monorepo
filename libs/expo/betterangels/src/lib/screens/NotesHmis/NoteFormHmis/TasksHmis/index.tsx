@@ -59,6 +59,7 @@ export default function TasksHmis(props: TasksHmisProps) {
                       }
                       return t;
                     }),
+                    { shouldDirty: true },
                   )
               : undefined
           }
