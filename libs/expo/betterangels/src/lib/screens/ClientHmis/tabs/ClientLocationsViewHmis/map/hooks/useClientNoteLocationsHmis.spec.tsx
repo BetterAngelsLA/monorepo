@@ -173,7 +173,7 @@ describe('useClientNoteLocationsHmis', () => {
     const noteDate = '2024-01-02T03:04:05.000Z';
     mocks.useQuery.mockImplementation((document: unknown) =>
       document === HmisNoteLocationsCountDocument
-        ? { data: undefined, loading: false, error: countError }
+        ? { data: undefined, loading: true, error: countError }
         : locations([{ noteHmisId: '418', location: point(-118.25, 34.05) }]),
     );
     mocks.useClientNotesHmis.mockReturnValue(
