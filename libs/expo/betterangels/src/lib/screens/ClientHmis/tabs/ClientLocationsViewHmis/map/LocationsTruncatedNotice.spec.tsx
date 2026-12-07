@@ -15,6 +15,8 @@ describe('LocationsTruncatedNotice', () => {
   it('says that older pins are missing', async () => {
     const { getByText } = await render(<LocationsTruncatedNotice />);
 
-    getByText("Showing this client's most recent locations. Older pins may be missing.");
+    getByText(
+      "Showing this client's most recent locations. Older pins may be missing.",
+    );
   });
 });

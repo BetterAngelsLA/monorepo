@@ -1,19 +1,10 @@
-import { Spacings } from '@monorepo/expo/shared/static';
-import { TextRegular } from '@monorepo/expo/shared/ui-components';
-import { StyleSheet } from 'react-native';
+import { LocationsNotice } from './LocationsNotice';
 
 /** Shown when all pins are drawn but Clarity's notes page hid some dates. */
 export function LocationsDatesIncompleteNotice() {
   return (
-    <TextRegular size="xs" style={styles.notice}>
+    <LocationsNotice>
       Some pins have no date because Clarity has more notes than were loaded.
-    </TextRegular>
+    </LocationsNotice>
   );
 }
-
-const styles = StyleSheet.create({
-  notice: {
-    paddingHorizontal: Spacings.sm,
-    paddingVertical: Spacings.xs,
-  },
-});

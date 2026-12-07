@@ -77,6 +77,19 @@ HMIS_NOTE_ID_MAX_LENGTH = 50
 HMIS_NOTE_LOCATIONS_MAX = 500
 
 
+def _note_locations_queryset(info: Info, client_hmis_id: str):
+    """The caller's located notes for one Clarity client.
+
+    Rows whose Location was deleted are not pins: they must not consume the
+    map cap or inflate its truncation count. Tenancy is the organization scope.
+    """
+    return HmisNoteLocation.objects.filter(
+        client_hmis_id=client_hmis_id,
+        location__isnull=False,
+        organization_id__in=hmis_organization_ids(_caller(info)),
+    )
+
+
 def _require_clarity_id(value: str, what: str) -> None:
     """Reject an id the link columns cannot hold.
 
@@ -129,11 +142,7 @@ class Query:
         return cast(
             list[HmisNoteLocationType],
             list(
-                HmisNoteLocation.objects.filter(
-                    client_hmis_id=client_hmis_id,
-                    location__isnull=False,
-                    organization_id__in=hmis_organization_ids(_caller(info)),
-                )
+                _note_locations_queryset(info, client_hmis_id)
                 .select_related("location", "location__address")
                 .order_by("-created_at", "-id")[:HMIS_NOTE_LOCATIONS_MAX]
             ),
@@ -142,11 +151,7 @@ class Query:
     @strawberry_django.field
     def hmis_note_locations_count(self, info: Info, client_hmis_id: str) -> int:
         """How many located notes this client has, including capped-away rows."""
-        return HmisNoteLocation.objects.filter(
-            client_hmis_id=client_hmis_id,
-            location__isnull=False,
-            organization_id__in=hmis_organization_ids(_caller(info)),
-        ).count()
+        return _note_locations_queryset(info, client_hmis_id).count()
 
     @strawberry_django.field
     def hmis_note_linkages(self, info: Info, client_hmis_id: str, note_hmis_id: str) -> HmisNoteLinkagesType:
