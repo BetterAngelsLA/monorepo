@@ -31,7 +31,7 @@ class Command(BaseCommand):
 
         user = User.objects.filter(email=email).first()
         if user is None:
-            raise CommandError(f"No BetterAngels user with email {email}.")
+            raise CommandError("No matching BetterAngels account.")
 
         if link is not None and link.user_id != user.id:
             raise CommandError("That Clarity identity is already linked to another user.")
@@ -41,4 +41,4 @@ class Command(BaseCommand):
             hmis_user_id=hmis_user_id,
             defaults={"user": user},
         )
-        self.stdout.write(self.style.SUCCESS(f"Linked {email} to {host}/{hmis_user_id}."))
+        self.stdout.write(self.style.SUCCESS(f"Linked user {user.pk} to {host}/{hmis_user_id}."))
