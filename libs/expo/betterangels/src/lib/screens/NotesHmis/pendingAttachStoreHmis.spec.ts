@@ -39,8 +39,12 @@ describe('pendingAttachHmis storage', () => {
 
     await expect(storePendingAttachHmis(pending)).resolves.toBe(true);
     expect(set.mock.calls[0][0]).toContain('6e6f74652d31');
+    expect(set.mock.calls[0][0]).toContain(
+      '68747470733a2f2f636c61726974792e74657374',
+    );
 
     await expect(getPendingAttachHmis('note-1', expected)).resolves.toEqual(pending);
+    expect(get.mock.calls[0][0]).toBe(set.mock.calls[0][0]);
   });
 
   it('does not hand over or delete a record for another client', async () => {
@@ -71,6 +75,25 @@ describe('pendingAttachHmis storage', () => {
       }),
     ).resolves.toBeNull();
     expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
+  });
+
+
+  it('migrates a legacy host-less record onto the current host key', async () => {
+    const { hmisBaseUrl: _host, ...legacy } = pending;
+    const set = vi.mocked(SecureStore.setItemAsync);
+    const get = vi.mocked(SecureStore.getItemAsync);
+    set.mockResolvedValue(undefined);
+    get.mockImplementation((key: string) =>
+      Promise.resolve(key.includes('2e') ? null : JSON.stringify(legacy)),
+    );
+
+    await expect(getPendingAttachHmis('note-1', expected)).resolves.toEqual(
+      pending,
+    );
+    expect(set).toHaveBeenCalledWith(
+      expect.stringContaining('68747470733a2f2f636c61726974792e74657374'),
+      expect.stringContaining('"hmisBaseUrl":"https://clarity.test"'),
+    );
   });
 
   it('reports a store failure without throwing', async () => {
@@ -115,9 +138,11 @@ describe('pendingAttachHmis storage', () => {
 
     await clearPendingAttachHmis('note-1', host);
 
-    expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(1);
-    expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(
-      expect.stringContaining('6e6f74652d31'),
-    );
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(2);
+    const keys = vi
+      .mocked(SecureStore.deleteItemAsync)
+      .mock.calls.map((call) => String(call[0]));
+    expect(keys.some((key) => key.includes('note-1'))).toBe(true);
+    expect(keys.some((key) => key.includes('6e6f74652d31'))).toBe(true);
   });
 });
