@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.core.management.base import BaseCommand, CommandError
 
 from accounts.models import User
@@ -8,13 +10,13 @@ from hmis.services import hmis_host_from_url
 class Command(BaseCommand):
     help = "Deliberately link (or unlink) a BetterAngels user to a Clarity identity."
 
-    def add_arguments(self, parser):
+    def add_arguments(self, parser: Any) -> None:
         parser.add_argument("--email", required=True)
         parser.add_argument("--host", required=True, help="Clarity host, e.g. la.clarityhs.com")
         parser.add_argument("--hmis-user-id", required=True, type=int)
         parser.add_argument("--unlink", action="store_true")
 
-    def handle(self, *args, **options):
+    def handle(self, *args: Any, **options: Any) -> None:
         email = options["email"].strip().lower()
         raw_host = options["host"]
         host = hmis_host_from_url(raw_host if "://" in raw_host else f"https://{raw_host}")
