@@ -94,6 +94,7 @@ describe('pendingAttachHmis storage', () => {
     expect(set).toHaveBeenCalledWith(
       expect.stringContaining('68747470733a2f2f636c61726974792e74657374'),
       expect.stringContaining('"hmisBaseUrl":"https://clarity.test"'),
+      { keychainAccessible: 'after-first-unlock' },
     );
     expect(del).toHaveBeenCalledWith(
       expect.not.stringContaining('68747470733a2f2f636c61726974792e74657374'),

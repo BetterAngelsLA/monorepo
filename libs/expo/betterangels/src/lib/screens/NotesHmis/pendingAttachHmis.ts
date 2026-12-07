@@ -256,7 +256,9 @@ export async function getPendingAttachHmis(
     }
 
     if (legacy) {
-      await SecureStore.setItemAsync(key, JSON.stringify(parsed));
+      await SecureStore.setItemAsync(key, JSON.stringify(parsed), {
+        keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
+      });
       await deleteStoredKey(legacyKey);
       await forgetPendingKey(legacyKey);
       await forgetPendingKey(noteHmisId);
