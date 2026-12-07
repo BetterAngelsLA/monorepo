@@ -270,7 +270,7 @@ class ApiClient {
       {
         expand: 'template',
         page: '1',
-        per_page: '100',
+        per_page: '50',
         fields: AVAILABLE_PROGRAMS_FIELDS.join(','),
       },
     );

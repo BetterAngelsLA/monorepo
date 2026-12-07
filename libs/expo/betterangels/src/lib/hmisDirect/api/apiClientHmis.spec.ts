@@ -298,6 +298,7 @@ describe('ApiClient program enrollment (dynamic forms)', () => {
 
     expect(path).toBe(`${BASE_URL}/api1/clients/123/available-programs`);
     expect(query.get('expand')).toBe('template');
+    expect(query.get('per_page')).toBe('50');
     expect(query.get('fields')?.split(',')).toContain('template.enroll_screen');
   });
 
