@@ -19,7 +19,7 @@
       "executor": "nx:run-commands",
       "options": {
         "cwd": "apps/betterangels-backend",
-        "command": "bash -c 'uv run python manage.py generate_permission_enums /tmp/ba-perms.ts && diff /tmp/ba-perms.ts libs/ba-platform/permissions/src/__generated__/index.ts'"
+        "command": "bash -c 'uv run python manage.py generate_permission_enums /tmp/ba-perms.ts && diff /tmp/ba-perms.ts ../../libs/ba-platform/permissions/src/__generated__/index.ts'"
       }
     }
   }
