@@ -30,7 +30,10 @@ export function FormButtons(props: TFormButtons) {
 
   const cancelControl =
     cancel && isValidElement(cancel)
-      ? cloneElement(cancel as ReactElement<{ disabled?: boolean }>, { disabled })
+      ? cloneElement(
+          cancel as ReactElement<{ disabled?: boolean }>,
+          typeof disabled === 'boolean' ? { disabled } : {},
+        )
       : cancel;
 
   return (
