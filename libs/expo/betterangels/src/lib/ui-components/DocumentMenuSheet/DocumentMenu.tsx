@@ -12,7 +12,7 @@ interface IDocumentMenuProps {
   onView: () => void;
   onEdit?: () => void;
   onDownload?: () => void;
-  onDelete: () => void;
+  onDelete?: () => void;
   style?: ViewStyle;
 }
 
@@ -43,12 +43,14 @@ export function DocumentMenu(props: IDocumentMenuProps) {
           onPress={onDownload}
         />
       )}
-      <MainModalActionBtn
-        title={`Delete ${fileTypeLabel}`}
-        testId="delete-file-btn"
-        Icon={DeleteIcon}
-        onPress={onDelete}
-      />
+      {onDelete && (
+        <MainModalActionBtn
+          title={`Delete ${fileTypeLabel}`}
+          testId="delete-file-btn"
+          Icon={DeleteIcon}
+          onPress={onDelete}
+        />
+      )}
     </View>
   );
 }

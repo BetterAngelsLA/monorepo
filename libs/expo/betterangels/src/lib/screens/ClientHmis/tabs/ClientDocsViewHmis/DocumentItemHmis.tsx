@@ -44,6 +44,7 @@ interface DocumentItemHmisProps {
     params: { label: string; createdAt: string; fileTypeLabel: string },
   ) => void;
   clientId?: string;
+  disabled?: boolean;
 }
 
 export const DocumentItemHmis = memo(
@@ -54,6 +55,7 @@ export const DocumentItemHmis = memo(
     baseUrl,
     headers,
     clientId,
+    disabled,
   }: DocumentItemHmisProps) => {
     const { label, createdAt, detectedMime } = useClientFileMetadata(
       file,
@@ -74,6 +76,7 @@ export const DocumentItemHmis = memo(
           onPress(file.id, { label, createdAt, fileTypeLabel })
         }
         createdAt={createdAt}
+        disabled={disabled}
         thumbnail={
           <FileThumbnail
             uri={thumbnailUri}

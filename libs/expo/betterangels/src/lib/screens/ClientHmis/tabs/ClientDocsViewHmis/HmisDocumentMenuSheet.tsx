@@ -24,6 +24,7 @@ type TProps = {
   label: string;
   createdAt: string;
   onClose: () => void;
+  onDeletingChange?: (deleting: boolean) => void;
 };
 
 type TModalState = 'menuOpen' | 'confirmDelete' | 'closed';
@@ -43,6 +44,7 @@ export function HmisDocumentMenuSheet(props: TProps) {
     label,
     createdAt,
     onClose,
+    onDeletingChange,
   } = props;
 
   const router = useRouter();
@@ -63,6 +65,7 @@ export function HmisDocumentMenuSheet(props: TProps) {
     // Dismiss the confirmation without unmounting this component: tearing a
     // native modal down mid-flight can re-present the sheet underneath.
     setModalState('closed');
+    onDeletingChange?.(true);
 
     try {
       await apiClient.deleteClientFile(hmisId, fileId);
@@ -85,6 +88,7 @@ export function HmisDocumentMenuSheet(props: TProps) {
         type: 'error',
       });
     } finally {
+      onDeletingChange?.(false);
       onClose();
     }
   };
@@ -107,7 +111,9 @@ export function HmisDocumentMenuSheet(props: TProps) {
         <DocumentMenu
           fileTypeLabel={fileTypeLabel}
           onView={handleView}
-          onDelete={() => setModalState('confirmDelete')}
+          onDelete={
+            hmisId ? () => setModalState('confirmDelete') : undefined
+          }
         />
       </BottomSheetModalControlled>
 

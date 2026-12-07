@@ -63,17 +63,19 @@ vi.mock('../../../../ui-components/DocumentMenuSheet/DocumentMenu', async () => 
       onDelete,
       onView,
     }: {
-      onDelete: () => void;
+      onDelete?: () => void;
       onView: () => void;
     }) =>
       React.createElement(
         React.Fragment,
         null,
-        React.createElement(
-          Pressable,
-          { accessibilityLabel: 'delete image', onPress: onDelete },
-          React.createElement(Text, null, 'delete'),
-        ),
+        onDelete
+          ? React.createElement(
+              Pressable,
+              { accessibilityLabel: 'delete image', onPress: onDelete },
+              React.createElement(Text, null, 'delete'),
+            )
+          : null,
         React.createElement(
           Pressable,
           { accessibilityLabel: 'view image', onPress: onView },
@@ -171,7 +173,7 @@ describe('HmisDocumentMenuSheet', () => {
     expect(mocks.deleteClientFile).not.toHaveBeenCalled();
   });
 
-  it('closes without a false failure when there is no client id', async () => {
+  it('does not offer Delete when there is no client id', async () => {
     const view = await render(
       <HmisDocumentMenuSheet
         fileId={9}
@@ -182,12 +184,7 @@ describe('HmisDocumentMenuSheet', () => {
       />,
     );
 
-    fireEvent.press(view.getByLabelText('delete image'));
-    await waitFor(() => view.getByLabelText('confirm delete'));
-    fireEvent.press(view.getByLabelText('confirm delete'));
-
-    await waitFor(() => expect(mocks.onClose).toHaveBeenCalled());
-    expect(mocks.showSnackbar).not.toHaveBeenCalled();
+    expect(view.queryByLabelText('delete image')).toBeNull();
     expect(mocks.deleteClientFile).not.toHaveBeenCalled();
   });
 

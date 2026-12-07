@@ -31,6 +31,7 @@ export default function DocumentsHmis({
   hmisId,
 }: DocumentsHmisProps) {
   const { headers, baseUrl } = useHmisFileHeadersHmis();
+  const [deletingIds, setDeletingIds] = useState<Set<number>>(new Set());
   const [selected, setSelected] = useState<{
     file: ClientFile;
     label: string;
@@ -51,11 +52,11 @@ export default function DocumentsHmis({
     ) => {
       const file = data.find((item) => item.id === id);
 
-      if (file) {
+      if (file && !deletingIds.has(file.id)) {
         setSelected({ file, ...params });
       }
     },
-    [data],
+    [data, deletingIds],
   );
 
   return (
@@ -87,6 +88,7 @@ export default function DocumentsHmis({
               headers={headers}
               onPress={handlePress}
               clientId={clientId}
+              disabled={deletingIds.has(file.id)}
             />
           ))}
         </View>
@@ -101,9 +103,20 @@ export default function DocumentsHmis({
           label={selected.label}
           createdAt={selected.createdAt}
           onClose={() =>
-            setSelected((current) =>
-              current?.file.id === selected.file.id ? undefined : current,
-            )
+            setSelected((current) => (current === selected ? undefined : current))
+          }
+          onDeletingChange={(deleting) =>
+            setDeletingIds((current) => {
+              const next = new Set(current);
+
+              if (deleting) {
+                next.add(selected.file.id);
+              } else {
+                next.delete(selected.file.id);
+              }
+
+              return next;
+            })
           }
         />
       )}
