@@ -20,7 +20,7 @@ beforeEach(() => {
   mocks.captureAnalytics.mockReset();
 });
 
-function task(summary: string, analyticsFlowId?: string) {
+function task(summary: string, taskFlowId?: string) {
   return {
     id: 'temp-1',
     summary,
@@ -28,7 +28,7 @@ function task(summary: string, analyticsFlowId?: string) {
     status: TaskStatusEnum.ToDo,
     teamId: null,
     assigneeId: null,
-    analyticsFlowId,
+    taskFlowId,
   };
 }
 

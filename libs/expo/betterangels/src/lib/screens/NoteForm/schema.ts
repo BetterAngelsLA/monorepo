@@ -12,7 +12,7 @@ const LocationSchema = z.custom<LocationInput>().nullable();
 /**
  * A follow-up task held in the interaction form.
  *
- * `analyticsFlowId` is minted when the worker opens the task modal for a task
+ * `taskFlowId` is minted when the worker opens the task modal for a task
  * that does not exist yet, and it is what pairs that start with the
  * `task_created` reported once an interaction save persists the task. It is part
  * of the form schema — rather than a widened cast at each place that reads it —
@@ -21,7 +21,7 @@ const LocationSchema = z.custom<LocationInput>().nullable();
  * counted as newly created.
  */
 const NoteTaskSchema = TaskFormSchema.extend({
-  analyticsFlowId: z.string().optional(),
+  taskFlowId: z.string().optional(),
 });
 
 export const NoteFormSchema = z.object({

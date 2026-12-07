@@ -125,7 +125,7 @@ const draftTask = (summary: string, taskFlowId?: string) => ({
   status: TaskStatusEnum.ToDo,
   teamId: null,
   assigneeId: null,
-  analyticsFlowId: taskFlowId,
+  taskFlowId,
 });
 
 function renderScreen(props: { interactionFlowId?: string } = {}) {

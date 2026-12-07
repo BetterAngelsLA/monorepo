@@ -14,8 +14,8 @@ import {
   FormMode,
   TaskCreationSource,
   captureAnalytics,
+  createFlowId,
 } from '../../analytics';
-import { createFlowId } from '../../analytics/flowId';
 import { useActiveOrgId, useSnackbar } from '../../hooks';
 import { useModalScreen } from '../../providers';
 import { DraftTask as LocalDraftTask } from '../../screens/NotesHmis/NoteFormHmis/formSchema';
@@ -120,7 +120,7 @@ export default function NoteTasks(props: INoteTasksProps) {
       assigneeId: data.assigneeId || null,
       // Carried until the interaction submit succeeds; the task is not durable
       // before that, so completion waits for `NoteEditorScreen`.
-      analyticsFlowId: flowId,
+      taskFlowId: flowId,
     };
 
     if (existingId) {
@@ -225,8 +225,8 @@ export default function NoteTasks(props: INoteTasksProps) {
     // server carries none, and re-reporting it would count work that started
     // somewhere else.
     const existingFlowId =
-      taskToEdit && 'analyticsFlowId' in taskToEdit
-        ? taskToEdit.analyticsFlowId
+      taskToEdit && 'taskFlowId' in taskToEdit
+        ? taskToEdit.taskFlowId
         : undefined;
 
     let flowId = existingFlowId;

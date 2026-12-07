@@ -17,8 +17,8 @@ import {
   TaskCreationSource,
   TaskPersistence,
   captureAnalytics,
+  createFlowId,
 } from '../../../analytics';
-import { createFlowId } from '../../../analytics/flowId';
 import { useActiveOrgId, useSnackbar } from '../../../hooks';
 import { useModalScreen } from '../../../providers';
 import { useUserTeamPreference } from '../../../state';
