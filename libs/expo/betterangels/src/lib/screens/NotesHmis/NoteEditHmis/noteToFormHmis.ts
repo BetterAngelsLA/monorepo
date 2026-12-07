@@ -126,6 +126,7 @@ export function sameLocationHmis(
   return (
     a.latitude === b.latitude &&
     a.longitude === b.longitude &&
-    a.formattedAddress === b.formattedAddress
+    a.formattedAddress.trim().toLowerCase() ===
+      b.formattedAddress.trim().toLowerCase()
   );
 }
