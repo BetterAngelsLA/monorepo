@@ -11,8 +11,8 @@ import {
   TextBold,
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
-import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 import {
   EnrichedTextInput,
   type EnrichedTextInputInstance,
@@ -58,6 +58,23 @@ export function GirpNoteForm(props: TProps) {
     stripHtml(note ?? ''),
   );
   const [styleState, setStyleState] = useState<OnChangeStateEvent | null>(null);
+  const [keyboardVisible, setKeyboardVisible] = useState(Platform.OS === 'web');
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+
+    const show = Keyboard.addListener('keyboardDidShow', () =>
+      setKeyboardVisible(true),
+    );
+    const hide = Keyboard.addListener('keyboardDidHide', () =>
+      setKeyboardVisible(false),
+    );
+
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const insets = useSafeAreaInsets();
   const bottomOffset = insets.bottom;
@@ -103,6 +120,7 @@ export function GirpNoteForm(props: TProps) {
 
           <EnrichedTextInput
             ref={editorRef}
+            autoFocus
             editable={!disabled}
             defaultValue={note || ''}
             onChangeText={(event) => setLocalText(event.nativeEvent.value)}
@@ -118,42 +136,44 @@ export function GirpNoteForm(props: TProps) {
         </View>
       </KeyboardAwareScrollView>
       <KeyboardStickyView>
-        <View style={styles.toolbar}>
-          <ToolbarButton
-            label="B"
-            accessibilityLabel="Bold"
-            accessibilityHint="format selection as bold"
-            active={!!styleState?.bold.isActive}
-            disabled={disabled || !!styleState?.bold.isBlocking}
-            onPress={() => editorRef.current?.toggleBold()}
-            bold
-          />
-          <ToolbarButton
-            label="I"
-            accessibilityLabel="Italic"
-            accessibilityHint="format selection as italic"
-            active={!!styleState?.italic.isActive}
-            disabled={disabled || !!styleState?.italic.isBlocking}
-            onPress={() => editorRef.current?.toggleItalic()}
-            italic
-          />
-          <ToolbarButton
-            label="• List"
-            accessibilityLabel="Bullet list"
-            accessibilityHint="format line as a bullet list"
-            active={!!styleState?.unorderedList.isActive}
-            disabled={disabled || !!styleState?.unorderedList.isBlocking}
-            onPress={() => editorRef.current?.toggleUnorderedList()}
-          />
-          <ToolbarButton
-            label="1. List"
-            accessibilityLabel="Numbered list"
-            accessibilityHint="format line as a numbered list"
-            active={!!styleState?.orderedList.isActive}
-            disabled={disabled || !!styleState?.orderedList.isBlocking}
-            onPress={() => editorRef.current?.toggleOrderedList()}
-          />
-        </View>
+        {keyboardVisible && (
+          <View style={styles.toolbar}>
+            <ToolbarButton
+              label="B"
+              accessibilityLabel="Bold"
+              accessibilityHint="format selection as bold"
+              active={!!styleState?.bold.isActive}
+              disabled={disabled || !!styleState?.bold.isBlocking}
+              onPress={() => editorRef.current?.toggleBold()}
+              bold
+            />
+            <ToolbarButton
+              label="I"
+              accessibilityLabel="Italic"
+              accessibilityHint="format selection as italic"
+              active={!!styleState?.italic.isActive}
+              disabled={disabled || !!styleState?.italic.isBlocking}
+              onPress={() => editorRef.current?.toggleItalic()}
+              italic
+            />
+            <ToolbarButton
+              label="• List"
+              accessibilityLabel="Bullet list"
+              accessibilityHint="format line as a bullet list"
+              active={!!styleState?.unorderedList.isActive}
+              disabled={disabled || !!styleState?.unorderedList.isBlocking}
+              onPress={() => editorRef.current?.toggleUnorderedList()}
+            />
+            <ToolbarButton
+              label="1. List"
+              accessibilityLabel="Numbered list"
+              accessibilityHint="format line as a numbered list"
+              active={!!styleState?.orderedList.isActive}
+              disabled={disabled || !!styleState?.orderedList.isBlocking}
+              onPress={() => editorRef.current?.toggleOrderedList()}
+            />
+          </View>
+        )}
 
         <View
           style={{
