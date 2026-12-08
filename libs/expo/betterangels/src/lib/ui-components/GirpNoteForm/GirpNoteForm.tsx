@@ -59,6 +59,13 @@ export function GirpNoteForm(props: TProps) {
   );
   const [styleState, setStyleState] = useState<OnChangeStateEvent | null>(null);
   const [keyboardVisible, setKeyboardVisible] = useState(Platform.OS === 'web');
+  const [editorFocused, setEditorFocused] = useState(false);
+
+  useEffect(() => {
+    const focus = setTimeout(() => editorRef.current?.focus(), 300);
+
+    return () => clearTimeout(focus);
+  }, []);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -123,6 +130,8 @@ export function GirpNoteForm(props: TProps) {
             autoFocus
             editable={!disabled}
             defaultValue={note || ''}
+            onFocus={() => setEditorFocused(true)}
+            onBlur={() => setEditorFocused(false)}
             onChangeText={(event) => setLocalText(event.nativeEvent.value)}
             onChangeState={(event) => setStyleState(event.nativeEvent)}
             accessibilityLabel="Note input"
@@ -136,7 +145,7 @@ export function GirpNoteForm(props: TProps) {
         </View>
       </KeyboardAwareScrollView>
       <KeyboardStickyView>
-        {keyboardVisible && (
+        {(keyboardVisible || editorFocused) && (
           <View style={styles.toolbar}>
             <ToolbarButton
               label="B"
