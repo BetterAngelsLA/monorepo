@@ -1143,8 +1143,8 @@ export type HmisNoteLinkInput = {
 
 export type HmisNoteLinkagesType = {
   __typename: 'HmisNoteLinkagesType';
-  noteHmisId: Scalars['String']['output'];
   location?: Maybe<LocationType>;
+  noteHmisId: Scalars['String']['output'];
   providedServices: Array<ServiceRequestType>;
   requestedServices: Array<ServiceRequestType>;
   tasks: Array<TaskType>;
@@ -2544,6 +2544,12 @@ export type QueryDensityScaleArgs = {
 export type QueryHmisNoteLinkagesArgs = {
   clientHmisId: Scalars['String']['input'];
   noteHmisId: Scalars['String']['input'];
+};
+
+
+export type QueryHmisNoteLinkagesBulkArgs = {
+  clientHmisId: Scalars['String']['input'];
+  noteHmisIds: Array<Scalars['String']['input']>;
 };
 
 

@@ -132,9 +132,18 @@ def _hmis_note_linkages_bulk(
     note_hmis_ids: list[str],
 ) -> dict[str, HmisNoteLinkagesType]:
     """One set of queries for every requested note, grouped by note id."""
-    unique_ids = list(dict.fromkeys(note_hmis_ids))[:HMIS_NOTE_LINKAGES_BULK_MAX]
+    unique_ids = list(dict.fromkeys(note_hmis_ids))
     if not unique_ids:
         return {}
+
+    if len(unique_ids) > HMIS_NOTE_LINKAGES_BULK_MAX:
+        raise ValidationError(
+            f"At most {HMIS_NOTE_LINKAGES_BULK_MAX} note ids can be requested at once."
+        )
+
+    _require_clarity_id(client_hmis_id, "Client hmis_id")
+    for note_id in unique_ids:
+        _require_clarity_id(note_id, "Note hmis_id")
 
     organization_ids = hmis_organization_ids(_caller(info))
 
