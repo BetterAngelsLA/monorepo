@@ -210,6 +210,7 @@ export function GirpNoteForm(props: TProps) {
 function ToolbarButton(props: {
   label: string;
   accessibilityLabel: string;
+  accessibilityHint: string;
   active: boolean;
   disabled: boolean;
   onPress: () => void;
@@ -219,7 +220,7 @@ function ToolbarButton(props: {
   return (
     <Pressable
       accessibilityLabel={props.accessibilityLabel}
-      accessibilityHint="format the note"
+      accessibilityHint={props.accessibilityHint}
       accessibilityState={{ disabled: props.disabled, selected: props.active }}
       disabled={props.disabled}
       onPress={props.onPress}

@@ -7,16 +7,13 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   isAuthErrorHmisDirect,
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
-import {
-  useClientNoteHmis,
-  useHmisRelink,
-} from '../../../hmisDirect/hooks';
+import { useClientNoteHmis, useHmisRelink } from '../../../hmisDirect/hooks';
 import { useSnackbar } from '../../../hooks';
 import { HeaderSlot } from '../../../navigation';
 import { sanitizeClarityNoteHtmlHmis } from '../../../hmisDirect/utils/clarityNoteHtmlHmis';
@@ -166,7 +163,10 @@ export function NoteViewHmis(props: TProps) {
   }
 
   const linkages = linkagesData?.hmisNoteLinkages;
-  const noteBody = sanitizeClarityNoteHtmlHmis(note.note ?? '');
+  const noteBody = useMemo(
+    () => sanitizeClarityNoteHtmlHmis(note.note ?? ''),
+    [note.note],
+  );
   const street = linkages?.location?.address?.street;
 
   return (
@@ -189,7 +189,7 @@ export function NoteViewHmis(props: TProps) {
           <View>
             <TextBold mb="xs">Note</TextBold>
             <View style={styles.noteContainer}>
-              <ClarityNoteBodyHmis html={note.note ?? ''} />
+              <ClarityNoteBodyHmis html={noteBody} />
             </View>
           </View>
         )}

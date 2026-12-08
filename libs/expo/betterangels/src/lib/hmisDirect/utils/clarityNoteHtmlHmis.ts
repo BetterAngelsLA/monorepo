@@ -11,6 +11,7 @@ export function sanitizeClarityNoteHtmlHmis(html: string): string {
   const clean = sanitizeHtml(html, {
     allowedTags: CLARITY_NOTE_TAGS,
     allowedAttributes: {},
+    disallowedTagsMode: 'discard',
     // Clarity historically used <b>/<i>; normalize them to the editor's tags.
     transformTags: {
       b: 'strong',

@@ -34,13 +34,13 @@ escapes the text and wraps paragraphs (`<p>`, `<br />`) so Clarity keeps the
 block structure; an unedited save sends Clarity's original HTML back untouched.
 Bold, italics and lists cannot be authored.
 
-**Done (fixed subset).** The note editor has bold, italic, bullet and numbered
-list controls, authoring Markdown-like text. Saves go through
-`markdownToClarityHtmlHmis`, which emits only `<p>`, `<br>`, `<strong>`, `<em>`,
-`<ul>`, `<ol>` and `<li>` and escapes all text. The note view converts Clarity's
-HTML back to those blocks and renders bold/italic/lists; script/style content is
-dropped, everything else is flattened to text. The unedited-save path still
-returns Clarity's original HTML untouched.
+**Done (WYSIWYG HTML).** The note editor uses the native
+`react-native-enriched-html` input with bold, italic, bullet and numbered-list
+controls. HTML is the source of truth end to end. Saves pass through
+`sanitizeClarityNoteHtmlHmis`, which allows only `<p>`, `<br>`, `<strong>`,
+`<em>`, `<ul>`, `<ol>` and `<li>`, strips attributes, and drops script/style
+content. The note view renders the same sanitized HTML with `EnrichedText`.
+The unedited-save path still returns Clarity's original HTML untouched.
 
 **Done when.** A note authored with bold and a bulleted list renders the same in
 the app and in Clarity's UI, and a note with unsupported markup is flattened
@@ -161,4 +161,3 @@ Found while reviewing #2760 and walking the client flows.
 - **Confirm the SSN round-trip.** SSNs are requested with the client detail and
   resent on save when present. Confirm Clarity returns them for a session that
   may read them, and that omitting them (when it does not) leaves them alone.
-
