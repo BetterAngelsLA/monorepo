@@ -17,7 +17,10 @@ import RequestedServicesHmis from './RequestedServicesHmis';
 import TasksHmis from './TasksHmis';
 import { FORM_KEYS } from './constants';
 import { TNoteFormInputsHmis, noteFormEmptyStateHmis } from './formSchema';
-import { ClarityNoteBodyHmis } from '../NoteViewHmis/ClarityNoteBodyHmis';
+import {
+  ClarityNoteBodyHmis,
+  getClarityNoteBodyHmis,
+} from '../NoteViewHmis/ClarityNoteBodyHmis';
 import { FieldCardHmisNote } from './shared/FieldCardHmisNote';
 import { renderValue } from './shared/renderValue';
 import { TFormKeys } from './types';
@@ -51,6 +54,7 @@ export function NoteFormHmis(props: TProps) {
   const refClientProgramValue = watch('refClientProgram') || '';
   const dateYmd = watch('date') || '';
   const noteValue = watch('note') || '';
+  const noteBody = getClarityNoteBodyHmis(noteValue);
   const services = watch('services') || {};
   const tasks = watch('tasks') || [];
 

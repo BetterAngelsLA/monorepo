@@ -12,8 +12,11 @@ export function getClarityNoteBodyHmis(html: string): {
 } {
   const safeHtml = sanitizeClarityNoteHtmlHmis(html);
 
+  const hasText = stripHtml(safeHtml).trim().length > 0;
+  const hasStructuralContent = /<(?:ul|ol|blockquote)\b/i.test(safeHtml);
+
   return {
-    hasContent: stripHtml(safeHtml).trim().length > 0,
+    hasContent: hasText || hasStructuralContent,
     safeHtml,
   };
 }

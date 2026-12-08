@@ -35,6 +35,25 @@ describe('ClarityNoteBodyHmis', () => {
     );
   });
 
+  it('renders pre-sanitized HTML and lets it win over raw html', async () => {
+    const view = await render(
+      <ClarityNoteBodyHmis
+        safeHtml="<p><strong>Safe</strong></p>"
+        html="<p>Raw</p>"
+      />,
+    );
+
+    expect(view.getByTestId('enriched-body').props.children).toBe(
+      '<p><strong>Safe</strong></p>',
+    );
+  });
+
+  it('keeps structural-only checkbox bodies visible', () => {
+    expect(
+      hasClarityNoteBodyHmis('<ul data-type="checkbox"><li checked></li></ul>'),
+    ).toBe(true);
+  });
+
   it('renders nothing for empty HTML', async () => {
     const view = await render(<ClarityNoteBodyHmis html="" />);
 
