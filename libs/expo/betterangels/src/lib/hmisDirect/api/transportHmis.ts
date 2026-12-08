@@ -60,7 +60,7 @@ export class HmisTransport {
     body: unknown,
     method: 'POST' | 'PUT' | 'DELETE' = 'POST',
   ): Promise<HmisDirectRequestResult<T>> {
-    const send = (token: string | null) =>
+    return this.withCsrfRetry((token) =>
       this.request<T>(path, {
         method,
         headers: {
@@ -68,38 +68,8 @@ export class HmisTransport {
           ...(token ? { [CSRF_HEADER_NAME]: token } : {}),
         },
         body: JSON.stringify(body),
-      });
-
-    const token = await readCsrfToken(this.baseUrl);
-
-    try {
-      return await send(token);
-    } catch (error) {
-      const isCsrfMismatch =
-        error instanceof ErrorHmisDirect &&
-        error.status === 403 &&
-        CSRF_MISMATCH_PATTERN.test(error.debugInfo.response ?? '');
-
-      if (!isCsrfMismatch) {
-        throw error;
-      }
-
-      // Retrying with the same token would just replay the write.
-      const refreshed = await refreshCsrfToken(this.baseUrl);
-      if (!refreshed || refreshed === token) {
-        throw error;
-      }
-
-      try {
-        return await send(refreshed);
-      } catch (retryError) {
-        if (retryError instanceof ErrorHmisDirect) {
-          retryError.csrfRetried = true;
-        }
-
-        throw retryError;
-      }
-    }
+      }),
+    );
   }
 
   /**
@@ -111,9 +81,19 @@ export class HmisTransport {
     body: unknown,
     options: THmisUploadOptions = {},
   ): Promise<HmisDirectRequestResult<T>> {
-    const send = (token: string | null) =>
-      this.requestWithXhr<T>(path, body, token, options);
+    return this.withCsrfRetry((token) =>
+      this.requestWithXhr<T>(path, body, token, options),
+    );
+  }
 
+  /**
+   * Run a write with the Yii CSRF header, retrying once with a freshly seeded
+   * token when Clarity reports a mismatch. Both fetch and XHR writes share the
+   * same retry contract.
+   */
+  private async withCsrfRetry<T>(
+    send: (token: string | null) => Promise<T>,
+  ): Promise<T> {
     const token = await readCsrfToken(this.baseUrl);
 
     try {
@@ -126,13 +106,17 @@ export class HmisTransport {
 
       if (!isCsrfMismatch) throw error;
 
+      // Retrying with the same token would just replay the write.
       const refreshed = await refreshCsrfToken(this.baseUrl);
       if (!refreshed || refreshed === token) throw error;
 
       try {
         return await send(refreshed);
       } catch (retryError) {
-        if (retryError instanceof ErrorHmisDirect) retryError.csrfRetried = true;
+        if (retryError instanceof ErrorHmisDirect) {
+          retryError.csrfRetried = true;
+        }
+
         throw retryError;
       }
     }
@@ -175,21 +159,28 @@ export class HmisTransport {
       xhr.open('POST', url);
       xhr.withCredentials = true;
 
-      Object.entries({ ...authHeaders, [HEADER_NAMES.USER_AGENT]: MODERN_BROWSER_USER_AGENT }).forEach(
-        ([key, value]) => xhr.setRequestHeader(key, value),
+      Object.entries({
+        ...authHeaders,
+        [HEADER_NAMES.USER_AGENT]: MODERN_BROWSER_USER_AGENT,
+      }).forEach(([key, value]) => xhr.setRequestHeader(key, value));
+      xhr.setRequestHeader(
+        HEADER_NAMES.CONTENT_TYPE,
+        HEADER_VALUES.CONTENT_TYPE_JSON,
       );
-      xhr.setRequestHeader(HEADER_NAMES.CONTENT_TYPE, HEADER_VALUES.CONTENT_TYPE_JSON);
       if (csrfToken) xhr.setRequestHeader(CSRF_HEADER_NAME, csrfToken);
 
+      let bodySent = false;
+
       xhr.upload.onprogress = (event) => {
-        if (!event.lengthComputable) return;
+        if (settled || !event.lengthComputable) return;
 
         options.onProgress?.({
           bytesSent: event.loaded,
           totalBytes: event.total,
         });
 
-        if (event.total > 0 && event.loaded >= event.total) {
+        if (!bodySent && event.total > 0 && event.loaded >= event.total) {
+          bodySent = true;
           options.onBodySent?.();
         }
       };

@@ -96,6 +96,11 @@ describe('HmisTransport.upload', () => {
       loaded: 100,
       total: 100,
     });
+    xhr.upload.onprogress?.({
+      lengthComputable: true,
+      loaded: 100,
+      total: 100,
+    });
     xhr.status = 200;
     xhr.responseText = '{"ok":true}';
     xhr.onload?.();
@@ -105,7 +110,7 @@ describe('HmisTransport.upload', () => {
       bytesSent: 50,
       totalBytes: 100,
     });
-    expect(onBodySent).toHaveBeenCalled();
+    expect(onBodySent).toHaveBeenCalledTimes(1);
     expect(xhr.headers['X-YII-XSRF-TOKEN']).toBe('token-1');
     expect(xhr.headers.Authorization).toBe('Bearer bearer-1');
     expect(xhr.body).toBe('{"hello":"world"}');
@@ -146,7 +151,11 @@ describe('HmisTransport.upload', () => {
   it('aborts the XHR when the signal aborts', async () => {
     const transport = new HmisTransport('https://clarity.test');
     const controller = new AbortController();
-    const request = transport.upload('/api1/x', {}, { signal: controller.signal });
+    const request = transport.upload(
+      '/api1/x',
+      {},
+      { signal: controller.signal },
+    );
 
     await vi.waitFor(() => expect(FakeXHR.instances).toHaveLength(1));
     const xhr = FakeXHR.instances[0];
