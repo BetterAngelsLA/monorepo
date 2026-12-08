@@ -36,8 +36,11 @@ type StoredDeviceCookie = {
   useWebKit: boolean;
 };
 
+const hostWithoutLeadingDot = (domain: string | undefined): string =>
+  domain?.replace(/^\./, '') ?? '';
+
 const isIdentityProviderCookie = (domain: string | undefined): boolean =>
-  !!domain && domain.startsWith(IDENTITY_PROVIDER_HOST_PREFIX);
+  hostWithoutLeadingDot(domain).startsWith(IDENTITY_PROVIDER_HOST_PREFIX);
 
 /**
  * Reads the identity provider's cookies out of both stores.
@@ -63,13 +66,14 @@ const readIdentityProviderCookies = async (): Promise<StoredDeviceCookie[]> => {
 };
 
 const restoreIdentityProviderCookies = async (
-  cookies: StoredDeviceCookie[]
+  cookies: StoredDeviceCookie[],
 ): Promise<void> => {
   for (const { cookie, useWebKit } of cookies) {
-    const domain = cookie.domain ?? 'localhost';
+    const domain = hostWithoutLeadingDot(cookie.domain) || 'localhost';
     const url = domain.includes('://') ? domain : `https://${domain}`;
+    const restoredCookie = cookie.domain ? { ...cookie, domain } : cookie;
 
-    await CookieManager.set(url, cookie, useWebKit);
+    await CookieManager.set(url, restoredCookie, useWebKit);
   }
 };
 
