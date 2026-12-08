@@ -20,8 +20,15 @@ type TProps = {
 export function FullNameCardHmis(props: TProps) {
   const { client } = props;
 
-  const { firstName, lastName, nameMiddle, nameQuality, alias, nameSuffix } =
-    client || {};
+  const {
+    firstName,
+    lastName,
+    nameMiddle,
+    nameQuality,
+    alias,
+    nameSuffix,
+    personalId,
+  } = client || {};
 
   const content: TClientProfileCardItem[] = [
     {
@@ -47,6 +54,10 @@ export function FullNameCardHmis(props: TProps) {
     {
       header: ['Suffix'],
       rows: [[enumDisplaySuffixHmis[nameSuffix as HmisSuffixEnum]]],
+    },
+    {
+      header: ['Personal ID'],
+      rows: [[personalId]],
     },
   ];
 

@@ -16,6 +16,14 @@ export enum HmisDobQualityEnum {
   Partial = 'PARTIAL',
 }
 
+export enum HmisSsnQualityEnum {
+  DontKnow = 'DONT_KNOW',
+  Full = 'FULL',
+  NotCollected = 'NOT_COLLECTED',
+  NoAnswer = 'NO_ANSWER',
+  Partial = 'PARTIAL',
+}
+
 export enum HmisGenderEnum {
   Different = 'DIFFERENT',
   DontKnow = 'DONT_KNOW',
@@ -118,6 +126,9 @@ export type THmisClientProfile = {
   birthDate?: string | null;
   dobQuality?: HmisDobQualityEnum | null;
   nameQuality?: HmisNameQualityEnum | null;
+  ssn?: string | null;
+  ssnQuality?: HmisSsnQualityEnum | null;
+  personalId?: string | null;
   nameMiddle?: string | null;
   nameSuffix?: HmisSuffixEnum | null;
   age?: number | null;

@@ -6,6 +6,7 @@ import {
   mapOrdinalListToEnumNamesHmisDirect,
   mapOrdinalToEnumNameHmisDirect,
   nameQualityOrdinalToEnumNameHmisDirect,
+  ssnQualityOrdinalToEnumNameHmisDirect,
   raceOrdinalToEnumNameHmisDirect,
   suffixOrdinalToEnumNameHmisDirect,
   veteranOrdinalToEnumNameHmisDirect,
@@ -40,6 +41,12 @@ export const clientDetailToHmisClientProfile = (
     dobQuality: mapOrdinalToEnumNameHmisDirect(
       dobQualityOrdinalToEnumNameHmisDirect,
       detail.dob_quality,
+    ),
+    personalId: detail.personal_id ?? null,
+    ssn: detail.ssn1 || detail.ssn2 || detail.ssn3 ? '***-**-****' : null,
+    ssnQuality: mapOrdinalToEnumNameHmisDirect(
+      ssnQualityOrdinalToEnumNameHmisDirect,
+      detail.ssn_quality,
     ),
     nameMiddle: sub.name_middle ?? detail.name_middle ?? null,
     nameSuffix: mapOrdinalToEnumNameHmisDirect(

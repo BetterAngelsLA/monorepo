@@ -11,6 +11,11 @@ describe('clientDetailToHmisClientProfile', () => {
       birth_date: '2001-01-01',
       dob_quality: 1,
       name_quality: 1,
+      ssn1: '123',
+      ssn2: '45',
+      ssn3: '6789',
+      ssn_quality: 1,
+      personal_id: 'P-42',
       screenValues: {
         age: 24,
         gender: [0, 3],
@@ -41,6 +46,9 @@ describe('clientDetailToHmisClientProfile', () => {
       raceEthnicity: ['INDIGENOUS', 'ASIAN'],
       additionalRaceEthnicityDetail: 'AddlRace',
       veteran: 'YES',
+      ssn: '***-**-****',
+      ssnQuality: 'FULL',
+      personalId: 'P-42',
     });
   });
   it('falls back to top-level values when a sub-field is not nested', () => {
@@ -66,5 +74,8 @@ describe('clientDetailToHmisClientProfile', () => {
     expect(client.age).toBeNull();
     expect(client.gender).toBeNull();
     expect(client.veteran).toBeNull();
+    expect(client.ssn).toBeNull();
+    expect(client.ssnQuality).toBeNull();
+    expect(client.personalId).toBeNull();
   });
 });
