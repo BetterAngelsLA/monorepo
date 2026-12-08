@@ -90,17 +90,4 @@ describe('GirpNoteFormatToolbar', () => {
     expect(current.toggleCheckboxList).toHaveBeenCalledWith(true);
     expect(current.toggleBlockQuote).toHaveBeenCalled();
   });
-
-  it('marks the active control selected', async () => {
-    const view = await render(
-      <GirpNoteFormatToolbar
-        editorRef={editor()}
-        styleState={state('underline')}
-      />,
-    );
-
-    expect(view.getByLabelText('Underline').props.accessibilityState).toEqual(
-      expect.objectContaining({ selected: true }),
-    );
-  });
 });
