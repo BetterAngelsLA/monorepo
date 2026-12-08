@@ -6,8 +6,11 @@ import { NoteSummaryQuery } from './__generated__/NoteSummary.generated';
 
 export default function NoteTitle({
   note,
+  showTime = true,
 }: {
   note: NoteSummaryQuery['note'] | undefined;
+  /** Clarity note dates carry a day, not a time; do not invent midnight. */
+  showTime?: boolean;
 }) {
   const interactedAt = parseDateTimeString(note?.interactedAt);
 
@@ -21,8 +24,12 @@ export default function NoteTitle({
       {!!interactedAt && (
         <TextRegular selectable mb="sm" size="sm">
           {format(interactedAt, 'MM/dd/yyyy')}
-          {' @ '}
-          {format(interactedAt, 'hh:mm a')}
+          {showTime && (
+            <>
+              {' @ '}
+              {format(interactedAt, 'hh:mm a')}
+            </>
+          )}
         </TextRegular>
       )}
       {!!note?.team?.name && (

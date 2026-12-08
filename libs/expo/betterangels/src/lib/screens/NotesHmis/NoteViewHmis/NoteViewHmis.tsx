@@ -13,7 +13,11 @@ import {
   isAuthErrorHmisDirect,
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
-import { useClientNoteHmis, useHmisRelink } from '../../../hmisDirect/hooks';
+import {
+  useClientHmis,
+  useClientNoteHmis,
+  useHmisRelink,
+} from '../../../hmisDirect/hooks';
 import { useSnackbar } from '../../../hooks';
 import { HeaderSlot } from '../../../navigation';
 import { MainScrollContainer } from '../../../ui-components';
@@ -32,9 +36,11 @@ import {
   getClarityNoteBodyHmis,
 } from './ClarityNoteBodyHmis';
 import { PendingAttachBannerHmis } from './PendingAttachBannerHmis';
-import NoteLocation from '../../Note/NoteLocation';
 import { useClientNoteLocationsHmis } from '../../ClientHmis/tabs/ClientLocationsViewHmis/map/hooks/useClientNoteLocationsHmis';
+import NoteClient from '../../Note/NoteClient';
+import NoteLocation from '../../Note/NoteLocation';
 import NoteServices from '../../Note/NoteServices';
+import NoteTitle from '../../Note/NoteTitle';
 
 type TProps = {
   /** The client's Clarity id: every Clarity note call is addressed under it. */
@@ -66,6 +72,7 @@ export function NoteViewHmis(props: TProps) {
   } = useClientNoteHmis(clientHmisId, noteHmisId);
   const { interactions: noteLocations } =
     useClientNoteLocationsHmis(clientHmisId);
+  const { data: client } = useClientHmis(clientHmisId);
 
   // Our attachments only: the note's own content is Clarity's.
   const { data: linkagesData, refetch: refetchLinkages } = useQuery(
@@ -203,19 +210,25 @@ export function NoteViewHmis(props: TProps) {
           />
         )}
 
-        {!!note.title && <TextBold>{note.title}</TextBold>}
-        {!!note.date && <TextRegular size="sm">{note.date}</TextRegular>}
-
-        {noteBody.hasContent && (
-          <View>
-            <TextBold mb="xs">Note</TextBold>
-            <View style={styles.noteContainer}>
-              <ClarityNoteBodyHmis
-                safeHtml={noteBody.safeHtml}
-                hasContent={noteBody.hasContent}
-              />
-            </View>
-          </View>
+        <NoteTitle
+          note={
+            {
+              purpose: note.title,
+              interactedAt: note.date,
+            } as never
+          }
+          showTime={false}
+        />
+        {!!client && (
+          <NoteClient
+            clientProfile={
+              {
+                firstName: client.first_name,
+                lastName: client.last_name,
+                profilePhoto: null,
+              } as never
+            }
+          />
         )}
 
         {!!location?.point && <NoteLocation note={{ location } as never} />}
@@ -230,6 +243,18 @@ export function NoteViewHmis(props: TProps) {
               } as never
             }
           />
+        )}
+
+        {noteBody.hasContent && (
+          <View>
+            <TextBold mb="xs">Note</TextBold>
+            <View style={styles.noteContainer}>
+              <ClarityNoteBodyHmis
+                safeHtml={noteBody.safeHtml}
+                hasContent={noteBody.hasContent}
+              />
+            </View>
+          </View>
         )}
 
         {!!linkages?.tasks?.length && (
@@ -253,7 +278,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacings.xs,
     paddingHorizontal: Spacings.sm,
     paddingVertical: Spacings.md,
-    gap: Spacings.md,
+    gap: Spacings.sm,
     borderRadius: Radiuses.xs,
     borderColor: Colors.NEUTRAL_LIGHT,
     borderWidth: 1,

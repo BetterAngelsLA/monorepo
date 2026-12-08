@@ -26,15 +26,15 @@ vi.mock('../NoteCard/NoteCardFooter', () => ({
   ),
 }));
 
-vi.mock('./NoteCardHeaderHmis', () => ({
+vi.mock('../NoteCard/NoteCardHeader', () => ({
   default: () => null,
 }));
 
-vi.mock('./NoteCardBylineHmis', () => ({
+vi.mock('../NoteCard/NoteCardByline', () => ({
   default: () => null,
 }));
 
-vi.mock('./NoteCardServicesHmis', () => ({
+vi.mock('../NoteCard/NoteCardServices', () => ({
   default: () => null,
 }));
 
