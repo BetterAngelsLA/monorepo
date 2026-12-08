@@ -39,7 +39,7 @@ describe('noteToFormHmis', () => {
     const form = noteToFormHmis(note, linkages);
 
     expect(form.title).toBe('Met Bobby');
-    expect(form.note).toBe('Hello there');
+    expect(form.note).toBe('<p>Hello <strong>there</strong></p>');
     expect(form.refClientProgram).toBe('12');
     expect(form.date?.getFullYear()).toBe(2026);
     expect(form.date?.getMonth()).toBe(0);

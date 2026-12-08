@@ -1,5 +1,7 @@
-import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
-import { toClarityHtmlHmis } from '../../../hmisDirect/utils/toClarityHtmlHmis';
+import {
+  plainTextToClarityHtmlHmis,
+  sanitizeClarityNoteHtmlHmis,
+} from '../../../hmisDirect/utils/clarityNoteHtmlHmis';
 
 /**
  * The `clientNote` body for saving an edited Clarity note.
@@ -24,12 +26,14 @@ export function buildUpdateNoteBodyHmis(args: {
 }) {
   const { title, noteText, originalBody, date, refClientProgram } = args;
   const original = originalBody ?? '';
-  const bodyUnchanged = stripHtml(original) === noteText;
+  const cleanOriginal = sanitizeClarityNoteHtmlHmis(original);
+  const cleanNote = sanitizeClarityNoteHtmlHmis(noteText);
+  const bodyUnchanged = cleanOriginal === cleanNote;
 
   return {
     clientNote: {
       title,
-      note: bodyUnchanged ? original : toClarityHtmlHmis(noteText),
+      note: bodyUnchanged ? original : cleanNote || plainTextToClarityHtmlHmis(noteText),
       // The date is Clarity's; this screen does not change it.
       date: date ?? null,
       ...(refClientProgram === null || refClientProgram === undefined

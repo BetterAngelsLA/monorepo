@@ -13,11 +13,7 @@ import {
   isAuthErrorHmisDirect,
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
-import {
-  useClientNoteHmis,
-  useHmisRelink,
-} from '../../../hmisDirect/hooks';
-import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
+import { useClientNoteHmis, useHmisRelink } from '../../../hmisDirect/hooks';
 import { useSnackbar } from '../../../hooks';
 import { HeaderSlot } from '../../../navigation';
 import { MainScrollContainer } from '../../../ui-components';
@@ -31,6 +27,10 @@ import {
   TPendingAttach,
 } from '../pendingAttachHmis';
 import { useApplyNoteLinksHmis } from '../utils/useApplyNoteLinksHmis';
+import {
+  ClarityNoteBodyHmis,
+  getClarityNoteBodyHmis,
+} from './ClarityNoteBodyHmis';
 import { PendingAttachBannerHmis } from './PendingAttachBannerHmis';
 
 type TProps = {
@@ -165,7 +165,7 @@ export function NoteViewHmis(props: TProps) {
   }
 
   const linkages = linkagesData?.hmisNoteLinkages;
-  const body = stripHtml(note.note ?? '');
+  const noteBody = getClarityNoteBodyHmis(note?.note ?? '');
   const street = linkages?.location?.address?.street;
 
   return (
@@ -184,11 +184,14 @@ export function NoteViewHmis(props: TProps) {
         {!!note.title && <TextBold>{note.title}</TextBold>}
         {!!note.date && <TextRegular size="sm">{note.date}</TextRegular>}
 
-        {!!body && (
+        {noteBody.hasContent && (
           <View>
             <TextBold mb="xs">Note</TextBold>
             <View style={styles.noteContainer}>
-              <TextRegular selectable>{body}</TextRegular>
+              <ClarityNoteBodyHmis
+                safeHtml={noteBody.safeHtml}
+                hasContent={noteBody.hasContent}
+              />
             </View>
           </View>
         )}

@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildUpdateNoteBodyHmis, deleteNoteWithUnlinkHmis } from './noteEditActionsHmis';
+import {
+  buildUpdateNoteBodyHmis,
+  deleteNoteWithUnlinkHmis,
+} from './noteEditActionsHmis';
 
 describe('buildUpdateNoteBodyHmis', () => {
   const base = {
@@ -11,12 +14,14 @@ describe('buildUpdateNoteBodyHmis', () => {
   it('sends Clarity its own HTML back when the text did not change', () => {
     const body = buildUpdateNoteBodyHmis({
       ...base,
-      originalBody: '<p>Met at the shelter.</p><p>Second paragraph.</p>',
-      noteText: 'Met at the shelter. Second paragraph.',
+      originalBody:
+        '<p class="note"><strong>Met</strong> at the shelter.</p><p>Second paragraph.</p>',
+      noteText:
+        '<p><strong>Met</strong> at the shelter.</p><p>Second paragraph.</p>',
     });
 
     expect(body.clientNote.note).toBe(
-      '<p>Met at the shelter.</p><p>Second paragraph.</p>',
+      '<p class="note"><strong>Met</strong> at the shelter.</p><p>Second paragraph.</p>',
     );
   });
 
@@ -24,7 +29,7 @@ describe('buildUpdateNoteBodyHmis', () => {
     const body = buildUpdateNoteBodyHmis({
       ...base,
       originalBody: '<p>Old body.</p>',
-      noteText: 'New first paragraph.\n\nNew second.',
+      noteText: '<p>New first paragraph.</p><p>New second.</p>',
     });
 
     expect(body.clientNote.note).toBe(
@@ -36,7 +41,7 @@ describe('buildUpdateNoteBodyHmis', () => {
     const body = buildUpdateNoteBodyHmis({
       ...base,
       originalBody: '<p>Old.</p>',
-      noteText: 'R&D <3',
+      noteText: '<p>R&amp;D &lt;3</p>',
     });
 
     expect(body.clientNote.note).toBe('<p>R&amp;D &lt;3</p>');
