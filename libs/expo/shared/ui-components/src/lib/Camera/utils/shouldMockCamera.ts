@@ -1,3 +1,4 @@
+import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 
 /**
@@ -18,5 +19,29 @@ const isEasE2eMode = process.env.EXPO_PUBLIC_E2E_MODE === '1'; // set in eas-e2e
 const mockCameraRequestedLocally =
   process.env.EXPO_PUBLIC_MOCK_EXPO_CAMERA_LOCALLY === 'true';
 
-export const shouldMockCamera =
-  Platform.OS === 'ios' && (isEasE2eMode || mockCameraRequestedLocally);
+type TMockCameraInput = {
+  isIos: boolean;
+  isSimulator: boolean;
+  isEasE2eMode: boolean;
+  mockCameraRequestedLocally: boolean;
+};
+
+/**
+ * The camera is mocked only on an iOS simulator. A physical device must never
+ * take this branch, even when a local/E2E env var leaked into its build:
+ * otherwise the preview is black and the upload is the green placeholder.
+ */
+export function shouldMockCameraFor(input: TMockCameraInput): boolean {
+  return (
+    input.isIos &&
+    input.isSimulator &&
+    (input.isEasE2eMode || input.mockCameraRequestedLocally)
+  );
+}
+
+export const shouldMockCamera = shouldMockCameraFor({
+  isIos: Platform.OS === 'ios',
+  isSimulator: Device.isDevice === false,
+  isEasE2eMode,
+  mockCameraRequestedLocally,
+});
