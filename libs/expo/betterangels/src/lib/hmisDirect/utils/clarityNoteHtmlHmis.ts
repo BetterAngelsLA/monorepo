@@ -22,9 +22,14 @@ export function sanitizeClarityNoteHtmlHmis(html: string): string {
 
   // A plain-text source (generated note, legacy value) has no block tags;
   // give Clarity the same paragraph structure the old converter produced.
-  return clean && !clean.includes('<')
-    ? plainTextToClarityHtmlHmis(html)
-    : clean;
+  if (!clean || clean.includes('<')) return clean;
+
+  // Sanitizing an HTML fragment with only unsupported tags leaves text, not
+  // markup. Wrap that text as-is (it is already HTML-escaped) instead of
+  // escaping the original tags into visible angle brackets.
+  if (/<[a-z][\s\S]*>/i.test(html)) return `<p>${clean}</p>`;
+
+  return plainTextToClarityHtmlHmis(html);
 }
 
 const escapeHtml = (text: string): string =>

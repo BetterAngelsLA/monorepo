@@ -20,6 +20,12 @@ describe('clarityNoteHtmlHmis', () => {
     ).toBe('<p>Hello there</p>');
   });
 
+  it('keeps the text of unsupported tags instead of showing the tags', () => {
+    expect(sanitizeClarityNoteHtmlHmis('<div>Hello</div>')).toBe(
+      '<p>Hello</p>',
+    );
+  });
+
   it('wraps plain text without double-encoding entities', () => {
     expect(sanitizeClarityNoteHtmlHmis('R&D <3')).toBe('<p>R&amp;D &lt;3</p>');
   });
