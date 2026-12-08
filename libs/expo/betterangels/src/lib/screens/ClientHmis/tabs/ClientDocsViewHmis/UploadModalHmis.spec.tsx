@@ -292,19 +292,30 @@ describe('UploadModalHmis', () => {
     await act(async () => resolveUpload?.({ id: 'file-1' }));
   });
 
-  it('shows a partial progress value and keeps cancel while uploading', async () => {
+  it('shows a partial progress value and aborts when cancel is pressed', async () => {
     let resolveUpload: ((value: { id: string }) => void) | undefined;
+    let uploadOptions:
+      | {
+          signal: AbortSignal;
+          onProgress: (progress: {
+            bytesSent: number;
+            totalBytes: number;
+          }) => void;
+        }
+      | undefined;
     mocks.uploadClientFile.mockImplementation(
       (
         _clientId: string,
         _payload: unknown,
         options: {
+          signal: AbortSignal;
           onProgress: (progress: {
             bytesSent: number;
             totalBytes: number;
           }) => void;
         },
       ) => {
+        uploadOptions = options;
         options.onProgress({ bytesSent: 25, totalBytes: 100 });
 
         return new Promise((resolve) => {
@@ -329,6 +340,77 @@ describe('UploadModalHmis', () => {
     });
     await vi.waitFor(() =>
       expect(mocks.uploadItemProps.at(-1)?.progressPct).toBe(25),
+    );
+    expect(mocks.uploadItemProps.at(-1)?.onCancel).toEqual(
+      expect.any(Function),
+    );
+
+    mocks.uploadItemProps.at(-1)?.onCancel?.();
+    expect(uploadOptions?.signal.aborted).toBe(true);
+
+    await act(async () => resolveUpload?.({ id: 'file-1' }));
+  });
+
+  it('returns to uploading when progress resumes after the body is sent', async () => {
+    let resolveUpload: ((value: { id: string }) => void) | undefined;
+    let uploadOptions:
+      | {
+          onProgress: (progress: {
+            bytesSent: number;
+            totalBytes: number;
+          }) => void;
+          onBodySent: () => void;
+        }
+      | undefined;
+    mocks.uploadClientFile.mockImplementation(
+      (
+        _clientId: string,
+        _payload: unknown,
+        options: {
+          onProgress: (progress: {
+            bytesSent: number;
+            totalBytes: number;
+          }) => void;
+          onBodySent: () => void;
+        },
+      ) => {
+        uploadOptions = options;
+        options.onProgress({ bytesSent: 100, totalBytes: 100 });
+        options.onBodySent();
+
+        return new Promise((resolve) => {
+          resolveUpload = resolve;
+        });
+      },
+    );
+
+    await renderModal();
+    await selectCategory({
+      type: 'predefined',
+      categoryId: '1',
+      subCategoryId: '2',
+      categoryName: 'Category A',
+    });
+    await selectFile(sampleFile);
+
+    const latest = mocks.formPageProps[mocks.formPageProps.length - 1];
+
+    await act(async () => {
+      void latest.actionProps?.onSubmit();
+    });
+    await vi.waitFor(() =>
+      expect(mocks.uploadItemProps.at(-1)?.onCancel).toBeUndefined(),
+    );
+
+    await act(async () => {
+      uploadOptions?.onProgress({ bytesSent: 50, totalBytes: 100 });
+    });
+
+    await vi.waitFor(() =>
+      expect(mocks.uploadItemProps.at(-1)).toMatchObject({
+        progressPct: 50,
+        status: 'uploading',
+      }),
     );
     expect(mocks.uploadItemProps.at(-1)?.onCancel).toEqual(
       expect.any(Function),
