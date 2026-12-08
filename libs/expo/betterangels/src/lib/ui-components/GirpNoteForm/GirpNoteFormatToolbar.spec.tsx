@@ -8,11 +8,19 @@ import { GirpNoteFormatToolbar } from './GirpNoteFormatToolbar';
 
 vi.mock('react-native-svg', async () => {
   const React = await import('react');
-  const { View } = await import('react-native');
+  const { Text, View } = await import('react-native');
   const stub = ({ children }: { children?: React.ReactNode }) =>
     React.createElement(View, null, children);
+  const textStub = ({ children }: { children?: React.ReactNode }) =>
+    React.createElement(Text, null, children);
 
-  return { default: stub, Circle: stub, Path: stub, Rect: stub, Text: stub };
+  return {
+    default: stub,
+    Circle: stub,
+    Path: stub,
+    Rect: stub,
+    Text: textStub,
+  };
 });
 
 function state(active: string | null) {
