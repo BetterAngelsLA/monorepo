@@ -1,6 +1,6 @@
-import { FolderIcon } from '@monorepo/expo/shared/icons';
+import { FolderIcon, PlusIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
-import { Button, TextBold } from '@monorepo/expo/shared/ui-components';
+import { IconButton, TextBold } from '@monorepo/expo/shared/ui-components';
 import { StyleSheet, View } from 'react-native';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { pagePaddingHorizontal } from '../../../../static';
@@ -82,8 +82,7 @@ export function ClientProgramsViewHmis(props: TProps) {
 
       <View style={styles.header}>
         <TextBold size="sm">Programs</TextBold>
-        <Button
-          title="Enroll"
+        <IconButton
           onPress={() =>
             showModalScreen({
               presentation: 'fullScreenModal',
@@ -98,11 +97,14 @@ export function ClientProgramsViewHmis(props: TProps) {
               ),
             })
           }
-          variant="primary"
-          fontSize="sm"
+          variant="secondary"
+          borderColor={Colors.WHITE}
+          accessibilityLabel="enroll in a program"
           accessibilityHint="opens the program enrollment form"
           testID="hmis-programs-enroll"
-        />
+        >
+          <PlusIcon />
+        </IconButton>
       </View>
 
       <FocusedInfiniteList

@@ -53,18 +53,14 @@ vi.mock('./ExitProgramModalHmis', () => ({
 }));
 
 vi.mock('@monorepo/expo/shared/ui-components', () => ({
-  Button: ({
-    title,
+  IconButton: ({
     onPress,
     testID,
   }: {
-    title: string;
     onPress: () => void;
     testID?: string;
   }) => (
-    <Pressable accessibilityRole="button" testID={testID} onPress={onPress}>
-      <Text>{title}</Text>
-    </Pressable>
+    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} />
   ),
   TextBold: ({ children }: { children: React.ReactNode }) => (
     <Text>{children}</Text>
@@ -76,6 +72,7 @@ vi.mock('@monorepo/expo/shared/ui-components', () => ({
 
 vi.mock('@monorepo/expo/shared/icons', () => ({
   FolderIcon: () => null,
+  PlusIcon: () => null,
 }));
 
 describe('ClientProgramsViewHmis', () => {
