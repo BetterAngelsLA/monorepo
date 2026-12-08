@@ -25,7 +25,12 @@ import {
 import { getInitialTaskFilters } from './getInitialTaskFilters';
 import { getTaskOrder } from './getTaskOrder';
 
-export default function Tasks() {
+type TProps = {
+  /** Route the task screen returns to after delete. */
+  arrivedFrom?: string;
+};
+
+export default function Tasks({ arrivedFrom = '/tasks' }: TProps) {
   const { user } = useUser();
   const [teamPreference] = useUserTeamPreference();
   const [search, setSearch] = useState('');
@@ -44,25 +49,31 @@ export default function Tasks() {
     );
   }, []);
 
-  const handleTaskPress = useCallback((task: TaskType) => {
-    captureAnalytics(AnalyticsEvent.TaskViewed, {
-      source: TaskAccessSource.TasksScreen,
-    });
+  const handleTaskPress = useCallback(
+    (task: TaskType) => {
+      captureAnalytics(AnalyticsEvent.TaskViewed, {
+        source: TaskAccessSource.TasksScreen,
+      });
 
-    router.navigate({
-      pathname: `/task/${task.id}`,
-      params: { arrivedFrom: '/tasks' },
-    });
-  }, []);
+      router.navigate({
+        pathname: `/task/${task.id}`,
+        params: { arrivedFrom },
+      });
+    },
+    [arrivedFrom],
+  );
 
   // Only a BetterAngels task carries a client row to open. A task about an
   // HMIS client names it by Clarity id and shows no client here.
-  const handleClientPress = useCallback((clientProfileId: string) => {
-    router.navigate({
-      pathname: `/client/${clientProfileId}`,
-      params: { arrivedFrom: '/tasks' },
-    });
-  }, []);
+  const handleClientPress = useCallback(
+    (clientProfileId: string) => {
+      router.navigate({
+        pathname: `/client/${clientProfileId}`,
+        params: { arrivedFrom },
+      });
+    },
+    [arrivedFrom],
+  );
 
   const renderTaskItem = useCallback(
     (task: TaskType) => (

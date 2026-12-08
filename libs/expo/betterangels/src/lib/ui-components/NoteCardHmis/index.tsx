@@ -1,6 +1,6 @@
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { TextRegular } from '@monorepo/expo/shared/ui-components';
-import { formatScalarDate } from '@monorepo/shared/scalars';
+import NoteCardFooter from '../NoteCard/NoteCardFooter';
 import { Pressable, StyleSheet } from 'react-native';
 import NoteCardBylineHmis from './NoteCardBylineHmis';
 import NoteCardHeaderHmis from './NoteCardHeaderHmis';
@@ -15,8 +15,6 @@ interface INoteCardProps {
 
 export default function NoteCardHmis(props: INoteCardProps) {
   const { hmisNote, hasBorder, onPress } = props;
-  const date = formatScalarDate(hmisNote.date, 'MM/dd/yyyy');
-
   return (
     <Pressable
       accessibilityRole="button"
@@ -34,7 +32,9 @@ export default function NoteCardHmis(props: INoteCardProps) {
       ]}
     >
       {!!hmisNote.title && <NoteCardHeaderHmis purpose={hmisNote.title} />}
-      <NoteCardBylineHmis createdBy={hmisNote.createdBy} />
+      {!!hmisNote.createdBy && (
+        <NoteCardBylineHmis createdBy={hmisNote.createdBy} />
+      )}
       {(!!hmisNote.providedServices?.length ||
         !!hmisNote.requestedServices?.length) && (
         <NoteCardServicesHmis note={hmisNote} />
@@ -44,7 +44,12 @@ export default function NoteCardHmis(props: INoteCardProps) {
           {hmisNote.bodyText}
         </TextRegular>
       )}
-      {!!date && <TextRegular size="sm">{date}</TextRegular>}
+      {!!hmisNote.date && (
+        <NoteCardFooter
+          isSubmitted={hmisNote.isSubmitted ?? true}
+          interactedAt={hmisNote.date}
+        />
+      )}
     </Pressable>
   );
 }

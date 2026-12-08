@@ -21,7 +21,7 @@ interface IFieldCardProps extends TMarginProps {
   children?: ReactNode;
   title: string;
   actionName: string | ReactNode;
-  value?: string;
+  value?: ReactNode;
   disabled?: boolean;
   required?: boolean;
   error?: string | undefined;
@@ -79,7 +79,13 @@ export function FieldCardHmisNote(props: IFieldCardProps) {
         </TextRegular>
       )}
 
-      {!expanded && !!value && <TextRegular mt="md">{value}</TextRegular>}
+      {!expanded &&
+        !!value &&
+        (typeof value === 'string' ? (
+          <TextRegular mt="md">{value}</TextRegular>
+        ) : (
+          value
+        ))}
 
       {!!expanded && (
         <View

@@ -10,10 +10,22 @@ import {
   TextBold,
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
-import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import {
+  EnrichedTextInput,
+  type EnrichedTextInputInstance,
+  type OnChangeStateEvent,
+} from 'react-native-enriched-html';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useKeyboardToolbarContent } from '../../providers';
+import {
+  plainTextToClarityHtmlHmis,
+  sanitizeClarityNoteHtmlHmis,
+} from '../../hmisDirect/utils/clarityNoteHtmlHmis';
+import { stripHtml } from '../../hmisDirect/utils/stripHtml';
 import { generateGirpNote } from './generateGirpNote';
+import { GirpNoteFormatToolbar } from './GirpNoteFormatToolbar';
 
 export type TGirpServiceType = {
   id: string;
@@ -24,7 +36,7 @@ export type TGirpServiceType = {
 };
 
 type TProps = {
-  onDone: (note: string) => void;
+  onDone: (html: string) => void;
   note?: string;
   disabled?: boolean;
   purpose?: string;
@@ -42,7 +54,30 @@ export function GirpNoteForm(props: TProps) {
     disabled,
   } = props;
 
-  const [localNote, setLocalNote] = useState<string>(note || '');
+  const editorRef = useRef<EnrichedTextInputInstance>(null);
+  const [localText, setLocalText] = useState<string>(() =>
+    stripHtml(note ?? ''),
+  );
+  const [styleState, setStyleState] = useState<OnChangeStateEvent | null>(null);
+  const setKeyboardToolbarContent = useKeyboardToolbarContent();
+  const toolbarOwner = useMemo(() => ({}), []);
+
+  const formatToolbar = useMemo(
+    () => (
+      <GirpNoteFormatToolbar
+        editorRef={editorRef}
+        styleState={styleState}
+        disabled={disabled}
+      />
+    ),
+    [disabled, styleState],
+  );
+
+  useEffect(() => {
+    setKeyboardToolbarContent(formatToolbar, toolbarOwner);
+
+    return () => setKeyboardToolbarContent(null, toolbarOwner);
+  }, [formatToolbar, setKeyboardToolbarContent, toolbarOwner]);
 
   const insets = useSafeAreaInsets();
   const bottomOffset = insets.bottom;
@@ -62,7 +97,18 @@ export function GirpNoteForm(props: TProps) {
       requestedServicesList,
     });
 
-    setLocalNote(generated);
+    editorRef.current?.setValue(plainTextToClarityHtmlHmis(generated));
+    setLocalText(generated);
+  }
+
+  async function handleDone() {
+    const html = sanitizeClarityNoteHtmlHmis(
+      (await editorRef.current?.getHTML()) ?? '',
+    );
+
+    if (!stripHtml(html).trim()) return;
+
+    onDone(html);
   }
 
   return (
@@ -75,21 +121,18 @@ export function GirpNoteForm(props: TProps) {
             “Done.”
           </TextRegular>
 
-          <View style={{ flexGrow: 1 }}>
-            <TextInput
-              editable={!disabled}
-              value={localNote}
-              onChangeText={setLocalNote}
-              multiline
-              accessibilityHint="area to write a note"
-              textAlignVertical="top"
-              accessibilityLabel="Note input"
-              style={styles.input}
-              placeholder={
-                'Tap “Generate” to auto-draft a note in GIRP format. When finished, tap Done.”'
-              }
-            />
-          </View>
+          <EnrichedTextInput
+            ref={editorRef}
+            editable={!disabled}
+            defaultValue={note || ''}
+            onChangeText={(event) => setLocalText(event.nativeEvent.value)}
+            onChangeState={(event) => setStyleState(event.nativeEvent)}
+            accessibilityLabel="Note input"
+            accessibilityHint="area to write a note"
+            scrollEnabled={false}
+            placeholder={'Tap “Generate” to auto-draft a note.'}
+            style={styles.input}
+          />
         </View>
       </KeyboardAwareScrollView>
       <View
@@ -107,30 +150,33 @@ export function GirpNoteForm(props: TProps) {
           shadowRadius: Radiuses.xxs,
         }}
       >
-        <View
-          style={{
-            flex: 1,
-          }}
-        >
+        <View style={{ flex: 1 }}>
           <Button
             disabled={disabled}
             onPress={() => {
-              localNote ? setLocalNote('') : generateNote();
+              if (localText) {
+                editorRef.current?.setValue('');
+                setLocalText('');
+              } else {
+                generateNote();
+              }
             }}
             height="xl"
             accessibilityHint={
-              localNote ? 'Clears GIRP note' : 'Generates GIRP note'
+              localText ? 'Clears GIRP note' : 'Generates GIRP note'
             }
             size="full"
             variant="secondary"
-            title={(!!localNote && 'Clear') || 'Generate'}
+            title={(!!localText && 'Clear') || 'Generate'}
           />
         </View>
 
         <View style={{ flex: 1 }}>
           <Button
-            disabled={disabled || !localNote.trim().length}
-            onPress={() => onDone(localNote.trim())}
+            disabled={disabled || !localText.trim().length}
+            onPress={() => {
+              void handleDone();
+            }}
             height="xl"
             accessibilityHint="clears HMIS input"
             size="full"
@@ -148,8 +194,35 @@ const styles = StyleSheet.create({
     gap: Spacings.sm,
     flex: 1,
   },
+  toolbar: {
+    height: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacings.xxs,
+    paddingHorizontal: Spacings.xxs,
+  },
+  toolbarButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radiuses.xs,
+  },
+  toolbarButtonActive: {
+    backgroundColor: Colors.PRIMARY_EXTRA_LIGHT,
+  },
+  toolbarButtonDisabled: {
+    opacity: 0.5,
+  },
+  bold: {
+    fontWeight: '700',
+  },
+  italic: {
+    fontStyle: 'italic',
+  },
   input: {
     flex: 1,
+    minHeight: 260,
     padding: Spacings.sm,
     fontFamily: 'Poppins-Regular',
     fontSize: FontSizes.md.fontSize,
@@ -158,7 +231,5 @@ const styles = StyleSheet.create({
     borderColor: Colors.NEUTRAL_LIGHT,
     borderWidth: 1,
     borderRadius: Radiuses.xs,
-    alignItems: 'center',
-    flexDirection: 'row',
   },
 });

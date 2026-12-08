@@ -6,22 +6,32 @@ import {
   TextButton,
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
-import { useNavigation, useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   isAuthErrorHmisDirect,
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
-import {
-  useClientNoteHmis,
-  useHmisRelink,
-} from '../../../hmisDirect/hooks';
-import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
+import { useClientNoteHmis, useHmisRelink } from '../../../hmisDirect/hooks';
+import { useSnackbar } from '../../../hooks';
 import { HeaderSlot } from '../../../navigation';
 import { MainScrollContainer } from '../../../ui-components';
 import { NoteHmisLoadState } from '../NoteHmisLoadState';
 import { HmisNoteLinkagesDocument } from '../graphql/__generated__/noteLinkages.generated';
+import {
+  clearPendingAttachHmis,
+  getPendingAttachHmis,
+  retryPendingAttachStepsHmis,
+  storePendingAttachHmis,
+  TPendingAttach,
+} from '../pendingAttachHmis';
+import { useApplyNoteLinksHmis } from '../utils/useApplyNoteLinksHmis';
+import {
+  ClarityNoteBodyHmis,
+  getClarityNoteBodyHmis,
+} from './ClarityNoteBodyHmis';
+import { PendingAttachBannerHmis } from './PendingAttachBannerHmis';
 
 type TProps = {
   /** The client's Clarity id: every Clarity note call is addressed under it. */
@@ -37,7 +47,13 @@ export function NoteViewHmis(props: TProps) {
   const navigation = useNavigation();
   const router = useRouter();
   const { apiUrl } = useApiConfig();
-  const relink = useHmisRelink(resolveHmisBaseUrl(apiUrl));
+  const hmisBaseUrl = resolveHmisBaseUrl(apiUrl);
+  const relink = useHmisRelink(hmisBaseUrl);
+  const { showSnackbar } = useSnackbar();
+  const { applyLocation, applyServices, applyTasks } =
+    useApplyNoteLinksHmis(clientHmisId);
+  const [pending, setPending] = useState<TPendingAttach | null>(null);
+  const [retrying, setRetrying] = useState(false);
 
   const {
     data: note,
@@ -47,11 +63,66 @@ export function NoteViewHmis(props: TProps) {
   } = useClientNoteHmis(clientHmisId, noteHmisId);
 
   // Our attachments only: the note's own content is Clarity's.
-  const { data: linkagesData } = useQuery(HmisNoteLinkagesDocument, {
-    variables: { clientHmisId, noteHmisId },
-    skip: !clientHmisId || !noteHmisId,
-    fetchPolicy: 'cache-and-network',
-  });
+  const { data: linkagesData, refetch: refetchLinkages } = useQuery(
+    HmisNoteLinkagesDocument,
+    {
+      variables: { clientHmisId, noteHmisId },
+      skip: !clientHmisId || !noteHmisId,
+      fetchPolicy: 'cache-and-network',
+    },
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      void getPendingAttachHmis(noteHmisId, {
+        clientHmisId,
+        hmisBaseUrl,
+      }).then((value) => {
+        if (active) setPending(value);
+      });
+
+      return () => {
+        active = false;
+      };
+    }, [noteHmisId, clientHmisId, hmisBaseUrl]),
+  );
+
+  const retryPendingAttach = async () => {
+    if (!pending || retrying) return;
+
+    setRetrying(true);
+
+    try {
+      await retryPendingAttachStepsHmis(
+        pending,
+        { applyLocation, applyServices, applyTasks },
+        async (next) => {
+          setPending(next.steps.length ? next : null);
+
+          if (next.steps.length) {
+            await storePendingAttachHmis(next);
+          }
+        },
+      );
+
+      await clearPendingAttachHmis(pending.noteHmisId, pending.hmisBaseUrl);
+      setPending(null);
+      void refetchLinkages();
+      showSnackbar({
+        message: 'The missing details were added to the note.',
+        type: 'success',
+      });
+    } catch {
+      showSnackbar({
+        message: 'Some details still could not be added. Try again.',
+        type: 'error',
+      });
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   useEffect(() => {
     navigation.setOptions({
@@ -94,20 +165,33 @@ export function NoteViewHmis(props: TProps) {
   }
 
   const linkages = linkagesData?.hmisNoteLinkages;
-  const body = stripHtml(note.note ?? '');
+  const noteBody = getClarityNoteBodyHmis(note?.note ?? '');
   const street = linkages?.location?.address?.street;
 
   return (
     <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT} ref={scrollRef}>
       <View style={styles.container}>
+        {!!pending && (
+          <PendingAttachBannerHmis
+            steps={pending.steps}
+            retrying={retrying}
+            onRetry={() => {
+              void retryPendingAttach();
+            }}
+          />
+        )}
+
         {!!note.title && <TextBold>{note.title}</TextBold>}
         {!!note.date && <TextRegular size="sm">{note.date}</TextRegular>}
 
-        {!!body && (
+        {noteBody.hasContent && (
           <View>
             <TextBold mb="xs">Note</TextBold>
             <View style={styles.noteContainer}>
-              <TextRegular selectable>{body}</TextRegular>
+              <ClarityNoteBodyHmis
+                safeHtml={noteBody.safeHtml}
+                hasContent={noteBody.hasContent}
+              />
             </View>
           </View>
         )}

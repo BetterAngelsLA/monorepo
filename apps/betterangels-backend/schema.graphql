@@ -2031,6 +2031,7 @@ type Query {
   bulkClientProfileImportRecords(data: ClientProfileImportRecordsBulkInput!, pagination: OffsetPaginationInput): ClientProfileImportRecordTypeOffsetPaginated! @hasPerm(permissions: [{ app: "clients", permission: "view_clientprofileimportrecord" }], any: true)
   featureControls: FeatureControlData!
   hmisNoteLocations(clientHmisId: String!): [HmisNoteLocationType!]! @hmisDirective @isHmisAuthenticated
+  hmisNoteLocationsCount(clientHmisId: String!): Int! @hmisDirective @isHmisAuthenticated
   hmisNoteLinkages(clientHmisId: String!, noteHmisId: String!): HmisNoteLinkagesType! @hmisDirective @isHmisAuthenticated
   note(pk: ID!): NoteType! @hasPerm(permissions: [{ app: "notes", permission: "view_note" }], any: true)
   notes(pagination: OffsetPaginationInput, filters: NoteFilter, ordering: [NoteOrder!]! = []): NoteTypeOffsetPaginated! @hasPerm(permissions: [{ app: "notes", permission: "view_note" }], any: true)
