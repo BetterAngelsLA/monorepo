@@ -31,6 +31,8 @@ type TClarityNoteBodyProps = {
   html?: string;
   /** Already-sanitized HTML, when the caller needed the gate as well. */
   safeHtml?: string;
+  /** Caller-computed gate, when it already ran the shared predicate. */
+  hasContent?: boolean;
 };
 
 /** Renders Clarity's note HTML through the app's sanitization boundary. */

@@ -54,7 +54,10 @@ export function NoteFormHmis(props: TProps) {
   const refClientProgramValue = watch('refClientProgram') || '';
   const dateYmd = watch('date') || '';
   const noteValue = watch('note') || '';
-  const noteBody = getClarityNoteBodyHmis(noteValue);
+  const noteBody = useMemo(
+    () => getClarityNoteBodyHmis(noteValue),
+    [noteValue],
+  );
   const services = watch('services') || {};
   const tasks = watch('tasks') || [];
 
@@ -307,7 +310,10 @@ export function NoteFormHmis(props: TProps) {
         title="Note"
         value={
           noteBody.hasContent ? (
-            <ClarityNoteBodyHmis safeHtml={noteBody.safeHtml} />
+            <ClarityNoteBodyHmis
+              safeHtml={noteBody.safeHtml}
+              hasContent={noteBody.hasContent}
+            />
           ) : undefined
         }
         actionName="Add Note"
