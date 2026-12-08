@@ -60,6 +60,14 @@ describe('KeyboardToolbarProvider', () => {
 
     expect(view.getByText('B')).toBeTruthy();
     expect(view.queryByText('A')).toBeNull();
-    expect(ownerA).not.toBe(ownerB);
+
+    await view.rerender(
+      <KeyboardToolbarProvider>
+        <Consumer owner={ownerA} content={<Text>A</Text>} />
+      </KeyboardToolbarProvider>,
+    );
+
+    expect(view.getByText('A')).toBeTruthy();
+    expect(view.queryByText('B')).toBeNull();
   });
 });

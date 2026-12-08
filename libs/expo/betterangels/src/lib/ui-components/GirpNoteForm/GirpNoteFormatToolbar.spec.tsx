@@ -23,7 +23,7 @@ vi.mock('react-native-svg', async () => {
   };
 });
 
-function state(active: string | null) {
+function state(active: readonly string[]) {
   const keys = [
     'bold',
     'italic',
@@ -37,7 +37,11 @@ function state(active: string | null) {
   return Object.fromEntries(
     keys.map((key) => [
       key,
-      { isActive: key === active, isBlocking: false, isConflicting: false },
+      {
+        isActive: active.includes(key),
+        isBlocking: false,
+        isConflicting: false,
+      },
     ]),
   ) as unknown as OnChangeStateEvent;
 }
@@ -62,19 +66,29 @@ describe('GirpNoteFormatToolbar', () => {
     const view = await render(
       <GirpNoteFormatToolbar
         editorRef={editorRef}
-        styleState={state('bold')}
+        styleState={state([
+          'bold',
+          'underline',
+          'unorderedList',
+          'checkboxList',
+        ])}
       />,
     );
 
-    for (const label of [
-      'Bold',
-      'Italic',
-      'Underline',
-      'Bullet list',
-      'Numbered list',
-      'Checkbox list',
-      'Blockquote',
-    ]) {
+    const selected: Record<string, boolean> = {
+      Bold: true,
+      Italic: false,
+      Underline: true,
+      'Bullet list': true,
+      'Numbered list': false,
+      'Checkbox list': true,
+      Blockquote: false,
+    };
+
+    for (const [label, isSelected] of Object.entries(selected)) {
+      expect(view.getByLabelText(label).props.accessibilityState).toEqual(
+        expect.objectContaining({ selected: isSelected }),
+      );
       fireEvent.press(view.getByLabelText(label));
     }
 
