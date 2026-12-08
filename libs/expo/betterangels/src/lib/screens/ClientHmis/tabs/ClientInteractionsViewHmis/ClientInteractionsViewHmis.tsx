@@ -3,7 +3,7 @@ import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import { IconButton } from '@monorepo/expo/shared/ui-components';
 import { router } from 'expo-router';
 import { noteCreateRouteHmis } from '../../../ClientsAddNoteHmis/noteCreateRouteHmis';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { THmisClientProfile } from '../../../../apollo';
 import { useClientNotesHmis } from '../../../../hmisDirect/hooks';
@@ -12,7 +12,10 @@ import { pagePaddingHorizontal } from '../../../../static';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { NoteCardHmis } from '../../../../ui-components';
 import { HmisEmptyState } from '../../HmisEmptyState';
-import { useHmisNoteLinkagesBulkHmis } from '../../../NotesHmis/useHmisNoteLinkagesBulkHmis';
+import {
+  type THmisNoteLinkage,
+  useHmisNoteLinkagesBulkHmis,
+} from '../../../NotesHmis/useHmisNoteLinkagesBulkHmis';
 import { getHmisEmptyInteractionsCopy } from '../../hmisEmptyCopy';
 
 const NOTES_ERROR_TITLE = 'HMIS notes failed';
@@ -58,7 +61,31 @@ export function ClientInteractionsViewHmis(props: TProps) {
   );
 
   const noteIds = useMemo(() => items.map((item) => item.id), [items]);
-  const { byNoteId } = useHmisNoteLinkagesBulkHmis(clientHmisId, noteIds);
+
+  // Load linkages for each page once and keep them: re-sending every loaded id
+  // re-keys the Apollo query and refetches the whole batch on every scroll.
+  const fetchedIds = useRef(new Set<string>());
+  const [linkagesById, setLinkagesById] = useState(
+    () => new Map<string, THmisNoteLinkage>(),
+  );
+  const missingIds = useMemo(
+    () => noteIds.filter((id) => !fetchedIds.current.has(id)),
+    [noteIds],
+  );
+  const { byNoteId } = useHmisNoteLinkagesBulkHmis(clientHmisId, missingIds);
+
+  useEffect(() => {
+    if (!clientHmisId) {
+      fetchedIds.current.clear();
+      setLinkagesById(new Map());
+      return;
+    }
+
+    if (!byNoteId.size) return;
+
+    byNoteId.forEach((_value, id) => fetchedIds.current.add(id));
+    setLinkagesById((previous) => new Map([...previous, ...byNoteId]));
+  }, [byNoteId, clientHmisId]);
 
   const handleAddNote = useCallback(() => {
     const route = noteCreateRouteHmis(clientHmisId);
@@ -78,7 +105,7 @@ export function ClientInteractionsViewHmis(props: TProps) {
       keyExtractor={(item) => item.id}
       renderResultsHeader={null}
       renderItem={(item) => {
-        const linkage = byNoteId.get(item.id);
+        const linkage = linkagesById.get(item.id);
 
         return (
           <NoteCardHmis

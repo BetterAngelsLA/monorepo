@@ -71,7 +71,10 @@ export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
     loading: linkagesLoading,
     error: linkagesError,
   } = useHmisNoteLinkagesBulkHmis(clientHmisId, selectedIds);
-  const linkagesReady = !linkagesLoading || !!linkagesError;
+  // Ready once the bulk read has data or failed; a background refetch sets
+  // `loading` again and must not flip every preview back to a single read.
+  const linkagesReady =
+    byNoteId.size > 0 || !!linkagesError || !linkagesLoading;
 
   const snapPoints = useMemo(() => [titleHeight], [titleHeight]);
 
