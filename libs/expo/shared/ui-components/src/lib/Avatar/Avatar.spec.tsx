@@ -46,6 +46,18 @@ describe('Avatar', () => {
     await waitFor(() => expect(lastSource()?.uri).toBe(other));
   });
 
+  it('retries after a failure when the signature changes', async () => {
+    const { rerender } = await render(<Avatar imageUrl={signed('one')} />);
+
+    await act(async () => {
+      imageProps[imageProps.length - 1].onError?.();
+    });
+
+    await rerender(<Avatar imageUrl={signed('two')} />);
+
+    await waitFor(() => expect(lastSource()?.uri).toBe(signed('two')));
+  });
+
   it('falls back to the latest URI when the held one fails to load', async () => {
     const { rerender } = await render(<Avatar imageUrl={signed('one')} />);
     await rerender(<Avatar imageUrl={signed('two')} />);

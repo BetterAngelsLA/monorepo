@@ -1,7 +1,7 @@
 import { UserOutlineIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import Loading from '../Loading';
 import { ReplayMask } from '../ReplayMask';
@@ -24,6 +24,7 @@ function useStableImageUrl(imageUrl?: string | null): {
     imageUrl ?? undefined,
   );
   const [failed, setFailed] = useState(false);
+  const previousImageUrl = useRef(imageUrl);
 
   // Adjusting state during render rather than in an effect: an effect commits
   // the held URI for a frame first, which is the flicker this exists to avoid.
@@ -31,6 +32,18 @@ function useStableImageUrl(imageUrl?: string | null): {
     setHeldPath(path);
     setHeldUrl(imageUrl ?? undefined);
     setFailed(false);
+  }
+
+  // A re-signed URL is a new chance to load the photo, so clear a failure and
+  // adopt the new signature. Without this the fallback icon would stick even
+  // when the next signature succeeds.
+  if (previousImageUrl.current !== imageUrl) {
+    previousImageUrl.current = imageUrl;
+
+    if (failed) {
+      setFailed(false);
+      setHeldUrl(imageUrl ?? undefined);
+    }
   }
 
   // The held signature can age out and 404; adopt the current one and let the

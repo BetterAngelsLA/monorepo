@@ -311,6 +311,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
 
     def test_bulk_linkages_scope_services_and_tasks_to_the_client(self) -> None:
         """A note id from another client must not return that client's rows."""
+        other_note = "419"
         baker.make(
             HmisNoteServiceRequest,
             note_hmis_id=NOTE_HMIS_ID,
@@ -326,6 +327,29 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
             organization=self.org_1,
             created_by=self.org_1_case_manager_1,
         )
+        # Positive control: the same client's rows must still come back.
+        baker.make(
+            HmisNoteLocation,
+            note_hmis_id=other_note,
+            client_hmis_id=CLIENT_HMIS_ID,
+            location=baker.make("common.Location", address=baker.make("common.Address")),
+            organization=self.org_1,
+        )
+        baker.make(
+            HmisNoteServiceRequest,
+            note_hmis_id=other_note,
+            client_hmis_id=CLIENT_HMIS_ID,
+            service_request=baker.make(ServiceRequest),
+            service_request_type=ServiceRequestTypeEnum.PROVIDED,
+            organization=self.org_1,
+        )
+        baker.make(
+            Task,
+            hmis_note_hmis_id=other_note,
+            client_hmis_id=CLIENT_HMIS_ID,
+            organization=self.org_1,
+            created_by=self.org_1_case_manager_1,
+        )
 
         response = self.execute_graphql(
             """
@@ -334,22 +358,28 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
                     clientHmisId: $clientHmisId
                     noteHmisIds: $noteHmisIds
                 ) {
+                    noteHmisId
                     providedServices { id }
                     requestedServices { id }
                     tasks { id }
                 }
             }
             """,
-            {"clientHmisId": CLIENT_HMIS_ID, "noteHmisIds": [NOTE_HMIS_ID]},
+            {
+                "clientHmisId": CLIENT_HMIS_ID,
+                "noteHmisIds": [NOTE_HMIS_ID, other_note],
+            },
         )
 
         self.assertNotIn("errors", response)
-        linkage = response["data"]["hmisNoteLinkagesBulk"][0]
-        self.assertEqual(linkage["providedServices"], [])
-        self.assertEqual(linkage["requestedServices"], [])
-        self.assertEqual(linkage["tasks"], [])
+        foreign, ours = response["data"]["hmisNoteLinkagesBulk"]
+        self.assertEqual(foreign["providedServices"], [])
+        self.assertEqual(foreign["requestedServices"], [])
+        self.assertEqual(foreign["tasks"], [])
+        self.assertEqual(len(ours["providedServices"]), 1)
+        self.assertEqual(len(ours["tasks"]), 1)
 
-    # -- tenancy -----------------------------------------------------------
+    # -- tenancy    # -- tenancy -----------------------------------------------------------
     def test_another_organizations_linkages_are_invisible_and_immutable(self) -> None:
         """Clarity note ids are Clarity-wide, so the tenant is the only boundary."""
         baker.make(
