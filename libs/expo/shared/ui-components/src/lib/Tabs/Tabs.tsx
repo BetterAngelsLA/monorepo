@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   LayoutChangeEvent,
   ScrollView,
+  ScrollViewInstance,
   StyleSheet,
   View,
   ViewStyle,
@@ -26,7 +27,7 @@ export function Tabs<T extends string | number>(props: TProps<T>) {
     style,
   } = props;
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollX = useRef(0);
   const [viewportWidth, setViewportWidth] = useState(0);
   const [positions, setPositions] = useState(

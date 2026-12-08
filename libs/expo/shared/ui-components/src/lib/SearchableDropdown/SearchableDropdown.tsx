@@ -14,6 +14,7 @@ import {
   ScrollView,
   StyleSheet,
   TextInput,
+  TextInputInstance,
   TouchableOpacity,
   View,
   ViewStyle,
@@ -62,7 +63,7 @@ export function SearchableDropdown({
     'bottom',
   );
   const [value, setValue] = useState('');
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const handleBlur = () => {
     setShowDropdown(false);

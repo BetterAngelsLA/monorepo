@@ -5,12 +5,12 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { RefObject } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollViewInstance, View } from 'react-native';
 
 interface IPurposeProps {
   expanded: string | undefined | null;
   setExpanded: (expanded: string | undefined | null) => void;
-  scrollRef: RefObject<ScrollView | null>;
+  scrollRef: RefObject<ScrollViewInstance | null>;
   purpose: string | null | undefined;
   onPurposeChange: (value: string | null | undefined) => void;
 }

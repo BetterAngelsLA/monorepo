@@ -14,6 +14,7 @@ import {
   StyleProp,
   StyleSheet,
   TextInput,
+  TextInputInstance,
   TextInputProps,
   View,
   ViewStyle,
@@ -85,7 +86,7 @@ export function Input(props: IInputProps) {
   // Pull out multiline before we strip margin props (used to center text)
   const { multiline = false } = rest as TextInputProps;
 
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const nonMarginOtherProps = omitMarginProps(rest);
   const asSelectProps = asSelect ? defaultAsSelectProps : {};
 

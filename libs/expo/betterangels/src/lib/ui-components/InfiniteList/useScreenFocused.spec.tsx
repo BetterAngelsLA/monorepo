@@ -29,6 +29,7 @@ import { useScreenFocused } from './useScreenFocused';
 const mocks = vi.hoisted(() => ({
   isFocused: true,
   throws: false,
+  throwsFocusContext: false,
   throwsForeign: false,
 }));
 
@@ -37,6 +38,12 @@ vi.mock('expo-router/build/useIsFocused', () => ({
     if (mocks.throws) {
       throw new Error(
         "Couldn't find a navigation object. Is your component inside NavigationContainer?",
+      );
+    }
+
+    if (mocks.throwsFocusContext) {
+      throw new Error(
+        "Couldn't find a focus context. Make sure the component is rendered inside your app's route tree.",
       );
     }
 
@@ -62,6 +69,7 @@ describe('useScreenFocused', () => {
   afterEach(() => {
     mocks.isFocused = true;
     mocks.throws = false;
+    mocks.throwsFocusContext = false;
     mocks.throwsForeign = false;
   });
 
@@ -91,6 +99,16 @@ describe('useScreenFocused', () => {
    */
   it('defaults to focused when nothing provides a container', async () => {
     mocks.throws = true;
+
+    const expectRendered = await rendered();
+
+    expectRendered('true');
+  });
+
+  // Expo Router 58 replaced the missing-navigation error with a missing focus
+  // context; both mean "no router above this component" and both default here.
+  it('defaults to focused when the router has no focus context', async () => {
+    mocks.throwsFocusContext = true;
 
     const expectRendered = await rendered();
 

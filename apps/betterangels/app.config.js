@@ -96,6 +96,9 @@ export default {
       supportsTablet: true,
       bundleIdentifier: BUNDLE_IDENTIFIER,
       buildNumber: '1.2.18',
+      // Built-in config since SDK 56; expo-build-properties' own
+      // `deploymentTarget` option is deprecated in SDK 58.
+      deploymentTarget: '16.4',
       associatedDomains: HOSTNAME ? [`applinks:${HOSTNAME}`] : [],
       config: {
         usesNonExemptEncryption: false,
@@ -147,7 +150,6 @@ export default {
         'expo-build-properties',
         {
           ios: {
-            deploymentTarget: '16.4',
             // Weak-link WidgetKit and ActivityKit to prevent dyld crash at launch
             // on macOS < 14.2 when running as "Designed for iPad" (Catalyst).
             // The activityBackgroundTint symbol from WidgetKit is pulled in

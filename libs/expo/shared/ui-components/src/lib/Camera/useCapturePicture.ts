@@ -26,7 +26,9 @@ function createSimulatorPhoto(): ReactNativeFile {
   const timestamp = Date.now().toString();
   const photo = new File(Paths.cache, `${timestamp}.jpg`);
 
-  photo.write(SIMULATOR_PHOTO_BASE64, { encoding: 'base64' });
+  // SDK 58 made `File.write` async; this helper returns the file synchronously
+  // so the caller can hand it straight to the upload form.
+  photo.writeSync(SIMULATOR_PHOTO_BASE64, { encoding: 'base64' });
 
   return new ReactNativeFile({
     uri: photo.uri,

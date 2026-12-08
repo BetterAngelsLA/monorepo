@@ -5,12 +5,12 @@ import {
 } from '@monorepo/expo/shared/ui-components';
 import { format, isValid, setHours, setMinutes } from 'date-fns';
 import { RefObject, useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollViewInstance, View } from 'react-native';
 
 interface IDateAndTimeProps {
   expanded: string | undefined | null;
   setExpanded: (expanded: string | undefined | null) => void;
-  scrollRef: RefObject<ScrollView | null>;
+  scrollRef: RefObject<ScrollViewInstance | null>;
   interactedAt: Date | string | null | undefined;
   onInteractedAtChange: (value: string | null | undefined) => void;
 }
