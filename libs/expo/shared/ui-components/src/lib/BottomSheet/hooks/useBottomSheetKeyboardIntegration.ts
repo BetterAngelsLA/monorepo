@@ -12,9 +12,10 @@
 
 import { useBottomSheetInternal } from '@gorhom/bottom-sheet';
 import { RefObject, useCallback, useEffect } from 'react';
-import { findNodeHandle } from 'react-native';
+import { findNodeHandle, type HostInstance } from 'react-native';
 
-type TNativeHandle = number | React.Component<unknown, unknown> | null;
+// RN 0.88 host components are `HostInstance`s, not React class instances.
+type TNativeHandle = number | HostInstance | null;
 
 type FocusEvent = {
   nativeEvent: {

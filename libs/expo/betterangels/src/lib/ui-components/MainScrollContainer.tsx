@@ -4,7 +4,12 @@ import {
   type KeyboardAwareScrollViewRef,
 } from '@monorepo/expo/shared/ui-components';
 import { type Ref, type ReactNode, forwardRef } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  type ScrollViewInstance,
+} from 'react-native';
 
 // Height of the keyboard toolbar the scroll view has to clear.
 const iOSToolbarHeightApprox = 44;
@@ -22,7 +27,10 @@ interface IMainScrollContainerProps {
   keyboardAware?: boolean;
 }
 
-const MainScrollContainer = forwardRef<ScrollView, IMainScrollContainerProps>(
+// RN 0.88 names a ScrollView ref as a host instance, not the component type.
+type ScrollHandle = ScrollViewInstance;
+
+const MainScrollContainer = forwardRef<ScrollHandle, IMainScrollContainerProps>(
   (props: IMainScrollContainerProps, ref) => {
     const {
       bg = Colors.WHITE,

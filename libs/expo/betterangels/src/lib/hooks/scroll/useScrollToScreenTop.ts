@@ -1,10 +1,15 @@
 import { RefObject, useCallback, useEffect, useRef } from 'react';
-import { Keyboard, ScrollView, View, findNodeHandle } from 'react-native';
+import {
+  findNodeHandle,
+  HostInstance,
+  Keyboard,
+  ScrollViewInstance,
+} from 'react-native';
 
 type TListener = { remove: () => void };
 
-export default function useScrollToScreenTop<T extends View>(
-  parentScrollViewRef?: RefObject<ScrollView | null>,
+export default function useScrollToScreenTop<T extends HostInstance>(
+  parentScrollViewRef?: RefObject<ScrollViewInstance | null>,
 ) {
   const keyboardDidShowListenerRef = useRef<TListener | null>(null);
 

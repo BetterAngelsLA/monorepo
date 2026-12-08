@@ -4,7 +4,7 @@ import { ReactNode, RefObject, useCallback, useEffect, useState } from 'react';
 import {
   Keyboard,
   Pressable,
-  ScrollView,
+  ScrollViewInstance,
   StyleSheet,
   TouchableWithoutFeedback,
   View,
@@ -26,7 +26,7 @@ interface IAccordionProps {
   expanded: string | undefined | null;
   setExpanded: () => void;
   testId?: string;
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   bg?: string;
   borderWidth?: number;
   borderRadius?: number;

@@ -29,8 +29,9 @@ import AppRoutesStack from './AppRoutesStack';
 // ---------------------------------------------------------------------------
 
 // Ensure that reloading on `/modal` keeps a back button present.
+// Router 58 replaced the `initialRouteName` navigator prop with `anchor`.
 export const unstable_settings = {
-  initialRouteName: '(tabs)',
+  anchor: '(tabs)',
 };
 
 // Render Error page on uncaught error

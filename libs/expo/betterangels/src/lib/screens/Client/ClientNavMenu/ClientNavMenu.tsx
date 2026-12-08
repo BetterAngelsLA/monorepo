@@ -9,6 +9,7 @@ import {
   Pressable,
   StyleSheet,
   View,
+  ViewInstance,
 } from 'react-native';
 import { useDeleteClientProfile } from '../ClientProfile/hooks/useDeleteClientProfile';
 import { ClientNavMenuBtn } from './ClientNavMenuBtn';
@@ -22,7 +23,7 @@ export function ClientNavMenu({ clientProfileId, onDeleted }: TProps) {
   const [menuVisible, setMenuVisible] = useState(false);
   const [deleteVisible, setDeleteVisible] = useState(false);
   const [menuPosition, setMenuPosition] = useState({ top: 0, right: 0 });
-  const btnRef = useRef<View>(null);
+  const btnRef = useRef<ViewInstance>(null);
 
   const { deleteProfile, loading: isDeleting } = useDeleteClientProfile({
     clientProfileId,

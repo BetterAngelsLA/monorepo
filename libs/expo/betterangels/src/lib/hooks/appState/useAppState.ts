@@ -14,7 +14,9 @@ export default function useAppState() {
   const appStateSubscription = useRef<NativeEventSubscription | null>(null);
 
   const [appState, setAppState] = useState<TAppState>({
-    currentAppState: AppState.currentState,
+    // RN 0.88 types `currentState` as `string | null | undefined`; normalize the
+    // startup window (null before the native module reports) to `unknown`.
+    currentAppState: (AppState.currentState ?? 'unknown') as AppStateStatus,
     appBecameActive: false,
   });
 

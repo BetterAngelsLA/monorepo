@@ -34,7 +34,7 @@ export default function DiscardModal({
 
   const clonedButton = cloneElement(button, {
     disabled: disabled || button.props.disabled,
-    onPress: (e: GestureResponderEvent) => {
+    onPress: (e?: GestureResponderEvent) => {
       if (disabled) return;
 
       if (!when) {
@@ -54,46 +54,50 @@ export default function DiscardModal({
       {clonedButton}
       {visible && (
         <BasicModal visible onClose={() => setVisible(false)}>
-        <TextBold size="lg">{title}</TextBold>
-        <TextRegular size="sm" style={{ marginTop: Spacings.sm }}>
-          {body}
-        </TextRegular>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginTop: Spacings.lg,
-          }}
-        >
+          <TextBold size="lg">{title}</TextBold>
+          <TextRegular size="sm" style={{ marginTop: Spacings.sm }}>
+            {body}
+          </TextRegular>
           <View
-            style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginTop: Spacings.lg,
+            }}
           >
-            <TextButton
-              title="Keep Editing"
-              testId="discard-modal-cancel"
-              accessibilityHint="dismiss the dialog and continue editing"
-              color={Colors.PRIMARY}
-              fontSize="sm"
-              onPress={() => setVisible(false)}
-            />
-          </View>
-          <View style={{ flex: 1, marginLeft: Spacings.xs }}>
-            <Button
-              title="Discard"
-              testID="discard-modal-confirm"
-              accessibilityHint="discard unsaved changes"
-              variant="primary"
-              size="full"
-              fontSize="sm"
-              disabled={disabled}
-              onPress={() => {
-                onDiscard();
-                setVisible(false);
+            <View
+              style={{
+                flex: 1,
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
-            />
+            >
+              <TextButton
+                title="Keep Editing"
+                testId="discard-modal-cancel"
+                accessibilityHint="dismiss the dialog and continue editing"
+                color={Colors.PRIMARY}
+                fontSize="sm"
+                onPress={() => setVisible(false)}
+              />
+            </View>
+            <View style={{ flex: 1, marginLeft: Spacings.xs }}>
+              <Button
+                title="Discard"
+                testID="discard-modal-confirm"
+                accessibilityHint="discard unsaved changes"
+                variant="primary"
+                size="full"
+                fontSize="sm"
+                disabled={disabled}
+                onPress={() => {
+                  onDiscard();
+                  setVisible(false);
+                }}
+              />
+            </View>
           </View>
-        </View>
         </BasicModal>
       )}
     </>

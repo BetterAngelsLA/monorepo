@@ -1,7 +1,12 @@
 import { useIsFocused } from 'expo-router/build/useIsFocused';
 
-/** The only throw the guard below is allowed to absorb. */
-const NO_NAVIGATION = "Couldn't find a navigation object";
+/** The only throws the guard below is allowed to absorb. */
+const NO_NAVIGATION_MESSAGES = [
+  "Couldn't find a navigation object",
+  // Expo Router 58 reports the same missing-container condition as a missing
+  // focus context.
+  "Couldn't find a focus context",
+];
 
 /**
  * Whether the screen rendering this component is the one on screen.
@@ -42,7 +47,10 @@ export function useScreenFocused(): boolean {
   try {
     return useIsFocused();
   } catch (error) {
-    if (error instanceof Error && error.message.includes(NO_NAVIGATION)) {
+    if (
+      error instanceof Error &&
+      NO_NAVIGATION_MESSAGES.some((message) => error.message.includes(message))
+    ) {
       return true;
     }
 

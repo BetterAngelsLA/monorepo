@@ -3,7 +3,7 @@ import { ReactNode, RefObject, useCallback, useEffect, useState } from 'react';
 import {
   DimensionValue,
   Pressable,
-  ScrollView,
+  ScrollViewInstance,
   StyleSheet,
   View,
 } from 'react-native';
@@ -29,7 +29,7 @@ interface IFieldCardProps {
   setExpanded: () => void;
   info?: ReactNode;
   childHeight?: DimensionValue | undefined;
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   overflow?: 'hidden' | 'visible' | 'scroll' | undefined;
 }
 

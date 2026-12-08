@@ -12,6 +12,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TextInputInstance,
   TextInputProps,
   View,
   ViewStyle,
@@ -42,7 +43,7 @@ export interface IBasicInputProps extends TextInputProps {
 const CLEAR_TOUCH = Spacings.lg;
 const CLEAR_PAD_RIGHT = Spacings.xs + CLEAR_TOUCH;
 
-export const BasicInput = forwardRef<TextInput, IBasicInputProps>(
+const BasicInputBase = forwardRef<TextInputInstance, IBasicInputProps>(
   function BasicInput(
     {
       label,
@@ -164,6 +165,13 @@ export const BasicInput = forwardRef<TextInput, IBasicInputProps>(
     );
   },
 );
+
+// RN 0.88 types a TextInput ref as a host instance, and `TextInputInstance` is
+// an alias of a module-private class, so the component's inferred type cannot be
+// named across the package boundary. Name it here instead.
+export const BasicInput = BasicInputBase as React.ForwardRefExoticComponent<
+  IBasicInputProps & React.RefAttributes<TextInputInstance>
+>;
 
 const styles = StyleSheet.create({
   container: { width: '100%' },
