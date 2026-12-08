@@ -307,6 +307,12 @@ export interface HmisDirectClientNoteItem {
     id?: number | string;
     name?: string | null;
   } | null;
+  client?: {
+    id?: number | string;
+    first_name?: string | null;
+    last_name?: string | null;
+    unique_identifier?: string | null;
+  } | null;
   ref_client_program?: number | string | null;
   added_date?: string | null;
   last_updated?: string | null;

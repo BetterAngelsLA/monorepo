@@ -13,11 +13,7 @@ import {
   isAuthErrorHmisDirect,
   resolveHmisBaseUrl,
 } from '../../../hmisDirect/api';
-import {
-  useClientHmis,
-  useClientNoteHmis,
-  useHmisRelink,
-} from '../../../hmisDirect/hooks';
+import { useClientNoteHmis, useHmisRelink } from '../../../hmisDirect/hooks';
 import { useSnackbar } from '../../../hooks';
 import { HeaderSlot } from '../../../navigation';
 import { MainScrollContainer } from '../../../ui-components';
@@ -70,7 +66,6 @@ export function NoteViewHmis(props: TProps) {
     error,
     refetch,
   } = useClientNoteHmis(clientHmisId, noteHmisId);
-  const { data: client } = useClientHmis(clientHmisId);
 
   // Our attachments only: the note's own content is Clarity's.
   const { data: linkagesData, refetch: refetchLinkages } = useQuery(
@@ -200,12 +195,12 @@ export function NoteViewHmis(props: TProps) {
           }
           showTime={false}
         />
-        {!!client && (
+        {!!note.client && (
           <NoteClient
             clientProfile={
               {
-                firstName: client.first_name,
-                lastName: client.last_name,
+                firstName: note.client.first_name,
+                lastName: note.client.last_name,
                 profilePhoto: null,
               } as never
             }

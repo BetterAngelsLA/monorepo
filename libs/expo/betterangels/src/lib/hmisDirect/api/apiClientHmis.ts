@@ -500,9 +500,9 @@ class ApiClient {
         clientId,
       )}/client-notes/${encodeURIComponent(noteId)}`,
       {
-        expand: 'user,agency',
+        expand: 'user,agency,client',
         fields:
-          '*,user.id,user.first_name,user.last_name,agency.id,agency.name',
+          '*,user.id,user.first_name,user.last_name,agency.id,agency.name,client.id,client.first_name,client.last_name,client.unique_identifier',
       },
     );
   }

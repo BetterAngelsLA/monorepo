@@ -178,7 +178,9 @@ export const CLIENT_NOTES_DEFAULT_QUERY = {
   // `ref_user` is only an id; the note endpoint returns the author object when
   // asked to expand it and the name is a requested field.
   expand: 'user,agency',
-  fields: '*,user.id,user.first_name,user.last_name,agency.id,agency.name',
+  // Only what the cards render; the single-note read still asks for `*`.
+  fields:
+    'id,title,date,note,ref_user,agency.id,agency.name,user.id,user.first_name,user.last_name',
 } as const;
 
 /**

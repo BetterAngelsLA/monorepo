@@ -503,10 +503,11 @@ describe('ApiClient note author expansion', () => {
 
     const [url] = fetchMock.mock.calls[0];
     expect(url).toContain('/api1/clients/1/client-notes/709?');
-    expect(url).toContain('expand=user%2Cagency');
+    expect(url).toContain('expand=user%2Cagency%2Cclient');
     expect(url).toContain('user.first_name');
     expect(url).toContain('user.last_name');
     expect(url).toContain('agency.name');
+    expect(url).toContain('client.first_name');
   });
 
   it('asks the notes list for the same author fields', async () => {
