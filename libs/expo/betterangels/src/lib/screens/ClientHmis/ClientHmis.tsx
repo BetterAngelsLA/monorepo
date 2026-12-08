@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { useClientProfileTabView } from '../../analytics';
 import { useSnackbar } from '../../hooks';
 import { ClientProfileSectionEnum } from '../../screenRouting';
-import { MainContainer } from '../../ui-components';
+import { MainContainer, UploadProgressBar } from '../../ui-components';
 import {
   CLIENT_HMIS_TABS,
   CLIENT_HMIS_TAB_LABELS,
@@ -115,6 +115,7 @@ export function ClientHmis(props: TProps) {
         }}
       />
       <MainContainer pt={0} pb={0} bg={Colors.NEUTRAL_EXTRA_LIGHT} px={0}>
+        <UploadProgressBar />
         {showHeader && <ClientProfileHeaderHmis client={client} />}
 
         <Tabs
