@@ -2,15 +2,32 @@ import {
   KeyboardEvents,
   KeyboardToolbar,
 } from '@monorepo/expo/shared/ui-components';
-import { ReactNode, useEffect, useState } from 'react';
-import { KeyboardToolbarContentContext } from './keyboardToolbarContext';
+import { ReactNode, useCallback, useEffect, useState } from 'react';
+import {
+  KeyboardToolbarContentContext,
+  type TKeyboardToolbarOwner,
+} from './keyboardToolbarContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Props = { children: ReactNode };
 
 export default function KeyboardToolbarProvider({ children }: Props) {
   const [openSeq, setOpenSeq] = useState(0); // used to force remount
-  const [toolbarContent, setToolbarContent] = useState<ReactNode>(null);
+  const [toolbar, setToolbar] = useState<{
+    content: ReactNode;
+    owner: TKeyboardToolbarOwner;
+  } | null>(null);
+
+  const setToolbarContent = useCallback(
+    (content: ReactNode, owner: TKeyboardToolbarOwner) => {
+      setToolbar((current) => {
+        if (content) return { content, owner };
+
+        return current?.owner === owner ? null : current;
+      });
+    },
+    [],
+  );
 
   const insets = useSafeAreaInsets();
 
@@ -30,7 +47,7 @@ export default function KeyboardToolbarProvider({ children }: Props) {
       {children}
 
       <KeyboardToolbar insets={insets} key={openSeq}>
-        <KeyboardToolbar.Content>{toolbarContent}</KeyboardToolbar.Content>
+        <KeyboardToolbar.Content>{toolbar?.content}</KeyboardToolbar.Content>
         <KeyboardToolbar.Done />
       </KeyboardToolbar>
     </KeyboardToolbarContentContext.Provider>

@@ -1,9 +1,18 @@
 import { Colors, FontSizes, Spacings } from '@monorepo/expo/shared/static';
+import { useMemo } from 'react';
 import { EnrichedText } from 'react-native-enriched-html';
 import { StyleSheet } from 'react-native';
+import { sanitizeClarityNoteHtmlHmis } from '../../../hmisDirect/utils/clarityNoteHtmlHmis';
 
-/** Clarity's note HTML reduced to the subset the app authors. */
-export function ClarityNoteBodyHmis({ safeHtml }: { safeHtml: string }) {
+/** Whether Clarity's HTML has anything visible after sanitization. */
+export function hasClarityNoteBodyHmis(html: string): boolean {
+  return sanitizeClarityNoteHtmlHmis(html).length > 0;
+}
+
+/** Renders Clarity's note HTML through the app's sanitization boundary. */
+export function ClarityNoteBodyHmis({ html }: { html: string }) {
+  const safeHtml = useMemo(() => sanitizeClarityNoteHtmlHmis(html), [html]);
+
   if (!safeHtml) return null;
 
   return (

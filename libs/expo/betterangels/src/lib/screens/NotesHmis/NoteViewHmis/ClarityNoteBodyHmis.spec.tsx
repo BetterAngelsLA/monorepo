@@ -1,6 +1,8 @@
 import { render } from '@testing-library/react-native';
-import { Text } from 'react-native';
-import { ClarityNoteBodyHmis } from './ClarityNoteBodyHmis';
+import {
+  ClarityNoteBodyHmis,
+  hasClarityNoteBodyHmis,
+} from './ClarityNoteBodyHmis';
 
 vi.mock('@monorepo/expo/shared/ui-components', async () => {
   const React = await import('react');
@@ -23,18 +25,30 @@ vi.mock('react-native-enriched-html', async () => {
 });
 
 describe('ClarityNoteBodyHmis', () => {
-  it('hands the supplied HTML to the renderer', async () => {
+  it('strips disallowed tags and attributes before rendering', async () => {
     const view = await render(
-      <ClarityNoteBodyHmis safeHtml="<p><strong>Bold</strong> and <em>italic</em></p>" />,
+      <ClarityNoteBodyHmis html="<p><strong>Bold</strong><script>alert(1)</script><a href='https://x' onclick='bad()'>link</a></p>" />,
     );
 
     expect(view.getByTestId('enriched-body').props.children).toBe(
-      '<p><strong>Bold</strong> and <em>italic</em></p>',
+      '<p><strong>Bold</strong>link</p>',
     );
   });
 
   it('renders nothing for empty HTML', async () => {
-    const view = await render(<ClarityNoteBodyHmis safeHtml="" />);
+    const view = await render(<ClarityNoteBodyHmis html="" />);
+
+    expect(view.toJSON()).toBeNull();
+  });
+
+  it('reports empty and markup-only bodies as not renderable', () => {
+    expect(hasClarityNoteBodyHmis('')).toBe(false);
+    expect(hasClarityNoteBodyHmis('<p><br /></p>')).toBe(false);
+    expect(hasClarityNoteBodyHmis('<p><strong>Bold</strong></p>')).toBe(true);
+  });
+
+  it('renders nothing for an empty paragraph', async () => {
+    const view = await render(<ClarityNoteBodyHmis html="<p><br /></p>" />);
 
     expect(view.toJSON()).toBeNull();
   });

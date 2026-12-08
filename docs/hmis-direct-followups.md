@@ -32,15 +32,16 @@ it draws.
 **Today.** The note form is a plain text field. On edit, `toClarityHtmlHmis`
 escapes the text and wraps paragraphs (`<p>`, `<br />`) so Clarity keeps the
 block structure; an unedited save sends Clarity's original HTML back untouched.
-Bold, italics and lists cannot be authored.
+Bold, italics, underline, lists, checkbox lists and blockquotes cannot be authored.
 
 **Done (WYSIWYG HTML).** The note editor uses the native
 `react-native-enriched-html` input with bold, italic, bullet and numbered-list
 controls. HTML is the source of truth end to end. Saves pass through
 `sanitizeClarityNoteHtmlHmis`, which allows only `<p>`, `<br>`, `<strong>`,
-`<em>`, `<ul>`, `<ol>` and `<li>`, strips attributes, and drops script/style
-content. The note view renders the same sanitized HTML with `EnrichedText`.
-The unedited-save path still returns Clarity's original HTML untouched.
+`<em>`, `<u>`, `<ul>`, `<ol>`, `<li>` and `<blockquote>`, keeps the checkbox
+list markers, strips other attributes, and drops script/style content. The note
+view renders the same sanitized HTML with `EnrichedText`. The unedited-save path
+still returns Clarity's original HTML untouched.
 
 **Done when.** A note authored with bold and a bulleted list renders the same in
 the app and in Clarity's UI, and a note with unsupported markup is flattened

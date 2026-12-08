@@ -36,6 +36,13 @@ describe('clarityNoteHtmlHmis', () => {
     );
   });
 
+  it('treats Markdown markers in authored text as literal content', () => {
+    expect(sanitizeClarityNoteHtmlHmis('**bold** #1')).toBe(
+      '<p>**bold** #1</p>',
+    );
+    expect(sanitizeClarityNoteHtmlHmis('- item')).toBe('<p>- item</p>');
+  });
+
   it('wraps plain text without double-encoding entities', () => {
     expect(sanitizeClarityNoteHtmlHmis('R&D <3')).toBe('<p>R&amp;D &lt;3</p>');
   });

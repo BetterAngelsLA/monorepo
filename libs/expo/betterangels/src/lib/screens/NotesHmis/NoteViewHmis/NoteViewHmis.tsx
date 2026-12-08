@@ -7,7 +7,7 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   isAuthErrorHmisDirect,
@@ -16,7 +16,6 @@ import {
 import { useClientNoteHmis, useHmisRelink } from '../../../hmisDirect/hooks';
 import { useSnackbar } from '../../../hooks';
 import { HeaderSlot } from '../../../navigation';
-import { sanitizeClarityNoteHtmlHmis } from '../../../hmisDirect/utils/clarityNoteHtmlHmis';
 import { MainScrollContainer } from '../../../ui-components';
 import { NoteHmisLoadState } from '../NoteHmisLoadState';
 import { HmisNoteLinkagesDocument } from '../graphql/__generated__/noteLinkages.generated';
@@ -28,7 +27,10 @@ import {
   TPendingAttach,
 } from '../pendingAttachHmis';
 import { useApplyNoteLinksHmis } from '../utils/useApplyNoteLinksHmis';
-import { ClarityNoteBodyHmis } from './ClarityNoteBodyHmis';
+import {
+  ClarityNoteBodyHmis,
+  hasClarityNoteBodyHmis,
+} from './ClarityNoteBodyHmis';
 import { PendingAttachBannerHmis } from './PendingAttachBannerHmis';
 
 type TProps = {
@@ -143,11 +145,6 @@ export function NoteViewHmis(props: TProps) {
     });
   }, [clientHmisId, noteHmisId, navigation, router]);
 
-  const noteBody = useMemo(
-    () => sanitizeClarityNoteHtmlHmis(note?.note ?? ''),
-    [note?.note],
-  );
-
   // Gate on the states, not on the element: an element is always truthy, so
   // testing it would return the component on every render and the note below
   // would never mount.
@@ -168,6 +165,7 @@ export function NoteViewHmis(props: TProps) {
   }
 
   const linkages = linkagesData?.hmisNoteLinkages;
+  const hasNoteBody = hasClarityNoteBodyHmis(note?.note ?? '');
   const street = linkages?.location?.address?.street;
 
   return (
@@ -186,11 +184,11 @@ export function NoteViewHmis(props: TProps) {
         {!!note.title && <TextBold>{note.title}</TextBold>}
         {!!note.date && <TextRegular size="sm">{note.date}</TextRegular>}
 
-        {!!noteBody && (
+        {hasNoteBody && (
           <View>
             <TextBold mb="xs">Note</TextBold>
             <View style={styles.noteContainer}>
-              <ClarityNoteBodyHmis safeHtml={noteBody} />
+              <ClarityNoteBodyHmis html={note?.note ?? ''} />
             </View>
           </View>
         )}

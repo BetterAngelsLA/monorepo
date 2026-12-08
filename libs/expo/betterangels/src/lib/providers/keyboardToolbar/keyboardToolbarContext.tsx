@@ -1,6 +1,12 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
-type TSetKeyboardToolbarContent = (content: ReactNode) => void;
+/** Identifies the editor that owns the current keyboard toolbar content. */
+export type TKeyboardToolbarOwner = object;
+
+export type TSetKeyboardToolbarContent = (
+  content: ReactNode,
+  owner: TKeyboardToolbarOwner,
+) => void;
 
 const KeyboardToolbarContentContext = createContext<TSetKeyboardToolbarContent>(
   () => undefined,
