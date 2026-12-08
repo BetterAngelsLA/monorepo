@@ -8,7 +8,12 @@ const mocks = vi.hoisted(() => ({
   showSnackbar: vi.fn(),
   onClose: vi.fn(),
   onEnrolled: vi.fn(),
-  addListener: vi.fn(() => vi.fn()),
+  addListener: vi.fn(
+    (
+      _event: string,
+      _handler: (event: { preventDefault: () => void }) => void,
+    ) => vi.fn(),
+  ),
 }));
 
 vi.mock('expo-router', () => ({
@@ -274,7 +279,12 @@ describe('ProgramFormModalHmis', () => {
     );
     const handler = mocks.addListener.mock.calls.find(
       ([event]) => event === 'beforeRemove',
-    )?.[1] as (event: { preventDefault: () => void }) => void;
+    )?.[1];
+
+    if (!handler) {
+      throw new Error('beforeRemove handler was not registered');
+    }
+
     const blocked = { preventDefault: vi.fn() };
     handler(blocked);
     expect(blocked.preventDefault).toHaveBeenCalledTimes(1);
