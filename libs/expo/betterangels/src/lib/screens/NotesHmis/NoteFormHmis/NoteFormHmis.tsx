@@ -17,6 +17,8 @@ import RequestedServicesHmis from './RequestedServicesHmis';
 import TasksHmis from './TasksHmis';
 import { FORM_KEYS } from './constants';
 import { TNoteFormInputsHmis, noteFormEmptyStateHmis } from './formSchema';
+import { ClarityNoteBodyHmis } from '../NoteViewHmis/ClarityNoteBodyHmis';
+import { sanitizeClarityNoteHtmlHmis } from '../../../hmisDirect/utils/clarityNoteHtmlHmis';
 import { FieldCardHmisNote } from './shared/FieldCardHmisNote';
 import { renderValue } from './shared/renderValue';
 import { TFormKeys } from './types';
@@ -50,6 +52,7 @@ export function NoteFormHmis(props: TProps) {
   const refClientProgramValue = watch('refClientProgram') || '';
   const dateYmd = watch('date') || '';
   const noteValue = watch('note') || '';
+  const safeNoteValue = noteValue ? sanitizeClarityNoteHtmlHmis(noteValue) : '';
   const services = watch('services') || {};
   const tasks = watch('tasks') || [];
 
@@ -300,7 +303,11 @@ export function NoteFormHmis(props: TProps) {
         required
         disabled={formDisabled}
         title="Note"
-        value={noteValue}
+        value={
+          safeNoteValue ? (
+            <ClarityNoteBodyHmis safeHtml={safeNoteValue} />
+          ) : undefined
+        }
         actionName="Add Note"
         onPress={handleGirpFormOpen}
         expanded={false}
