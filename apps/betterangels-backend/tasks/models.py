@@ -44,10 +44,6 @@ class Task(OrgScoped, BaseModel):
     # local row: the client's details live in Clarity. Empty for every task
     # that is not about an HMIS client.
     client_hmis_id = models.CharField(max_length=50, blank=True, db_index=True)
-    # The Clarity client's name at creation time. Clarity remains the source of
-    # truth, but the tasks list must render the same client column as a
-    # BetterAngels task without one client read per card.
-    client_hmis_name = models.CharField(max_length=255, blank=True)
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="tasks")
     # A distinct ``related_name`` from ``created_by``: the same user is routinely
     # the creator of one task and the assignee of another.

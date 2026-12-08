@@ -86,9 +86,6 @@ export function ClientTasksViewHmis(props: TProps) {
             status: task.status,
             teamId: task.teamId ?? undefined,
             clientHmisId: client.hmisId,
-            clientHmisName: [client.firstName, client.lastName]
-              .filter(Boolean)
-              .join(' '),
             organizationId: activeOrgId,
           },
         },

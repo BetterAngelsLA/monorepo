@@ -18,6 +18,7 @@ import {
   TModelFilters,
   TSortDirection,
   TaskCard,
+  TaskCardHmis,
   TaskList,
   TaskListHeader,
   toModelFilterValues,
@@ -76,13 +77,20 @@ export default function Tasks({ arrivedFrom = '/tasks' }: TProps) {
   );
 
   const renderTaskItem = useCallback(
-    (task: TaskType) => (
-      <TaskCard
-        task={task}
-        onPress={handleTaskPress}
-        onClientPress={handleClientPress}
-      />
-    ),
+    (task: TaskType) =>
+      task.clientHmisId ? (
+        <TaskCardHmis
+          task={task}
+          onPress={handleTaskPress}
+          onClientPress={handleClientPress}
+        />
+      ) : (
+        <TaskCard
+          task={task}
+          onPress={handleTaskPress}
+          onClientPress={handleClientPress}
+        />
+      ),
     [handleTaskPress, handleClientPress],
   );
 

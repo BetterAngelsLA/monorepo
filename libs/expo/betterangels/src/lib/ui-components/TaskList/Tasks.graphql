@@ -32,7 +32,6 @@ query Tasks(
         }
       }
       clientHmisId
-      clientHmisName
       createdBy {
         id
         firstName

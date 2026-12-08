@@ -11,22 +11,44 @@ import TaskCardClient from './TaskCardClient';
 
 type TaskCardVariant = 'default' | 'withoutClient';
 
+/**
+ * A client resolved outside the task row. Clarity owns an HMIS client, so the
+ * card takes the name and photo from the client read rather than storing a
+ * copy on the task.
+ */
+export type TTaskClientOverride = {
+  id: string;
+  name: string;
+  photoUrl?: string | null;
+  photoHeaders?: Record<string, string> | null;
+};
+
 type TaskCardProps = {
   task: TaskType;
   onPress?: (task: TaskType) => void;
   onClientPress?: (clientProfileId: string) => void;
   variant?: TaskCardVariant;
+  clientOverride?: TTaskClientOverride;
 };
 
 export function TaskCard(props: TaskCardProps) {
-  const { task, onPress, onClientPress, variant = 'default' } = props;
+  const {
+    task,
+    onPress,
+    onClientPress,
+    variant = 'default',
+    clientOverride,
+  } = props;
   const { clientProfile } = task;
   const clientName = clientProfile
     ? [clientProfile.firstName, clientProfile.lastName]
         .filter(Boolean)
         .join(' ')
-    : task.clientHmisName;
-  const clientId = clientProfile?.id ?? task.clientHmisId;
+    : clientOverride?.name;
+  const clientId = clientProfile?.id ?? clientOverride?.id ?? task.clientHmisId;
+  const clientPhotoUrl =
+    clientProfile?.profilePhoto?.url ?? clientOverride?.photoUrl;
+  const clientPhotoHeaders = clientOverride?.photoHeaders;
 
   return (
     <View style={styles.container}>
@@ -50,7 +72,8 @@ export function TaskCard(props: TaskCardProps) {
             <TaskCardClient
               style={styles.person}
               firstName={clientName}
-              profilePhotoUrl={clientProfile?.profilePhoto?.url}
+              profilePhotoUrl={clientPhotoUrl}
+              profilePhotoHeaders={clientPhotoHeaders}
               onPress={
                 onClientPress && clientId
                   ? () => onClientPress(clientId)
