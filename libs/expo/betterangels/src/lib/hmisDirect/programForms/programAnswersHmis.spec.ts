@@ -36,6 +36,8 @@ describe('answerFromClarity', () => {
     ).toBeInstanceOf(Date);
     expect(answerFromClarity(dateField, '12/07/2026')).toBeInstanceOf(Date);
     expect(answerFromClarity(dateField, 'not a date')).toBeUndefined();
+    expect(answerFromClarity(dateField, 123)).toBeUndefined();
+    expect(answerFromClarity(dateField, true)).toBeUndefined();
   });
 
   it('seeds only submittable inputs', () => {
@@ -52,5 +54,7 @@ describe('answerFromClarity', () => {
         normal: 'z',
       }),
     ).toEqual({ normal: 'z' });
+
+    expect(initialAnswers([normal], {})).toEqual({ normal: null });
   });
 });

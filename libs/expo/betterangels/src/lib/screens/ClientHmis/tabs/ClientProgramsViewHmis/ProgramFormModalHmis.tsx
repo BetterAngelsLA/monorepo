@@ -39,7 +39,6 @@ import {
   fieldKind,
   fieldLabel,
   isScreenFieldVisible,
-  type THmisFieldKind,
   type THmisProgramAnswer,
 } from '../../../../hmisDirect/programForms/programFormHmis';
 import useSnackbar from '../../../../hooks/snackbar/useSnackbar';
@@ -53,9 +52,6 @@ type TProps = {
 type TFormItem =
   | { kind: 'section'; field: HmisDirectScreenField }
   | { kind: 'field'; field: HmisDirectScreenField };
-
-const inputKind = (field: HmisDirectScreenField): THmisFieldKind =>
-  fieldKind(field);
 
 /** The direct Clarity enrollment workflow: program, screen and write. */
 export function ProgramFormModalHmis(props: TProps) {
@@ -239,7 +235,7 @@ export function ProgramFormModalHmis(props: TProps) {
       return null;
     }
 
-    const kind = inputKind(field);
+    const kind = fieldKind(field);
     const value = answers[name];
     const required = fieldIsRequired(field);
     const label = `${fieldLabel(field)}${required ? ' *' : ''}`;
