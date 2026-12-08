@@ -14,3 +14,4 @@ export * from './useSearchClientsHmis';
 export * from './useClientSearchResultsHmis';
 export * from './useHmisRelink';
 export * from './useLinkHmisSession';
+export * from './useProgramExitFormHmis';

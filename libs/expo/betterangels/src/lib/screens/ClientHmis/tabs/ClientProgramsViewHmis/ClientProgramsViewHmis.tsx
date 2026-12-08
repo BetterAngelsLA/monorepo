@@ -11,6 +11,7 @@ import { HmisEmptyState } from '../../HmisEmptyState';
 import { hmisEmptyProgramsCopy } from '../../hmisEmptyCopy';
 import { ProgramCard } from './components';
 import { ProgramFormModalHmis } from './ProgramFormModalHmis';
+import { ExitProgramModalHmis } from './ExitProgramModalHmis';
 
 const PROGRAMS_ERROR_TITLE = 'HMIS programs failed';
 
@@ -32,6 +33,26 @@ export function ClientProgramsViewHmis(props: TProps) {
 
   const items = data?.items ?? [];
   const errorMessage = error instanceof Error ? error.message : undefined;
+
+  const openExit = (item: (typeof items)[number]) => {
+    const exitScreenId = item.program?.template?.exit_screen;
+    if (!exitScreenId) return;
+
+    showModalScreen({
+      presentation: 'fullScreenModal',
+      title: 'Exit program',
+      header: { closeLabel: 'Cancel' },
+      renderContent: ({ close }) => (
+        <ExitProgramModalHmis
+          clientHmisId={hmisClientId}
+          clientProgram={item}
+          exitScreenId={exitScreenId}
+          onClose={close}
+          onExited={() => void refetch()}
+        />
+      ),
+    });
+  };
 
   return (
     <>
@@ -70,7 +91,7 @@ export function ClientProgramsViewHmis(props: TProps) {
         data={items}
         keyExtractor={(item) => String(item.id)}
         renderResultsHeader={null}
-        renderItem={(item) => <ProgramCard item={item} />}
+        renderItem={(item) => <ProgramCard item={item} onUnenroll={openExit} />}
         loading={isFetching}
         error={isError}
         errorTitle={PROGRAMS_ERROR_TITLE}

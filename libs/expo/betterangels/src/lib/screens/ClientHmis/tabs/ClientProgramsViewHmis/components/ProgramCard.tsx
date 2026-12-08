@@ -1,6 +1,10 @@
 import { CircleSolidIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
-import { TextBold, TextRegular } from '@monorepo/expo/shared/ui-components';
+import {
+  TextBold,
+  TextRegular,
+  TextButton,
+} from '@monorepo/expo/shared/ui-components';
 import { StyleSheet, View } from 'react-native';
 import { HmisDirectClientProgramItem } from '../../../../../hmisDirect/api';
 import {
@@ -10,17 +14,16 @@ import {
 
 type TProps = {
   item: HmisDirectClientProgramItem;
+  onUnenroll?: (item: HmisDirectClientProgramItem) => void;
 };
 
 export function ProgramCard(props: TProps) {
-  const { item } = props;
+  const { item, onUnenroll } = props;
   const { agency, end_date, program, start_date } = item;
 
   const categoryName = program?.category?.value_name;
   const isActive = !end_date && hasStartedHmis(start_date);
-  const startLabel = start_date
-    ? formatDateWithRelativeHmis(start_date)
-    : '—';
+  const startLabel = start_date ? formatDateWithRelativeHmis(start_date) : '—';
   const endLabel = end_date ? formatDateWithRelativeHmis(end_date) : null;
   const endDateText = endLabel ?? (isActive ? 'active' : '—');
 
@@ -52,6 +55,15 @@ export function ProgramCard(props: TProps) {
         <TextRegular size="xs" color={Colors.NEUTRAL_DARK}>
           {`Agency: ${agency.name}`}
         </TextRegular>
+      )}
+
+      {isActive && onUnenroll && (
+        <TextButton
+          title="Unenroll"
+          fontSize="sm"
+          accessibilityHint="opens the program exit form"
+          onPress={() => onUnenroll(item)}
+        />
       )}
 
       <View style={styles.dates}>

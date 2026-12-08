@@ -48,6 +48,10 @@ vi.mock('./ProgramFormModalHmis', () => ({
   ProgramFormModalHmis: () => null,
 }));
 
+vi.mock('./ExitProgramModalHmis', () => ({
+  ExitProgramModalHmis: () => null,
+}));
+
 vi.mock('@monorepo/expo/shared/ui-components', () => ({
   Button: ({
     title,

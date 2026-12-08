@@ -126,6 +126,9 @@ export interface HmisDirectClientProgramCategory {
 /** `program` block of a client program entry. */
 export interface HmisDirectClientProgramInfo {
   name?: string | null;
+  template?: {
+    exit_screen?: number | null;
+  } | null;
   /** 1 when the program accepts notes; 0 or absent when it does not. */
   enable_notes?: number | boolean | null;
   agency?: HmisDirectNameRef | null;
@@ -328,6 +331,7 @@ export interface HmisDirectAvailableProgram {
   description?: string | null;
   template?: {
     enroll_screen?: number | null;
+    exit_screen?: number | null;
     livingScreen?: { id?: number | null } | null;
   } | null;
 }
