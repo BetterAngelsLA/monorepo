@@ -129,6 +129,7 @@ export function ClientInteractionsViewHmis(props: TProps) {
           {...getHmisEmptyInteractionsCopy(!!clientHmisId)}
         />
       }
+      contentContainerStyle={{ paddingTop: Spacings.md }}
       style={{ paddingHorizontal: pagePaddingHorizontal }}
     />
   );
