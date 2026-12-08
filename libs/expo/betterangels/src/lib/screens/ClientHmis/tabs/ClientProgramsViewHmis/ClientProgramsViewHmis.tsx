@@ -12,6 +12,7 @@ import { hmisEmptyProgramsCopy } from '../../hmisEmptyCopy';
 import { ProgramCard } from './components';
 import { ProgramFormModalHmis } from './ProgramFormModalHmis';
 import { ExitProgramModalHmis } from './ExitProgramModalHmis';
+import { ProgramDetailModalHmis } from './ProgramDetailModalHmis';
 
 const PROGRAMS_ERROR_TITLE = 'HMIS programs failed';
 
@@ -54,6 +55,23 @@ export function ClientProgramsViewHmis(props: TProps) {
     });
   };
 
+  const openDetails = (item: (typeof items)[number]) => {
+    showModalScreen({
+      presentation: 'fullScreenModal',
+      title: 'Program',
+      header: { closeLabel: 'Done' },
+      renderContent: ({ close }) => (
+        <ProgramDetailModalHmis
+          item={item}
+          onUnenroll={() => {
+            close();
+            setTimeout(() => openExit(item), 300);
+          }}
+        />
+      ),
+    });
+  };
+
   return (
     <>
       <DebugRow
@@ -91,7 +109,7 @@ export function ClientProgramsViewHmis(props: TProps) {
         data={items}
         keyExtractor={(item) => String(item.id)}
         renderResultsHeader={null}
-        renderItem={(item) => <ProgramCard item={item} onUnenroll={openExit} />}
+        renderItem={(item) => <ProgramCard item={item} onPress={openDetails} />}
         loading={isFetching}
         error={isError}
         errorTitle={PROGRAMS_ERROR_TITLE}

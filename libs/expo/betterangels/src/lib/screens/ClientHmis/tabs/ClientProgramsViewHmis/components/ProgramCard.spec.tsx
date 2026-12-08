@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { ReactNode } from 'react';
 import { Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,9 +19,6 @@ vi.mock('@monorepo/expo/shared/ui-components', () => ({
 // Sep 30 2026, 15:30 local — the humanized expectations are relative to this.
 const NOW = new Date(2026, 8, 30, 15, 30);
 
-const renderCard = async (item: HmisDirectClientProgramItem) =>
-  await render(<ProgramCard item={item} />);
-
 const activeItem: HmisDirectClientProgramItem = {
   id: 583,
   start_date: '2026-09-28',
@@ -34,6 +31,9 @@ const activeItem: HmisDirectClientProgramItem = {
   agency: { name: 'Agency A' },
 };
 
+const renderCard = async (item: HmisDirectClientProgramItem) =>
+  await render(<ProgramCard item={item} onPress={vi.fn()} />);
+
 describe('ProgramCard', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -44,15 +44,27 @@ describe('ProgramCard', () => {
     vi.useRealTimers();
   });
 
-  it('renders an active program with the dot, category, agency and "Exit: active"', async () => {
-    const { getByLabelText, getByText } = await renderCard(activeItem);
+  it('renders the summary for an active program', async () => {
+    const { getByLabelText, getByText, queryByText } =
+      await renderCard(activeItem);
 
     expect(getByText('Test Program 01')).toBeTruthy();
-    expect(getByText('Other')).toBeTruthy();
-    expect(getByText('Agency: Agency A')).toBeTruthy();
     expect(getByText('Entry: 09/28/2026 (2 days ago)')).toBeTruthy();
-    expect(getByText('Exit: active')).toBeTruthy();
+    expect(getByText('Exit: Active')).toBeTruthy();
     expect(getByLabelText('Currently active')).toBeTruthy();
+    expect(queryByText('Other')).toBeNull();
+    expect(queryByText('Agency: Agency A')).toBeNull();
+  });
+
+  it('opens details when pressed', async () => {
+    const onPress = vi.fn();
+    const { getByTestId } = await render(
+      <ProgramCard item={activeItem} onPress={onPress} />,
+    );
+
+    fireEvent.press(getByTestId('hmis-program-583'));
+
+    expect(onPress).toHaveBeenCalledWith(activeItem);
   });
 
   it('marks a program starting today as active', async () => {
@@ -62,47 +74,41 @@ describe('ProgramCard', () => {
     });
 
     expect(getByText('Entry: 09/30/2026 (today)')).toBeTruthy();
-    expect(getByText('Exit: active')).toBeTruthy();
+    expect(getByText('Exit: Active')).toBeTruthy();
     expect(getByLabelText('Currently active')).toBeTruthy();
   });
 
   it('does not mark a program active until its start date is reached', async () => {
-    const { getByText, queryByLabelText, queryByText } = await renderCard({
+    const { getByText, queryByLabelText } = await renderCard({
       ...activeItem,
       start_date: '2026-10-05',
     });
 
-    // The humanizer clamps future dates to `today`; only the active state is
-    // gated on the start date having been reached.
     expect(getByText('Entry: 10/05/2026 (today)')).toBeTruthy();
     expect(getByText('Exit: —')).toBeTruthy();
-    expect(queryByText('Exit: active')).toBeNull();
     expect(queryByLabelText('Currently active')).toBeNull();
   });
 
   it('renders a completed program with its end date and no active indicators', async () => {
-    const { getByText, queryByLabelText, queryByText } = await renderCard({
+    const { getByText, queryByLabelText } = await renderCard({
       ...activeItem,
       end_date: '2026-09-29',
     });
 
     expect(getByText('Exit: 09/29/2026 (yesterday)')).toBeTruthy();
-    expect(queryByText('Exit: active')).toBeNull();
     expect(queryByLabelText('Currently active')).toBeNull();
   });
 
-  it('falls back to a placeholder for a missing program and hides empty rows', async () => {
-    const { getAllByText, getByText, queryByText } = await renderCard({
+  it('falls back to placeholders for missing values', async () => {
+    const { getAllByText, getByText } = await renderCard({
       id: 42,
       start_date: null,
       end_date: null,
     });
 
-    // Name, entry and exit are all missing, so the placeholder repeats.
     expect(getAllByText('—').length).toBeGreaterThan(0);
     expect(getByText('Entry: —')).toBeTruthy();
     expect(getByText('Exit: —')).toBeTruthy();
-    expect(queryByText(/Agency:/)).toBeNull();
   });
 
   it('falls back to raw values for unparseable dates', async () => {
