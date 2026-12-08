@@ -29,7 +29,7 @@ import {
 import { useApplyNoteLinksHmis } from '../utils/useApplyNoteLinksHmis';
 import {
   ClarityNoteBodyHmis,
-  hasClarityNoteBodyHmis,
+  getClarityNoteBodyHmis,
 } from './ClarityNoteBodyHmis';
 import { PendingAttachBannerHmis } from './PendingAttachBannerHmis';
 
@@ -165,7 +165,7 @@ export function NoteViewHmis(props: TProps) {
   }
 
   const linkages = linkagesData?.hmisNoteLinkages;
-  const hasNoteBody = hasClarityNoteBodyHmis(note?.note ?? '');
+  const noteBody = getClarityNoteBodyHmis(note?.note ?? '');
   const street = linkages?.location?.address?.street;
 
   return (
@@ -184,11 +184,11 @@ export function NoteViewHmis(props: TProps) {
         {!!note.title && <TextBold>{note.title}</TextBold>}
         {!!note.date && <TextRegular size="sm">{note.date}</TextRegular>}
 
-        {hasNoteBody && (
+        {noteBody.hasContent && (
           <View>
             <TextBold mb="xs">Note</TextBold>
             <View style={styles.noteContainer}>
-              <ClarityNoteBodyHmis html={note?.note ?? ''} />
+              <ClarityNoteBodyHmis safeHtml={noteBody.safeHtml} />
             </View>
           </View>
         )}

@@ -5,20 +5,43 @@ import { StyleSheet } from 'react-native';
 import { sanitizeClarityNoteHtmlHmis } from '../../../hmisDirect/utils/clarityNoteHtmlHmis';
 import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
 
-/** Whether Clarity's HTML has anything visible after sanitization. */
-export function hasClarityNoteBodyHmis(html: string): boolean {
-  return stripHtml(sanitizeClarityNoteHtmlHmis(html)).trim().length > 0;
+/** The sanitized body and whether it has anything visible. */
+export function getClarityNoteBodyHmis(html: string): {
+  hasContent: boolean;
+  safeHtml: string;
+} {
+  const safeHtml = sanitizeClarityNoteHtmlHmis(html);
+
+  return {
+    hasContent: stripHtml(safeHtml).trim().length > 0,
+    safeHtml,
+  };
 }
 
-/** Renders Clarity's note HTML through the app's sanitization boundary. */
-export function ClarityNoteBodyHmis({ html }: { html: string }) {
-  const safeHtml = useMemo(() => sanitizeClarityNoteHtmlHmis(html), [html]);
+/** Whether Clarity's HTML has anything visible after sanitization. */
+export function hasClarityNoteBodyHmis(html: string): boolean {
+  return getClarityNoteBodyHmis(html).hasContent;
+}
 
-  if (!hasClarityNoteBodyHmis(html)) return null;
+type TClarityNoteBodyProps = {
+  /** Raw Clarity HTML; sanitized here. */
+  html?: string;
+  /** Already-sanitized HTML, when the caller needed the gate as well. */
+  safeHtml?: string;
+};
+
+/** Renders Clarity's note HTML through the app's sanitization boundary. */
+export function ClarityNoteBodyHmis({ html, safeHtml }: TClarityNoteBodyProps) {
+  const resolvedHtml = useMemo(
+    () => safeHtml ?? sanitizeClarityNoteHtmlHmis(html ?? ''),
+    [html, safeHtml],
+  );
+
+  if (!resolvedHtml) return null;
 
   return (
     <EnrichedText selectable style={styles.body}>
-      {safeHtml}
+      {resolvedHtml}
     </EnrichedText>
   );
 }
