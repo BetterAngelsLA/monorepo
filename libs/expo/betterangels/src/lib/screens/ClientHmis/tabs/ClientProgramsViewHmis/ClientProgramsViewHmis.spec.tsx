@@ -6,6 +6,17 @@ import { ClientProgramsViewHmis } from './ClientProgramsViewHmis';
 const mocks = vi.hoisted(() => ({
   showModalScreen: vi.fn(),
   refetch: vi.fn(),
+  items: [
+    {
+      id: 591,
+      start_date: '2026-12-08',
+      end_date: null,
+      program: {
+        name: 'Housing Program 01',
+        template: { exit_screen: 259 },
+      },
+    },
+  ],
 }));
 
 vi.mock('../../../../providers', () => ({
@@ -14,7 +25,7 @@ vi.mock('../../../../providers', () => ({
 
 vi.mock('../../../../hmisDirect/hooks', () => ({
   useClientProgramsHmis: () => ({
-    data: { items: [] },
+    data: { items: mocks.items },
     debugInfo: null,
     error: null,
     isFetching: false,
@@ -34,33 +45,55 @@ vi.mock('../../HmisEmptyState', () => ({
 
 vi.mock('../../../../ui-components/InfiniteList/FocusedInfiniteList', () => ({
   FocusedInfiniteList: ({
+    data,
+    renderItem,
     ListEmptyComponent,
   }: {
+    data: unknown[];
+    renderItem: (item: unknown) => React.ReactNode;
     ListEmptyComponent: React.ReactNode;
-  }) => ListEmptyComponent,
+  }) => (data.length ? data.map(renderItem) : ListEmptyComponent),
 }));
 
 vi.mock('./components', () => ({
-  ProgramCard: () => null,
+  ProgramCard: ({
+    item,
+    onPress,
+  }: {
+    item: (typeof mocks.items)[number];
+    onPress: (item: (typeof mocks.items)[number]) => void;
+  }) => (
+    <Pressable
+      accessibilityRole="button"
+      testID={`program-${item.id}`}
+      onPress={() => onPress(item)}
+    >
+      <Text>{item.program?.name}</Text>
+    </Pressable>
+  ),
 }));
 
 vi.mock('./ProgramFormModalHmis', () => ({
   ProgramFormModalHmis: () => null,
 }));
 
+vi.mock('./ExitProgramModalHmis', () => ({
+  ExitProgramModalHmis: () => null,
+}));
+
+vi.mock('./ProgramDetailModalHmis', () => ({
+  ProgramDetailModalHmis: () => null,
+}));
+
 vi.mock('@monorepo/expo/shared/ui-components', () => ({
-  Button: ({
-    title,
+  IconButton: ({
     onPress,
     testID,
   }: {
-    title: string;
     onPress: () => void;
     testID?: string;
   }) => (
-    <Pressable accessibilityRole="button" testID={testID} onPress={onPress}>
-      <Text>{title}</Text>
-    </Pressable>
+    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} />
   ),
   TextBold: ({ children }: { children: React.ReactNode }) => (
     <Text>{children}</Text>
@@ -72,11 +105,50 @@ vi.mock('@monorepo/expo/shared/ui-components', () => ({
 
 vi.mock('@monorepo/expo/shared/icons', () => ({
   FolderIcon: () => null,
+  PlusIcon: () => null,
 }));
 
 describe('ClientProgramsViewHmis', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('opens the exit modal from the program detail', async () => {
+    vi.useFakeTimers();
+    const view = await render(
+      <ClientProgramsViewHmis hmisClientId="client-1" />,
+    );
+
+    fireEvent.press(view.getByTestId('program-591'));
+
+    expect(mocks.showModalScreen).toHaveBeenCalledWith(
+      expect.objectContaining({
+        presentation: 'fullScreenModal',
+        title: 'Program',
+      }),
+    );
+
+    const detail = mocks.showModalScreen.mock.calls[0][0].renderContent({
+      close: vi.fn(),
+    });
+    detail.props.onUnenroll();
+    vi.runAllTimers();
+
+    expect(mocks.showModalScreen).toHaveBeenCalledWith(
+      expect.objectContaining({
+        presentation: 'fullScreenModal',
+        title: 'Exit program',
+      }),
+    );
+
+    const exit = mocks.showModalScreen.mock.calls[1][0].renderContent({
+      close: vi.fn(),
+    });
+    expect(exit.props.clientProgram).toBe(mocks.items[0]);
+    expect(exit.props.exitScreenId).toBe(259);
+    exit.props.onExited();
+    expect(mocks.refetch).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it('opens enrollment through the shared modal screen', async () => {

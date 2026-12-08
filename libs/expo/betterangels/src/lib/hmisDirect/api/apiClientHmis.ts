@@ -71,6 +71,20 @@ const FILE_LIST_DEFAULTS: HmisDirectFileListParams = {
   sort: 'name',
 };
 
+/** Exit-form fields plus the client program values the screen needs. */
+const EXIT_FIELDS = [
+  'disablingCondition',
+  'id',
+  'program_date',
+  'name',
+  'added_date',
+  'agency.name',
+  'dateCreated',
+  'dataCollectionStage',
+  'screen_type',
+  'screenValues.*',
+] as const;
+
 /** Programs a client can be enrolled in; `expand=template` carries the screen. */
 const AVAILABLE_PROGRAMS_FIELDS = [
   'id',
@@ -278,6 +292,34 @@ class ApiClient {
   }
 
   /**
+   * The saved enrollment screen values for a client program.
+   *
+   * GET /api1/clients/{id}/client-programs/{clientProgramId}/{screenName}/{screenId}
+   */
+  getClientProgramScreen(
+    clientId: string,
+    clientProgramId: number | string,
+    screenName: string,
+    screenId: number | string,
+  ): Promise<
+    HmisDirectRequestResult<{
+      id: number | string;
+      screenValues?: Record<string, unknown> | null;
+    }>
+  > {
+    return this.transport.get(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-programs/${encodeURIComponent(
+        String(clientProgramId),
+      )}/${encodeURIComponent(screenName)}/${encodeURIComponent(
+        String(screenId),
+      )}?fields=id,screenValues.*`,
+      {},
+    );
+  }
+
+  /**
    * One Clarity screen, including its fields, options and constraints.
    *
    * GET /api1/screens/{screenId}
@@ -314,6 +356,45 @@ class ApiClient {
       {
         fields: '*,screenValues.*',
       },
+    );
+  }
+
+  /**
+   * The empty exit screen Clarity seeds for one enrollment.
+   *
+   * GET /api1/clients/{id}/client-programs/{clientProgramId}/end/empty
+   */
+  getEmptyExit(
+    clientId: string,
+    clientProgramId: number | string,
+  ): Promise<HmisDirectRequestResult<HmisDirectEmptyEnrolment>> {
+    return this.transport.get<HmisDirectEmptyEnrolment>(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-programs/${encodeURIComponent(
+        String(clientProgramId),
+      )}/end/empty?fields=${EXIT_FIELDS.join(',')}&onlyPrint=1`,
+      {},
+    );
+  }
+
+  /**
+   * End a client program enrollment.
+   *
+   * POST /api1/clients/{id}/client-programs/{clientProgramId}/end
+   */
+  endClientProgram(
+    clientId: string,
+    clientProgramId: number | string,
+    screenValues: Record<string, unknown>,
+  ): Promise<HmisDirectRequestResult<unknown>> {
+    return this.transport.mutate(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-programs/${encodeURIComponent(
+        String(clientProgramId),
+      )}/end?fields=clientProgram.end_date,clientProgram.exit.id,enrollment.clientOccupancies.futureDatesOccupanciesDeleted&with_links=0`,
+      { screenValues },
     );
   }
 

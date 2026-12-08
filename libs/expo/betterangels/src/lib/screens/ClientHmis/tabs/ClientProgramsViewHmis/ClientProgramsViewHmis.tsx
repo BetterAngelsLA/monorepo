@@ -1,6 +1,6 @@
-import { FolderIcon } from '@monorepo/expo/shared/icons';
+import { FolderIcon, PlusIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
-import { Button, TextBold } from '@monorepo/expo/shared/ui-components';
+import { IconButton } from '@monorepo/expo/shared/ui-components';
 import { StyleSheet, View } from 'react-native';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { pagePaddingHorizontal } from '../../../../static';
@@ -11,6 +11,8 @@ import { HmisEmptyState } from '../../HmisEmptyState';
 import { hmisEmptyProgramsCopy } from '../../hmisEmptyCopy';
 import { ProgramCard } from './components';
 import { ProgramFormModalHmis } from './ProgramFormModalHmis';
+import { ExitProgramModalHmis } from './ExitProgramModalHmis';
+import { ProgramDetailModalHmis } from './ProgramDetailModalHmis';
 
 const PROGRAMS_ERROR_TITLE = 'HMIS programs failed';
 
@@ -33,6 +35,44 @@ export function ClientProgramsViewHmis(props: TProps) {
   const items = data?.items ?? [];
   const errorMessage = error instanceof Error ? error.message : undefined;
 
+  const openExit = (item: (typeof items)[number]) => {
+    const exitScreenId = item.program?.template?.exit_screen;
+    if (!exitScreenId) return;
+
+    showModalScreen({
+      presentation: 'fullScreenModal',
+      title: 'Exit program',
+      header: { closeLabel: 'Cancel' },
+      renderContent: ({ close }) => (
+        <ExitProgramModalHmis
+          clientHmisId={hmisClientId}
+          clientProgram={item}
+          exitScreenId={exitScreenId}
+          onClose={close}
+          onExited={() => void refetch()}
+        />
+      ),
+    });
+  };
+
+  const openDetails = (item: (typeof items)[number]) => {
+    showModalScreen({
+      presentation: 'fullScreenModal',
+      title: 'Program',
+      header: { closeLabel: 'Done' },
+      renderContent: ({ close }) => (
+        <ProgramDetailModalHmis
+          clientHmisId={hmisClientId}
+          item={item}
+          onUnenroll={() => {
+            close();
+            setTimeout(() => openExit(item), 300);
+          }}
+        />
+      ),
+    });
+  };
+
   return (
     <>
       <DebugRow
@@ -42,9 +82,7 @@ export function ClientProgramsViewHmis(props: TProps) {
       />
 
       <View style={styles.header}>
-        <TextBold size="sm">Programs</TextBold>
-        <Button
-          title="Enroll"
+        <IconButton
           onPress={() =>
             showModalScreen({
               presentation: 'fullScreenModal',
@@ -59,18 +97,21 @@ export function ClientProgramsViewHmis(props: TProps) {
               ),
             })
           }
-          variant="primary"
-          fontSize="sm"
+          variant="secondary"
+          borderColor={Colors.WHITE}
+          accessibilityLabel="enroll in a program"
           accessibilityHint="opens the program enrollment form"
           testID="hmis-programs-enroll"
-        />
+        >
+          <PlusIcon />
+        </IconButton>
       </View>
 
       <FocusedInfiniteList
         data={items}
         keyExtractor={(item) => String(item.id)}
         renderResultsHeader={null}
-        renderItem={(item) => <ProgramCard item={item} />}
+        renderItem={(item) => <ProgramCard item={item} onPress={openDetails} />}
         loading={isFetching}
         error={isError}
         errorTitle={PROGRAMS_ERROR_TITLE}
@@ -94,7 +135,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     paddingHorizontal: Spacings.sm,
     paddingVertical: Spacings.xs,
   },
