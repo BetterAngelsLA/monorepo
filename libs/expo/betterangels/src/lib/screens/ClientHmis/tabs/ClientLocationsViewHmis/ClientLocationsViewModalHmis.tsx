@@ -15,6 +15,7 @@ import type { THmisMapInteraction } from '../../../../state/clientInteractionsMa
 import { HmisNoteLinkagesDocument } from '../../../NotesHmis/graphql/__generated__/noteLinkages.generated';
 import { NoteCardHmis } from '../../../../ui-components';
 import { useHmisNoteLinkagesBulkHmis } from '../../../NotesHmis/useHmisNoteLinkagesBulkHmis';
+import { areLinkagesReady } from './linkagesReady';
 
 function MapNoteCardHmis(props: {
   clientHmisId: string;
@@ -71,10 +72,11 @@ export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
     loading: linkagesLoading,
     error: linkagesError,
   } = useHmisNoteLinkagesBulkHmis(clientHmisId, selectedIds);
-  // Ready once the bulk read has data or failed; a background refetch sets
-  // `loading` again and must not flip every preview back to a single read.
-  const linkagesReady =
-    byNoteId.size > 0 || !!linkagesError || !linkagesLoading;
+  const linkagesReady = areLinkagesReady({
+    hasData: byNoteId.size > 0,
+    hasError: !!linkagesError,
+    loading: linkagesLoading,
+  });
 
   const snapPoints = useMemo(() => [titleHeight], [titleHeight]);
 
