@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react-native';
+import { act, cleanup, render } from '@testing-library/react-native';
 import { ReactNode } from 'react';
 import { View } from 'react-native';
 import { THmisClientProfile } from '../../../../apollo';
@@ -136,6 +136,8 @@ function submit() {
 }
 
 describe('UploadModalHmis', () => {
+  afterEach(cleanup);
+
   beforeEach(() => {
     mocks.startUpload.mockReset();
     mocks.showSnackbar.mockClear();
