@@ -16,7 +16,8 @@ describe('buildUpdateNoteBodyHmis', () => {
       ...base,
       originalBody:
         '<p class="note"><strong>Met</strong> at the shelter.</p><p>Second paragraph.</p>',
-      noteText: '**Met** at the shelter.\n\nSecond paragraph.',
+      noteText:
+        '<p><strong>Met</strong> at the shelter.</p><p>Second paragraph.</p>',
     });
 
     expect(body.clientNote.note).toBe(
@@ -28,7 +29,7 @@ describe('buildUpdateNoteBodyHmis', () => {
     const body = buildUpdateNoteBodyHmis({
       ...base,
       originalBody: '<p>Old body.</p>',
-      noteText: 'New first paragraph.\n\nNew second.',
+      noteText: '<p>New first paragraph.</p><p>New second.</p>',
     });
 
     expect(body.clientNote.note).toBe(
@@ -40,7 +41,7 @@ describe('buildUpdateNoteBodyHmis', () => {
     const body = buildUpdateNoteBodyHmis({
       ...base,
       originalBody: '<p>Old.</p>',
-      noteText: 'R&D <3',
+      noteText: '<p>R&amp;D &lt;3</p>',
     });
 
     expect(body.clientNote.note).toBe('<p>R&amp;D &lt;3</p>');

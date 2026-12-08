@@ -1,7 +1,7 @@
 import { parseDateString } from '@monorepo/shared/scalars';
 import { ServiceRequestTypeEnum, TaskStatusEnum } from '../../../apollo';
 import type { HmisDirectClientNoteItem } from '../../../hmisDirect/api';
-import { clarityHtmlToMarkdownHmis } from '../../../hmisDirect/utils/clarityNoteRichTextHmis';
+import { sanitizeClarityNoteHtmlHmis } from '../../../hmisDirect/utils/clarityNoteHtmlHmis';
 import type { HmisNoteLinkagesQuery } from '../graphql/__generated__/noteLinkages.generated';
 import type {
   ServicesDraft,
@@ -88,7 +88,7 @@ export function noteToFormHmis(
       note.ref_client_program === null || note.ref_client_program === undefined
         ? ''
         : String(note.ref_client_program),
-    note: clarityHtmlToMarkdownHmis(note.note ?? ''),
+    note: sanitizeClarityNoteHtmlHmis(note.note ?? ''),
     location: toLocation(linkages?.location),
     services: toServices(
       linkages?.providedServices,

@@ -1,11 +1,10 @@
-import { markdownToClarityHtmlHmis } from './clarityNoteRichTextHmis';
+import { plainTextToClarityHtmlHmis } from './clarityNoteHtmlHmis';
 
 /**
- * Renders the note editor's Markdown-like text as the HTML Clarity stores.
+ * Plain text (e.g. generated GIRP text) as the HTML Clarity stores.
  *
- * The editor supports a fixed subset (bold, italic, bullet and numbered
- * lists); every tag comes from `markdownToClarityHtmlHmis`, which escapes the
- * user's text. Plain paragraphs keep their previous `<p>` / `<br />` shape.
+ * Authored rich text goes through `sanitizeClarityNoteHtmlHmis` instead; this
+ * helper exists for text sources that have no HTML structure.
  */
 export const toClarityHtmlHmis = (text: string): string =>
-  markdownToClarityHtmlHmis(text);
+  plainTextToClarityHtmlHmis(text);

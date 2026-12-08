@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react-native';
-import type { StyleProp, TextStyle } from 'react-native';
+import { Text } from 'react-native';
 import { ClarityNoteBodyHmis } from './ClarityNoteBodyHmis';
 
 vi.mock('@monorepo/expo/shared/ui-components', async () => {
@@ -7,28 +7,30 @@ vi.mock('@monorepo/expo/shared/ui-components', async () => {
   const { Text } = await import('react-native');
 
   return {
-    TextRegular: ({
-      children,
-      style,
-    }: {
-      children: React.ReactNode;
-      style?: StyleProp<TextStyle>;
-    }) => React.createElement(Text, { style }, children),
+    TextRegular: ({ children }: { children: React.ReactNode }) =>
+      React.createElement(Text, null, children),
+  };
+});
+
+vi.mock('react-native-enriched-html', async () => {
+  const React = await import('react');
+  const { Text } = await import('react-native');
+
+  return {
+    EnrichedText: ({ children }: { children: React.ReactNode }) =>
+      React.createElement(Text, { testID: 'enriched-body' }, children),
   };
 });
 
 describe('ClarityNoteBodyHmis', () => {
-  it('renders bold, italic and lists from Clarity HTML', async () => {
+  it('hands only the permitted HTML subset to the renderer', async () => {
     const view = await render(
-      <ClarityNoteBodyHmis html="<p><strong>Bold</strong> and <em>italic</em></p><ul><li>one</li><li>two</li></ul>" />,
+      <ClarityNoteBodyHmis html='<p onclick="bad()"><b>Bold</b> and <i>italic</i><script>alert(1)</script></p>' />,
     );
 
-    expect(view.getByText('Bold')).toHaveStyle({ fontWeight: '700' });
-    expect(view.getByText('and ')).toBeTruthy();
-    expect(view.getByText('italic')).toHaveStyle({ fontStyle: 'italic' });
-    expect(view.getByText('one')).toBeTruthy();
-    expect(view.getByText('two')).toBeTruthy();
-    expect(view.getAllByText('•', { exact: true })).toHaveLength(2);
+    expect(view.getByTestId('enriched-body').props.children).toBe(
+      '<p><strong>Bold</strong> and <em>italic</em></p>',
+    );
   });
 
   it('renders nothing for empty HTML', async () => {

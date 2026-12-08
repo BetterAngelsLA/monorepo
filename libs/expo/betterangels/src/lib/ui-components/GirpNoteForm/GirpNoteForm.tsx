@@ -11,12 +11,18 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import {
+  EnrichedTextInput,
+  type EnrichedTextInputInstance,
+  type OnChangeStateEvent,
+} from 'react-native-enriched-html';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  prefixMarkdownLine,
-  wrapMarkdownSelection,
-} from '../../hmisDirect/utils/noteEditorMarkdownHmis';
+  plainTextToClarityHtmlHmis,
+  sanitizeClarityNoteHtmlHmis,
+} from '../../hmisDirect/utils/clarityNoteHtmlHmis';
+import { stripHtml } from '../../hmisDirect/utils/stripHtml';
 import { generateGirpNote } from './generateGirpNote';
 
 export type TGirpServiceType = {
@@ -28,7 +34,7 @@ export type TGirpServiceType = {
 };
 
 type TProps = {
-  onDone: (note: string) => void;
+  onDone: (html: string) => void;
   note?: string;
   disabled?: boolean;
   purpose?: string;
@@ -46,42 +52,9 @@ export function GirpNoteForm(props: TProps) {
     disabled,
   } = props;
 
-  const [localNote, setLocalNote] = useState<string>(note || '');
-  const selectionRef = useRef({ start: 0, end: 0 });
-  const inputRef = useRef<TextInput>(null);
-
-  const wrapSelection = (marker: string, placeholder: string) => {
-    const { start, end } = selectionRef.current;
-    const result = wrapMarkdownSelection(
-      localNote,
-      start,
-      end,
-      marker,
-      placeholder,
-    );
-
-    setLocalNote(result.text);
-    selectionRef.current = { start: result.cursor, end: result.cursor };
-    inputRef.current?.setNativeProps({
-      selection: { start: result.cursor, end: result.cursor },
-    });
-    inputRef.current?.focus();
-  };
-
-  const prefixLine = (prefix: string) => {
-    const result = prefixMarkdownLine(
-      localNote,
-      selectionRef.current.start,
-      prefix,
-    );
-
-    setLocalNote(result.text);
-    selectionRef.current = { start: result.cursor, end: result.cursor };
-    inputRef.current?.setNativeProps({
-      selection: { start: result.cursor, end: result.cursor },
-    });
-    inputRef.current?.focus();
-  };
+  const editorRef = useRef<EnrichedTextInputInstance>(null);
+  const [localText, setLocalText] = useState<string>(stripHtml(note ?? ''));
+  const [styleState, setStyleState] = useState<OnChangeStateEvent | null>(null);
 
   const insets = useSafeAreaInsets();
   const bottomOffset = insets.bottom;
@@ -101,7 +74,18 @@ export function GirpNoteForm(props: TProps) {
       requestedServicesList,
     });
 
-    setLocalNote(generated);
+    editorRef.current?.setValue(plainTextToClarityHtmlHmis(generated));
+    setLocalText(generated);
+  }
+
+  async function handleDone() {
+    const html = sanitizeClarityNoteHtmlHmis(
+      (await editorRef.current?.getHTML()) ?? '',
+    );
+
+    if (!stripHtml(html).trim()) return;
+
+    onDone(html);
   }
 
   return (
@@ -115,61 +99,51 @@ export function GirpNoteForm(props: TProps) {
           </TextRegular>
 
           <View style={styles.toolbar}>
-            <Pressable
+            <ToolbarButton
+              label="B"
               accessibilityLabel="Bold"
-              accessibilityHint="wrap the selected text in bold markers"
-              onPress={() => wrapSelection('**', 'bold')}
-              style={styles.toolbarButton}
-            >
-              <TextBold size="sm">B</TextBold>
-            </Pressable>
-            <Pressable
+              active={!!styleState?.bold.isActive}
+              disabled={disabled || !!styleState?.bold.isBlocking}
+              onPress={() => editorRef.current?.toggleBold()}
+              bold
+            />
+            <ToolbarButton
+              label="I"
               accessibilityLabel="Italic"
-              accessibilityHint="wrap the selected text in italic markers"
-              onPress={() => wrapSelection('_', 'italic')}
-              style={styles.toolbarButton}
-            >
-              <TextRegular size="sm" style={styles.italic}>
-                I
-              </TextRegular>
-            </Pressable>
-            <Pressable
+              active={!!styleState?.italic.isActive}
+              disabled={disabled || !!styleState?.italic.isBlocking}
+              onPress={() => editorRef.current?.toggleItalic()}
+              italic
+            />
+            <ToolbarButton
+              label="• List"
               accessibilityLabel="Bullet list"
-              accessibilityHint="start the current line as a bullet"
-              onPress={() => prefixLine('- ')}
-              style={styles.toolbarButton}
-            >
-              <TextRegular size="sm">• List</TextRegular>
-            </Pressable>
-            <Pressable
+              active={!!styleState?.unorderedList.isActive}
+              disabled={disabled || !!styleState?.unorderedList.isBlocking}
+              onPress={() => editorRef.current?.toggleUnorderedList()}
+            />
+            <ToolbarButton
+              label="1. List"
               accessibilityLabel="Numbered list"
-              accessibilityHint="start the current line as a numbered item"
-              onPress={() => prefixLine('1. ')}
-              style={styles.toolbarButton}
-            >
-              <TextRegular size="sm">1. List</TextRegular>
-            </Pressable>
-          </View>
-
-          <View style={{ flexGrow: 1 }}>
-            <TextInput
-              ref={inputRef}
-              editable={!disabled}
-              onSelectionChange={(event) => {
-                selectionRef.current = event.nativeEvent.selection;
-              }}
-              value={localNote}
-              onChangeText={setLocalNote}
-              multiline
-              accessibilityHint="area to write a note"
-              textAlignVertical="top"
-              accessibilityLabel="Note input"
-              style={styles.input}
-              placeholder={
-                'Tap “Generate” to auto-draft a note in GIRP format. When finished, tap Done.”'
-              }
+              active={!!styleState?.orderedList.isActive}
+              disabled={disabled || !!styleState?.orderedList.isBlocking}
+              onPress={() => editorRef.current?.toggleOrderedList()}
             />
           </View>
+
+          <EnrichedTextInput
+            ref={editorRef}
+            editable={!disabled}
+            defaultValue={note || ''}
+            onChangeText={(event) => setLocalText(event.nativeEvent.value)}
+            onChangeState={(event) => setStyleState(event.nativeEvent)}
+            accessibilityLabel="Note input"
+            scrollEnabled={false}
+            placeholder={
+              'Tap “Generate” to auto-draft a note in GIRP format. When finished, tap Done.”'
+            }
+            style={styles.input}
+          />
         </View>
       </KeyboardAwareScrollView>
       <View
@@ -187,30 +161,33 @@ export function GirpNoteForm(props: TProps) {
           shadowRadius: Radiuses.xxs,
         }}
       >
-        <View
-          style={{
-            flex: 1,
-          }}
-        >
+        <View style={{ flex: 1 }}>
           <Button
             disabled={disabled}
             onPress={() => {
-              localNote ? setLocalNote('') : generateNote();
+              if (localText) {
+                editorRef.current?.setValue('');
+                setLocalText('');
+              } else {
+                generateNote();
+              }
             }}
             height="xl"
             accessibilityHint={
-              localNote ? 'Clears GIRP note' : 'Generates GIRP note'
+              localText ? 'Clears GIRP note' : 'Generates GIRP note'
             }
             size="full"
             variant="secondary"
-            title={(!!localNote && 'Clear') || 'Generate'}
+            title={(!!localText && 'Clear') || 'Generate'}
           />
         </View>
 
         <View style={{ flex: 1 }}>
           <Button
-            disabled={disabled || !localNote.trim().length}
-            onPress={() => onDone(localNote.trim())}
+            disabled={disabled || !localText.trim().length}
+            onPress={() => {
+              void handleDone();
+            }}
             height="xl"
             accessibilityHint="clears HMIS input"
             size="full"
@@ -220,6 +197,40 @@ export function GirpNoteForm(props: TProps) {
         </View>
       </View>
     </>
+  );
+}
+
+function ToolbarButton(props: {
+  label: string;
+  accessibilityLabel: string;
+  active: boolean;
+  disabled: boolean;
+  onPress: () => void;
+  bold?: boolean;
+  italic?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityLabel={props.accessibilityLabel}
+      accessibilityHint="format the note"
+      accessibilityState={{ disabled: props.disabled, selected: props.active }}
+      disabled={props.disabled}
+      onPress={props.onPress}
+      style={[
+        styles.toolbarButton,
+        props.active && styles.toolbarButtonActive,
+        props.disabled && styles.toolbarButtonDisabled,
+      ]}
+    >
+      <TextRegular
+        size="sm"
+        style={
+          props.bold ? styles.bold : props.italic ? styles.italic : undefined
+        }
+      >
+        {props.label}
+      </TextRegular>
+    </Pressable>
   );
 }
 
@@ -234,8 +245,8 @@ const styles = StyleSheet.create({
     gap: Spacings.xs,
   },
   toolbarButton: {
-    minWidth: 40,
-    minHeight: 36,
+    minWidth: 44,
+    minHeight: 40,
     paddingHorizontal: Spacings.xs,
     alignItems: 'center',
     justifyContent: 'center',
@@ -244,11 +255,22 @@ const styles = StyleSheet.create({
     borderRadius: Radiuses.xs,
     backgroundColor: Colors.WHITE,
   },
+  toolbarButtonActive: {
+    borderColor: Colors.PRIMARY,
+    backgroundColor: Colors.PRIMARY_EXTRA_LIGHT,
+  },
+  toolbarButtonDisabled: {
+    opacity: 0.5,
+  },
+  bold: {
+    fontWeight: '700',
+  },
   italic: {
     fontStyle: 'italic',
   },
   input: {
     flex: 1,
+    minHeight: 260,
     padding: Spacings.sm,
     fontFamily: 'Poppins-Regular',
     fontSize: FontSizes.md.fontSize,
@@ -257,7 +279,5 @@ const styles = StyleSheet.create({
     borderColor: Colors.NEUTRAL_LIGHT,
     borderWidth: 1,
     borderRadius: Radiuses.xs,
-    alignItems: 'center',
-    flexDirection: 'row',
   },
 });

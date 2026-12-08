@@ -1,4 +1,4 @@
-import { toClarityHtmlHmis } from '../../../hmisDirect/utils/toClarityHtmlHmis';
+import { sanitizeClarityNoteHtmlHmis } from '../../../hmisDirect/utils/clarityNoteHtmlHmis';
 
 export type TCreateNoteFields = {
   title: string;
@@ -20,7 +20,7 @@ export function buildCreateNoteBodyHmis(
 ) {
   return {
     title: fields.title,
-    note: toClarityHtmlHmis(fields.note),
+    note: sanitizeClarityNoteHtmlHmis(fields.note),
     date: fields.date,
     ref_client_program: clientProgramId ?? null,
     category: { code: 1 },
