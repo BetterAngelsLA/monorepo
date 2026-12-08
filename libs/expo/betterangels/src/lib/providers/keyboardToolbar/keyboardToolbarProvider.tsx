@@ -11,6 +11,7 @@ type Props = { children: ReactNode };
 export default function KeyboardToolbarProvider({ children }: Props) {
   const [openSeq, setOpenSeq] = useState(0); // used to force remount
   const [toolbarContent, setToolbarContent] = useState<ReactNode>(null);
+
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -29,9 +30,7 @@ export default function KeyboardToolbarProvider({ children }: Props) {
       {children}
 
       <KeyboardToolbar insets={insets} key={openSeq}>
-        {toolbarContent ? (
-          <KeyboardToolbar.Content>{toolbarContent}</KeyboardToolbar.Content>
-        ) : null}
+        <KeyboardToolbar.Content>{toolbarContent}</KeyboardToolbar.Content>
         <KeyboardToolbar.Done />
       </KeyboardToolbar>
     </KeyboardToolbarContentContext.Provider>

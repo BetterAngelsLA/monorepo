@@ -61,12 +61,6 @@ export function GirpNoteForm(props: TProps) {
   const setKeyboardToolbarContent = useKeyboardToolbarContent();
 
   useEffect(() => {
-    const focus = setTimeout(() => editorRef.current?.focus(), 300);
-
-    return () => clearTimeout(focus);
-  }, []);
-
-  useEffect(() => {
     setKeyboardToolbarContent(
       <View style={styles.toolbar}>
         <ToolbarButton
@@ -153,7 +147,6 @@ export function GirpNoteForm(props: TProps) {
 
           <EnrichedTextInput
             ref={editorRef}
-            autoFocus
             editable={!disabled}
             defaultValue={note || ''}
             onChangeText={(event) => setLocalText(event.nativeEvent.value)}

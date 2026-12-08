@@ -143,6 +143,11 @@ export function NoteViewHmis(props: TProps) {
     });
   }, [clientHmisId, noteHmisId, navigation, router]);
 
+  const noteBody = useMemo(
+    () => sanitizeClarityNoteHtmlHmis(note?.note ?? ''),
+    [note?.note],
+  );
+
   // Gate on the states, not on the element: an element is always truthy, so
   // testing it would return the component on every render and the note below
   // would never mount.
@@ -163,10 +168,6 @@ export function NoteViewHmis(props: TProps) {
   }
 
   const linkages = linkagesData?.hmisNoteLinkages;
-  const noteBody = useMemo(
-    () => sanitizeClarityNoteHtmlHmis(note.note ?? ''),
-    [note.note],
-  );
   const street = linkages?.location?.address?.street;
 
   return (
