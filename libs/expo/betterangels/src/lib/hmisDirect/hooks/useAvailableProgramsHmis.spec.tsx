@@ -9,19 +9,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../api', () => ({
   ErrorHmisDirect: class ErrorHmisDirect extends Error {},
-  fetchAllPagesHmisDirect: async (
-    fetchPage: (page: number) => Promise<any>,
-  ) => {
-    const first = await fetchPage(1);
-    const items = [...first.data.items];
-
-    if (first.data._links?.next) {
-      const next = await fetchPage(2);
-      items.push(...next.data.items);
-    }
-
-    return items;
-  },
   HMIS_QUERY_KEY_ROOT: 'hmisDirect',
   HMIS_QUERY_STALE_TIME_MS: 0,
 }));

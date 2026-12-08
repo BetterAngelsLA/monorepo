@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   ErrorHmisDirect,
-  fetchAllPagesHmisDirect,
   HMIS_QUERY_KEY_ROOT,
   type HmisDirectRequestDebugInfo,
   HMIS_QUERY_STALE_TIME_MS,
 } from '../api';
+import { fetchAllPagesHmisDirect } from '../api/fetchAllPagesHmisDirect';
 import { useHmisApiClient } from './useHmisApiClient';
 
 export const getAvailableProgramsHmisQueryKey = (

@@ -9,6 +9,7 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigation } from 'expo-router';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -59,6 +60,7 @@ const inputKind = (field: HmisDirectScreenField): THmisFieldKind =>
 /** The direct Clarity enrollment workflow: program, screen and write. */
 export function ProgramFormModalHmis(props: TProps) {
   const { clientHmisId, onClose, onEnrolled } = props;
+  const navigation = useNavigation();
   const { apiClient } = useHmisApiClient();
   const { showSnackbar } = useSnackbar();
 
@@ -77,6 +79,7 @@ export function ProgramFormModalHmis(props: TProps) {
   );
 
   const [programHmisId, setProgramHmisId] = useState<number | null>(null);
+  const allowCloseRef = useRef(false);
   const [answers, setAnswers] = useState<
     Record<string, THmisProgramAnswer | undefined>
   >({});
@@ -93,6 +96,20 @@ export function ProgramFormModalHmis(props: TProps) {
     error: formError,
   } = useProgramEnrolmentFormHmis(clientHmisId, selected);
 
+  const formMatchesSelected =
+    !!selected && !!form && form.screen.id === selected.template?.enroll_screen;
+  const currentForm = formMatchesSelected ? form : null;
+
+  useEffect(() => {
+    if (!submitting) return;
+
+    return navigation.addListener('beforeRemove', (event) => {
+      if (!allowCloseRef.current) {
+        event.preventDefault();
+      }
+    });
+  }, [navigation, submitting]);
+
   useEffect(() => {
     if (programHmisId !== null || programs.length === 0) {
       return;
@@ -102,13 +119,13 @@ export function ProgramFormModalHmis(props: TProps) {
   }, [programs, programHmisId]);
 
   useEffect(() => {
-    if (!form || programHmisId === null) {
+    if (!currentForm || programHmisId === null) {
       return;
     }
 
     // A refetch of the same program/screen must not throw away edits. A new
     // program (even one reusing the same screen) gets a fresh seed.
-    const formKey = `${programHmisId}:${form.screen.id}`;
+    const formKey = `${programHmisId}:${currentForm.screen.id}`;
 
     if (seededFormRef.current === formKey) {
       return;
@@ -116,21 +133,24 @@ export function ProgramFormModalHmis(props: TProps) {
 
     seededFormRef.current = formKey;
     setAnswers(
-      initialAnswers(form.screen.screenFields, form.emptyScreenValues),
+      initialAnswers(
+        currentForm.screen.screenFields,
+        currentForm.emptyScreenValues,
+      ),
     );
     setSubmitError(null);
-  }, [form, programHmisId]);
+  }, [currentForm, programHmisId]);
 
   const values = useMemo(
-    () => ({ ...(form?.emptyScreenValues ?? {}), ...answers }),
-    [form, answers],
+    () => ({ ...(currentForm?.emptyScreenValues ?? {}), ...answers }),
+    [currentForm, answers],
   );
 
   const items = useMemo<TFormItem[]>(() => {
     const built: TFormItem[] = [];
     let section: HmisDirectScreenField | null = null;
 
-    for (const field of form?.screen.screenFields ?? []) {
+    for (const field of currentForm?.screen.screenFields ?? []) {
       const name = field.field?.name?.trim();
 
       if (
@@ -159,14 +179,14 @@ export function ProgramFormModalHmis(props: TProps) {
     }
 
     return built;
-  }, [form, values]);
+  }, [currentForm, values]);
 
   const setAnswer = (name: string, value: THmisProgramAnswer) => {
     setAnswers((current) => ({ ...current, [name]: value }));
   };
 
   const submit = async () => {
-    if (!selected || !form) {
+    if (!selected || !currentForm) {
       return;
     }
 
@@ -176,8 +196,8 @@ export function ProgramFormModalHmis(props: TProps) {
     try {
       const payload = buildHmisEnrolmentPayload({
         programId: selected.id,
-        screenFields: form.screen.screenFields,
-        emptyScreenValues: form.emptyScreenValues,
+        screenFields: currentForm.screen.screenFields,
+        emptyScreenValues: currentForm.emptyScreenValues,
         answers,
       });
 
@@ -187,6 +207,7 @@ export function ProgramFormModalHmis(props: TProps) {
         message: `Enrolled in ${selected.name}.`,
         type: 'success',
       });
+      allowCloseRef.current = true;
       onClose();
 
       // The write happened; a refetch failure is not an enrollment failure.
@@ -321,7 +342,7 @@ export function ProgramFormModalHmis(props: TProps) {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        {(loadingPrograms || loadingForm) && !form && (
+        {(loadingPrograms || loadingForm) && !currentForm && (
           <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
             Loading programs…
           </TextRegular>
@@ -406,7 +427,7 @@ export function ProgramFormModalHmis(props: TProps) {
           </TextRegular>
         )}
 
-        {!!selected && !!form && (
+        {!!selected && !!currentForm && (
           <Button
             title="Enroll"
             onPress={submit}

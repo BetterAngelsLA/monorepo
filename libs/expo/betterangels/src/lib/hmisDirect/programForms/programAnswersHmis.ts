@@ -28,10 +28,11 @@ export const answerFromClarity = (
 
   switch (fieldKind(field)) {
     case 'date': {
-      const raw = String(value);
-      const date = /^\d{4}-\d{2}-\d{2}$/.test(raw)
-        ? new Date(`${raw}T00:00:00`)
-        : new Date(raw);
+      if (typeof value !== 'string') return undefined;
+
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
+        ? new Date(`${value}T00:00:00`)
+        : new Date(value);
 
       return Number.isNaN(date.getTime()) ? undefined : date;
     }
@@ -59,11 +60,9 @@ export const initialAnswers = (
       continue;
     }
 
-    const answer = answerFromClarity(field, values[name]);
-
-    if (answer !== undefined) {
-      answers[name] = answer;
-    }
+    // Keep the answer key set complete for this screen; absent seeds are
+    // explicit cleared values, not missing constraint inputs.
+    answers[name] = answerFromClarity(field, values[name]) ?? null;
   }
 
   return answers;
