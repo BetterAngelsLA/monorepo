@@ -2,21 +2,19 @@ import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { TextRegular } from '@monorepo/expo/shared/ui-components';
 import { formatScalarDate } from '@monorepo/shared/scalars';
 import { Pressable, StyleSheet } from 'react-native';
-import { InteractionListHmisQuery } from '../InteractionListHmis/__generated__/interactionListHmis.generated';
 import NoteCardBylineHmis from './NoteCardBylineHmis';
-import NoteCardClientHmis from './NoteCardClientHmis';
 import NoteCardHeaderHmis from './NoteCardHeaderHmis';
 import NoteCardServicesHmis from './NoteCardServicesHmis';
+import { THmisNoteCard } from './types';
 
 interface INoteCardProps {
-  hmisNote: InteractionListHmisQuery['hmisNotes']['results'][number];
-  variant: 'interactions' | 'clientProfile';
+  hmisNote: THmisNoteCard;
   hasBorder?: boolean;
   onPress?: () => void;
 }
 
 export default function NoteCardHmis(props: INoteCardProps) {
-  const { hmisNote, variant, hasBorder, onPress } = props;
+  const { hmisNote, hasBorder, onPress } = props;
   const date = formatScalarDate(hmisNote.date, 'MM/dd/yyyy');
 
   return (
@@ -36,13 +34,15 @@ export default function NoteCardHmis(props: INoteCardProps) {
       ]}
     >
       {!!hmisNote.title && <NoteCardHeaderHmis purpose={hmisNote.title} />}
-      {variant === 'interactions' && (
-        <NoteCardClientHmis clientProfile={hmisNote.hmisClientProfile} />
-      )}
       <NoteCardBylineHmis createdBy={hmisNote.createdBy} />
       {(!!hmisNote.providedServices?.length ||
         !!hmisNote.requestedServices?.length) && (
         <NoteCardServicesHmis note={hmisNote} />
+      )}
+      {!!hmisNote.bodyText && (
+        <TextRegular size="sm" numberOfLines={3}>
+          {hmisNote.bodyText}
+        </TextRegular>
       )}
       {!!date && <TextRegular size="sm">{date}</TextRegular>}
     </Pressable>

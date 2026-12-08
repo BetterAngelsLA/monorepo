@@ -1,3 +1,4 @@
+import { ReactNode } from 'react';
 import BottomActions from '../BottomActions';
 import TextButton from '../TextButton';
 
@@ -8,6 +9,8 @@ export type TFormButtons = {
   onLeftBtnClick?: () => void;
   leftBtnLabel?: string;
   accessibilityHint?: string;
+  /** Replace the default Cancel button, e.g. with a discard confirmation. */
+  cancel?: ReactNode;
 };
 
 export function FormButtons(props: TFormButtons) {
@@ -18,6 +21,7 @@ export function FormButtons(props: TFormButtons) {
     onLeftBtnClick,
     onSubmit,
     accessibilityHint = 'cancel',
+    cancel,
   } = props;
 
   if (!onSubmit) {
@@ -30,13 +34,15 @@ export function FormButtons(props: TFormButtons) {
       submitTitle={submitTitle}
       onSubmit={onSubmit}
       cancel={
-        <TextButton
-          disabled={disabled}
-          onPress={onLeftBtnClick}
-          fontSize="sm"
-          accessibilityHint={accessibilityHint}
-          title={leftBtnLabel}
-        />
+        cancel ?? (
+          <TextButton
+            disabled={disabled}
+            onPress={onLeftBtnClick}
+            fontSize="sm"
+            accessibilityHint={accessibilityHint}
+            title={leftBtnLabel}
+          />
+        )
       }
     />
   );

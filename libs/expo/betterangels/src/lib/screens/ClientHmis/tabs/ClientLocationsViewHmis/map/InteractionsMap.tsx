@@ -1,3 +1,4 @@
+import { Spacings } from '@monorepo/expo/shared/static';
 import {
   IMapClusterManager,
   LoadingView,
@@ -11,12 +12,14 @@ import {
   regionDeltaMap,
   useClusters,
 } from '@monorepo/expo/shared/ui-components';
-import { useCallback, useMemo, useRef } from 'react';
-import { StyleSheet } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Region } from 'react-native-maps';
 import { useSnackbar } from '../../../../../hooks';
 import { useClientInteractionsMapStateHmis } from '../../../../../state';
 import { EmptyState } from '../EmptyState';
+import { LocationsDatesIncompleteNotice } from './LocationsDatesIncompleteNotice';
+import { LocationsTruncatedNotice } from './LocationsTruncatedNotice';
 import { useInteractionPointFeatures } from './hooks/useInteractionPointFeatures';
 import { useInteractionsMapRegion } from './hooks/useInteractionsMapRegion';
 import { TClusterInteraction } from './types';
@@ -39,19 +42,25 @@ const interactionsClusterOptions: IMapClusterManager = {
 };
 
 type TProps = {
-  clientProfileId: string;
+  clientHmisId: string;
 };
 
 export function InteractionsMap(props: TProps) {
-  const { clientProfileId } = props;
+  const { clientHmisId } = props;
 
   const mapRef = useRef<TMapView | null>(null);
   const { showSnackbar } = useSnackbar();
   const [_mapState, setMapState] = useClientInteractionsMapStateHmis();
 
   // 1. Pull data
-  const { pointFeatures, loading, error, interactions } =
-    useInteractionPointFeatures(clientProfileId);
+  const {
+    pointFeatures,
+    loading,
+    error,
+    interactions,
+    truncated,
+    datesIncomplete,
+  } = useInteractionPointFeatures(clientHmisId);
 
   // 2. Derive clusters
   const {
@@ -96,16 +105,20 @@ export function InteractionsMap(props: TProps) {
     [],
   );
 
+  useEffect(() => {
+    if (!error) return;
+
+    showSnackbar({
+      message: 'Sorry, we could not load the interactions. Please try again.',
+      type: 'error',
+    });
+  }, [error, showSnackbar]);
+
   if (loading) {
     return <LoadingView />;
   }
 
   if (error) {
-    showSnackbar({
-      message: 'Sorry, we could not load the interactions. Please try again.',
-      type: 'error',
-    });
-
     return null;
   }
 
@@ -190,34 +203,44 @@ export function InteractionsMap(props: TProps) {
   }
 
   return (
-    <MapViewport
-      ref={mapRef}
-      enableUserLocation={true}
-      style={styles.map}
-      provider="google"
-      initialRegion={mapRegion}
-      onRegionChangeComplete={onRegionChangeComplete}
-      onMapReady={() => {
-        updateClustersForRegion(mapRegion);
-      }}
-    >
-      <MapClusters
-        mapRef={mapRef}
-        clusters={clusters}
-        clusterRenderer={renderClusterIconFn}
-        pointRenderer={renderPointWithLabel}
-        onClusterPress={onClusterPress}
-        onPointPress={(p) => {
-          console.log('PRESS POINT: ', p.properties.id);
-          onMarkerPress(p.properties.id);
+    <View style={styles.container}>
+      {truncated && <LocationsTruncatedNotice />}
+      {datesIncomplete && <LocationsDatesIncompleteNotice />}
+      <MapViewport
+        ref={mapRef}
+        enableUserLocation={true}
+        style={styles.map}
+        provider="google"
+        initialRegion={mapRegion}
+        onRegionChangeComplete={onRegionChangeComplete}
+        onMapReady={() => {
+          updateClustersForRegion(mapRegion);
         }}
-      />
-    </MapViewport>
+      >
+        <MapClusters
+          mapRef={mapRef}
+          clusters={clusters}
+          clusterRenderer={renderClusterIconFn}
+          pointRenderer={renderPointWithLabel}
+          onClusterPress={onClusterPress}
+          onPointPress={(p) => {
+            onMarkerPress(p.properties.id);
+          }}
+        />
+      </MapViewport>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
   map: {
     flex: 1,
+  },
+  notice: {
+    paddingHorizontal: Spacings.sm,
+    paddingVertical: Spacings.xxs,
   },
 });

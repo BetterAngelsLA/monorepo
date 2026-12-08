@@ -57,8 +57,11 @@ export interface HmisDirectClientSearchItem {
   fullName?: string | null;
   alias?: string | null;
   birth_date?: string | null;
+  /** Clarity's older name for the same column; their app checks both. */
+  dob?: string | null;
   age?: number | null;
-  name_suffix?: string | null;
+  /** Clarity's name-suffix ordinal; some hosts return the label instead. */
+  name_suffix?: number | string | null;
   unique_identifier?: string | null;
 }
 
@@ -123,6 +126,8 @@ export interface HmisDirectClientProgramCategory {
 /** `program` block of a client program entry. */
 export interface HmisDirectClientProgramInfo {
   name?: string | null;
+  /** 1 when the program accepts notes; 0 or absent when it does not. */
+  enable_notes?: number | boolean | null;
   agency?: HmisDirectNameRef | null;
   category?: HmisDirectClientProgramCategory | null;
 }
@@ -192,7 +197,7 @@ export interface GetClientProgramsResponseHmisDirect {
  *
  * Enum-ish values (`gender`, `race_ethnicity`, `veteran`, `name_suffix`) come
  * back as the ordinal codes from the HMIS data model, not labels — see
- * `enumOrdinalMapsHmisDirect` in the adapters.
+ * `enumOrdinalMapsHmis` in the adapters.
  */
 export interface HmisDirectClientScreenValues {
   age?: number | null;
@@ -269,3 +274,67 @@ export interface HmisDirectRequestResult<T> {
   data: T;
   debugInfo: HmisDirectRequestDebugInfo;
 }
+
+/**
+ * A client note as Clarity returns it.
+ *
+ * ``note`` is HTML (``<p>...</p>``), not plain text, and the author is only a
+ * ``ref_user`` id — the response carries no name. Verified against the
+ * sandbox.
+ */
+export interface HmisDirectClientNoteItem {
+  id: number | string;
+  title?: string | null;
+  date?: string | null;
+  note?: string | null;
+  ref_user?: number | string | null;
+  ref_client_program?: number | string | null;
+  added_date?: string | null;
+  last_updated?: string | null;
+}
+
+/** Narrowing for the client-notes call: which page, and which fields. */
+export interface GetClientNotesPayloadHmisDirect {
+  fields?: string[];
+  /** 1-based page number, as Clarity's `_meta.current_page` reports it. */
+  page?: number;
+}
+
+export interface GetClientNotesResponseHmisDirect {
+  items: HmisDirectClientNoteItem[];
+  _meta?: HmisDirectPaginationMeta;
+  _links?: Record<string, unknown>;
+}
+
+/** Query parameters for Clarity's file metadata lists. */
+export interface HmisDirectFileListParams {
+  page?: string;
+  per_page?: string;
+  fields?: string;
+  sort?: string;
+}
+
+export interface HmisDirectListResponse<T> {
+  items: T[];
+  _links?: Record<string, unknown> | null;
+  _meta?: HmisDirectPaginationMeta;
+}
+
+/** The `{ client, screenValues }` envelope Clarity's write endpoints take. */
+export type TClientWritePayloadHmisDirect = {
+  client: Record<string, unknown>;
+  screenValues: Record<string, unknown>;
+};
+
+/** A create also names the response fields it wants back. */
+export type TCreateClientPayloadHmisDirect = TClientWritePayloadHmisDirect & {
+  fields: string;
+};
+
+export type TUpdateClientPayloadHmisDirect = TClientWritePayloadHmisDirect;
+
+export type TClientProgramEnrolmentHmisDirect = {
+  programId: number;
+  sex: number;
+  screenValues: Record<string, unknown>;
+};

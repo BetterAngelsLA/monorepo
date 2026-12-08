@@ -1,0 +1,15 @@
+mutation UpsertHmisNoteLocationHmis($data: HmisNoteLocationInput!) {
+  upsertHmisNoteLocation(data: $data) {
+    ... on LocationType {
+      id
+      point
+    }
+    ... on OperationInfo {
+      messages {
+        kind
+        field
+        message
+      }
+    }
+  }
+}

@@ -1,333 +1,257 @@
-import { CombinedGraphQLErrors } from '@apollo/client';
-import { useMutation, useQuery } from '@apollo/client/react';
+import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Button,
   DeleteModal,
   Form,
-  LoadingView,
+  TextBold,
+  TextRegular,
 } from '@monorepo/expo/shared/ui-components';
-import { parseDateString } from '@monorepo/shared/scalars';
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
-import { ServiceRequestTypeEnum } from '../../../apollo';
-import { extractExtensionFieldErrors } from '../../../apollo/graphql/response/extractExtensionFieldErrors';
-import { applyManualFormErrors } from '../../../errors';
-import { normalizeService } from '../../../helpers';
 import { useSnackbar } from '../../../hooks';
-import { InteractionListHmisDocument } from '../../../ui-components/InteractionListHmis/__generated__/interactionListHmis.generated';
 import {
-  DEFAULT_PAGINATION_LIMIT,
-  DEFAULT_QUERY_ORDER,
-} from '../../../ui-components/InteractionListHmis/constants';
-import { ClientViewTabEnum } from '../../Client/clientViewTab';
-
+  HMIS_QUERY_KEY_ROOT,
+  isAuthErrorHmisDirect,
+} from '../../../hmisDirect/api';
+import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
 import {
-  CreateServiceRequestHmisDocument,
-  RemoveServiceRequestHmisDocument,
-} from '../NoteCreateHmis/__generated__/ServiceRequestHmis.generated';
-import { UpdateNoteLocationHmisDocument } from '../NoteCreateHmis/__generated__/updateNoteLocationHmis.generated';
+  useClientNoteHmis,
+  useHmisApiClient,
+  useHmisRelink,
+} from '../../../hmisDirect/hooks';
+import { HmisNoteLinkagesDocument } from '../graphql/__generated__/noteLinkages.generated';
+import { NoteHmisLoadState } from '../NoteHmisLoadState';
+import { clearPendingAttachHmis } from '../pendingAttachHmis';
+import { UnlinkHmisNoteDocument } from '../graphql/__generated__/unlinkHmisNote.generated';
 import {
-  NoteFormFieldNamesHmis,
   NoteFormHmis,
   NoteFormSchemaHmis,
   NoteFormSchemaOutputHmis,
   TNoteFormInputsHmis,
-  TNoteFormOutputsHmis,
-  noteFormEmptyStateHmis,
 } from '../NoteFormHmis';
-import splitBucket, { TBucket } from '../utils/splitBucket';
-import { useApplyTasks } from '../utils/useApplyTasks';
-import { HmisNoteDocument } from './__generated__/getClientNoteHmis.generated';
+import { getNoteFormEmptyStateHmis } from '../NoteFormHmis/formSchema';
 import {
-  DeleteNoteHmisDocument,
-  UpdateNoteHmisDocument,
-} from './__generated__/updateClientNoteHmis.generated';
+  SERVICE_REQUEST_TYPES_HMIS,
+  useApplyNoteLinksHmis,
+} from '../utils/useApplyNoteLinksHmis';
+import {
+  buildUpdateNoteBodyHmis,
+  deleteNoteWithUnlinkHmis,
+} from './noteEditActionsHmis';
+import { shouldBlockNoteEditHmis } from './noteEditLoadStateHmis';
+import { noteToFormHmis, sameLocationHmis } from './noteToFormHmis';
 
 type TProps = {
-  id: string;
-  clientId: string;
-  arrivedFrom?: string;
-  onSuccess?: () => void;
+  clientHmisId: string;
+  noteHmisId: string;
 };
 
 export function NoteEditHmis(props: TProps) {
-  const { id, clientId } = props;
+  const { clientHmisId, noteHmisId } = props;
+
   const router = useRouter();
   const { showSnackbar } = useSnackbar();
-
-  const [updateHmisNoteMutation] = useMutation(UpdateNoteHmisDocument);
-  const [updateHmisNoteLocation] = useMutation(UpdateNoteLocationHmisDocument);
-  const [deleteService] = useMutation(RemoveServiceRequestHmisDocument);
-  const [createServiceRequest] = useMutation(CreateServiceRequestHmisDocument);
-  const [deleteHmisNote] = useMutation(DeleteNoteHmisDocument, {
-    refetchQueries: [
-      {
-        query: InteractionListHmisDocument,
-        variables: {
-          filters: { hmisClientProfile: clientId },
-          pagination: { offset: 0, limit: DEFAULT_PAGINATION_LIMIT },
-          ordering: DEFAULT_QUERY_ORDER,
-        },
-      },
-    ],
-  });
-  const { applyTasks } = useApplyTasks();
-
-  async function deleteHmisNoteFunction() {
-    try {
-      await deleteHmisNote({
-        variables: {
-          id,
-        },
-      });
-      router.dismissTo(
-        `/client/${clientId}?activeTab=${ClientViewTabEnum.Interactions}`,
-      );
-    } catch (err) {
-      console.error(err);
-
-      showSnackbar({
-        message: 'Failed to delete note.',
-        type: 'error',
-      });
-    }
-  }
-
-  async function applyBucket(
-    id: string,
-    type: ServiceRequestTypeEnum,
-    bucket: TBucket | undefined,
-  ) {
-    const { toCreateStandard, toDeleteStandard, toCreateOther, toDeleteOther } =
-      splitBucket(bucket);
-
-    for (const s of toCreateStandard) {
-      await createServiceRequest({
-        variables: {
-          data: {
-            hmisNoteId: id,
-            serviceRequestType: type,
-            serviceId: s.serviceId,
-          },
-        },
-      });
-    }
-
-    // delete standard
-    for (const s of toDeleteStandard) {
-      await deleteService({
-        variables: {
-          data: {
-            serviceRequestId: s.serviceRequestId,
-            hmisNoteId: id,
-            serviceRequestType: type,
-          },
-        },
-      });
-    }
-
-    // create “other”
-    for (const o of toCreateOther) {
-      await createServiceRequest({
-        variables: {
-          data: {
-            hmisNoteId: id,
-            serviceRequestType: type,
-            serviceOther: o.serviceOther.trim(),
-          },
-        },
-      });
-    }
-
-    // delete “other”
-    for (const o of toDeleteOther) {
-      await deleteService({
-        variables: {
-          data: {
-            serviceRequestId: o.serviceRequestId,
-            hmisNoteId: id,
-            serviceRequestType: type,
-          },
-        },
-      });
-    }
-  }
+  const queryClient = useQueryClient();
+  const { apiClient, baseUrl } = useHmisApiClient();
+  const apolloClient = useApolloClient();
+  const relink = useHmisRelink(baseUrl);
+  const { applyLocation, applyServices, applyTasks } =
+    useApplyNoteLinksHmis(clientHmisId);
 
   const methods = useForm<TNoteFormInputsHmis>({
     resolver: zodResolver(NoteFormSchemaHmis),
-    defaultValues: noteFormEmptyStateHmis,
+    defaultValues: getNoteFormEmptyStateHmis(),
+    mode: 'onSubmit',
   });
+  const { handleSubmit, reset, formState } = methods;
+
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [partialSave, setPartialSave] = useState(false);
+  const initialLocationRef = useRef<TNoteFormInputsHmis['location']>(undefined);
 
   const {
-    data: noteData,
-    loading: noteDataLoading,
-    error: getNoteNetworkError,
+    data: note,
+    isLoading,
+    error,
     refetch,
-  } = useQuery(HmisNoteDocument, {
-    variables: { id },
-    fetchPolicy: 'cache-first',
+  } = useClientNoteHmis(clientHmisId, noteHmisId);
+
+  const {
+    data: linkagesData,
+    loading: linkagesLoading,
+    error: linkagesError,
+    refetch: refetchLinkages,
+  } = useQuery(HmisNoteLinkagesDocument, {
+    variables: { clientHmisId, noteHmisId },
+    skip: !clientHmisId || !noteHmisId,
+    fetchPolicy: 'cache-and-network',
   });
+
+  const [unlinkNote] = useMutation(UnlinkHmisNoteDocument);
+
+  function refreshNoteHmis() {
+    // The Interactions tab reads Clarity through react-query, and the edit form
+    // reads links through Apollo; both need the fresh Clarity state.
+    void queryClient.invalidateQueries({ queryKey: [HMIS_QUERY_KEY_ROOT] });
+    void apolloClient.refetchQueries({
+      include: [HmisNoteLinkagesDocument],
+    });
+  }
 
   useEffect(() => {
-    const noteResult = noteData?.hmisNote;
+    // Hydrate from cached data immediately, but never overwrite edits already
+    // in progress. A background refetch is allowed to update an untouched form.
+    if (!note || !linkagesData || formState.isDirty) return;
 
-    if (noteResult?.__typename !== 'HmisNoteType') {
-      return;
-    }
-
-    const existingProvidedServices =
-      noteResult.providedServices?.map(normalizeService) ?? [];
-
-    const existingRequestedServices =
-      noteResult.requestedServices?.map(normalizeService) ?? [];
-
-    methods.reset({
-      ...noteFormEmptyStateHmis,
-      title: noteResult.title ?? '',
-      date: parseDateString(noteResult.date),
-      note: noteResult.note ?? '',
-      refClientProgram: noteResult.refClientProgram ?? '',
-      services: {
-        [ServiceRequestTypeEnum.Provided]: {
-          serviceRequests: existingProvidedServices,
-        },
-        [ServiceRequestTypeEnum.Requested]: {
-          serviceRequests: existingRequestedServices,
-        },
-      },
-      location: {
-        longitude: noteResult.location?.point[0],
-        latitude: noteResult.location?.point[1],
-        formattedAddress: noteResult.location?.address
-          ? `${noteResult.location?.address.street}, ${noteResult.location?.address.city}, ${noteResult.location?.address.state} ${noteResult.location?.address.zipCode}`
-          : undefined,
-        shortAddressName:
-          noteResult.location?.address && noteResult.location?.address.street
-            ? noteResult.location?.address.street
-            : undefined,
-      },
-      // The form reads `teamId` / `assigneeId`, while the query returns
-      // `team` / `assignee` objects. Map them here: a draft that opens with a
-      // blank select writes that blank back on save.
-      tasks: (noteResult.tasks ?? []).map((task) => ({
-        id: task.id,
-        summary: task.summary,
-        description: task.description,
-        status: task.status,
-        teamId: task.team?.id ?? null,
-        assigneeId: task.assignee?.id ?? null,
-      })),
-    });
-  }, [noteData, methods]);
-
-  const {
-    handleSubmit,
-    formState: { isSubmitting },
-  } = methods;
-
-  const formDisabled = !noteData || isSubmitting;
+    const formValues = noteToFormHmis(note, linkagesData.hmisNoteLinkages);
+    initialLocationRef.current = formValues.location;
+    reset(formValues);
+  }, [note, linkagesData, formState.isDirty, reset]);
 
   const onSubmit: SubmitHandler<TNoteFormInputsHmis> = async (values) => {
-    if (formDisabled) {
-      return;
-    }
+    let noteSaved = false;
 
     try {
-      const payload: TNoteFormOutputsHmis =
-        NoteFormSchemaOutputHmis.parse(values);
+      const { tasks, ...noteFields } = values;
+      const payload = NoteFormSchemaOutputHmis.parse(noteFields);
+      const { location, services, ...rest } = payload;
 
-      const { services, location, tasks, ...rest } = payload;
+      await apiClient.updateNote(
+        clientHmisId,
+        noteHmisId,
+        buildUpdateNoteBodyHmis({
+          title: rest.title,
+          noteText: rest.note,
+          originalBody: note?.note,
+          date: rest.date,
+          refClientProgram: rest.refClientProgram || null,
+        }),
+      );
+      noteSaved = true;
 
-      const updateResponse = await updateHmisNoteMutation({
-        variables: {
-          data: {
-            id,
-            ...rest,
-          },
-        },
-        errorPolicy: 'all',
-      });
-
-      const { data, error } = updateResponse;
-
-      if (CombinedGraphQLErrors.is(error)) {
-        const fieldErrors = extractExtensionFieldErrors(
-          error,
-          NoteFormFieldNamesHmis,
-        );
-
-        if (fieldErrors.length) {
-          applyManualFormErrors(fieldErrors, methods.setError);
-          return;
-        }
+      // An untouched location is already correct; re-upserting it would
+      // replace the stored address components with the fields we can read.
+      if (
+        formState.dirtyFields.location &&
+        !sameLocationHmis(location, initialLocationRef.current)
+      ) {
+        await applyLocation(noteHmisId, location);
       }
 
-      if (error) {
-        throw new Error(error.message);
+      for (const type of SERVICE_REQUEST_TYPES_HMIS) {
+        await applyServices(noteHmisId, type, services?.[type]);
       }
 
-      const result = data?.updateHmisNote;
-
-      if (result?.__typename !== 'HmisNoteType') {
-        throw new Error('typename is not HmisNoteType');
+      if (formState.dirtyFields.tasks) {
+        await applyTasks(tasks, noteHmisId, clientHmisId);
       }
 
-      const draftServices = services ?? {};
-      const locationDirty = methods.getFieldState('location').isDirty;
-      if (locationDirty && location) {
-        await updateHmisNoteLocation({
-          variables: {
-            data: {
-              id,
-              location: {
-                point: [location.longitude, location.latitude],
-                address: {
-                  formattedAddress: location.formattedAddress,
-                  addressComponents: JSON.stringify(location.components ?? []),
-                },
-              },
-            },
-          },
+      refreshNoteHmis();
+      router.back();
+    } catch (submitError) {
+      if (noteSaved) {
+        // The note itself is saved; a retry here would replay rows that may
+        // already have been created. Send the user back to a fresh read.
+        refreshNoteHmis();
+        setPartialSave(true);
+        showSnackbar({
+          message:
+            'The note was saved, but some details did not attach. Reopen it to finish.',
+          type: 'error',
         });
+
+        return;
       }
 
-      await applyTasks(tasks, id, clientId);
+      if (isAuthErrorHmisDirect(submitError)) {
+        showSnackbar({
+          message: 'Your HMIS session has expired. Sign in to HMIS again.',
+          type: 'error',
+        });
+        return;
+      }
 
-      await applyBucket(
-        id,
-        ServiceRequestTypeEnum.Provided,
-        draftServices[ServiceRequestTypeEnum.Provided],
-      );
-
-      await applyBucket(
-        id,
-        ServiceRequestTypeEnum.Requested,
-        draftServices[ServiceRequestTypeEnum.Requested],
-      );
-
-      await refetch();
-
-      router.replace(
-        `/client/${clientId}?activeTab=${ClientViewTabEnum.Interactions}`,
-      );
-    } catch (error) {
-      console.error('[updateHmisNoteMutation] error:', error);
       showSnackbar({
-        message: 'Something went wrong. Please try again.',
+        message: 'Could not save the note. Please try again.',
         type: 'error',
       });
     }
   };
 
-  if (getNoteNetworkError) {
-    console.error('getNoteNetworkError:', getNoteNetworkError);
+  const onDelete = async () => {
+    setIsDeleting(true);
+
+    try {
+      await deleteNoteWithUnlinkHmis({
+        deleteNote: () => apiClient.deleteNote(clientHmisId, noteHmisId),
+        unlink: () =>
+          unlinkNote({
+            variables: { data: { clientHmisId, noteHmisId } },
+            errorPolicy: 'all',
+          }).then(() => undefined),
+        onDeleted: () => {
+          void clearPendingAttachHmis(noteHmisId, baseUrl);
+          router.replace(clientDetailRouteHmis(clientHmisId));
+        },
+      });
+    } catch (deleteError) {
+      if (isAuthErrorHmisDirect(deleteError)) {
+        showSnackbar({
+          message: 'Your HMIS session has expired. Sign in to HMIS again.',
+          type: 'error',
+        });
+      } else {
+        showSnackbar({
+          message: 'Could not delete the note. Please try again.',
+          type: 'error',
+        });
+      }
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  if (isAuthErrorHmisDirect(error) || isLoading || !note) {
+    return (
+      <NoteHmisLoadState
+        error={error}
+        isLoading={isLoading}
+        hasNote={!!note}
+        onRelink={() => {
+          void relink();
+        }}
+        onRetry={() => {
+          void refetch();
+          void refetchLinkages();
+        }}
+      />
+    );
   }
 
-  if (noteDataLoading) {
-    return <LoadingView />;
+  // Only block the form when there is no cached linkage data. A background
+  // refetch sets loading (and can error) while the cached form is still usable.
+  if (shouldBlockNoteEditHmis(linkagesData, linkagesLoading, linkagesError)) {
+    return (
+      <NoteHmisLoadState
+        error={linkagesError}
+        isLoading={linkagesLoading}
+        hasNote
+        attachmentError={!!linkagesError}
+        onRelink={() => {
+          void relink();
+        }}
+        onRetry={() => {
+          void refetchLinkages();
+        }}
+      />
+    );
   }
+
+  const disabled = formState.isSubmitting || isDeleting || partialSave;
 
   return (
     <FormProvider {...methods}>
@@ -335,25 +259,44 @@ export function NoteEditHmis(props: TProps) {
         actionProps={{
           onSubmit: handleSubmit(onSubmit),
           onLeftBtnClick: router.back,
-          disabled: formDisabled,
+          disabled,
         }}
       >
+        {partialSave && (
+          <View style={styles.partialSave}>
+            <TextBold size="sm">The note was saved</TextBold>
+            <TextRegular size="sm">
+              Some details did not attach. Reopen the note to finish them.
+            </TextRegular>
+            <Button
+              title="Back to note"
+              variant="primary"
+              size="full"
+              fontSize="sm"
+              accessibilityHint="returns to the note"
+              onPress={router.back}
+            />
+          </View>
+        )}
+
         <NoteFormHmis
-          editing={true}
-          clientId={clientId}
-          disabled={formDisabled}
+          clientHmisId={clientHmisId}
+          disabled={isDeleting || partialSave}
+          editing
         />
+
         <DeleteModal
-          body="All data associated with this note will be deleted"
+          body="The note is deleted in Clarity, and everything BetterAngels holds about it goes with it."
           title="Delete note?"
-          onDelete={deleteHmisNoteFunction}
+          onDelete={onDelete}
           button={
             <Button
-              accessibilityHint="deletes note"
-              title="Delete Note"
+              accessibilityHint="deletes the note in Clarity"
+              title={isDeleting ? 'Deleting…' : 'Delete note'}
               variant="negative"
               size="full"
               mt="xs"
+              disabled={disabled}
             />
           }
         />
@@ -361,3 +304,13 @@ export function NoteEditHmis(props: TProps) {
     </FormProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  partialSave: {
+    gap: 8,
+    padding: 12,
+    marginBottom: 12,
+    borderRadius: 8,
+    backgroundColor: '#FFF5E5',
+  },
+});

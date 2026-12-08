@@ -36,6 +36,8 @@ export interface NoteFormProps {
   clientProfileId: string;
   /** Whether note is already submitted. */
   isSubmitted: boolean;
+  /** Whether a save is in flight; disables both save actions. */
+  isSaving?: boolean;
   /** Called when user cancels the form. */
   onCancel: () => void;
   /** Called to save as draft. */
@@ -54,6 +56,7 @@ export default function NoteForm(props: NoteFormProps) {
     mode,
     clientProfileId,
     isSubmitted,
+    isSaving = false,
     onCancel,
     onSaveDraft,
     onSubmit,
@@ -199,11 +202,13 @@ export default function NoteForm(props: NoteFormProps) {
               mr="sm"
               fontSize="sm"
               onPress={onSaveDraft}
+              disabled={isSaving}
               accessibilityHint="saves the interaction as a draft"
               title="Save as Draft"
             />
           )
         }
+        isLoading={isSaving}
         onSubmit={handleSubmit}
       />
     </View>

@@ -176,6 +176,7 @@ class AddressType:
     city: auto
     state: auto
     zip_code: auto
+    formatted_address: auto
 
 
 @strawberry.input

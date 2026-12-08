@@ -6,6 +6,11 @@ import {
 } from '@monorepo/expo/shared/ui-components';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import {
+  AnalyticsEvent,
+  InteractionAccessSource,
+  captureAnalytics,
+} from '../../../analytics';
 import { useClientInteractionsMapState } from '../../../state';
 import { NoteCard } from '../../../ui-components';
 
@@ -67,6 +72,11 @@ export function InteractionLocationsModal() {
               note={interaction}
               variant={'clientProfile'}
               hasBorder
+              onPress={() =>
+                captureAnalytics(AnalyticsEvent.InteractionViewed, {
+                  source: InteractionAccessSource.ClientProfileLocationsTab,
+                })
+              }
             />
           );
         })}

@@ -37,10 +37,13 @@ type TProps = {
   teamIds?: string[];
   taskStatus?: string[];
   clientProfiles?: string[];
-  hmisClientProfiles?: string[];
-  hmisNote?: IdFilterLookup;
+  /**
+   * Clarity client ids. A task about an HMIS client carries the id itself, so
+   * these match the task directly rather than through a local client row.
+   */
+  clientHmisIds?: string[];
+  hmisNoteHmisId?: string;
   note?: IdFilterLookup;
-  hmisClientProfileLookup?: IdFilterLookup;
   clientProfileLookup?: IdFilterLookup;
   createdBy?: string;
 };
@@ -52,12 +55,11 @@ export function toTaskFilter(props: TProps): TaskFilter {
     assignees,
     organizations,
     clientProfiles,
-    hmisClientProfiles,
+    clientHmisIds,
     teamIds,
     taskStatus,
-    hmisNote,
+    hmisNoteHmisId,
     note,
-    hmisClientProfileLookup,
     clientProfileLookup,
     createdBy,
   } = props;
@@ -68,10 +70,9 @@ export function toTaskFilter(props: TProps): TaskFilter {
     assignees,
     organizations,
     clientProfiles,
-    hmisClientProfiles,
-    hmisNote,
+    clientHmisIds,
+    hmisNoteHmisId,
     note,
-    hmisClientProfileLookup,
     clientProfileLookup,
     createdBy: toNonEmptyStringOrUndefined(createdBy),
     teamIds,

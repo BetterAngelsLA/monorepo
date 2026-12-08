@@ -3,13 +3,11 @@ import {
   HmisGenderEnum,
   HmisNameQualityEnum,
   HmisRaceEnum,
-  HmisSsnQualityEnum,
   HmisSuffixEnum,
   HmisVeteranStatusEnum,
 } from '../../apollo';
 
 export const FALLBACK_NAME_DATA_QUALITY = HmisNameQualityEnum.Partial;
-export const FALLBACK_SSN_DATA_QUALITY = HmisSsnQualityEnum.NotCollected;
 export const FALLBACK_DOB_DATA_QUALITY = HmisDobQualityEnum.NotCollected;
 export const FALLBACK_NAME_SUFFIX = HmisSuffixEnum.NoAnswer;
 export const FALLBACK_GENDER = HmisGenderEnum.NotCollected;

@@ -11,6 +11,7 @@ import { getAnalyticsClient } from '../../analytics/client';
 import { cancelAllUploadRunners } from '../../providers/uploadProgress/uploadRunnerRegistry';
 import { clearReferralExportCache } from '../../screens/Client/Referrals/shareReferralText';
 import { useUser } from '../../providers/user/UserProvider';
+import { clearAllPendingAttachHmis } from '../../screens/NotesHmis/pendingAttachHmis';
 import { clearSessionCookies } from './clearSessionCookies';
 
 /**
@@ -27,13 +28,17 @@ export default function useClearLocalSession() {
   const queryClient = useQueryClient();
   const { setUser } = useUser();
 
-  return useCallback(async () => {
+  return useCallback(async ({ keepDeviceTrust = false } = {}) => {
     // Uploads outlive the screens that started them, so nothing else would
     // stop them — and finishing one after the session ended would write to a
     // client record this session no longer has any business touching.
     cancelAllUploadRunners();
 
-    await clearSessionCookies();
+    await clearSessionCookies({ keepDeviceTrust });
+
+    // Pending note attachments hold the worker's location/task text in the
+    // keychain; they must not survive the session that wrote them.
+    await clearAllPendingAttachHmis();
 
     // The HMIS session pointers live in AsyncStorage, not the cookie jar —
     // without removing them the next login could inherit a stale HMIS host

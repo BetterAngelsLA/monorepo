@@ -77,17 +77,6 @@ export default function PrivateLayout() {
         }}
       />
       <Stack.Screen
-        name="hmis-direct-client/[id]"
-        options={{
-          title: 'Client',
-          headerTitleAlign: 'center',
-          headerStyle: {
-            backgroundColor: Colors.BRAND_DARK_BLUE,
-          },
-          headerLeft: () => <HeaderLeftButton />,
-        }}
-      />
-      <Stack.Screen
         name="public-note"
         options={{
           title: 'Note',
@@ -149,12 +138,6 @@ export default function PrivateLayout() {
         }}
       />
       <Stack.Screen
-        name="notes-hmis/create/index"
-        options={getStackScreenOptions({
-          title: 'Add Note',
-        })}
-      />
-      <Stack.Screen
         name="notes-hmis/[id]/index"
         options={getStackScreenOptions({
           title: 'Note',
@@ -164,6 +147,12 @@ export default function PrivateLayout() {
         name="notes-hmis/[id]/edit"
         options={getStackScreenOptions({
           title: 'Edit Note',
+        })}
+      />
+      <Stack.Screen
+        name="notes-hmis/create/index"
+        options={getStackScreenOptions({
+          title: 'Add Note',
         })}
       />
       <Stack.Screen

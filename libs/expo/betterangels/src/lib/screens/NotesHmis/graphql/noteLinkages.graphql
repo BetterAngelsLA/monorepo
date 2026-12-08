@@ -1,0 +1,42 @@
+query HmisNoteLinkages($clientHmisId: String!, $noteHmisId: String!) {
+  hmisNoteLinkages(clientHmisId: $clientHmisId, noteHmisId: $noteHmisId) {
+    location {
+      id
+      point
+      address {
+        id
+        street
+        city
+        state
+        zipCode
+        formattedAddress
+      }
+    }
+    providedServices {
+      id
+      service {
+        id
+        label
+      }
+    }
+    requestedServices {
+      id
+      service {
+        id
+        label
+      }
+    }
+    tasks {
+      id
+      summary
+      status
+      description
+      team {
+        id
+      }
+      assignee {
+        id
+      }
+    }
+  }
+}

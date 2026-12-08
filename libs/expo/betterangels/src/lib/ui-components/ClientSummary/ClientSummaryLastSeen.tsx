@@ -13,6 +13,7 @@ import {
   MapView,
   Marker,
   PROVIDER_GOOGLE,
+  ReplayMask,
 } from '@monorepo/expo/shared/ui-components';
 import { ClientProfilesQuery } from '../ClientProfileList/__generated__/ClientProfiles.generated';
 import { InteractionsDocument } from '../InteractionList';
@@ -83,28 +84,30 @@ export default function ClientSummaryLastSeen(
           overflow: 'hidden',
         }}
       >
-        <MapView
-          zoomEnabled={false}
-          scrollEnabled={false}
-          provider={PROVIDER_GOOGLE}
-          region={{
-            longitudeDelta: 0.005,
-            latitudeDelta: 0.005,
-            latitude: lastSeenLocation?.point[1],
-            longitude: lastSeenLocation?.point[0],
-          }}
-          userInterfaceStyle="light"
-          style={styles.map}
-        >
-          <Marker
-            coordinate={{
+        <ReplayMask>
+          <MapView
+            zoomEnabled={false}
+            scrollEnabled={false}
+            provider={PROVIDER_GOOGLE}
+            region={{
+              longitudeDelta: 0.005,
+              latitudeDelta: 0.005,
               latitude: lastSeenLocation?.point[1],
               longitude: lastSeenLocation?.point[0],
             }}
+            userInterfaceStyle="light"
+            style={styles.map}
           >
-            <LocationPinIcon size="2xl" />
-          </Marker>
-        </MapView>
+            <Marker
+              coordinate={{
+                latitude: lastSeenLocation?.point[1],
+                longitude: lastSeenLocation?.point[0],
+              }}
+            >
+              <LocationPinIcon size="2xl" />
+            </Marker>
+          </MapView>
+        </ReplayMask>
         <View
           style={{
             padding: Spacings.sm,

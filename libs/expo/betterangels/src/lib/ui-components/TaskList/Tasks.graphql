@@ -31,14 +31,7 @@ query Tasks(
           url
         }
       }
-      hmisClientProfile {
-        id
-        firstName
-        lastName
-        profilePhoto {
-          url
-        }
-      }
+      clientHmisId
       createdBy {
         id
         firstName

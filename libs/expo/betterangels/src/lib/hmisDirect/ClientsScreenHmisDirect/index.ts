@@ -1,1 +1,0 @@
-export { ClientsScreenHmisDirect } from './ClientsScreenHmisDirect';

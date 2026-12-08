@@ -1,39 +1,128 @@
+import { useApiConfig } from '@monorepo/ba-platform';
 import { useQuery } from '@apollo/client/react';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import {
-  LoadingView,
   TextBold,
   TextButton,
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
-import { sanitizeHtmlString } from '@monorepo/expo/shared/utils';
-import { useNavigation, useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import {
+  isAuthErrorHmisDirect,
+  resolveHmisBaseUrl,
+} from '../../../hmisDirect/api';
+import {
+  useClientNoteHmis,
+  useHmisRelink,
+} from '../../../hmisDirect/hooks';
+import { stripHtml } from '../../../hmisDirect/utils/stripHtml';
+import { useSnackbar } from '../../../hooks';
 import { HeaderSlot } from '../../../navigation';
 import { MainScrollContainer } from '../../../ui-components';
-import NoteLocationHmis from './NoteLocationHmis';
-import NoteServicesHmis from './NoteServicesHmis';
-import NoteTitleHmis from './NoteTitleHmis';
-import { ViewNoteHmisDocument } from './__generated__/NoteViewHmis.generated';
+import { NoteHmisLoadState } from '../NoteHmisLoadState';
+import { HmisNoteLinkagesDocument } from '../graphql/__generated__/noteLinkages.generated';
+import {
+  clearPendingAttachHmis,
+  getPendingAttachHmis,
+  retryPendingAttachStepsHmis,
+  storePendingAttachHmis,
+  TPendingAttach,
+} from '../pendingAttachHmis';
+import { useApplyNoteLinksHmis } from '../utils/useApplyNoteLinksHmis';
+import { PendingAttachBannerHmis } from './PendingAttachBannerHmis';
 
 type TProps = {
-  id: string;
-  clientId: string;
+  /** The client's Clarity id: every Clarity note call is addressed under it. */
+  clientHmisId: string;
+  /** The note's Clarity id. There is no local note row. */
+  noteHmisId: string;
 };
 
 export function NoteViewHmis(props: TProps) {
-  const { id, clientId } = props;
+  const { clientHmisId, noteHmisId } = props;
   const scrollRef = useRef<ScrollView>(null);
 
-  const { data, error, loading } = useQuery(ViewNoteHmisDocument, {
-    variables: { id },
-    fetchPolicy: 'cache-and-network',
-    nextFetchPolicy: 'cache-first',
-  });
-  const hmisNote = data?.hmisNote;
   const navigation = useNavigation();
   const router = useRouter();
+  const { apiUrl } = useApiConfig();
+  const hmisBaseUrl = resolveHmisBaseUrl(apiUrl);
+  const relink = useHmisRelink(hmisBaseUrl);
+  const { showSnackbar } = useSnackbar();
+  const { applyLocation, applyServices, applyTasks } =
+    useApplyNoteLinksHmis(clientHmisId);
+  const [pending, setPending] = useState<TPendingAttach | null>(null);
+  const [retrying, setRetrying] = useState(false);
+
+  const {
+    data: note,
+    isLoading,
+    error,
+    refetch,
+  } = useClientNoteHmis(clientHmisId, noteHmisId);
+
+  // Our attachments only: the note's own content is Clarity's.
+  const { data: linkagesData, refetch: refetchLinkages } = useQuery(
+    HmisNoteLinkagesDocument,
+    {
+      variables: { clientHmisId, noteHmisId },
+      skip: !clientHmisId || !noteHmisId,
+      fetchPolicy: 'cache-and-network',
+    },
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      void getPendingAttachHmis(noteHmisId, {
+        clientHmisId,
+        hmisBaseUrl,
+      }).then((value) => {
+        if (active) setPending(value);
+      });
+
+      return () => {
+        active = false;
+      };
+    }, [noteHmisId, clientHmisId, hmisBaseUrl]),
+  );
+
+  const retryPendingAttach = async () => {
+    if (!pending || retrying) return;
+
+    setRetrying(true);
+
+    try {
+      await retryPendingAttachStepsHmis(
+        pending,
+        { applyLocation, applyServices, applyTasks },
+        async (next) => {
+          setPending(next.steps.length ? next : null);
+
+          if (next.steps.length) {
+            await storePendingAttachHmis(next);
+          }
+        },
+      );
+
+      await clearPendingAttachHmis(pending.noteHmisId, pending.hmisBaseUrl);
+      setPending(null);
+      void refetchLinkages();
+      showSnackbar({
+        message: 'The missing details were added to the note.',
+        type: 'success',
+      });
+    } catch {
+      showSnackbar({
+        message: 'Some details still could not be added. Try again.',
+        type: 'error',
+      });
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   useEffect(() => {
     navigation.setOptions({
@@ -46,67 +135,101 @@ export function NoteViewHmis(props: TProps) {
             accessibilityHint="edit note form"
             onPress={() =>
               router.navigate({
-                pathname: `notes-hmis/${id}/edit`,
-                params: { clientId },
+                pathname: '/notes-hmis/[id]/edit',
+                params: { id: noteHmisId, clientHmisId },
               })
             }
           />
         </HeaderSlot>
       ),
     });
-  }, [id, clientId, navigation, router]);
+  }, [clientHmisId, noteHmisId, navigation, router]);
 
-  if (loading) {
-    return <LoadingView />;
+  // Gate on the states, not on the element: an element is always truthy, so
+  // testing it would return the component on every render and the note below
+  // would never mount.
+  if (isAuthErrorHmisDirect(error) || isLoading || !note) {
+    return (
+      <NoteHmisLoadState
+        error={error}
+        isLoading={isLoading}
+        hasNote={!!note}
+        onRelink={() => {
+          void relink();
+        }}
+        onRetry={() => {
+          void refetch();
+        }}
+      />
+    );
   }
 
-  if (error) {
-    throw new Error('Something went wrong. Please try again.');
-  }
-
-  if (hmisNote?.__typename !== 'HmisNoteType') {
-    return null;
-  }
-
-  const {
-    note,
-    hmisClientProfile,
-    clientProgram,
-    providedServices,
-    requestedServices,
-  } = hmisNote;
-  const { firstName, lastName } = hmisClientProfile || {};
-  const { program } = clientProgram || {};
-  const programName = program?.name;
-  const clientName = buildFullName(firstName, lastName);
-  const sanitizedNote = sanitizeHtmlString(note);
+  const linkages = linkagesData?.hmisNoteLinkages;
+  const body = stripHtml(note.note ?? '');
+  const street = linkages?.location?.address?.street;
 
   return (
     <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT} ref={scrollRef}>
       <View style={styles.container}>
-        <NoteTitleHmis hmisNote={hmisNote} />
-
-        {!!clientName && <TextBold selectable>{clientName}</TextBold>}
-
-        {!!programName && (
-          <View>
-            <TextBold mb="xs">Program</TextBold>
-            <TextRegular selectable>{programName}</TextRegular>
-          </View>
-        )}
-        {hmisNote.location?.point && <NoteLocationHmis hmisNote={hmisNote} />}
-
-        {((providedServices && providedServices?.length > 0) ||
-          (requestedServices && requestedServices.length > 0)) && (
-          <NoteServicesHmis note={hmisNote} />
+        {!!pending && (
+          <PendingAttachBannerHmis
+            steps={pending.steps}
+            retrying={retrying}
+            onRetry={() => {
+              void retryPendingAttach();
+            }}
+          />
         )}
 
-        {!!sanitizedNote.length && (
+        {!!note.title && <TextBold>{note.title}</TextBold>}
+        {!!note.date && <TextRegular size="sm">{note.date}</TextRegular>}
+
+        {!!body && (
           <View>
             <TextBold mb="xs">Note</TextBold>
             <View style={styles.noteContainer}>
-              <TextRegular selectable>{sanitizedNote}</TextRegular>
+              <TextRegular selectable>{body}</TextRegular>
             </View>
+          </View>
+        )}
+
+        {!!street && (
+          <View>
+            <TextBold mb="xs">Location</TextBold>
+            <TextRegular selectable>{street}</TextRegular>
+          </View>
+        )}
+
+        {!!linkages?.providedServices?.length && (
+          <View>
+            <TextBold mb="xs">Provided services</TextBold>
+            {linkages.providedServices.map((service) => (
+              <TextRegular key={service.id} size="sm">
+                {service.service?.label}
+              </TextRegular>
+            ))}
+          </View>
+        )}
+
+        {!!linkages?.requestedServices?.length && (
+          <View>
+            <TextBold mb="xs">Requested services</TextBold>
+            {linkages.requestedServices.map((service) => (
+              <TextRegular key={service.id} size="sm">
+                {service.service?.label}
+              </TextRegular>
+            ))}
+          </View>
+        )}
+
+        {!!linkages?.tasks?.length && (
+          <View>
+            <TextBold mb="xs">Tasks</TextBold>
+            {linkages.tasks.map((task) => (
+              <TextRegular key={task.id} size="sm">
+                {task.summary}
+              </TextRegular>
+            ))}
           </View>
         )}
       </View>
@@ -131,22 +254,3 @@ const styles = StyleSheet.create({
     borderRadius: Radiuses.xxs,
   },
 });
-
-function buildFullName(
-  firstName?: string | null,
-  lastName?: string | null,
-): string {
-  const nameParts = [];
-
-  if (firstName) {
-    nameParts.push(firstName);
-  }
-
-  if (lastName) {
-    nameParts.push(lastName);
-  }
-
-  const name = nameParts.join(' ');
-
-  return name.trim();
-}

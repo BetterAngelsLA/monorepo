@@ -25,6 +25,14 @@ export type TMainModalAction = {
   route?: string;
   params?: Record<string, string>;
   testId?: string;
+  /**
+   * Side effect for pressing this row, run before `onPress`, the route and the
+   * close.
+   *
+   * `onPress` replaces the navigation a `route` would have performed, so it
+   * cannot observe a press that navigates. This can, and runs either way.
+   */
+  beforeAction?: () => void;
   onPress?: () => void;
 };
 
@@ -154,7 +162,7 @@ export function MainModal({
             return <Fragment key={idx}>{action}</Fragment>;
           }
 
-          const { title, route, params, testId, Icon, onPress } =
+          const { title, route, params, testId, Icon, onPress, beforeAction } =
             action as TMainModalAction;
 
           return (
@@ -164,6 +172,10 @@ export function MainModal({
               testId={testId}
               Icon={Icon}
               onPress={() => {
+                // Before the branch: the press is worth recording whether it
+                // navigates, runs its own handler, or only closes the sheet.
+                beforeAction?.();
+
                 if (onPress) return onPress();
 
                 if (route) {

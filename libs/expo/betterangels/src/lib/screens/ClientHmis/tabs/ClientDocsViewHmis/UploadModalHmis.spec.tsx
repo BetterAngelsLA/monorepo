@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react-native';
 import { ReactNode } from 'react';
 import { View } from 'react-native';
-import { HmisClientProfileType } from '../../../../apollo';
+import { THmisClientProfile } from '../../../../apollo';
 import UploadModalHmis from './UploadModalHmis';
 
 const mocks = vi.hoisted(() => {
@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => {
     showSnackbar: vi.fn(),
     readFileAsBase64: vi.fn(),
     ErrorHmis: MockErrorHmis,
+    ErrorHmisDirect: MockErrorHmis,
     InvalidFileTypeErrorHmis: MockInvalidFileTypeErrorHmis,
     selectorProps: [] as Array<{ onSelect: (selection: unknown) => void }>,
     mediaPickerProps: [] as Array<{
@@ -52,8 +53,20 @@ vi.mock('expo-crypto', () => ({ randomUUID: () => 'session-hmis' }));
 // The clients barrel pulls in expo-modules-core, which vitest-native cannot
 // strip; provide the error classes used by toErrorMessage directly.
 vi.mock('@monorepo/expo/shared/clients', () => ({
-  ErrorHmis: mocks.ErrorHmis,
+  ALLOWED_FILE_TYPES: ['application/pdf'],
   InvalidFileTypeErrorHmis: mocks.InvalidFileTypeErrorHmis,
+}));
+
+vi.mock('../../../../hmisDirect/api', () => ({
+  ErrorHmisDirect: mocks.ErrorHmisDirect,
+  HMIS_QUERY_KEY_ROOT: 'hmis',
+}));
+
+vi.mock('../../../../hmisDirect/hooks', () => ({
+  useHmisApiClient: () => ({
+    apiClient: { uploadClientFile: mocks.uploadClientFile },
+    baseUrl: 'https://clarity.test',
+  }),
 }));
 
 vi.mock('@monorepo/expo/shared/ui-components', () => ({
@@ -92,7 +105,7 @@ vi.mock('@tanstack/react-query', () => ({
 }));
 
 vi.mock('../../../../hooks', () => ({
-  useClientHmis: () => ({ uploadClientFile: mocks.uploadClientFile }),
+  CLIENT_FILES_QUERY_KEY: ['hmis', 'clientFiles'],
   useSnackbar: () => ({ showSnackbar: mocks.showSnackbar }),
   useFileCategoryAndNamesHmis: () => ({
     categories: [{ id: '1', name: 'Category A' }],
@@ -100,10 +113,6 @@ vi.mock('../../../../hooks', () => ({
     error: null,
     loading: false,
   }),
-}));
-
-vi.mock('../../../../hooks/fileMetadataHmis/useClientFiles', () => ({
-  getClientFilesQueryKey: () => ['hmis-files'],
 }));
 
 vi.mock('../../../../ui-components', () => ({
@@ -122,7 +131,7 @@ const client = {
   id: 'c1',
   hmisId: 'hmis1',
   uniqueIdentifier: 'U-123',
-} as unknown as HmisClientProfileType;
+} as unknown as THmisClientProfile;
 
 const sampleFile = {
   uri: 'file://doc.pdf',
@@ -191,20 +200,17 @@ describe('UploadModalHmis', () => {
     await submit();
 
     expect(mocks.readFileAsBase64).toHaveBeenCalledWith('file://doc.pdf');
-    expect(mocks.uploadClientFile).toHaveBeenCalledWith({
-      clientId: 'U-123',
-      file: {
-        content: 'base64data',
-        name: 'doc.pdf',
-        mimeType: 'application/pdf',
+    expect(mocks.uploadClientFile).toHaveBeenCalledWith('U-123', {
+      clientFile: {
+        ref_category: 1,
+        ref_file_name: 2,
+        private: false,
       },
-      categoryId: 1,
-      fileNameId: 2,
-      customFileName: undefined,
-      isPrivate: false,
+      base64_file_content: 'data:application/pdf;base64,base64data',
+      file_name: 'doc.pdf',
     });
     expect(mocks.invalidateQueries).toHaveBeenCalledWith({
-      queryKey: ['hmis-files'],
+      queryKey: ['hmis', 'clientFiles'],
     });
     expect(closeModal).toHaveBeenCalled();
   });
@@ -236,7 +242,7 @@ describe('UploadModalHmis', () => {
 
   it('maps a 401 to the session-expired message', async () => {
     mocks.uploadClientFile.mockRejectedValue(
-      new mocks.ErrorHmis('expired', 401),
+      new mocks.ErrorHmisDirect('expired', 401),
     );
     const closeModal = vi.fn();
 

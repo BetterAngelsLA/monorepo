@@ -30,7 +30,8 @@ export interface TaskFormData {
 
 interface INoteTasksProps {
   clientProfileId?: string;
-  hmisClientProfileId?: string;
+  /** The Clarity client id, for a task about an HMIS client. */
+  clientHmisId?: string;
   noteId?: string;
   hmisNoteId?: string;
   scrollRef: RefObject<ScrollView | null>;
@@ -51,7 +52,7 @@ interface INoteTasksProps {
 export default function NoteTasks(props: INoteTasksProps) {
   const {
     clientProfileId,
-    hmisClientProfileId,
+    clientHmisId,
     noteId,
     hmisNoteId,
     tasks = [],
@@ -152,11 +153,11 @@ export default function NoteTasks(props: INoteTasksProps) {
               summary: data.summary || '',
               status: cleanStatus,
               clientProfile: clientProfileId,
-              hmisClientProfile: hmisClientProfileId,
+              clientHmisId,
               teamId: cleanTeamId ?? teamId ?? undefined,
               // Handle linking to either Note type
               note: noteId ?? undefined,
-              hmisNote: hmisNoteId ?? undefined,
+              hmisNoteHmisId: hmisNoteId,
               organizationId: activeOrgId,
             },
           },
@@ -225,7 +226,7 @@ export default function NoteTasks(props: INoteTasksProps) {
       renderContent: ({ close }) => (
         <NoteTasksModal
           clientProfileId={clientProfileId}
-          hmisClientProfileId={hmisClientProfileId}
+          clientHmisId={clientHmisId}
           noteId={noteId}
           hmisNoteId={hmisNoteId}
           task={taskProp}

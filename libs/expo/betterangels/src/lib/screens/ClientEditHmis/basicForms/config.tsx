@@ -14,13 +14,6 @@ import {
   mapClientToFullNameSchema,
 } from './FullName';
 import {
-  ImportantNotesFormHmis,
-  ImportantNotesFormSchema,
-  ImportantNotesFormSchemaOut,
-  importantNotesFormEmptyState,
-  mapClientToImportantNotes,
-} from './ImportantNotes';
-import {
   PersonalInfoFormHmis,
   PersonalInfoFormSchema,
   PersonalInfoFormSchemaOut,
@@ -33,7 +26,7 @@ export const formConfigHmis = {
     title: 'Edit Full Name',
     Form: FullNameFormHmis,
     schema: FullNameFormSchema,
-    schemaOutput: undefined,
+    schemaOutput: FullNameFormSchema,
     emptyState: fullNameFormEmptyState,
     dataMapper: mapClientToFullNameSchema,
   },
@@ -52,16 +45,7 @@ export const formConfigHmis = {
     schemaOutput: PersonalInfoFormSchemaOut,
     emptyState: personalInfoFormEmptyState,
     dataMapper: mapClientToPersonalInfoSchema,
-  },
-  [ClientProfileSectionEnum.ImportantNotes]: {
-    title: 'Edit Important Notes',
-    Form: ImportantNotesFormHmis,
-    schema: ImportantNotesFormSchema,
-    schemaOutput: ImportantNotesFormSchemaOut,
-    emptyState: importantNotesFormEmptyState,
-    dataMapper: mapClientToImportantNotes,
-  },
-} as const satisfies Partial<
+  },} as const satisfies Partial<
   Record<ClientProfileSectionEnum, TSectionConfigRecord>
 >;
 

@@ -5,10 +5,13 @@ import {
 } from '@monorepo/expo/shared/ui-components';
 import { useMemo } from 'react';
 import { useClientInteractionsMapStateHmis } from '../../../../../../state';
-import { HmisNoteQuery } from '../../../../../NotesHmis/NoteEditHmis/__generated__/getClientNoteHmis.generated';
 
 type TProps = {
-  interaction?: HmisNoteQuery['hmisNote'];
+  /** Only the coordinates are read, so any note shape with a location works. */
+  interaction?: {
+    id?: string;
+    location?: { point?: [number, number] | null } | null;
+  } | null;
   delta?: TMapDeltaLatLng;
 };
 

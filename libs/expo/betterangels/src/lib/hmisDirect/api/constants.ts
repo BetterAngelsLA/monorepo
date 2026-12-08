@@ -1,13 +1,24 @@
 /**
  * Root of every React Query key owned by the direct-HMIS (hmisDirect) feature.
  *
- * `useHmisDirectSessionWatch` relies on this root to react to auth failures on
+ * `useHmisSessionWatch` relies on this root to react to auth failures on
  * any feature query, so key factories must always build from it.
  */
-export const HMIS_DIRECT_QUERY_KEY_ROOT = 'hmisDirect';
+export const HMIS_QUERY_KEY_ROOT = 'hmisDirect';
 
 /** Clarity answers unauthenticated web-style POSTs with its Yii CSRF guard. */
 export const CSRF_MISMATCH_PATTERN = /csrf token mismatch/i;
+
+/**
+ * Clarity's Yii CSRF cookie/header pair, and the endpoint that seeds it.
+ *
+ * Lives here rather than in `./csrfHmis` because both builds of that module
+ * have to export the same names while only the native one may import the
+ * cookie manager — see `./csrfHmis.web.ts`.
+ */
+export const CSRF_COOKIE_PATH = '/api1/csrf-cookie';
+export const CSRF_COOKIE_NAME = 'YII-XSRF-TOKEN';
+export const CSRF_HEADER_NAME = 'X-YII-XSRF-TOKEN';
 
 /**
  * HMIS (Clarity) web hosts — `/api1/*` is served by the web host, not the
@@ -23,9 +34,13 @@ export const HMIS_DIRECT_CLIENTS_PATH = '/api1/clients';
 
 export const HMIS_DIRECT_CLIENTS_LONG_PATH = `${HMIS_DIRECT_CLIENTS_PATH}/long`;
 
+/** Client-file metadata lives on the web host's `/api1`, like the rest. */
+export const HMIS_DIRECT_FILE_CATEGORIES_PATH = '/api1/client-file-categories';
+export const HMIS_DIRECT_FILE_NAMES_PATH = '/api1/client-file-names';
+
 /**
  * Authenticated "who am I" probe served by the web host (like the rest of
- * `/api1/*`). Used by `useHmisDirectSessionWatch` — Clarity answers `401` when
+ * `/api1/*`). Used by `useHmisSessionWatch` — Clarity answers `401` when
  * the stored HMIS token is missing or expired (verified against sandbox), so
  * a successful response means the session can still reach Clarity.
  */
@@ -87,13 +102,13 @@ export const CLIENT_DETAIL_FIELDS_DEFAULT = [
 /**
  * Default query for the client history call (`GET /api1/clients/{id}/history`)
  * — mirrors the first page the Clarity web app requests: deleted entries
- * excluded. Overridable via `GetClientHistoryPayloadHmisDirect`; pagination
- * isn't wired to the UI yet.
+ * excluded. Overridable via `GetClientHistoryPayloadHmisDirect`; the history tab
+ * reads the first page only.
  */
 export const CLIENT_HISTORY_DEFAULT_QUERY = {
   deleted: '0',
   page: '1',
-  per_page: '50', // no pagination yet, so setting to large number for now.
+  per_page: '50', // first page; the history tab does not page further yet.
 } as const;
 
 /**
@@ -112,6 +127,7 @@ export const CLIENT_PROGRAMS_FIELDS_DEFAULT = [
   'private',
   'program.agency.name',
   'program.category.value_name',
+  'program.enable_notes',
   'program.name',
   'programSearch',
   'referralNotDeleted.activeOccupancy.bed.name',
@@ -142,5 +158,26 @@ export const CLIENT_PROGRAMS_DEFAULT_QUERY = {
   deleted: '0',
   sort: '-start_date',
   page: '1',
-  per_page: '50', // no pagination yet, so setting to large number for now.
+  per_page: '50', // first page; the tab does not page further yet.
 } as const;
+
+/**
+ * Default query for the client notes call (`GET /api1/clients/{id}/client-notes`)
+ * — pagination isn't wired to the UI yet, so ask for the same generous first
+ * page the other list calls do rather than Clarity's default.
+ */
+export const CLIENT_NOTES_DEFAULT_QUERY = {
+  page: '1',
+  per_page: '50', // first page; `useInfiniteQuery` follows `_links.next`.
+  sort: '-date',
+} as const;
+
+/**
+ * How long a Clarity read stays fresh for react-query.
+ *
+ * The default `staleTime: 0` refetches on every mount, so switching tabs
+ * re-requests a client, its history and its programs from Clarity each time.
+ * Writes still invalidate their keys explicitly, so this only removes
+ * redundant reads.
+ */
+export const HMIS_QUERY_STALE_TIME_MS = 30_000;
