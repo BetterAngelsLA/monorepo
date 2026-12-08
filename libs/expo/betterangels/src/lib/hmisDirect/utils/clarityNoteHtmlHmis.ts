@@ -3,7 +3,8 @@ import sanitizeHtml from 'sanitize-html';
 /**
  * Clarity's note body is HTML. The app may only write the small subset the
  * editor offers; everything else is discarded before it reaches Clarity or a
- * renderer.
+ * renderer. Callers with plain text use `plainTextToClarityHtmlHmis` explicitly
+ * so this function never has to guess which format it received.
  */
 const CLARITY_NOTE_TAGS = [
   'p',
@@ -18,7 +19,7 @@ const CLARITY_NOTE_TAGS = [
 ];
 
 export function sanitizeClarityNoteHtmlHmis(html: string): string {
-  const clean = sanitizeHtml(html, {
+  return sanitizeHtml(html, {
     allowedTags: CLARITY_NOTE_TAGS,
     allowedAttributes: {
       ul: ['data-type'],
@@ -33,17 +34,6 @@ export function sanitizeClarityNoteHtmlHmis(html: string): string {
     // script/style content is PHI or executable; discard it entirely.
     nonTextTags: ['script', 'style', 'textarea', 'option'],
   }).trim();
-
-  // A plain-text source (generated note, legacy value) has no block tags;
-  // give Clarity the same paragraph structure the old converter produced.
-  if (!clean || clean.includes('<')) return clean;
-
-  // Sanitizing an HTML fragment with only unsupported tags leaves text, not
-  // markup. Wrap that text as-is (it is already HTML-escaped) instead of
-  // escaping the original tags into visible angle brackets.
-  if (/<[a-z][\s\S]*>/i.test(html)) return `<p>${clean}</p>`;
-
-  return plainTextToClarityHtmlHmis(html);
 }
 
 const escapeHtml = (text: string): string =>
