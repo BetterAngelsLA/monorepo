@@ -106,9 +106,13 @@ const sampleFile = {
 };
 
 async function renderModal(closeModal = vi.fn()) {
-  return await render(
+  const view = await render(
     <UploadModalHmis client={client} closeModal={closeModal} />,
   );
+
+  await vi.waitFor(() => expect(mocks.selectorProps.length).toBeGreaterThan(0));
+
+  return view;
 }
 
 async function selectCategory(selection: unknown) {
