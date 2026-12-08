@@ -15,6 +15,8 @@ export interface THmisNoteCard {
   id: string;
   title?: string | null;
   date?: string | null;
+  /** Clarity notes are submitted unless a caller explicitly marks a draft. */
+  isSubmitted?: boolean;
   /** Plain text body. Clarity sends HTML; strip it before passing it here. */
   bodyText?: string | null;
   // Full domain type on purpose: the byline sub-component takes it, and a

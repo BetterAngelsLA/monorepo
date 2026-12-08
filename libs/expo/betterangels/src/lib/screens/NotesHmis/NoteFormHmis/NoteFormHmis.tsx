@@ -46,9 +46,6 @@ export function NoteFormHmis(props: TProps) {
 
   const { showModalScreen } = useModalScreen();
   const [expandedField, setExpandedField] = useState<TFormKeys | null>(null);
-  const [enrollmentsError, setProgramsError] = useState<string | undefined>(
-    undefined,
-  );
 
   const titleValue = watch('title') || '';
   const refClientProgramValue = watch('refClientProgram') || '';
@@ -64,7 +61,8 @@ export function NoteFormHmis(props: TProps) {
   const {
     data: clientProgramsResponse,
     isLoading: programsLoading,
-    error: programEnrollmentError,
+    error: programsError,
+    refetch: refetchPrograms,
   } = useClientProgramsHmis(clientHmisId);
 
   // Clarity's enrollment ids are what the note carries as `refClientProgram`,
@@ -96,26 +94,7 @@ export function NoteFormHmis(props: TProps) {
     [clientPrograms],
   );
 
-  const formDisabled = disabled || !!enrollmentsError || isSubmitting;
-
-  useEffect(() => {
-    if (editing) {
-      return;
-    }
-    if (programsLoading) {
-      // 0 programs is the initial value, not an answer, until the fetch lands.
-      return;
-    }
-    if (programEnrollmentError) {
-      setProgramsError('Sorry, something went wrong. Please try again.');
-      return;
-    }
-    if (totalPrograms === 0) {
-      setProgramsError('The user is not enrolled in any clientPrograms.');
-      return;
-    }
-    setProgramsError(undefined);
-  }, [programEnrollmentError, totalPrograms, programsLoading, editing]);
+  const formDisabled = disabled || isSubmitting;
 
   useEffect(() => {
     if (editing) return;
@@ -201,8 +180,10 @@ export function NoteFormHmis(props: TProps) {
   }
 
   const hideProgram =
-    !!refClientProgramValue &&
-    !getProgramNameByEnrollmentId(refClientProgramValue);
+    !programsLoading &&
+    !programsError &&
+    totalPrograms === 0 &&
+    !refClientProgramValue;
 
   return (
     <Form style={{ gap: Spacings.xs }}>
@@ -230,6 +211,55 @@ export function NoteFormHmis(props: TProps) {
           }}
         />
       </FieldCardHmisNote>
+
+      {!hideProgram && (
+        <FieldCardHmisNote
+          disabled={
+            formDisabled ||
+            (!programsLoading && !programsError && !clientPrograms?.length)
+          }
+          loading={programsLoading}
+          title="Program"
+          value={getProgramNameByEnrollmentId(refClientProgramValue) || ''}
+          actionName={programsError ? 'Retry' : 'Add Program'}
+          onPress={() => {
+            if (programsError) {
+              void refetchPrograms();
+              return;
+            }
+            toggleFieldExpanded(FORM_KEYS.refClientProgram);
+          }}
+          expanded={expandedField === FORM_KEYS.refClientProgram}
+          error={
+            programsError
+              ? 'Could not load programs. Try again.'
+              : errors.refClientProgram?.message
+          }
+        >
+          <Controller
+            name="refClientProgram"
+            control={control}
+            render={({ field: { value, onChange } }) => {
+              return (
+                <SingleSelect
+                  disabled={formDisabled || !clientPrograms?.length}
+                  maxRadioItems={0}
+                  placeholder="Select a program"
+                  selectedValue={value}
+                  items={(clientPrograms || []).map(({ id, program }) => {
+                    return {
+                      // FIX 2: Use fallback string instead of '!' assertion
+                      value: id || '',
+                      displayValue: program?.name || `Program ${id}`,
+                    };
+                  })}
+                  onChange={onChange}
+                />
+              );
+            }}
+          />
+        </FieldCardHmisNote>
+      )}
 
       <LocationComponentHmis
         error={errors.location?.message}
@@ -267,42 +297,6 @@ export function NoteFormHmis(props: TProps) {
           services[ServiceRequestTypeEnum.Requested]?.serviceRequests || []
         }
       />
-
-      {!hideProgram && (
-        <FieldCardHmisNote
-          disabled={formDisabled || !clientPrograms?.length}
-          loading={programsLoading}
-          title="Program"
-          value={getProgramNameByEnrollmentId(refClientProgramValue) || ''}
-          actionName="Add Program"
-          onPress={() => toggleFieldExpanded(FORM_KEYS.refClientProgram)}
-          expanded={expandedField === FORM_KEYS.refClientProgram}
-          error={errors.refClientProgram?.message || enrollmentsError}
-        >
-          <Controller
-            name="refClientProgram"
-            control={control}
-            render={({ field: { value, onChange } }) => {
-              return (
-                <SingleSelect
-                  disabled={formDisabled || !clientPrograms?.length}
-                  maxRadioItems={0}
-                  placeholder="Select a program"
-                  selectedValue={value}
-                  items={(clientPrograms || []).map(({ id, program }) => {
-                    return {
-                      // FIX 2: Use fallback string instead of '!' assertion
-                      value: id || '',
-                      displayValue: program?.name || `Program ${id}`,
-                    };
-                  })}
-                  onChange={onChange}
-                />
-              );
-            }}
-          />
-        </FieldCardHmisNote>
-      )}
 
       <FieldCardHmisNote
         required

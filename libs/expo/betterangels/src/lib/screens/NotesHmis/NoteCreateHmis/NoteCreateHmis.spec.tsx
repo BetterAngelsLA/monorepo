@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert, Pressable, Text } from 'react-native';
 import { useFormContext, useFormState } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   back: vi.fn(),
   addListener: vi.fn(),
+  dispatch: vi.fn(),
   invalidateQueries: vi.fn(),
   showSnackbar: vi.fn(),
   applyTasks: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock('expo-router', () => ({
   useRouter: () => ({ replace: mocks.replace, back: mocks.back }),
   useNavigation: () => ({
     addListener: mocks.addListener,
+    dispatch: mocks.dispatch,
     setOptions: vi.fn(),
   }),
 }));
@@ -63,22 +65,39 @@ vi.mock('@monorepo/expo/shared/ui-components', () => ({
     button,
     onDiscard,
     disabled,
+    visible,
+    onClose,
   }: {
-    button: React.ReactNode;
+    button?: React.ReactNode;
     onDiscard: () => void;
     disabled?: boolean;
+    visible?: boolean;
+    onClose?: () => void;
   }) => (
     <>
       {button}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="discard"
-        accessibilityHint="test discard"
-        disabled={disabled}
-        onPress={onDiscard}
-      >
-        <Text>discard</Text>
-      </Pressable>
+      {visible !== false && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="discard"
+          accessibilityHint="test discard"
+          disabled={disabled}
+          onPress={onDiscard}
+        >
+          <Text>discard</Text>
+        </Pressable>
+      )}
+      {visible && onClose && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="keep-editing"
+          accessibilityHint="test cancel"
+          disabled={disabled}
+          onPress={onClose}
+        >
+          <Text>keep editing</Text>
+        </Pressable>
+      )}
     </>
   ),
   Form: {
@@ -249,6 +268,57 @@ it('does not prompt when a partial save is taking the user to the note', async (
   const event = { preventDefault: vi.fn(), data: { action: {} } };
   onBeforeRemove(event);
   expect(event.preventDefault).not.toHaveBeenCalled();
+});
+
+it('clears the pending action when the discard prompt is cancelled', async () => {
+  const onBeforeRemove = vi.fn();
+  mocks.addListener.mockImplementation((_event: string, handler: unknown) => {
+    onBeforeRemove.mockImplementation(handler as () => void);
+    return vi.fn();
+  });
+
+  const view = await render(<NoteCreateHmis clientHmisId="client-1" />);
+
+  fireEvent.press(view.getByText('fill'));
+  await waitFor(() => expect(view.getByText('dirty')).toBeTruthy());
+
+  const event = { preventDefault: vi.fn(), data: { action: {} } };
+  await act(async () => {
+    onBeforeRemove(event);
+  });
+
+  await waitFor(() => view.getByLabelText('keep-editing'));
+  fireEvent.press(view.getByLabelText('keep-editing'));
+
+  expect(mocks.dispatch).not.toHaveBeenCalled();
+  expect(mocks.back).not.toHaveBeenCalled();
+});
+
+it('prompts again when a confirmed discard does not leave the screen', async () => {
+  const onBeforeRemove = vi.fn();
+  mocks.addListener.mockImplementation((_event: string, handler: unknown) => {
+    onBeforeRemove.mockImplementation(handler as () => void);
+    return vi.fn();
+  });
+
+  const view = await render(<NoteCreateHmis clientHmisId="client-1" />);
+
+  fireEvent.press(view.getByText('fill'));
+  await waitFor(() => expect(view.getByText('dirty')).toBeTruthy());
+
+  const first = { preventDefault: vi.fn(), data: { action: {} } };
+  await act(async () => {
+    onBeforeRemove(first);
+  });
+
+  const discardButtons = view.getAllByLabelText('discard');
+  fireEvent.press(discardButtons[discardButtons.length - 1]);
+
+  await waitFor(() => expect(mocks.dispatch).toHaveBeenCalledTimes(1));
+
+  const second = { preventDefault: vi.fn(), data: { action: {} } };
+  onBeforeRemove(second);
+  expect(second.preventDefault).toHaveBeenCalledTimes(1);
 });
 
 it('marks the custom discard as confirmed before navigating back', async () => {
