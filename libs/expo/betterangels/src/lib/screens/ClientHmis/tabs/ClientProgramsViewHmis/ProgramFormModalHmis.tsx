@@ -59,13 +59,22 @@ const answerFromClarity = (
   field: HmisDirectScreenField,
   value: unknown,
 ): THmisProgramAnswer | undefined => {
-  if (value === null || value === undefined || value === '') {
+  if (value === undefined) {
     return undefined;
+  }
+
+  // Keep "cleared" distinct from "absent" so a cleared prefilled value is
+  // submitted as null rather than leaving Clarity's seed in place.
+  if (value === null || value === '') {
+    return null;
   }
 
   switch (inputKind(field)) {
     case 'date': {
-      const date = new Date(`${String(value)}T00:00:00`);
+      const raw = String(value);
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+        ? new Date(`${raw}T00:00:00`)
+        : new Date(raw);
 
       return Number.isNaN(date.getTime()) ? undefined : date;
     }
@@ -410,6 +419,7 @@ export function ProgramFormModalHmis(props: TProps) {
                   (candidate) => String(candidate.id) === String(next),
                 );
 
+                seededFormRef.current = null;
                 setAnswers({});
                 setSubmitError(null);
                 setProgramHmisId(program?.id ?? null);

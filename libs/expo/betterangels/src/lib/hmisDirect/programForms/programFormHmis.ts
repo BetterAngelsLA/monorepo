@@ -22,6 +22,21 @@ const fieldName = (field: HmisDirectScreenField): string | null => {
   return name && name !== ' ' ? name : null;
 };
 
+/**
+ * The one definition of a field Clarity accepts as form input. Visibility
+ * layers hidden/readonly on top; the answer and disabled-field loops use this
+ * same predicate.
+ */
+const submittableFieldName = (field: HmisDirectScreenField): string | null => {
+  const name = fieldName(field);
+
+  if (!name || field.type !== 1 || field.field?.ref_field_type === 9) {
+    return null;
+  }
+
+  return name;
+};
+
 /** The picklist value Clarity expects, preserving non-numeric codes. */
 export function optionPayloadValue(option: HmisDirectScreenOption): unknown {
   if (option.code === '') {
@@ -84,7 +99,8 @@ function conditionFunctionMatches(
   const actual = stringValue(values[left]);
   const expected = right;
 
-  const hasValue = values[left] !== null && values[left] !== undefined && values[left] !== '';
+  const hasValue =
+    values[left] !== null && values[left] !== undefined && values[left] !== '';
 
   switch (fn) {
     case 'isEqualCondition':
@@ -213,15 +229,7 @@ export function isScreenFieldVisible(
   field: HmisDirectScreenField,
   values: Record<string, unknown>,
 ): boolean {
-  const name = fieldName(field);
-
-  if (
-    field.type !== 1 ||
-    !name ||
-    field.hidden ||
-    field.readonly ||
-    field.field?.ref_field_type === 9
-  ) {
+  if (!submittableFieldName(field) || field.hidden || field.readonly) {
     return false;
   }
 
@@ -265,11 +273,14 @@ function answerToPayload(
 
       return String(answer);
     case 'select': {
-      const option = (field.options ?? []).find(
-        (candidate) =>
-          candidate.value_name === String(answer) ||
-          candidate.code === String(answer),
-      );
+      const answerValue = String(answer);
+      const option =
+        (field.options ?? []).find(
+          (candidate) => candidate.code === answerValue,
+        ) ??
+        (field.options ?? []).find(
+          (candidate) => candidate.value_name === answerValue,
+        );
 
       if (!option) {
         // Clarity may seed a code no longer present in the option list (or
@@ -301,9 +312,9 @@ export function buildHmisEnrolmentPayload(args: {
   const screenValues: Record<string, unknown> = { ...emptyScreenValues };
 
   for (const field of screenFields) {
-    const name = fieldName(field);
+    const name = submittableFieldName(field);
 
-    if (!name || field.type !== 1 || field.field?.ref_field_type === 9) {
+    if (!name) {
       continue;
     }
 
@@ -317,9 +328,9 @@ export function buildHmisEnrolmentPayload(args: {
   const disabledFields: string[] = [];
 
   for (const field of screenFields) {
-    const name = fieldName(field);
+    const name = submittableFieldName(field);
 
-    if (!name || field.type !== 1 || field.field?.ref_field_type === 9) {
+    if (!name) {
       continue;
     }
 

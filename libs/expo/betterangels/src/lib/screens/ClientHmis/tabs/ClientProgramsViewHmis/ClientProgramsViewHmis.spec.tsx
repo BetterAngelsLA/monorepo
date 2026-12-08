@@ -93,5 +93,11 @@ describe('ClientProgramsViewHmis', () => {
         header: { closeLabel: 'Cancel' },
       }),
     );
+
+    const content = mocks.showModalScreen.mock.calls[0][0].renderContent({
+      close: vi.fn(),
+    });
+    content.props.onEnrolled();
+    expect(mocks.refetch).toHaveBeenCalledTimes(1);
   });
 });
