@@ -25,7 +25,7 @@ vi.mock('react-native-enriched-html', async () => {
 describe('ClarityNoteBodyHmis', () => {
   it('hands the supplied HTML to the renderer', async () => {
     const view = await render(
-      <ClarityNoteBodyHmis html="<p><strong>Bold</strong> and <em>italic</em></p>" />,
+      <ClarityNoteBodyHmis safeHtml="<p><strong>Bold</strong> and <em>italic</em></p>" />,
     );
 
     expect(view.getByTestId('enriched-body').props.children).toBe(
@@ -34,7 +34,7 @@ describe('ClarityNoteBodyHmis', () => {
   });
 
   it('renders nothing for empty HTML', async () => {
-    const view = await render(<ClarityNoteBodyHmis html="" />);
+    const view = await render(<ClarityNoteBodyHmis safeHtml="" />);
 
     expect(view.toJSON()).toBeNull();
   });

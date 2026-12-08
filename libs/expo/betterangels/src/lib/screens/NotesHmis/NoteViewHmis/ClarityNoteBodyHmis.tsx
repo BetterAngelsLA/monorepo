@@ -3,12 +3,12 @@ import { EnrichedText } from 'react-native-enriched-html';
 import { StyleSheet } from 'react-native';
 
 /** Clarity's note HTML reduced to the subset the app authors. */
-export function ClarityNoteBodyHmis({ html }: { html: string }) {
-  if (!html) return null;
+export function ClarityNoteBodyHmis({ safeHtml }: { safeHtml: string }) {
+  if (!safeHtml) return null;
 
   return (
     <EnrichedText selectable style={styles.body}>
-      {html}
+      {safeHtml}
     </EnrichedText>
   );
 }

@@ -189,7 +189,7 @@ export function NoteViewHmis(props: TProps) {
           <View>
             <TextBold mb="xs">Note</TextBold>
             <View style={styles.noteContainer}>
-              <ClarityNoteBodyHmis html={noteBody} />
+              <ClarityNoteBodyHmis safeHtml={noteBody} />
             </View>
           </View>
         )}
