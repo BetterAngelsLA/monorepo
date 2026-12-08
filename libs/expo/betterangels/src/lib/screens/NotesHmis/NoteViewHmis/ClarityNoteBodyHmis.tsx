@@ -32,16 +32,20 @@ type TClarityNoteBodyProps = {
 
 /** Renders Clarity's note HTML through the app's sanitization boundary. */
 export function ClarityNoteBodyHmis({ html, safeHtml }: TClarityNoteBodyProps) {
-  const resolvedHtml = useMemo(
-    () => safeHtml ?? sanitizeClarityNoteHtmlHmis(html ?? ''),
-    [html, safeHtml],
-  );
+  const body = useMemo(() => {
+    const resolved = safeHtml ?? sanitizeClarityNoteHtmlHmis(html ?? '');
 
-  if (!resolvedHtml) return null;
+    return {
+      hasContent: stripHtml(resolved).trim().length > 0,
+      safeHtml: resolved,
+    };
+  }, [html, safeHtml]);
+
+  if (!body.hasContent) return null;
 
   return (
     <EnrichedText selectable style={styles.body}>
-      {resolvedHtml}
+      {body.safeHtml}
     </EnrichedText>
   );
 }
