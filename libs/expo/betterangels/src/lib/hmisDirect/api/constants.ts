@@ -122,6 +122,8 @@ export const CLIENT_PROGRAMS_FIELDS_DEFAULT = [
   'agency.name',
   'agencySearch',
   'end_date',
+  'enrollment.id',
+  'enrollment.screenId',
   'homeAgency.name',
   'id',
   'private',

@@ -5,16 +5,61 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import type { HmisDirectClientProgramItem } from '../../../../hmisDirect/api/types';
+import type {
+  HmisDirectClientProgramItem,
+  HmisDirectScreenField,
+} from '../../../../hmisDirect/api/types';
+import { useProgramEnrollmentAnswersHmis } from '../../../../hmisDirect/hooks';
+import {
+  fieldKind,
+  fieldLabel,
+} from '../../../../hmisDirect/programForms/programFormHmis';
 import {
   formatDateWithRelativeHmis,
   hasStartedHmis,
 } from '../../../../hmisDirect/utils';
 
 type TProps = {
+  clientHmisId: string;
   item: HmisDirectClientProgramItem;
   onUnenroll: () => void;
 };
+
+function formatAnswer(
+  field: HmisDirectScreenField,
+  value: unknown,
+): string | null {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+
+  if (Array.isArray(value)) {
+    const labels = value.map((entry) => {
+      const option = field.options?.find(
+        (candidate) => String(candidate.code) === String(entry),
+      );
+      return option?.value_name ?? String(entry);
+    });
+    return labels.join(', ') || null;
+  }
+
+  if (fieldKind(field) === 'select') {
+    return (
+      field.options?.find((option) => String(option.code) === String(value))
+        ?.value_name ?? String(value)
+    );
+  }
+
+  if (typeof value === 'boolean') {
+    return value ? 'Yes' : 'No';
+  }
+
+  if (typeof value === 'object') {
+    return null;
+  }
+
+  return String(value);
+}
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
@@ -28,8 +73,10 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 export function ProgramDetailModalHmis(props: TProps) {
-  const { item, onUnenroll } = props;
+  const { clientHmisId, item, onUnenroll } = props;
   const { end_date, program, start_date } = item;
+  const { data: enrollmentData, isLoading: loadingAnswers } =
+    useProgramEnrollmentAnswersHmis(clientHmisId, item);
   const isActive = !end_date && hasStartedHmis(start_date);
 
   const status = isActive ? 'Active' : end_date ? 'Exited' : 'Scheduled';
@@ -60,6 +107,32 @@ export function ProgramDetailModalHmis(props: TProps) {
               <DetailRow label="Enrolling agency" value={item.agency.name} />
             )}
           <DetailRow label="Enrollment" value={String(item.id)} />
+        </View>
+
+        <View style={styles.details}>
+          <TextBold size="sm">Enrollment details</TextBold>
+          {loadingAnswers && (
+            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
+              Loading answers…
+            </TextRegular>
+          )}
+          {!loadingAnswers &&
+            (enrollmentData?.screen.screenFields ?? [])
+              .filter((field) => field.type === 1 && field.field?.name)
+              .map((field) => {
+                const answer = formatAnswer(
+                  field,
+                  enrollmentData?.screenValues[field.field?.name ?? ''],
+                );
+
+                return answer ? (
+                  <DetailRow
+                    key={field.id}
+                    label={fieldLabel(field)}
+                    value={answer}
+                  />
+                ) : null;
+              })}
         </View>
       </ScrollView>
 

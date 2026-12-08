@@ -15,3 +15,4 @@ export * from './useClientSearchResultsHmis';
 export * from './useHmisRelink';
 export * from './useLinkHmisSession';
 export * from './useProgramExitFormHmis';
+export * from './useProgramEnrollmentAnswersHmis';

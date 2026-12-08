@@ -62,6 +62,7 @@ export function ClientProgramsViewHmis(props: TProps) {
       header: { closeLabel: 'Done' },
       renderContent: ({ close }) => (
         <ProgramDetailModalHmis
+          clientHmisId={hmisClientId}
           item={item}
           onUnenroll={() => {
             close();

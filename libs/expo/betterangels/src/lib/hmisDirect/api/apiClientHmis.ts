@@ -292,6 +292,34 @@ class ApiClient {
   }
 
   /**
+   * The saved enrollment screen values for a client program.
+   *
+   * GET /api1/clients/{id}/client-programs/{clientProgramId}/{screenName}/{screenId}
+   */
+  getClientProgramScreen(
+    clientId: string,
+    clientProgramId: number | string,
+    screenName: string,
+    screenId: number | string,
+  ): Promise<
+    HmisDirectRequestResult<{
+      id: number | string;
+      screenValues?: Record<string, unknown> | null;
+    }>
+  > {
+    return this.transport.get(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-programs/${encodeURIComponent(
+        String(clientProgramId),
+      )}/${encodeURIComponent(screenName)}/${encodeURIComponent(
+        String(screenId),
+      )}?fields=id,screenValues.*`,
+      {},
+    );
+  }
+
+  /**
    * One Clarity screen, including its fields, options and constraints.
    *
    * GET /api1/screens/{screenId}

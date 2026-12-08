@@ -4,6 +4,26 @@ import { describe, expect, it, vi } from 'vitest';
 import type { HmisDirectClientProgramItem } from '../../../../hmisDirect/api/types';
 import { ProgramDetailModalHmis } from './ProgramDetailModalHmis';
 
+vi.mock('../../../../hmisDirect/hooks', () => ({
+  useProgramEnrollmentAnswersHmis: () => ({
+    data: {
+      screen: {
+        screenFields: [
+          {
+            id: 1,
+            type: 1,
+            display_name: 'Prior residence',
+            field: { name: 'prior_residence', ref_field_type: 8 },
+            options: [{ code: '116', value_name: 'Rental by client' }],
+          },
+        ],
+      },
+      screenValues: { prior_residence: '116' },
+    },
+    isLoading: false,
+  }),
+}));
+
 vi.mock('@monorepo/expo/shared/ui-components', () => ({
   Button: ({
     title,
@@ -42,7 +62,11 @@ describe('ProgramDetailModalHmis', () => {
   it('shows the details and unenroll action for an active program', async () => {
     const onUnenroll = vi.fn();
     const view = await render(
-      <ProgramDetailModalHmis item={activeItem} onUnenroll={onUnenroll} />,
+      <ProgramDetailModalHmis
+        clientHmisId="client-1"
+        item={activeItem}
+        onUnenroll={onUnenroll}
+      />,
     );
 
     expect(view.getByText('Housing Program 01')).toBeTruthy();
@@ -50,6 +74,9 @@ describe('ProgramDetailModalHmis', () => {
     expect(view.getByText('Active')).toBeTruthy();
     expect(view.getByText('Enrollment')).toBeTruthy();
     expect(view.getByText('589')).toBeTruthy();
+    expect(view.getByText('Enrollment details')).toBeTruthy();
+    expect(view.getByText('Prior residence')).toBeTruthy();
+    expect(view.getByText('Rental by client')).toBeTruthy();
 
     fireEvent.press(view.getByTestId('hmis-program-unenroll'));
 
@@ -59,6 +86,7 @@ describe('ProgramDetailModalHmis', () => {
   it('hides the unenroll action after the program has exited', async () => {
     const view = await render(
       <ProgramDetailModalHmis
+        clientHmisId="client-1"
         item={{ ...activeItem, end_date: '2026-12-09' }}
         onUnenroll={vi.fn()}
       />,

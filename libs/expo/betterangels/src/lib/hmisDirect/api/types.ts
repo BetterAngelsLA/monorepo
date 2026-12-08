@@ -127,6 +127,7 @@ export interface HmisDirectClientProgramCategory {
 export interface HmisDirectClientProgramInfo {
   name?: string | null;
   template?: {
+    enroll_screen?: number | null;
     exit_screen?: number | null;
   } | null;
   /** 1 when the program accepts notes; 0 or absent when it does not. */
@@ -178,6 +179,10 @@ export interface HmisDirectClientProgramItem {
   type?: number | null;
   private?: number | null;
   program?: HmisDirectClientProgramInfo | null;
+  enrollment?: {
+    id?: number | string | null;
+    screenId?: number | null;
+  } | null;
   user?: HmisDirectClientProgramUser | null;
   agency?: HmisDirectNameRef | null;
   homeAgency?: HmisDirectNameRef | null;
