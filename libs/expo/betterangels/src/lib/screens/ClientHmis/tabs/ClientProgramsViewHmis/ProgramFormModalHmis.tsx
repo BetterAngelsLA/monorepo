@@ -6,15 +6,12 @@ import {
   DatePicker,
   Picker,
   TextBold,
-  TextButton,
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   View,
@@ -43,7 +40,6 @@ import {
 import useSnackbar from '../../../../hooks/snackbar/useSnackbar';
 
 type TProps = {
-  visible: boolean;
   clientHmisId: string;
   onClose: () => void;
   onEnrolled: () => void | Promise<void>;
@@ -109,7 +105,7 @@ const initialAnswers = (
 
 /** The direct Clarity enrollment workflow: program, screen and write. */
 export function ProgramFormModalHmis(props: TProps) {
-  const { visible, clientHmisId, onClose, onEnrolled } = props;
+  const { clientHmisId, onClose, onEnrolled } = props;
   const { apiClient } = useHmisApiClient();
   const { showSnackbar } = useSnackbar();
 
@@ -145,29 +141,14 @@ export function ProgramFormModalHmis(props: TProps) {
   } = useProgramEnrolmentFormHmis(clientHmisId, selected);
 
   useEffect(() => {
-    if (!visible) {
-      return;
-    }
-
-    setProgramHmisId(null);
-    setAnswers({});
-    setSubmitError(null);
-  }, [visible]);
-
-  useEffect(() => {
-    if (!visible || programHmisId !== null || programs.length === 0) {
+    if (programHmisId !== null || programs.length === 0) {
       return;
     }
 
     setProgramHmisId(programs[0].id);
-  }, [visible, programs, programHmisId]);
+  }, [programs, programHmisId]);
 
   useEffect(() => {
-    if (!visible) {
-      seededFormRef.current = null;
-      return;
-    }
-
     if (!form || programHmisId === null) {
       return;
     }
@@ -185,7 +166,7 @@ export function ProgramFormModalHmis(props: TProps) {
       initialAnswers(form.screen.screenFields, form.emptyScreenValues),
     );
     setSubmitError(null);
-  }, [visible, form, programHmisId]);
+  }, [form, programHmisId]);
 
   const values = useMemo(
     () => ({ ...(form?.emptyScreenValues ?? {}), ...answers }),
@@ -379,136 +360,112 @@ export function ProgramFormModalHmis(props: TProps) {
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={() => {
-        if (!submitting) {
-          onClose();
-        }
-      }}
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={styles.flex}
     >
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.header}>
-          <TextButton
-            title="Cancel"
-            onPress={onClose}
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        {(loadingPrograms || loadingForm) && !form && (
+          <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
+            Loading programs…
+          </TextRegular>
+        )}
+
+        {!!programsError && (
+          <TextRegular size="sm" color={Colors.ERROR_DARK}>
+            Could not load the available programs. Try again.
+          </TextRegular>
+        )}
+
+        {!!formError && (
+          <TextRegular size="sm" color={Colors.ERROR_DARK}>
+            Could not load this program's enrollment form.
+          </TextRegular>
+        )}
+
+        {!loadingPrograms && !programsError && programs.length === 0 && (
+          <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
+            No programs are available for this client.
+          </TextRegular>
+        )}
+
+        {programs.length > 1 && (
+          <View style={styles.field}>
+            <TextBold size="sm">Program</TextBold>
+            <Picker
+              items={programs.map((program) => ({
+                value: String(program.id),
+                displayValue: program.name,
+              }))}
+              selectedValue={
+                programHmisId === null ? null : String(programHmisId)
+              }
+              placeholder="Select a program"
+              disabled={submitting}
+              onChange={(next) => {
+                const program = programs.find(
+                  (candidate) => String(candidate.id) === String(next),
+                );
+
+                setAnswers({});
+                setSubmitError(null);
+                setProgramHmisId(program?.id ?? null);
+              }}
+              testId="program-form-program"
+            />
+          </View>
+        )}
+
+        {selected && programs.length === 1 && (
+          <View style={styles.field}>
+            <TextBold size="sm">Program</TextBold>
+            <TextRegular size="sm">{selected.name}</TextRegular>
+            {!!selected.description && (
+              <TextRegular size="xs" color={Colors.NEUTRAL_DARK}>
+                {selected.description}
+              </TextRegular>
+            )}
+          </View>
+        )}
+
+        {items.map((item) =>
+          item.kind === 'section' ? (
+            <TextBold
+              key={`section-${item.field.id}`}
+              size="sm"
+              color={Colors.PRIMARY_EXTRA_DARK}
+              style={styles.section}
+            >
+              {item.field.display_name}
+            </TextBold>
+          ) : (
+            renderField(item.field)
+          ),
+        )}
+
+        {!!submitError && (
+          <TextRegular size="sm" color={Colors.ERROR_DARK}>
+            {submitError}
+          </TextRegular>
+        )}
+
+        {!!selected && !!form && (
+          <Button
+            title="Enroll"
+            onPress={submit}
+            variant="primary"
+            size="full"
             disabled={submitting}
-            accessibilityHint="closes the enrollment form"
+            loading={submitting}
+            accessibilityHint="submits the program enrollment to Clarity"
+            testID="program-form-submit"
           />
-          <TextBold size="sm">Enroll in a program</TextBold>
-          <View style={styles.headerSpacer} />
-        </View>
-
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.flex}
-        >
-          <ScrollView
-            contentContainerStyle={styles.content}
-            keyboardShouldPersistTaps="handled"
-          >
-            {(loadingPrograms || loadingForm) && !form && (
-              <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-                Loading programs…
-              </TextRegular>
-            )}
-
-            {!!programsError && (
-              <TextRegular size="sm" color={Colors.ERROR_DARK}>
-                Could not load the available programs. Try again.
-              </TextRegular>
-            )}
-
-            {!!formError && (
-              <TextRegular size="sm" color={Colors.ERROR_DARK}>
-                Could not load this program's enrollment form.
-              </TextRegular>
-            )}
-
-            {!loadingPrograms && !programsError && programs.length === 0 && (
-              <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-                No programs are available for this client.
-              </TextRegular>
-            )}
-
-            {programs.length > 1 && (
-              <View style={styles.field}>
-                <TextBold size="sm">Program</TextBold>
-                <Picker
-                  items={programs.map((program) => ({
-                    value: String(program.id),
-                    displayValue: program.name,
-                  }))}
-                  selectedValue={
-                    programHmisId === null ? null : String(programHmisId)
-                  }
-                  placeholder="Select a program"
-                  disabled={submitting}
-                  onChange={(next) => {
-                    const program = programs.find(
-                      (candidate) => String(candidate.id) === String(next),
-                    );
-
-                    setAnswers({});
-                    setSubmitError(null);
-                    setProgramHmisId(program?.id ?? null);
-                  }}
-                  testId="program-form-program"
-                />
-              </View>
-            )}
-
-            {selected && programs.length === 1 && (
-              <View style={styles.field}>
-                <TextBold size="sm">Program</TextBold>
-                <TextRegular size="sm">{selected.name}</TextRegular>
-                {!!selected.description && (
-                  <TextRegular size="xs" color={Colors.NEUTRAL_DARK}>
-                    {selected.description}
-                  </TextRegular>
-                )}
-              </View>
-            )}
-
-            {items.map((item) =>
-              item.kind === 'section' ? (
-                <TextBold
-                  key={`section-${item.field.id}`}
-                  size="sm"
-                  color={Colors.PRIMARY_EXTRA_DARK}
-                  style={styles.section}
-                >
-                  {item.field.display_name}
-                </TextBold>
-              ) : (
-                renderField(item.field)
-              ),
-            )}
-
-            {!!submitError && (
-              <TextRegular size="sm" color={Colors.ERROR_DARK}>
-                {submitError}
-              </TextRegular>
-            )}
-
-            {!!selected && !!form && (
-              <Button
-                title="Enroll"
-                onPress={submit}
-                variant="primary"
-                size="full"
-                disabled={submitting}
-                loading={submitting}
-                accessibilityHint="submits the program enrollment to Clarity"
-                testID="program-form-submit"
-              />
-            )}
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </Modal>
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

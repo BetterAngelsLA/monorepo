@@ -74,8 +74,7 @@ vi.mock('../../../../hmisDirect/hooks', () => {
         hidden: 0,
         sort: 4,
         field: { name: 'conditional_detail', ref_field_type: 1 },
-        constraintConditions:
-          "isEqualCondition('prior_residence','999')",
+        constraintConditions: "isEqualCondition('prior_residence','999')",
         options: [],
       },
       {
@@ -182,7 +181,6 @@ describe('ProgramFormModalHmis', () => {
   it('uses the program, screen and defaults Clarity returns', async () => {
     const view = await render(
       <ProgramFormModalHmis
-        visible
         clientHmisId="client-1"
         onClose={mocks.onClose}
         onEnrolled={mocks.onEnrolled}
@@ -210,9 +208,7 @@ describe('ProgramFormModalHmis', () => {
             program_hh_marker: 1,
             program_type_marker: 7,
             client_hoh_or_adult: 1,
-            disabledFields: expect.stringContaining(
-              'conditional_detail',
-            ),
+            disabledFields: expect.stringContaining('conditional_detail'),
           }),
         }),
       ),
@@ -232,7 +228,6 @@ describe('ProgramFormModalHmis', () => {
 
     const view = await render(
       <ProgramFormModalHmis
-        visible
         clientHmisId="client-1"
         onClose={mocks.onClose}
         onEnrolled={mocks.onEnrolled}

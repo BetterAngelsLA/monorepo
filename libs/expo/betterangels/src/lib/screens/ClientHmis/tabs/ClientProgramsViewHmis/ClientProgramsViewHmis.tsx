@@ -5,12 +5,12 @@ import {
   TextBold,
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { pagePaddingHorizontal } from '../../../../static';
 import { DebugRow } from '../../../../hmisDirect/components';
 import { useClientProgramsHmis } from '../../../../hmisDirect/hooks';
+import { useModalScreen } from '../../../../providers';
 import { HmisEmptyState } from '../../HmisEmptyState';
 import { hmisEmptyProgramsCopy } from '../../hmisEmptyCopy';
 import { ProgramCard } from './components';
@@ -29,7 +29,7 @@ type TProps = {
  */
 export function ClientProgramsViewHmis(props: TProps) {
   const { hmisClientId } = props;
-  const [enrollVisible, setEnrollVisible] = useState(false);
+  const { showModalScreen } = useModalScreen();
 
   const { data, debugInfo, error, isFetching, isError, isRefetching, refetch } =
     useClientProgramsHmis(hmisClientId);
@@ -49,7 +49,20 @@ export function ClientProgramsViewHmis(props: TProps) {
         <TextBold size="sm">Programs</TextBold>
         <Button
           title="Enroll"
-          onPress={() => setEnrollVisible(true)}
+          onPress={() =>
+            showModalScreen({
+              presentation: 'fullScreenModal',
+              title: 'Enroll in a program',
+              header: { closeLabel: 'Cancel' },
+              renderContent: ({ close }) => (
+                <ProgramFormModalHmis
+                  clientHmisId={hmisClientId}
+                  onClose={close}
+                  onEnrolled={() => void refetch()}
+                />
+              ),
+            })
+          }
           variant="primary"
           fontSize="sm"
           accessibilityHint="opens the program enrollment form"
@@ -76,13 +89,6 @@ export function ClientProgramsViewHmis(props: TProps) {
           />
         }
         style={{ paddingHorizontal: pagePaddingHorizontal }}
-      />
-
-      <ProgramFormModalHmis
-        visible={enrollVisible}
-        clientHmisId={hmisClientId}
-        onClose={() => setEnrollVisible(false)}
-        onEnrolled={() => void refetch()}
       />
     </>
   );
