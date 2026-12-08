@@ -4,10 +4,16 @@ from django.db import migrations, models
 def backfill_client_hmis_id(apps, schema_editor):
     ServiceLink = apps.get_model("hmis", "HmisNoteServiceRequest")
     LocationLink = apps.get_model("hmis", "HmisNoteLocation")
+    Task = apps.get_model("tasks", "Task")
 
     for link in ServiceLink.objects.filter(client_hmis_id=""):
         client_id = (
             LocationLink.objects.filter(note_hmis_id=link.note_hmis_id)
+            .values_list("client_hmis_id", flat=True)
+            .first()
+        ) or (
+            Task.objects.filter(hmis_note_hmis_id=link.note_hmis_id)
+            .exclude(client_hmis_id="")
             .values_list("client_hmis_id", flat=True)
             .first()
         )
