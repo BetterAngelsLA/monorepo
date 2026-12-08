@@ -49,17 +49,6 @@ export default function NoteCardHmis(props: INoteCardProps) {
           }
         />
       )}
-      {!!(
-        hmisNote.location?.address?.formattedAddress ||
-        hmisNote.location?.address?.street
-      ) && (
-        <TextRegular size="xs" color={Colors.NEUTRAL_DARK}>
-          {`Location: ${
-            hmisNote.location.address.formattedAddress ??
-            hmisNote.location.address.street
-          }`}
-        </TextRegular>
-      )}
       {!!hmisNote.bodyText && (
         <TextRegular size="sm" numberOfLines={3}>
           {hmisNote.bodyText}

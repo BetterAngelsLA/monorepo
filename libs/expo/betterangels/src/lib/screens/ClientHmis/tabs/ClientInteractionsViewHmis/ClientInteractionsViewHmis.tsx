@@ -84,7 +84,6 @@ export function ClientInteractionsViewHmis(props: TProps) {
           <NoteCardHmis
             hmisNote={{
               ...item,
-              location: linkage?.location,
               providedServices: linkage?.providedServices,
               requestedServices: linkage?.requestedServices,
             }}
