@@ -131,6 +131,7 @@ export const CLIENT_PROGRAMS_FIELDS_DEFAULT = [
   'program.category.value_name',
   'program.enable_notes',
   'program.name',
+  'program.template.enroll_screen',
   'program.template.exit_screen',
   'programSearch',
   'referralNotDeleted.activeOccupancy.bed.name',

@@ -14,15 +14,18 @@ import {
   fieldKind,
   fieldLabel,
 } from '../../../../hmisDirect/programForms/programFormHmis';
-import {
-  formatDateWithRelativeHmis,
-  hasStartedHmis,
-} from '../../../../hmisDirect/utils';
+import { hasStartedHmis } from '../../../../hmisDirect/utils';
 
 type TProps = {
   clientHmisId: string;
   item: HmisDirectClientProgramItem;
   onUnenroll: () => void;
+};
+
+type TAnswerSection = {
+  key: string;
+  title: string;
+  fields: { field: HmisDirectScreenField; value: string }[];
 };
 
 function formatAnswer(
@@ -61,6 +64,48 @@ function formatAnswer(
   return String(value);
 }
 
+function buildAnswerSections(
+  fields: HmisDirectScreenField[],
+  answers: Record<string, unknown>,
+): TAnswerSection[] {
+  const sections: TAnswerSection[] = [];
+  let current: TAnswerSection = {
+    key: 'program-information',
+    title: 'Program information',
+    fields: [],
+  };
+
+  const addCurrent = () => {
+    if (current.fields.length) {
+      sections.push(current);
+    }
+  };
+
+  for (const field of fields) {
+    if (field.type === 2) {
+      addCurrent();
+      current = {
+        key: `section-${field.id}`,
+        title: field.display_name?.trim() || 'Additional information',
+        fields: [],
+      };
+      continue;
+    }
+
+    if (field.type !== 1 || !field.field?.name || field.hidden) {
+      continue;
+    }
+
+    const value = formatAnswer(field, answers[field.field.name]);
+    if (value) {
+      current.fields.push({ field, value });
+    }
+  }
+
+  addCurrent();
+  return sections;
+}
+
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
@@ -79,9 +124,11 @@ export function ProgramDetailModalHmis(props: TProps) {
     useProgramEnrollmentAnswersHmis(clientHmisId, item);
   const isActive = !end_date && hasStartedHmis(start_date);
 
-  const status = isActive ? 'Active' : end_date ? 'Exited' : 'Scheduled';
-  const entry = start_date ? formatDateWithRelativeHmis(start_date) : '—';
-  const exit = end_date ? formatDateWithRelativeHmis(end_date) : '—';
+  const sections = buildAnswerSections(
+    enrollmentData?.screen.screenFields ?? [],
+    enrollmentData?.screenValues ?? {},
+  );
+  const hasAnswers = sections.length > 0;
 
   return (
     <View style={styles.container}>
@@ -95,45 +142,30 @@ export function ProgramDetailModalHmis(props: TProps) {
           )}
         </View>
 
-        <View style={styles.details}>
-          <DetailRow label="Status" value={status} />
-          <DetailRow label="Entry" value={entry} />
-          <DetailRow label="Exit" value={exit} />
-          {!!item.program?.agency?.name && (
-            <DetailRow label="Agency" value={item.program.agency.name} />
-          )}
-          {!!item.agency?.name &&
-            item.agency.name !== item.program?.agency?.name && (
-              <DetailRow label="Enrolling agency" value={item.agency.name} />
-            )}
-          <DetailRow label="Enrollment" value={String(item.id)} />
-        </View>
+        {loadingAnswers && (
+          <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
+            Loading enrollment details…
+          </TextRegular>
+        )}
 
-        <View style={styles.details}>
-          <TextBold size="sm">Enrollment details</TextBold>
-          {loadingAnswers && (
-            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-              Loading answers…
-            </TextRegular>
-          )}
-          {!loadingAnswers &&
-            (enrollmentData?.screen.screenFields ?? [])
-              .filter((field) => field.type === 1 && field.field?.name)
-              .map((field) => {
-                const answer = formatAnswer(
-                  field,
-                  enrollmentData?.screenValues[field.field?.name ?? ''],
-                );
+        {!loadingAnswers && !hasAnswers && (
+          <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
+            No enrollment details are available.
+          </TextRegular>
+        )}
 
-                return answer ? (
-                  <DetailRow
-                    key={field.id}
-                    label={fieldLabel(field)}
-                    value={answer}
-                  />
-                ) : null;
-              })}
-        </View>
+        {sections.map((section) => (
+          <View key={section.key} style={styles.details}>
+            <TextBold size="sm">{section.title}</TextBold>
+            {section.fields.map(({ field, value }) => (
+              <DetailRow
+                key={`${section.key}-${field.id}`}
+                label={fieldLabel(field)}
+                value={value}
+              />
+            ))}
+          </View>
+        ))}
       </ScrollView>
 
       {isActive && (

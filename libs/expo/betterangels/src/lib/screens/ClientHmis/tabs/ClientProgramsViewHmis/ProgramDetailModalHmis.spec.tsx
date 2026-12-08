@@ -71,10 +71,7 @@ describe('ProgramDetailModalHmis', () => {
 
     expect(view.getByText('Housing Program 01')).toBeTruthy();
     expect(view.getByText('PH – Housing with Services')).toBeTruthy();
-    expect(view.getByText('Active')).toBeTruthy();
-    expect(view.getByText('Enrollment')).toBeTruthy();
-    expect(view.getByText('589')).toBeTruthy();
-    expect(view.getByText('Enrollment details')).toBeTruthy();
+    expect(view.getByText('Program information')).toBeTruthy();
     expect(view.getByText('Prior residence')).toBeTruthy();
     expect(view.getByText('Rental by client')).toBeTruthy();
 
@@ -92,7 +89,7 @@ describe('ProgramDetailModalHmis', () => {
       />,
     );
 
-    expect(view.getByText('Exited')).toBeTruthy();
+    expect(view.getByText('Housing Program 01')).toBeTruthy();
     expect(view.queryByTestId('hmis-program-unenroll')).toBeNull();
   });
 });
