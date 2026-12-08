@@ -45,6 +45,11 @@ const mocks = vi.hoisted(() => {
         disabled?: boolean;
       };
     }>,
+    uploadItemProps: [] as Array<{
+      progressPct?: number | null;
+      status?: string;
+      onCancel?: () => void;
+    }>,
   };
 });
 
@@ -78,14 +83,28 @@ vi.mock('@monorepo/expo/shared/ui-components', () => ({
         disabled?: boolean;
       };
       children: ReactNode;
+      loadingOverlayContent?: ReactNode;
     }) => {
       mocks.formPageProps.push(props);
 
-      return <View>{props.children}</View>;
+      return (
+        <View>
+          {props.loadingOverlayContent}
+          {props.children}
+        </View>
+      );
     },
   },
   LoadingView: () => null,
-  UploadItemRow: () => null,
+  UploadItemRow: (props: {
+    progressPct?: number | null;
+    status?: string;
+    onCancel?: () => void;
+  }) => {
+    mocks.uploadItemProps.push(props);
+
+    return null;
+  },
   MediaPicker: (props: {
     isOpen: boolean;
     onFilesSelected?: (files: unknown[]) => void;
@@ -179,6 +198,7 @@ describe('UploadModalHmis', () => {
     mocks.selectorProps.length = 0;
     mocks.mediaPickerProps.length = 0;
     mocks.formPageProps.length = 0;
+    mocks.uploadItemProps.length = 0;
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
@@ -222,6 +242,99 @@ describe('UploadModalHmis', () => {
       queryKey: ['hmis', 'clientFiles'],
     });
     expect(closeModal).toHaveBeenCalled();
+  });
+
+  it('reports progress and hides cancel once the body is sent', async () => {
+    let resolveUpload: ((value: { id: string }) => void) | undefined;
+    mocks.uploadClientFile.mockImplementation(
+      (
+        _clientId: string,
+        _payload: unknown,
+        options: {
+          onProgress: (progress: {
+            bytesSent: number;
+            totalBytes: number;
+          }) => void;
+          onBodySent: () => void;
+        },
+      ) => {
+        options.onProgress({ bytesSent: 100, totalBytes: 100 });
+        options.onBodySent();
+
+        return new Promise((resolve) => {
+          resolveUpload = resolve;
+        });
+      },
+    );
+
+    await renderModal();
+    await selectCategory({
+      type: 'predefined',
+      categoryId: '1',
+      subCategoryId: '2',
+      categoryName: 'Category A',
+    });
+    await selectFile(sampleFile);
+
+    const latest = mocks.formPageProps[mocks.formPageProps.length - 1];
+
+    await act(async () => {
+      void latest.actionProps?.onSubmit();
+    });
+    await vi.waitFor(() =>
+      expect(mocks.uploadItemProps.at(-1)).toMatchObject({
+        progressPct: 100,
+        status: 'uploading',
+      }),
+    );
+    expect(mocks.uploadItemProps.at(-1)?.onCancel).toBeUndefined();
+
+    await act(async () => resolveUpload?.({ id: 'file-1' }));
+  });
+
+  it('shows a partial progress value and keeps cancel while uploading', async () => {
+    let resolveUpload: ((value: { id: string }) => void) | undefined;
+    mocks.uploadClientFile.mockImplementation(
+      (
+        _clientId: string,
+        _payload: unknown,
+        options: {
+          onProgress: (progress: {
+            bytesSent: number;
+            totalBytes: number;
+          }) => void;
+        },
+      ) => {
+        options.onProgress({ bytesSent: 25, totalBytes: 100 });
+
+        return new Promise((resolve) => {
+          resolveUpload = resolve;
+        });
+      },
+    );
+
+    await renderModal();
+    await selectCategory({
+      type: 'predefined',
+      categoryId: '1',
+      subCategoryId: '2',
+      categoryName: 'Category A',
+    });
+    await selectFile(sampleFile);
+
+    const latest = mocks.formPageProps[mocks.formPageProps.length - 1];
+
+    await act(async () => {
+      void latest.actionProps?.onSubmit();
+    });
+    await vi.waitFor(() =>
+      expect(mocks.uploadItemProps.at(-1)?.progressPct).toBe(25),
+    );
+    expect(mocks.uploadItemProps.at(-1)?.onCancel).toEqual(
+      expect.any(Function),
+    );
+
+    await act(async () => resolveUpload?.({ id: 'file-1' }));
   });
 
   it('shows the specific file-type message on error', async () => {

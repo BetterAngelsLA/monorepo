@@ -170,7 +170,14 @@ export default function UploadModalHmis(props: TProps) {
         },
         {
           signal: controller.signal,
-          onProgress: setProgress,
+          onProgress: (next) => {
+            setProgress(next);
+            // A CSRF retry starts the body again after the first attempt
+            // reported completion; return to the cancellable phase.
+            if (next.totalBytes > 0 && next.bytesSent < next.totalBytes) {
+              setPhase('uploading');
+            }
+          },
           onBodySent: () => setPhase('processing'),
         },
       );
