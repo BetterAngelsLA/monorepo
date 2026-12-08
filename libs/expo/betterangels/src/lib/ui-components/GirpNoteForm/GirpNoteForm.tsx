@@ -53,7 +53,9 @@ export function GirpNoteForm(props: TProps) {
   } = props;
 
   const editorRef = useRef<EnrichedTextInputInstance>(null);
-  const [localText, setLocalText] = useState<string>(stripHtml(note ?? ''));
+  const [localText, setLocalText] = useState<string>(() =>
+    stripHtml(note ?? ''),
+  );
   const [styleState, setStyleState] = useState<OnChangeStateEvent | null>(null);
 
   const insets = useSafeAreaInsets();
@@ -102,6 +104,7 @@ export function GirpNoteForm(props: TProps) {
             <ToolbarButton
               label="B"
               accessibilityLabel="Bold"
+              accessibilityHint="format selection as bold"
               active={!!styleState?.bold.isActive}
               disabled={disabled || !!styleState?.bold.isBlocking}
               onPress={() => editorRef.current?.toggleBold()}
@@ -110,6 +113,7 @@ export function GirpNoteForm(props: TProps) {
             <ToolbarButton
               label="I"
               accessibilityLabel="Italic"
+              accessibilityHint="format selection as italic"
               active={!!styleState?.italic.isActive}
               disabled={disabled || !!styleState?.italic.isBlocking}
               onPress={() => editorRef.current?.toggleItalic()}
@@ -118,6 +122,7 @@ export function GirpNoteForm(props: TProps) {
             <ToolbarButton
               label="• List"
               accessibilityLabel="Bullet list"
+              accessibilityHint="format line as a bullet list"
               active={!!styleState?.unorderedList.isActive}
               disabled={disabled || !!styleState?.unorderedList.isBlocking}
               onPress={() => editorRef.current?.toggleUnorderedList()}
@@ -125,6 +130,7 @@ export function GirpNoteForm(props: TProps) {
             <ToolbarButton
               label="1. List"
               accessibilityLabel="Numbered list"
+              accessibilityHint="format line as a numbered list"
               active={!!styleState?.orderedList.isActive}
               disabled={disabled || !!styleState?.orderedList.isBlocking}
               onPress={() => editorRef.current?.toggleOrderedList()}
@@ -138,6 +144,7 @@ export function GirpNoteForm(props: TProps) {
             onChangeText={(event) => setLocalText(event.nativeEvent.value)}
             onChangeState={(event) => setStyleState(event.nativeEvent)}
             accessibilityLabel="Note input"
+            accessibilityHint="area to write a note"
             scrollEnabled={false}
             placeholder={
               'Tap “Generate” to auto-draft a note in GIRP format. When finished, tap Done.”'
