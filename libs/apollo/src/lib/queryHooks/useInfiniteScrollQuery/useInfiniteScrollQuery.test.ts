@@ -573,4 +573,108 @@ describe('useInfiniteScrollQuery (Apollo v4)', () => {
     rerender();
     expect(result.current.queryKey).not.toBe(initialKey);
   });
+  it('holds the previous page while a variable change is in flight', () => {
+    let current = createUseQueryReturn<TasksData, TasksVars>({
+      data: { tasks: { results: [{ id: 1 }], totalCount: 10 } },
+      variables: {
+        filters: { q: 'a' },
+        pagination: { offset: 0, limit: 1 },
+      },
+      networkStatus: NetworkStatus.ready,
+    });
+
+    (useQuery as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      () => current,
+    );
+
+    const { result, rerender } = renderHookWithApollo(() =>
+      useInfiniteScrollQuery<{ id: number }, TasksData, TasksVars>({
+        document: TasksDocument,
+        queryFieldName: 'tasks',
+        variables: {
+          filters: { q: 'a' },
+          pagination: { offset: 0, limit: 1 },
+        },
+        pageSize: 1,
+      }),
+    );
+
+    expect(result.current.items).toEqual([{ id: 1 }]);
+    expect(result.current.total).toBe(10);
+
+    // Apollo drops `data` while the new variables are fetched.
+    current = createUseQueryReturn<TasksData, TasksVars>({
+      data: undefined,
+      variables: {
+        filters: { q: 'b' },
+        pagination: { offset: 0, limit: 1 },
+      },
+      networkStatus: NetworkStatus.setVariables,
+    });
+    rerender();
+
+    // The previous page stays on screen instead of flashing "0 of 0".
+    expect(result.current.items).toEqual([{ id: 1 }]);
+    expect(result.current.total).toBe(10);
+    expect(result.current.hasMore).toBe(true);
+    expect(result.current.loading).toBe(true);
+
+    current = createUseQueryReturn<TasksData, TasksVars>({
+      data: { tasks: { results: [{ id: 2 }], totalCount: 1 } },
+      variables: {
+        filters: { q: 'b' },
+        pagination: { offset: 0, limit: 1 },
+      },
+      networkStatus: NetworkStatus.ready,
+    });
+    rerender();
+
+    expect(result.current.items).toEqual([{ id: 2 }]);
+    expect(result.current.total).toBe(1);
+  });
+
+  it('replaces the held page when the new variables legitimately return nothing', () => {
+    let current = createUseQueryReturn<TasksData, TasksVars>({
+      data: { tasks: { results: [{ id: 1 }], totalCount: 10 } },
+      variables: {
+        filters: { q: 'a' },
+        pagination: { offset: 0, limit: 1 },
+      },
+      networkStatus: NetworkStatus.ready,
+    });
+
+    (useQuery as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      () => current,
+    );
+
+    const { result, rerender } = renderHookWithApollo(() =>
+      useInfiniteScrollQuery<{ id: number }, TasksData, TasksVars>({
+        document: TasksDocument,
+        queryFieldName: 'tasks',
+        variables: {
+          filters: { q: 'a' },
+          pagination: { offset: 0, limit: 1 },
+        },
+        pageSize: 1,
+      }),
+    );
+
+    expect(result.current.items).toEqual([{ id: 1 }]);
+
+    // An empty page is a real answer, not a missing one: drop the held page.
+    current = createUseQueryReturn<TasksData, TasksVars>({
+      data: { tasks: { results: [], totalCount: 0 } },
+      variables: {
+        filters: { q: 'b' },
+        pagination: { offset: 0, limit: 1 },
+      },
+      networkStatus: NetworkStatus.ready,
+    });
+    rerender();
+
+    expect(result.current.items).toEqual([]);
+    expect(result.current.total).toBe(0);
+    expect(result.current.hasMore).toBe(false);
+  });
 });
+
