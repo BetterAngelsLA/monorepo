@@ -1,3 +1,5 @@
+import { useMutation } from '@apollo/client/react';
+import { getOperationInfoAsString } from '@monorepo/ba-platform';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import {
   CTAButton,
@@ -15,8 +17,13 @@ import {
   captureAnalytics,
   createFlowId,
 } from '../../analytics';
+import { useActiveOrgId, useSnackbar } from '../../hooks';
 import { useModalScreen } from '../../providers';
 import type { DraftTask as LocalDraftTask } from '../../screens/NoteForm/schema';
+import { CreateTaskDocument } from '../TaskForm/__generated__/createTask.generated';
+import { DeleteTaskDocument } from '../TaskForm/__generated__/deleteTask.generated';
+import { deleteTaskMeta } from '../TaskForm/__generated__/deleteTask_meta.generated';
+import { UpdateTaskDocument } from '../TaskForm/__generated__/updateTask.generated';
 import NoteTasksModal from './NoteTasksModal';
 
 // Define the Form Data Interface Locally if not exported elsewhere
@@ -30,28 +37,70 @@ export interface TaskFormData {
 }
 
 interface INoteTasksProps {
+  clientProfileId?: string;
+  /** The Clarity client id, for a task about an HMIS client. */
+  clientHmisId?: string;
+  noteId?: string;
+  hmisNoteId?: string;
   scrollRef: RefObject<ScrollView | null>;
 
-  /** The interaction form's tasks; edits here stay in the form until it saves. */
+  // Mode Props
+  isDraftMode?: boolean;
   tasks?: (UpdateTaskInput | LocalDraftTask)[];
   onDraftTasksChange?: (tasks: LocalDraftTask[]) => void;
 
-  /** The interaction's team, inherited by a task that has none. */
+  // Live Handlers
+  refetch?: () => void;
   teamId?: string | null;
 
+  // Visibility
   hideIfEmpty?: boolean;
 }
 
 export default function NoteTasks(props: INoteTasksProps) {
   const {
+    clientProfileId,
+    clientHmisId,
+    noteId,
+    hmisNoteId,
     tasks = [],
     scrollRef,
+    refetch,
     teamId,
+    isDraftMode = false,
     onDraftTasksChange,
     hideIfEmpty = false,
   } = props;
 
   const { showModalScreen } = useModalScreen();
+  const { showSnackbar } = useSnackbar();
+  const activeOrgId = useActiveOrgId();
+
+  // --- MUTATIONS ---
+  const [createTask] = useMutation(CreateTaskDocument);
+  const [updateTask] = useMutation(UpdateTaskDocument);
+  const [deleteTask] = useMutation(DeleteTaskDocument, {
+    update(cache, { data }) {
+      if (data?.deleteTask?.__typename !== 'DeletedObjectType') {
+        console.error(
+          `[DeleteTask] failed to delete Task __typename DeletedObjectType missing from response.`,
+        );
+
+        return;
+      }
+
+      // Cache store ID is a string, so must convert
+      const deletedId = String(data.deleteTask.id);
+
+      cache.evict({
+        // Note `__typename: 'TaskType'` is not in the response payload. It uses a generic `DeletedObjectType`.
+        id: cache.identify({ __typename: 'TaskType', id: deletedId }),
+      });
+
+      // clean up
+      cache.gc();
+    },
+  });
 
   // --- DRAFT HANDLERS ---
   const handleDraftSave = (
@@ -91,6 +140,87 @@ export default function NoteTasks(props: INoteTasksProps) {
     onDraftTasksChange(updatedList);
   };
 
+  // --- LIVE HANDLERS ---
+  const handleLiveSave = async (data: TaskFormData, existingId?: string) => {
+    try {
+      const cleanStatus = data.status || undefined;
+      const cleanTeamId = !data.teamId ? null : data.teamId;
+
+      if (existingId) {
+        await updateTask({
+          variables: {
+            data: {
+              ...data,
+              status: cleanStatus,
+              teamId: cleanTeamId,
+              id: existingId,
+            },
+          },
+        });
+      } else {
+        if (!activeOrgId) return;
+
+        delete data.id;
+        await createTask({
+          variables: {
+            data: {
+              ...data,
+              summary: data.summary || '',
+              status: cleanStatus,
+              clientProfile: clientProfileId,
+              clientHmisId,
+              teamId: cleanTeamId ?? teamId ?? undefined,
+              // Handle linking to either Note type
+              note: noteId ?? undefined,
+              hmisNoteHmisId: hmisNoteId,
+              organizationId: activeOrgId,
+            },
+          },
+        });
+      }
+      refetch?.();
+    } catch (err) {
+      console.error(err);
+      showSnackbar({ message: 'Failed to save task', type: 'error' });
+    }
+  };
+
+  const handleLiveDelete = async (id: string, onDeleted: () => void) => {
+    try {
+      const response = await deleteTask({
+        variables: { id },
+      });
+
+      const result = response.data?.deleteTask;
+
+      // A refusal is returned as `OperationInfo` in `data`, not thrown, so
+      // without this the modal closed as if the delete had worked.
+      if (result?.__typename !== deleteTaskMeta.successTypename) {
+        const opInfo = getOperationInfoAsString(
+          response,
+          deleteTaskMeta.operationKey,
+        );
+
+        throw new Error(opInfo ?? 'Unexpected response from the server.');
+      }
+
+      refetch?.();
+      showSnackbar({ message: 'Task deleted', type: 'success' });
+      onDeleted();
+    } catch (err) {
+      console.error('Error deleting task:', err);
+      showSnackbar({ message: 'Failed to delete task', type: 'error' });
+    }
+  };
+
+  const onSave = (data: TaskFormData, existingId?: string, flowId?: string) => {
+    if (isDraftMode) {
+      return handleDraftSave(data, existingId, flowId);
+    }
+
+    return handleLiveSave(data, existingId);
+  };
+
   const openModal = (taskToEdit?: UpdateTaskInput | LocalDraftTask) => {
     // A draft being edited already carries the id its creation minted; a task
     // loaded from the server carries none, so its edit is a start of its own
@@ -124,8 +254,6 @@ export default function NoteTasks(props: INoteTasksProps) {
       });
     }
 
-    const taskId = taskToEdit?.id;
-
     const taskProp = taskToEdit
       ? ({
           id: taskToEdit.id,
@@ -144,15 +272,29 @@ export default function NoteTasks(props: INoteTasksProps) {
       title: 'Follow-Up Task',
       renderContent: ({ close }) => (
         <NoteTasksModal
+          clientProfileId={clientProfileId}
+          clientHmisId={clientHmisId}
+          noteId={noteId}
+          hmisNoteId={hmisNoteId}
           task={taskProp}
           teamId={teamId}
+          // ESLint Fix: async fallback
+          refetch={refetch || (async () => undefined)}
           closeModal={close}
-          onSubmit={(data) => handleDraftSave(data, taskId, flowId)}
+          // Unified Submit Handler
+          onSubmit={(data) => onSave(data, taskToEdit?.id, flowId)}
+          // Unified Delete Handler (Show button if ID exists, regardless of mode)
           onDelete={
-            taskId
+            taskToEdit?.id
               ? () => {
-                  handleDraftDelete(taskId);
-                  close();
+                  if (isDraftMode) {
+                    handleDraftDelete(taskToEdit.id as string);
+                    close();
+
+                    return;
+                  }
+
+                  return handleLiveDelete(taskToEdit.id as string, close);
                 }
               : undefined
           }
