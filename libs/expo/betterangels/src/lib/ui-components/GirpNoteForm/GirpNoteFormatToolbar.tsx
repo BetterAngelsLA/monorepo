@@ -1,7 +1,15 @@
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import type { RefObject } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
+import {
+  FormatBoldIcon,
+  FormatBulletListIcon,
+  FormatCheckboxListIcon,
+  FormatItalicIcon,
+  FormatNumberedListIcon,
+  FormatQuoteIcon,
+  FormatUnderlineIcon,
+} from '@monorepo/expo/shared/icons';
 import type {
   EnrichedTextInputInstance,
   OnChangeStateEvent,
@@ -119,141 +127,22 @@ function ToolbarButton(props: {
 }
 
 function FormatIcon({ icon, color }: { icon: TToolbarIcon; color: string }) {
-  if (icon === 'bold') {
-    return (
-      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-        <Path
-          d="M7 5h5.2a3.8 3.8 0 0 1 0 7.6H7V5Z"
-          stroke={color}
-          strokeWidth={2}
-          strokeLinejoin="round"
-        />
-        <Path
-          d="M7 12.6h6a3.7 3.7 0 0 1 0 7.4H7v-7.4Z"
-          stroke={color}
-          strokeWidth={2}
-          strokeLinejoin="round"
-        />
-      </Svg>
-    );
+  switch (icon) {
+    case 'bold':
+      return <FormatBoldIcon color={color} />;
+    case 'italic':
+      return <FormatItalicIcon color={color} />;
+    case 'underline':
+      return <FormatUnderlineIcon color={color} />;
+    case 'bullet':
+      return <FormatBulletListIcon color={color} />;
+    case 'numbered':
+      return <FormatNumberedListIcon color={color} />;
+    case 'checkbox':
+      return <FormatCheckboxListIcon color={color} />;
+    case 'quote':
+      return <FormatQuoteIcon color={color} />;
   }
-
-  if (icon === 'italic') {
-    return (
-      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-        <Path
-          d="M10 5h7M7 19h7M14 5l-4 14"
-          stroke={color}
-          strokeWidth={2}
-          strokeLinecap="round"
-        />
-      </Svg>
-    );
-  }
-
-  if (icon === 'bullet') {
-    return (
-      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-        <Circle cx={5} cy={7} r={1.6} fill={color} />
-        <Circle cx={5} cy={12} r={1.6} fill={color} />
-        <Circle cx={5} cy={17} r={1.6} fill={color} />
-        <Path
-          d="M9 7h11M9 12h11M9 17h11"
-          stroke={color}
-          strokeWidth={2}
-          strokeLinecap="round"
-        />
-      </Svg>
-    );
-  }
-
-  if (icon === 'underline') {
-    return (
-      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-        <Path
-          d="M7 4v6a5 5 0 0 0 10 0V4M5 20h14"
-          stroke={color}
-          strokeWidth={2}
-          strokeLinecap="round"
-        />
-      </Svg>
-    );
-  }
-
-  if (icon === 'checkbox') {
-    return (
-      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-        <Rect
-          x={4}
-          y={4}
-          width={16}
-          height={16}
-          rx={3}
-          stroke={color}
-          strokeWidth={2}
-        />
-        <Path
-          d="m8 12 3 3 5-6"
-          stroke={color}
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </Svg>
-    );
-  }
-
-  if (icon === 'quote') {
-    return (
-      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-        <Path
-          d="M9 7H5v6h4v4H5M19 7h-4v6h4v4h-4"
-          stroke={color}
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </Svg>
-    );
-  }
-
-  return (
-    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-      <SvgText
-        x={2}
-        y={9}
-        fill={color}
-        fontSize={8}
-        fontFamily="Poppins-SemiBold"
-      >
-        1
-      </SvgText>
-      <SvgText
-        x={2}
-        y={16}
-        fill={color}
-        fontSize={8}
-        fontFamily="Poppins-SemiBold"
-      >
-        2
-      </SvgText>
-      <SvgText
-        x={2}
-        y={23}
-        fill={color}
-        fontSize={8}
-        fontFamily="Poppins-SemiBold"
-      >
-        3
-      </SvgText>
-      <Path
-        d="M8 6h13M8 13h13M8 20h13"
-        stroke={color}
-        strokeWidth={2}
-        strokeLinecap="round"
-      />
-    </Svg>
-  );
 }
 
 const styles = StyleSheet.create({
