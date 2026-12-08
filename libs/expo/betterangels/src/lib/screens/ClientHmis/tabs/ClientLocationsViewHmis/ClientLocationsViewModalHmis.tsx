@@ -7,10 +7,12 @@ import {
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useQuery } from '@apollo/client/react';
 import { useClientNoteHmis } from '../../../../hmisDirect/hooks';
 import { stripHtml } from '../../../../hmisDirect/utils';
 import { useClientInteractionsMapStateHmis } from '../../../../state';
 import type { THmisMapInteraction } from '../../../../state/clientInteractionsMapStateHmis/clientInteractionsMapStateHmis';
+import { HmisNoteLinkagesDocument } from '../../../NotesHmis/graphql/__generated__/noteLinkages.generated';
 import { NoteCardHmis } from '../../../../ui-components';
 import { useHmisNoteLinkagesBulkHmis } from '../../../NotesHmis/useHmisNoteLinkagesBulkHmis';
 
@@ -26,6 +28,13 @@ function MapNoteCardHmis(props: {
 }) {
   const { clientHmisId, interaction, linkage, onPress } = props;
   const { data: note } = useClientNoteHmis(clientHmisId, interaction.id);
+  // The bulk endpoint is new; fall back to the existing single-note query so
+  // the preview still shows its pills while older backends are deployed.
+  const { data: singleLinkage } = useQuery(HmisNoteLinkagesDocument, {
+    variables: { clientHmisId, noteHmisId: interaction.id },
+    skip: !!linkage,
+  });
+  const resolved = linkage ?? singleLinkage?.hmisNoteLinkages;
 
   return (
     <NoteCardHmis
@@ -35,9 +44,9 @@ function MapNoteCardHmis(props: {
         title: note?.title,
         date: note?.date ?? interaction.date,
         bodyText: note?.note ? stripHtml(note.note) : undefined,
-        location: linkage?.location ?? interaction.location,
-        providedServices: linkage?.providedServices,
-        requestedServices: linkage?.requestedServices,
+        location: resolved?.location ?? interaction.location,
+        providedServices: resolved?.providedServices,
+        requestedServices: resolved?.requestedServices,
       }}
       hasBorder
     />
