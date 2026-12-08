@@ -70,7 +70,7 @@ export const NoteFormSchemaHmis = z.object({
     ),
   refClientProgram: z.string(),
   note: z.string().min(1, 'Note is required.'),
-  location: LocationSchema,
+  location: LocationSchema.optional(),
 
   // FIX 1: Remove .default([]). This makes the field REQUIRED in the type definition,
   // preventing the "undefined is not assignable to LocalDraftTask[]" error.
@@ -107,7 +107,7 @@ export const noteFormEmptyStateHmis: TNoteFormInputsHmis = {
   date: undefined,
   refClientProgram: '',
   note: '',
-  location: undefined as unknown as TNoteFormInputsHmis['location'], // TODO: see if can update schema to accept undefined
+  location: undefined,
   tasks: [],
   services: {},
 };

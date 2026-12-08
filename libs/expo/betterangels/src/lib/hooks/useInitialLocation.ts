@@ -35,7 +35,10 @@ export function useInitialLocation(
   });
 
   useEffect(() => {
+    // Editing owns the note's stored location; the user's default is only a
+    // starting point for a new note and must not overwrite it.
     if (
+      !editingRef.current &&
       defaultLocation &&
       defaultLocation.latitude &&
       defaultLocation.longitude

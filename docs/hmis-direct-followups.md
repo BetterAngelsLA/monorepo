@@ -13,13 +13,15 @@ that has a location recorded against it, unbounded. The map draws all pins at
 once, so a page token would only make the client loop — the set, not the
 request, is what needs bounding.
 
-**Do.**
-- Interim: a server-side cap (newest N) with a documented constant, and map copy
-  that says pins are limited when the cap is hit.
-- Real fix: a viewport query — `hmisNoteLocations(clientHmisId, bbox, window)`
-  (`hmis_note_locations` in Python) returning pins inside the map's region, plus a count for what is outside.
-  `useClientNoteLocationsHmis` already tracks a `truncated` flag; it will read
-  it from that count instead of comparing page size to `total_count`.
+**Done (interim).** `hmis_note_locations` returns the newest
+`HMIS_NOTE_LOCATIONS_MAX` (500) rows and `hmis_note_locations_count` returns the
+full count, so the map shows its truncation notice when the cap or the notes
+page hides data.
+
+**Remaining (real fix).** A viewport query —
+`hmisNoteLocations(clientHmisId, bbox, window)` (`hmis_note_locations` in
+Python) returning pins inside the map's region, plus a count for what is
+outside. The client's `truncated` flag already reads a count.
 
 **Done when.** A client with thousands of located notes opens the Locations tab
 without a multi-megabyte response, and the count the map shows matches the pins
@@ -50,11 +52,12 @@ retries only the steps that failed (`appliedStepsRef`), and the snackbar says th
 note was saved with details missing. Leaving the screen loses that state: the
 note stays in Clarity with no way to finish it from the app.
 
-**Do.** Record the pending attach (Clarity note id + which steps are outstanding)
-so it survives the screen: either a small backend table keyed by note id with a
-retry worker, or a banner on the note view that lists the missing links and
-offers the retry. The second is cheaper and keeps the backend out of the note's
-content.
+**Done (device-side retry).** The creator writes the outstanding steps and
+their values to the keychain, keyed by Clarity note id. The note view reads that
+record and shows a banner naming what did not attach with a one-tap **Retry**
+that replays only those steps; a successful replay deletes the record. If the
+record cannot be stored, the existing snackbar still tells the user the note
+was saved with details missing.
 
 **Done when.** A user who backgrounds the app mid-attach sees the outstanding
 work on the note and can finish it in one tap.

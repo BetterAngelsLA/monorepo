@@ -10,9 +10,9 @@ import { MainModalActionBtn } from '../MainModal';
 interface IDocumentMenuProps {
   fileTypeLabel: string; // e.g. "file" or "image"
   onView: () => void;
-  onEdit: () => void;
-  onDownload: () => void;
-  onDelete: () => void;
+  onEdit?: () => void;
+  onDownload?: () => void;
+  onDelete?: () => void;
   style?: ViewStyle;
 }
 
@@ -27,24 +27,30 @@ export function DocumentMenu(props: IDocumentMenuProps) {
         Icon={ViewIcon}
         onPress={onView}
       />
-      <MainModalActionBtn
-        title={`Edit ${fileTypeLabel} name`}
-        testId="edit-file-btn"
-        Icon={WFEdit}
-        onPress={onEdit}
-      />
-      <MainModalActionBtn
-        title={`Download ${fileTypeLabel}`}
-        testId="download-file-btn"
-        Icon={DownloadIcon}
-        onPress={onDownload}
-      />
-      <MainModalActionBtn
-        title={`Delete ${fileTypeLabel}`}
-        testId="delete-file-btn"
-        Icon={DeleteIcon}
-        onPress={onDelete}
-      />
+      {onEdit && (
+        <MainModalActionBtn
+          title={`Edit ${fileTypeLabel} name`}
+          testId="edit-file-btn"
+          Icon={WFEdit}
+          onPress={onEdit}
+        />
+      )}
+      {onDownload && (
+        <MainModalActionBtn
+          title={`Download ${fileTypeLabel}`}
+          testId="download-file-btn"
+          Icon={DownloadIcon}
+          onPress={onDownload}
+        />
+      )}
+      {onDelete && (
+        <MainModalActionBtn
+          title={`Delete ${fileTypeLabel}`}
+          testId="delete-file-btn"
+          Icon={DeleteIcon}
+          onPress={onDelete}
+        />
+      )}
     </View>
   );
 }

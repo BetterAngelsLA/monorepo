@@ -144,6 +144,7 @@ export default function LoginForm() {
         <>
           <BasicInput
             label="OTP Code"
+            testID="ba-otp-input"
             value={otp}
             onChangeText={setOtp}
             autoCapitalize="characters"
@@ -172,6 +173,7 @@ export default function LoginForm() {
             variant="primary"
             accessibilityHint="Confirm OTP and sign in"
             title="Confirm OTP"
+            testID="confirm-otp-submit"
             icon={
               confirmingCode ? (
                 <Loading size="small" color="white" />

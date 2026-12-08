@@ -4,6 +4,7 @@ query HmisNoteLocations($clientHmisId: String!) {
     location {
       point
       address {
+        id
         street
       }
     }
