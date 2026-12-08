@@ -63,7 +63,11 @@ vi.mock('./components', () => ({
     item: (typeof mocks.items)[number];
     onPress: (item: (typeof mocks.items)[number]) => void;
   }) => (
-    <Pressable testID={`program-${item.id}`} onPress={() => onPress(item)}>
+    <Pressable
+      accessibilityRole="button"
+      testID={`program-${item.id}`}
+      onPress={() => onPress(item)}
+    >
       <Text>{item.program?.name}</Text>
     </Pressable>
   ),
