@@ -6,6 +6,8 @@ export * from './useClientHmis';
 export * from './useClientProfileHmis';
 export * from './useClientNotesHmis';
 export * from './useClientProgramsHmis';
+export * from './useAvailableProgramsHmis';
+export * from './useProgramEnrolmentFormHmis';
 export * from './useHmisSessionWatch';
 export * from './useHmisSignOut';
 export * from './useSearchClientsHmis';

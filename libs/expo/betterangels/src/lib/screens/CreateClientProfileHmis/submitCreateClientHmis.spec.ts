@@ -20,14 +20,13 @@ describe('submitCreateClientHmis', () => {
     vi.restoreAllMocks();
   });
 
-  it('creates the client and enrols it in the default program', async () => {
+  it('creates the client without a hard-coded program enrolment', async () => {
     const apiClient = createApi();
 
     apiClient.createClient.mockResolvedValue({
       data: { id: 77 },
       debugInfo: {},
     });
-    apiClient.createClientProgram.mockResolvedValue({ data: {}, debugInfo: {} });
 
     await expect(
       submitCreateClientHmis({ formData, apiClient }),
@@ -42,47 +41,21 @@ describe('submitCreateClientHmis', () => {
         }),
       }),
     );
-    expect(apiClient.createClientProgram).toHaveBeenCalledWith(
-      '77',
-      expect.objectContaining({ programId: 2 }),
-    );
+    expect(apiClient.createClientProgram).not.toHaveBeenCalled();
   });
 
-  it('keeps a created client when the enrolment fails', async () => {
+  it('does not navigate when the create fails, and logs the name only', async () => {
     const apiClient = createApi();
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-
-    apiClient.createClient.mockResolvedValue({
-      data: { id: 77 },
-      debugInfo: {},
-    });
-    apiClient.createClientProgram.mockRejectedValue(new Error('nope'));
-
-    await expect(
-      submitCreateClientHmis({ formData, apiClient }),
-    ).resolves.toEqual({
-      status: 'createdWithEnrolmentFailure',
-      clientId: '77',
-    });
-    expect(errorSpy).toHaveBeenCalledWith(
-      '[createClientProgram] enrolment failed',
-      { name: 'Error' },
-    );
-  });
-
-  it('does not enrol when the create fails, and logs the name only', async () => {
-    const apiClient = createApi();
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const failure = Object.assign(new Error('leaky payload'), {
-      message: 'leaky payload',
-    });
+    const errorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const failure = new Error('leaky payload');
 
     apiClient.createClient.mockRejectedValue(failure);
 
     const result = await submitCreateClientHmis({ formData, apiClient });
 
     expect(result.status).toBe('failed');
-    expect(apiClient.createClientProgram).not.toHaveBeenCalled();
     expect(errorSpy).toHaveBeenCalledWith(
       '[createClientProfileHmis] create failed',
       { name: 'Error' },
@@ -97,7 +70,6 @@ describe('submitCreateClientHmis', () => {
       data: { id: 1 },
       debugInfo: {},
     });
-    apiClient.createClientProgram.mockResolvedValue({ data: {}, debugInfo: {} });
 
     await submitCreateClientHmis({
       formData: { ...fullNameFormEmptyState, firstName: 'A', lastName: 'B' },
@@ -106,9 +78,7 @@ describe('submitCreateClientHmis', () => {
 
     expect(apiClient.createClient).toHaveBeenCalledWith(
       expect.objectContaining({
-        client: expect.objectContaining({
-          name_quality: 2,
-        }),
+        client: expect.objectContaining({ name_quality: 2 }),
         screenValues: expect.objectContaining({ name_suffix: 9 }),
       }),
     );
