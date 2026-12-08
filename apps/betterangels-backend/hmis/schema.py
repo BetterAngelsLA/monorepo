@@ -148,7 +148,7 @@ def _hmis_note_linkages_bulk(
     organization_ids = hmis_organization_ids(_caller(info))
 
     locations = (
-        HmisNoteLocation.objects.select_related("location")
+        HmisNoteLocation.objects.select_related("location", "location__address")
         .filter(
             client_hmis_id=client_hmis_id,
             note_hmis_id__in=unique_ids,
@@ -157,8 +157,8 @@ def _hmis_note_linkages_bulk(
         .order_by("note_hmis_id", "-created_at")
     )
     location_by_note: dict[str, HmisNoteLocation] = {}
-    for location in locations:
-        location_by_note.setdefault(location.note_hmis_id, location)
+    for location_row in locations:
+        location_by_note.setdefault(location_row.note_hmis_id, location_row)
 
     links_by_note: dict[str, list[HmisNoteServiceRequest]] = {note_id: [] for note_id in unique_ids}
     for link in (
@@ -175,6 +175,7 @@ def _hmis_note_linkages_bulk(
     for task in (
         Task.objects.filter(
             hmis_note_hmis_id__in=unique_ids,
+            client_hmis_id=client_hmis_id,
             organization_id__in=organization_ids,
         )
         .select_related("organization", "created_by", "assignee", "team")

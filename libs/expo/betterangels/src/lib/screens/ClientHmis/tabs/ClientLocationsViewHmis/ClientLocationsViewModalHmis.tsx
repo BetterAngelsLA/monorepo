@@ -24,15 +24,17 @@ function MapNoteCardHmis(props: {
   >['byNoteId'] extends Map<string, infer T>
     ? T | undefined
     : never;
+  /** False while the bulk read is still in flight; do not race it. */
+  linkagesReady: boolean;
   onPress: () => void;
 }) {
-  const { clientHmisId, interaction, linkage, onPress } = props;
+  const { clientHmisId, interaction, linkage, linkagesReady, onPress } = props;
   const { data: note } = useClientNoteHmis(clientHmisId, interaction.id);
   // The bulk endpoint is new; fall back to the existing single-note query so
   // the preview still shows its pills while older backends are deployed.
   const { data: singleLinkage } = useQuery(HmisNoteLinkagesDocument, {
     variables: { clientHmisId, noteHmisId: interaction.id },
-    skip: !!linkage,
+    skip: !!linkage || !linkagesReady,
   });
   const resolved = linkage ?? singleLinkage?.hmisNoteLinkages;
 
@@ -65,7 +67,12 @@ export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
     () => selectedInteractions.map((interaction) => interaction.id),
     [selectedInteractions],
   );
-  const { byNoteId } = useHmisNoteLinkagesBulkHmis(clientHmisId, selectedIds);
+  const {
+    byNoteId,
+    loading: linkagesLoading,
+    error: linkagesError,
+  } = useHmisNoteLinkagesBulkHmis(clientHmisId, selectedIds);
+  const linkagesReady = !linkagesLoading || !!linkagesError;
 
   const snapPoints = useMemo(() => [titleHeight], [titleHeight]);
 
@@ -117,6 +124,7 @@ export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
             clientHmisId={clientHmisId}
             interaction={interaction}
             linkage={byNoteId.get(interaction.id)}
+            linkagesReady={linkagesReady}
             onPress={() => {
               router.navigate({
                 pathname: '/notes-hmis/[id]',

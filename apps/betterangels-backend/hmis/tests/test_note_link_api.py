@@ -530,6 +530,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
             baker.make(
                 Task,
                 hmis_note_hmis_id=NOTE_HMIS_ID,
+                client_hmis_id=CLIENT_HMIS_ID,
                 organization=self.org_1,
                 created_by=self.org_1_case_manager_1,
             )
@@ -548,9 +549,9 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
 
         self.execute_graphql(query, variables)
 
-        # Six: the caller, the session row, the caller's organizations, the
-        # location with its address, the service links with their services, and
+        # Five: the caller, the caller's organizations, the location with its
+        # address joined in one read, the service links with their services, and
         # the tasks with their organization and author eagerly loaded. A per-row
-        # query for a service or a task would show up here.
-        with self.assertNumQueries(6):
+        # query for a service, an address or a task would show up here.
+        with self.assertNumQueries(5):
             self.execute_graphql(query, variables)

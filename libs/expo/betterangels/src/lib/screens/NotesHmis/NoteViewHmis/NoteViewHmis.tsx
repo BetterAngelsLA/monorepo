@@ -36,7 +36,6 @@ import {
   getClarityNoteBodyHmis,
 } from './ClarityNoteBodyHmis';
 import { PendingAttachBannerHmis } from './PendingAttachBannerHmis';
-import { useClientNoteLocationsHmis } from '../../ClientHmis/tabs/ClientLocationsViewHmis/map/hooks/useClientNoteLocationsHmis';
 import NoteClient from '../../Note/NoteClient';
 import NoteLocation from '../../Note/NoteLocation';
 import NoteServices from '../../Note/NoteServices';
@@ -70,8 +69,6 @@ export function NoteViewHmis(props: TProps) {
     error,
     refetch,
   } = useClientNoteHmis(clientHmisId, noteHmisId);
-  const { interactions: noteLocations } =
-    useClientNoteLocationsHmis(clientHmisId);
   const { data: client } = useClientHmis(clientHmisId);
 
   // Our attachments only: the note's own content is Clarity's.
@@ -177,25 +174,8 @@ export function NoteViewHmis(props: TProps) {
   }
 
   const linkages = linkagesData?.hmisNoteLinkages;
-  const noteLocation =
-    noteLocations.find(
-      (interaction) => String(interaction.id) === String(noteHmisId),
-    )?.location ??
-    noteLocations.find((interaction) => {
-      const linkedStreet =
-        linkagesData?.hmisNoteLinkages?.location?.address?.street;
-      const mappedStreet = interaction.location?.address?.street;
-
-      return (
-        !!linkedStreet &&
-        !!mappedStreet &&
-        linkedStreet.trim().toLowerCase() === mappedStreet.trim().toLowerCase()
-      );
-    })?.location;
   const noteBody = getClarityNoteBodyHmis(note?.note ?? '');
-  const location = linkages?.location?.point
-    ? linkages.location
-    : (noteLocation ?? linkages?.location);
+  const location = linkages?.location;
 
   return (
     <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT} ref={scrollRef}>
