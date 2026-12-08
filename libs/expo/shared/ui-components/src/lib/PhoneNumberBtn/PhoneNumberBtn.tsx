@@ -42,7 +42,6 @@ export function PhoneNumberBtn(props: IPhoneNumberBtnProps) {
       accessibilityHint="Opens your phone dialer to call the number"
       accessibilityLabel={`Call ${display}`}
       onPress={() => Linking.openURL(`tel:${dial}`)}
-      android_ripple={null}
     >
       {({ pressed }) => content(pressed)}
     </Pressable>

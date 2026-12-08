@@ -8,12 +8,12 @@
  */
 
 import { useRef } from 'react';
-import { TextInput } from 'react-native';
+import { TextInputInstance } from 'react-native';
 import BasicInput, { IBasicInputProps } from '../../BasicInput';
 import { useBottomSheetKeyboardIntegration } from '../hooks';
 
 export function BottomSheetBasicInput(props: IBasicInputProps) {
-  const ref = useRef<TextInput>(null);
+  const ref = useRef<TextInputInstance>(null);
 
   const integration = useBottomSheetKeyboardIntegration(ref);
 

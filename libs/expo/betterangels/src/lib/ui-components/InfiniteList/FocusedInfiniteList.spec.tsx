@@ -26,8 +26,8 @@ const mocks = vi.hoisted(() => ({
     | undefined,
 }));
 
-vi.mock('./useScreenFocused', () => ({
-  useScreenFocused: () => mocks.isFocused,
+vi.mock('expo-router', () => ({
+  useIsFocused: () => mocks.isFocused,
 }));
 
 // Records what the adapter forwards; the real list is covered in the design system.

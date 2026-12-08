@@ -8,12 +8,11 @@ const mocks = vi.hoisted(() => ({
   showSnackbar: vi.fn(),
   onClose: vi.fn(),
   onEnrolled: vi.fn(),
-  addListener: vi.fn(
-    (
-      _event: string,
-      _handler: (event: { preventDefault: () => void }) => void,
-    ) => vi.fn(),
-  ),
+  disablePrevention: vi.fn(),
+  preventRemove: {
+    prevented: false,
+    callback: null as null | (() => void),
+  },
 }));
 
 vi.mock('expo-router', () => ({
@@ -29,10 +28,11 @@ vi.mock('expo-router', () => ({
     push: vi.fn(),
     replace: vi.fn(),
   }),
-  useNavigation: () => ({
-    addListener: mocks.addListener,
-    setOptions: vi.fn(),
-  }),
+  usePreventRemove: (prevented: boolean, callback?: () => void) => {
+    mocks.preventRemove.prevented = prevented;
+    mocks.preventRemove.callback = callback ?? null;
+    return mocks.disablePrevention;
+  },
   useLocalSearchParams: () => ({}),
   useFocusEffect: vi.fn(),
   Stack: { Screen: () => null },
@@ -183,6 +183,8 @@ vi.mock('@monorepo/expo/shared/ui-components', () => ({
 describe('ProgramFormModalHmis', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.preventRemove.prevented = false;
+    mocks.preventRemove.callback = null;
     mocks.createClientProgram.mockResolvedValue({});
     mocks.onEnrolled.mockResolvedValue(undefined);
   });
@@ -271,29 +273,17 @@ describe('ProgramFormModalHmis', () => {
 
     fireEvent.press(view.getByText('Enroll'));
 
-    await waitFor(() =>
-      expect(mocks.addListener).toHaveBeenCalledWith(
-        'beforeRemove',
-        expect.any(Function),
-      ),
-    );
-    const handler = mocks.addListener.mock.calls.find(
-      ([event]) => event === 'beforeRemove',
-    )?.[1];
+    await waitFor(() => expect(mocks.preventRemove.prevented).toBe(true));
 
-    if (!handler) {
-      throw new Error('beforeRemove handler was not registered');
-    }
-
-    const blocked = { preventDefault: vi.fn() };
-    handler(blocked);
-    expect(blocked.preventDefault).toHaveBeenCalledTimes(1);
+    mocks.preventRemove.callback?.();
+    expect(mocks.showSnackbar).toHaveBeenCalledWith({
+      message: 'Enrollment in progress. Please wait.',
+      type: 'warning',
+    });
 
     finishEnrollment({});
     await waitFor(() => expect(mocks.onClose).toHaveBeenCalled());
-
-    const released = { preventDefault: vi.fn() };
-    handler(released);
-    expect(released.preventDefault).not.toHaveBeenCalled();
+    await waitFor(() => expect(mocks.preventRemove.prevented).toBe(false));
+    expect(mocks.disablePrevention).toHaveBeenCalled();
   });
 });

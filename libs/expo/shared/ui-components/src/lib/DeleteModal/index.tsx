@@ -57,7 +57,7 @@ export default function DeleteModal(props: TProps) {
   const clonedButton =
     button &&
     cloneElement(button, {
-      onPress: (e: GestureResponderEvent) => {
+      onPress: (e?: GestureResponderEvent) => {
         setVisible(true);
         button.props.onPress?.(e);
       },

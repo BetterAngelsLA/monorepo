@@ -163,7 +163,9 @@ beforeEach(() => {
 it.each([Share.sharedAction, Share.dismissedAction])(
   'returns no delivery assertion for native action %s',
   async (action) => {
-    const share = vi.spyOn(Share, 'share').mockResolvedValue({ action });
+    const share = vi
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action, activityType: undefined });
     await expect(shareReferralText(copy)).resolves.toBeUndefined();
     expect(share).toHaveBeenCalledWith(
       { title: copy.title, message: copy.text },

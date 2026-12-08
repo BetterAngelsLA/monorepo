@@ -22,11 +22,11 @@ type UseCapturePictureParams = {
 const SIMULATOR_PHOTO_BASE64 =
   '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAH/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAv/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AIAIv//Z';
 
-function createSimulatorPhoto(): ReactNativeFile {
+async function createSimulatorPhoto(): Promise<ReactNativeFile> {
   const timestamp = Date.now().toString();
   const photo = new File(Paths.cache, `${timestamp}.jpg`);
 
-  photo.write(SIMULATOR_PHOTO_BASE64, { encoding: 'base64' });
+  await photo.write(SIMULATOR_PHOTO_BASE64, { encoding: 'base64' });
 
   return new ReactNativeFile({
     uri: photo.uri,
@@ -51,7 +51,7 @@ export function useCapturePicture(params: UseCapturePictureParams) {
         try {
           return {
             type: 'success',
-            file: createSimulatorPhoto(),
+            file: await createSimulatorPhoto(),
           };
         } catch (error) {
           console.error('useCapturePicture Error:', error);

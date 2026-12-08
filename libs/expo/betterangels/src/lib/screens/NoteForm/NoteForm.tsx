@@ -6,7 +6,7 @@ import {
 } from '@monorepo/expo/shared/ui-components';
 import { useRef, useState } from 'react';
 import { UseFormSetValue } from 'react-hook-form';
-import { ScrollView, View } from 'react-native';
+import { ScrollViewInstance, View } from 'react-native';
 import { ServiceRequestTypeEnum, ViewNoteQuery } from '../../apollo';
 import {
   MainScrollContainer,
@@ -74,7 +74,7 @@ export default function NoteForm(props: NoteFormProps) {
     date: false,
     time: false,
   });
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const toggleExpanded = (field: TExpandedField) => {
     setExpanded((current) => (current === field ? null : field));

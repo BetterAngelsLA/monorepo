@@ -2,7 +2,7 @@ import { ViewIcon, WFEdit } from '@monorepo/expo/shared/icons';
 import { Colors } from '@monorepo/expo/shared/static';
 import { BaseModal, ImageViewer } from '@monorepo/expo/shared/ui-components';
 import { useEffect, useState } from 'react';
-import { InteractionManager, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   MainModal,
   MainModalActionBtn,
@@ -38,7 +38,7 @@ export function ProfilePhotoModalHmis({
   const handleAddOrChangePhoto = () => {
     closeModal();
     // Wait for the modal dismissal animation instead of guessing a delay.
-    InteractionManager.runAfterInteractions(() => onAddOrChangePhoto?.());
+    requestIdleCallback(() => onAddOrChangePhoto?.());
   };
 
   const viewActionNode = imageUrl ? (

@@ -10,7 +10,7 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { RefObject, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollViewInstance, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ViewNoteQuery } from '../../apollo';
 import { generatePublicNote } from '../../helpers';
@@ -19,7 +19,7 @@ import { MainScrollContainer } from '../../ui-components';
 
 interface IPublicNoteProps {
   note: string;
-  scrollRef: RefObject<ScrollView | null>;
+  scrollRef: RefObject<ScrollViewInstance | null>;
   onPublicNoteChange: (text: string) => void;
   purpose?: string | null;
   providedServices?: ViewNoteQuery['note']['providedServices'];

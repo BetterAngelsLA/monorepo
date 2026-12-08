@@ -5,7 +5,7 @@ import {
   Form,
   TextButton,
 } from '@monorepo/expo/shared/ui-components';
-import { useNavigation, useRouter } from 'expo-router';
+import { useNavigation, usePreventRemove, useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import { useEffect, useRef, useState } from 'react';
 import { HMIS_QUERY_KEY_ROOT } from '../../../hmisDirect/api';
@@ -50,11 +50,10 @@ export function NoteCreateHmis(props: TProps) {
 
   const router = useRouter();
   const navigation = useNavigation();
-  const savedRef = useRef(false);
-  const discardConfirmedRef = useRef(false);
-  const pendingNavigationRef = useRef<
-    Parameters<typeof navigation.dispatch>[0] | null
-  >(null);
+  // Set once we intend to leave (saved, partial save, or confirmed discard).
+  // `usePreventRemove` reads this on render, so it has to be state, not a ref.
+  const [leaveConfirmed, setLeaveConfirmed] = useState(false);
+  const pendingRemoveRef = useRef<(() => void) | null>(null);
   const [discardVisible, setDiscardVisible] = useState(false);
   const { apiClient, baseUrl } = useHmisApiClient();
   const queryClient = useQueryClient();
@@ -134,7 +133,7 @@ export function NoteCreateHmis(props: TProps) {
         },
         steps,
         onSaved: () => {
-          savedRef.current = true;
+          leaveWithoutPrompt();
 
           const noteHmisId = submitStateRef.current.noteHmisId;
           if (noteHmisId) {
@@ -202,7 +201,7 @@ export function NoteCreateHmis(props: TProps) {
 
       if (noteHmisId) {
         // The note exists in Clarity; this is a partial save, not a discard.
-        savedRef.current = true;
+        leaveWithoutPrompt();
         router.replace({
           pathname: '/notes-hmis/[id]',
           params: { id: noteHmisId, clientHmisId },
@@ -216,24 +215,17 @@ export function NoteCreateHmis(props: TProps) {
     formState: { isSubmitting, isDirty },
   } = methods;
 
-  useEffect(() => {
-    return navigation.addListener('beforeRemove', (event) => {
-      if (savedRef.current) {
-        return;
-      }
+  // Router 58 removed the `beforeRemove` event. `usePreventRemove` gates every
+  // path that would unmount this screen; the save and discard paths clear the
+  // condition (and disable prevention) before they navigate.
+  const shouldPreventRemove = !leaveConfirmed && (isSubmitting || isDirty);
 
-      if (discardConfirmedRef.current) {
-        // Consume the confirmation once. If the captured action did not
-        // actually leave the screen, the next back must prompt again instead
-        // of silently dropping the dirty form.
-        discardConfirmedRef.current = false;
-        return;
-      }
-
+  const disablePrevention = usePreventRemove(
+    shouldPreventRemove,
+    ({ repeat }) => {
       // Do not let a native back or swipe abandon an in-flight create. The
-      // saved/partial-save paths set savedRef before navigating.
+      // saved/partial-save paths leave without prompting.
       if (isSubmitting) {
-        event.preventDefault();
         return;
       }
 
@@ -241,14 +233,18 @@ export function NoteCreateHmis(props: TProps) {
         return;
       }
 
-      event.preventDefault();
-      pendingNavigationRef.current = event.data.action;
+      pendingRemoveRef.current = repeat;
       setDiscardVisible(true);
-    });
-  }, [navigation, isDirty, isSubmitting]);
+    },
+  );
 
-  // A native-stack swipe is dismissed before JS sees `beforeRemove`; disable
-  // the gesture while dirty so the listener can actually prevent the exit.
+  const leaveWithoutPrompt = () => {
+    setLeaveConfirmed(true);
+    disablePrevention();
+  };
+
+  // A native-stack swipe is dismissed before JS sees the removal attempt;
+  // disable the gesture while dirty so the guard can actually prevent the exit.
   useEffect(() => {
     navigation.setOptions({
       gestureEnabled: !isDirty,
@@ -261,7 +257,7 @@ export function NoteCreateHmis(props: TProps) {
       title="Discard interaction?"
       body="All data in this interaction will be lost."
       onDiscard={() => {
-        discardConfirmedRef.current = true;
+        leaveWithoutPrompt();
         router.back();
       }}
       when={isDirty}
@@ -296,28 +292,23 @@ export function NoteCreateHmis(props: TProps) {
         visible={discardVisible}
         disabled={isSubmitting}
         onClose={() => {
-          pendingNavigationRef.current = null;
+          pendingRemoveRef.current = null;
           setDiscardVisible(false);
         }}
         onDiscard={() => {
           if (isSubmitting) return;
 
-          const action = pendingNavigationRef.current;
-          pendingNavigationRef.current = null;
-          discardConfirmedRef.current = true;
+          const repeat = pendingRemoveRef.current;
+          pendingRemoveRef.current = null;
           setDiscardVisible(false);
 
-          if (action) {
-            navigation.dispatch(action);
+          if (repeat) {
+            setLeaveConfirmed(true);
+            repeat();
           } else {
+            leaveWithoutPrompt();
             router.back();
           }
-
-          // If the action was stale and the screen stayed mounted, clear the
-          // guard on the next turn so a later back still prompts.
-          setTimeout(() => {
-            discardConfirmedRef.current = false;
-          }, 0);
         }}
       />
     </FormProvider>

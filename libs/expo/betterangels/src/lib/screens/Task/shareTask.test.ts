@@ -94,7 +94,10 @@ describe('taskShareUrl', () => {
 
 describe('shareTask', () => {
   it('shares only the link and reports success', async () => {
-    vi.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    vi.spyOn(Share, 'share').mockResolvedValue({
+      action: 'sharedAction',
+      activityType: undefined,
+    });
 
     await expect(shareTask(task())).resolves.toBe('shared');
     expect(Share.share).toHaveBeenCalledWith(
@@ -107,7 +110,10 @@ describe('shareTask', () => {
   });
 
   it('never puts the summary or the client name in the shared message', async () => {
-    vi.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    vi.spyOn(Share, 'share').mockResolvedValue({
+      action: 'sharedAction',
+      activityType: undefined,
+    });
     const share = vi.mocked(Share.share);
 
     await shareTask(
@@ -136,7 +142,10 @@ describe('shareTask', () => {
   });
 
   it('anchors the iOS sheet when given a source node', async () => {
-    vi.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    vi.spyOn(Share, 'share').mockResolvedValue({
+      action: 'sharedAction',
+      activityType: undefined,
+    });
 
     await shareTask(task(), 42);
 
@@ -149,6 +158,7 @@ describe('shareTask', () => {
   it('treats a dismissal as a user decision', async () => {
     vi.spyOn(Share, 'share').mockResolvedValue({
       action: Share.dismissedAction,
+      activityType: undefined,
     });
 
     await expect(shareTask(task())).resolves.toBe('dismissed');

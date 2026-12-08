@@ -102,7 +102,10 @@ vi.mock('@monorepo/expo/shared/ui-components', () => uiComponents());
 vi.mock('@monorepo/expo/shared/icons', () => icons());
 vi.mock('react-native-svg', () => svg());
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
-vi.mock('expo-router', () => ({ useRouter: () => ({ navigate: vi.fn() }) }));
+vi.mock('expo-router', () => ({
+  useRouter: () => ({ navigate: vi.fn() }),
+  useIsFocused: () => true,
+}));
 vi.mock(
   '../../../providers',
   async () => import('../../../providers/modalScreen/useModalScreen'),

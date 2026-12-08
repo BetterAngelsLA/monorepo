@@ -1,6 +1,7 @@
 import { Colors, FontSizes, Spacings } from '@monorepo/expo/shared/static';
 import {
   Pressable,
+  StyleProp,
   StyleSheet,
   Text,
   TextStyle,
@@ -15,7 +16,7 @@ interface ITextButtonProps {
   color?: string;
   pressedBackgroundColor?: string;
   disabled?: boolean;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   mb?: TSpacing;
   mt?: TSpacing;
   my?: TSpacing;

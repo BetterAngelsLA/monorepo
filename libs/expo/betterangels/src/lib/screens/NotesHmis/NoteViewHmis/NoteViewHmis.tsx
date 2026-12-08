@@ -8,7 +8,7 @@ import {
 } from '@monorepo/expo/shared/ui-components';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollViewInstance, StyleSheet, View } from 'react-native';
 import {
   isAuthErrorHmisDirect,
   resolveHmisBaseUrl,
@@ -47,7 +47,7 @@ type TProps = {
 
 export function NoteViewHmis(props: TProps) {
   const { clientHmisId, noteHmisId } = props;
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const navigation = useNavigation();
   const router = useRouter();

@@ -9,7 +9,7 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigation } from 'expo-router';
+import { usePreventRemove } from 'expo-router';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -56,7 +56,6 @@ type TFormItem =
 /** The direct Clarity enrollment workflow: program, screen and write. */
 export function ProgramFormModalHmis(props: TProps) {
   const { clientHmisId, onClose, onEnrolled } = props;
-  const navigation = useNavigation();
   const { apiClient } = useHmisApiClient();
   const { showSnackbar } = useSnackbar();
 
@@ -75,12 +74,19 @@ export function ProgramFormModalHmis(props: TProps) {
   );
 
   const [programHmisId, setProgramHmisId] = useState<number | null>(null);
-  const allowCloseRef = useRef(false);
+  const [allowClose, setAllowClose] = useState(false);
   const [answers, setAnswers] = useState<
     Record<string, THmisProgramAnswer | undefined>
   >({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const disablePrevention = usePreventRemove(submitting && !allowClose, () => {
+    showSnackbar({
+      message: 'Enrollment in progress. Please wait.',
+      type: 'warning',
+    });
+  });
   const seededFormRef = useRef<string | null>(null);
 
   const selected: HmisDirectAvailableProgram | null =
@@ -95,16 +101,6 @@ export function ProgramFormModalHmis(props: TProps) {
   const formMatchesSelected =
     !!selected && !!form && form.screen.id === selected.template?.enroll_screen;
   const currentForm = formMatchesSelected ? form : null;
-
-  useEffect(() => {
-    if (!submitting) return;
-
-    return navigation.addListener('beforeRemove', (event) => {
-      if (!allowCloseRef.current) {
-        event.preventDefault();
-      }
-    });
-  }, [navigation, submitting]);
 
   useEffect(() => {
     if (programHmisId !== null || programs.length === 0) {
@@ -186,7 +182,7 @@ export function ProgramFormModalHmis(props: TProps) {
       return;
     }
 
-    allowCloseRef.current = false;
+    setAllowClose(false);
     setSubmitting(true);
     setSubmitError(null);
 
@@ -204,7 +200,8 @@ export function ProgramFormModalHmis(props: TProps) {
         message: `Enrolled in ${selected.name}.`,
         type: 'success',
       });
-      allowCloseRef.current = true;
+      setAllowClose(true);
+      disablePrevention();
       onClose();
 
       // The write happened; a refetch failure is not an enrollment failure.

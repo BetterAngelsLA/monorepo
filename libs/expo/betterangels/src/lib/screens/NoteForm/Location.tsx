@@ -11,7 +11,7 @@ import {
   useGooglePlaces,
 } from '@monorepo/expo/shared/ui-components';
 import { RefObject, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollViewInstance, StyleSheet } from 'react-native';
 import { LocationInput } from '../../apollo';
 import { useModalScreen } from '../../providers';
 import { useUserDefaultNoteLocation } from '../../state';
@@ -23,7 +23,7 @@ const INITIAL_LOCATION = {
 };
 
 interface ILocationProps {
-  scrollRef: RefObject<ScrollView | null>;
+  scrollRef: RefObject<ScrollViewInstance | null>;
   expanded: boolean;
   errors: {
     location: boolean;
@@ -150,8 +150,7 @@ export default function LocationComponent(props: ILocationProps) {
       // here" case. Caught here because `onRefine` fires this without awaiting,
       // so a rejection would float. See useInitialLocation for the full rule.
       let geocodeResult:
-        | Awaited<ReturnType<typeof places.reverseGeocode>>
-        | undefined;
+        Awaited<ReturnType<typeof places.reverseGeocode>> | undefined;
 
       try {
         geocodeResult = await places.reverseGeocode(lat, lng);

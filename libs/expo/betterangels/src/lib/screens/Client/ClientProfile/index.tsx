@@ -1,7 +1,7 @@
 import { Colors } from '@monorepo/expo/shared/static';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollViewInstance, View } from 'react-native';
 import { ClientProfileSectionEnum } from '../../../screenRouting';
 import { MainScrollContainer } from '../../../ui-components';
 import { ClientProfileQuery } from '../__generated__/Client.generated';
@@ -25,7 +25,7 @@ const DEFAULT_OPEN_CARD = ClientProfileSectionEnum.FullName;
 
 export default function ClientProfileView(props: ProfileProps) {
   const { client, openCard } = props;
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const router = useRouter();
 
   const clientProfile = client?.clientProfile;

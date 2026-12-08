@@ -51,7 +51,7 @@ export default function DiscardModal({
   const clonedButton = button
     ? cloneElement(button, {
         disabled: disabled || button.props.disabled,
-        onPress: (e: GestureResponderEvent) => {
+        onPress: (e?: GestureResponderEvent) => {
           if (disabled) return;
 
           if (!when) {

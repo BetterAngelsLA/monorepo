@@ -19,6 +19,7 @@ vi.mock('../../../hooks', () => ({
   useSnackbar: () => ({ showSnackbar: vi.fn() }),
 }));
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
+vi.mock('expo-router', () => ({ useIsFocused: () => true }));
 
 const createStore = () =>
   createReferralDraftStore(

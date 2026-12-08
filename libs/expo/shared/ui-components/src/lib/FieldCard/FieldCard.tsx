@@ -8,7 +8,7 @@ import { ReactNode, RefObject, useCallback, useEffect, useState } from 'react';
 import {
   LayoutChangeEvent,
   Pressable,
-  ScrollView,
+  ScrollViewInstance,
   StyleSheet,
   View,
 } from 'react-native';
@@ -38,7 +38,7 @@ interface IFieldCardProps extends TMarginProps {
    */
   children?: ReactNode;
   info?: ReactNode;
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   loading?: boolean;
   disabled?: boolean;
   /** Exposes the header trigger as an accessible button. */

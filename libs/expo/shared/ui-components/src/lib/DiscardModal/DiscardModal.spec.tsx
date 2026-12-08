@@ -2,8 +2,6 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import TextButton from '../TextButton';
 import DiscardModal from './index';
 
-vi.mock('expo-file-system/legacy', () => ({}));
-
 const renderDiscard = (props: {
   when?: boolean;
   disabled?: boolean;

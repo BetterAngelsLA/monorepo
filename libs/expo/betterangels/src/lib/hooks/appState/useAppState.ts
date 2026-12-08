@@ -10,11 +10,24 @@ type TAppState = {
   appBecameActive: boolean;
 };
 
+function toAppStateStatus(state: string | null | undefined): AppStateStatus {
+  switch (state) {
+    case 'active':
+    case 'background':
+    case 'inactive':
+    case 'extension':
+    case 'unknown':
+      return state;
+    default:
+      return 'unknown';
+  }
+}
+
 export default function useAppState() {
   const appStateSubscription = useRef<NativeEventSubscription | null>(null);
 
   const [appState, setAppState] = useState<TAppState>({
-    currentAppState: AppState.currentState,
+    currentAppState: toAppStateStatus(AppState.currentState),
     appBecameActive: false,
   });
 
