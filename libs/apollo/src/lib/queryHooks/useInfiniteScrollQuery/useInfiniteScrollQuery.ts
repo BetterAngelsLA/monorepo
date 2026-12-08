@@ -59,6 +59,12 @@
  *   set between two non-empty ones, and a list that is covered at that moment
  *   (a modal filter sheet on another route) tears down and re-measures its
  *   cells for nothing — a FlashList list does not recover the rows from that.
+ * • The hold lasts only while the query is in flight. Once the query has
+ *   settled for the current variables, a missing page is the real answer (an
+ *   error, or a null/absent field) and the previous page is dropped.
+ * • `loadMore()` is a no-op while the previous page is held: the held rows
+ *   belong to the previous variables, so a fetch from that position would
+ *   request the wrong page of the new list.
  *
  * ---------------------------------------------------------------------------
  * Returns
@@ -230,15 +236,32 @@ export function useInfiniteScrollQuery<
   // result until the new one replaces it, the way React Query's
   // `keepPreviousData` does: it also removes the flash of "no results" between
   // two non-empty result sets.
+  //
+  // The hold is scoped to the in-flight window, though: `items` is also
+  // undefined once the query has *answered* without a page — an error, or a
+  // null/absent field. Carrying the previous page forward there would republish
+  // the old filter's rows and total indefinitely, with `loading` false and no
+  // error to explain them, so a settled query always wins over the hold.
+  const isQuerySettled =
+    networkStatus === NetworkStatus.ready ||
+    networkStatus === NetworkStatus.error;
+
   const lastResultRef = useRef<{ items: TItem[]; total: number } | null>(null);
 
   useEffect(() => {
     if (items !== undefined) {
       lastResultRef.current = { items, total };
+      return;
     }
-  }, [items, total]);
 
-  const heldResult = items === undefined ? lastResultRef.current : null;
+    // Settled without a page: nothing for a later variable change to reuse.
+    if (isQuerySettled) {
+      lastResultRef.current = null;
+    }
+  }, [items, total, isQuerySettled]);
+
+  const heldResult =
+    items === undefined && !isQuerySettled ? lastResultRef.current : null;
 
   const displayItems = heldResult ? heldResult.items : stableItems;
   const displayTotal = heldResult ? heldResult.total : total;
@@ -304,7 +327,17 @@ export function useInfiniteScrollQuery<
 
   // Load more handler
   const loadMore = useCallback(async () => {
-    if (!hasMore || isAnyLoading || isFetchMoreInFlightRef.current) {
+    // While the previous page is held, `hasMore` is computed from the held
+    // rows — which belong to the *previous* variables — while the offset below
+    // comes from the rows cached for the current ones. Paging from that
+    // mismatch would request page 1 of the new list at `offset: 0`, so wait for
+    // the new page instead of firing a fetch for the wrong position.
+    if (
+      heldResult !== null ||
+      !hasMore ||
+      isAnyLoading ||
+      isFetchMoreInFlightRef.current
+    ) {
       return;
     }
 
@@ -361,6 +394,7 @@ export function useInfiniteScrollQuery<
       });
   }, [
     hasMore,
+    heldResult,
     isAnyLoading,
     queryPolicyConfig,
     pageSize,
