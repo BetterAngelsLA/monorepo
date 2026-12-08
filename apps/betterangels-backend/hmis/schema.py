@@ -468,6 +468,26 @@ class Mutation:
         if foreign_service_link:
             raise ValidationError("Note is linked to another organization")
 
+        # The caller names the client on every write. If we already hold a
+        # client for this note — from a location, another service or a task —
+        # the submitted id must be that client. Otherwise a caller could plant
+        # a service pill on another client's note the bulk read would then show.
+        known_client_ids = set(
+            HmisNoteServiceRequest.objects.filter(note_hmis_id=data.note_hmis_id)
+            .exclude(client_hmis_id="")
+            .values_list("client_hmis_id", flat=True)
+        )
+        known_client_ids.update(
+            Task.objects.filter(hmis_note_hmis_id=data.note_hmis_id)
+            .exclude(client_hmis_id="")
+            .values_list("client_hmis_id", flat=True)
+        )
+        if location_link is not None:
+            known_client_ids.add(location_link.client_hmis_id)
+
+        if known_client_ids and data.client_hmis_id not in known_client_ids:
+            raise ValidationError("Note is linked to a different client")
+
         with transaction.atomic():
             # A note without a location link yet leaves the client the only
             # tenancy signal we hold.

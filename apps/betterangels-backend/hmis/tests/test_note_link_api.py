@@ -522,6 +522,36 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
             HmisNoteServiceRequest.objects.filter(note_hmis_id=NOTE_HMIS_ID, organization=self.org_1).exists()
         )
 
+    def test_a_service_cannot_name_a_different_client_than_the_note(self) -> None:
+        """The note's own client row wins over the id the caller submits."""
+        self._upsert_location([-118.25, 34.05])
+
+        response = self.execute_graphql(
+            """
+            mutation ($data: CreateHmisNoteServiceRequestInput!) {
+                createHmisNoteServiceRequest(data: $data) {
+                    __typename
+                    ... on OperationInfo { messages { message } }
+                }
+            }
+            """,
+            {
+                "data": {
+                    "clientHmisId": "another-client",
+                    "noteHmisId": NOTE_HMIS_ID,
+                    "serviceOther": "Water bottles",
+                    "serviceRequestType": "PROVIDED",
+                }
+            },
+        )
+
+        payload = response["data"]["createHmisNoteServiceRequest"]
+        self.assertEqual(payload["__typename"], "OperationInfo")
+        self.assertIn("different client", payload["messages"][0]["message"])
+        self.assertFalse(
+            HmisNoteServiceRequest.objects.filter(note_hmis_id=NOTE_HMIS_ID).exists()
+        )
+
     def test_unlinking_leaves_another_organizations_linkages_alone(self) -> None:
         baker.make(
             HmisNoteLocation,
