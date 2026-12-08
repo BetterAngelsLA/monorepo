@@ -73,17 +73,34 @@ export default function UploadModalHmis(props: TProps) {
     // Keep the picker open on input errors; the upload hook repeats these
     // checks at its own boundary.
     if (!ALLOWED_FILE_TYPES.includes(document.type as AllowedFileType)) {
-      throw new InvalidFileTypeErrorHmis('Invalid file type', 400, {
-        received: document.type,
-        allowed: ALLOWED_FILE_TYPES,
+      showSnackbar({
+        message: getHmisUploadErrorMessage(
+          new InvalidFileTypeErrorHmis('Invalid file type', 400, {
+            received: document.type,
+            allowed: ALLOWED_FILE_TYPES,
+          }),
+        ),
+        type: 'error',
       });
+
+      return;
     }
 
     if (parsedSubCategoryId === 0 && !customFilename?.trim()) {
+      showSnackbar({
+        message: 'No filename entered for subcategory_id [0]',
+        type: 'error',
+      });
+
       return;
     }
 
     if (!categoryId || !subCategoryId) {
+      showSnackbar({
+        message: 'Missing category or subcategory Id',
+        type: 'error',
+      });
+
       return;
     }
 
