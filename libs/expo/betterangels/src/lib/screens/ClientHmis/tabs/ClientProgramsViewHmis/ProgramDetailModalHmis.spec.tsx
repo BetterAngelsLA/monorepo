@@ -16,9 +16,26 @@ vi.mock('../../../../hmisDirect/hooks', () => ({
             field: { name: 'prior_residence', ref_field_type: 8 },
             options: [{ code: '116', value_name: 'Rental by client' }],
           },
+          {
+            id: 2,
+            type: 1,
+            display_name: 'Physical Disability',
+            field: { name: 'health_phys_disability', ref_field_type: 6 },
+          },
+          {
+            id: 3,
+            type: 1,
+            display_name: 'Hidden answer',
+            field: { name: 'hidden_answer' },
+            hidden: 1,
+          },
         ],
       },
-      screenValues: { prior_residence: '116' },
+      screenValues: {
+        prior_residence: '116',
+        health_phys_disability: '1',
+        hidden_answer: 'do not show',
+      },
     },
     isLoading: false,
   }),
@@ -75,6 +92,9 @@ describe('ProgramDetailModalHmis', () => {
     expect(view.getByText('Program information')).toBeTruthy();
     expect(view.getByText('Prior residence')).toBeTruthy();
     expect(view.getByText('Rental by client')).toBeTruthy();
+    expect(view.getByText('Physical Disability')).toBeTruthy();
+    expect(view.getByText('Yes')).toBeTruthy();
+    expect(view.queryByText('Hidden answer')).toBeNull();
 
     fireEvent.press(view.getByTestId('hmis-program-unenroll'));
 
