@@ -38,6 +38,14 @@ const mocks = vi.hoisted(() => {
 vi.mock('@monorepo/expo/shared/clients', () => ({
   ALLOWED_FILE_TYPES: ['application/pdf'],
   InvalidFileTypeErrorHmis: mocks.InvalidFileTypeErrorHmis,
+  ErrorHmis: class ErrorHmis extends Error {
+    status: number;
+
+    constructor(message: string, status: number) {
+      super(message);
+      this.status = status;
+    }
+  },
 }));
 
 vi.mock('../../../../hooks', () => ({
