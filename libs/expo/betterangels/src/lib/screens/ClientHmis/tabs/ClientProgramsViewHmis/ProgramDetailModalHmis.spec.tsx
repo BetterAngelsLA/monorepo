@@ -55,6 +55,7 @@ const activeItem: HmisDirectClientProgramItem = {
     name: 'Housing Program 01',
     agency: { name: 'System' },
     category: { value_name: 'PH – Housing with Services' },
+    template: { exit_screen: 259 },
   },
 };
 

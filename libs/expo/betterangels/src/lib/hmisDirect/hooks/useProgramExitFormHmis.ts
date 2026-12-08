@@ -43,9 +43,24 @@ export function useProgramExitFormHmis(
         apiClient.getEmptyExit(clientHmisId, clientProgram.id),
       ]);
 
+      const emptyScreenValues = empty.data?.screenValues;
+
+      if (
+        !empty.data ||
+        !emptyScreenValues ||
+        typeof emptyScreenValues !== 'object' ||
+        Array.isArray(emptyScreenValues)
+      ) {
+        throw new ErrorHmisDirect(
+          'Invalid empty exit response',
+          empty.debugInfo.status ?? 500,
+          empty.debugInfo,
+        );
+      }
+
       return {
         screen: screen.data,
-        emptyScreenValues: empty.data.screenValues,
+        emptyScreenValues,
       };
     },
     enabled: !!clientHmisId && !!exitScreenId,

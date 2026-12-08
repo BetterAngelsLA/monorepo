@@ -11,8 +11,10 @@ import type {
 } from '../../../../hmisDirect/api/types';
 import { useProgramEnrollmentAnswersHmis } from '../../../../hmisDirect/hooks';
 import {
+  evaluateConstraintCondition,
   fieldKind,
   fieldLabel,
+  isScreenFieldVisible,
 } from '../../../../hmisDirect/programForms/programFormHmis';
 import { hasStartedHmis } from '../../../../hmisDirect/utils';
 
@@ -53,12 +55,20 @@ function formatAnswer(
     );
   }
 
-  if (typeof value === 'boolean') {
-    return value ? 'Yes' : 'No';
-  }
-
   if (typeof value === 'object') {
     return null;
+  }
+
+  if (fieldKind(field) === 'checkbox') {
+    if (value === true || value === '1') {
+      return 'Yes';
+    }
+
+    if (value === false || value === '0') {
+      return 'No';
+    }
+
+    return String(value);
   }
 
   return String(value);
@@ -88,20 +98,35 @@ function buildAnswerSections(
         continue;
       }
 
-      addCurrent();
-      current = {
-        key: `section-${field.id}`,
-        title,
-        fields: [],
-      };
+      const visible =
+        !field.hidden &&
+        evaluateConstraintCondition(field.constraintConditions, answers);
+
+      if (visible) {
+        addCurrent();
+        current = {
+          key: `section-${field.id}`,
+          title,
+          fields: [],
+        };
+      } else {
+        addCurrent();
+        current = {
+          key: 'program-information',
+          title: 'Program information',
+          fields: [],
+        };
+      }
       continue;
     }
 
-    if (field.type !== 1 || !field.field?.name || field.hidden) {
+    const name = field.field?.name?.trim();
+
+    if (field.type !== 1 || !name || !isScreenFieldVisible(field, answers)) {
       continue;
     }
 
-    const value = formatAnswer(field, answers[field.field.name]);
+    const value = formatAnswer(field, answers[name]);
     if (value) {
       current.fields.push({ field, value });
     }
@@ -131,6 +156,7 @@ export function ProgramDetailModalHmis(props: TProps) {
     isError: answersError,
   } = useProgramEnrollmentAnswersHmis(clientHmisId, item);
   const isActive = !end_date && hasStartedHmis(start_date);
+  const canUnenroll = isActive && !!item.program?.template?.exit_screen;
 
   const sections = buildAnswerSections(
     enrollmentData?.screen.screenFields ?? [],
@@ -178,7 +204,7 @@ export function ProgramDetailModalHmis(props: TProps) {
         ))}
       </ScrollView>
 
-      {isActive && (
+      {canUnenroll && (
         <View style={styles.footer}>
           <Button
             title="Unenroll"

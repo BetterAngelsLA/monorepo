@@ -39,12 +39,12 @@ export function ProgramScreenFieldsHmis(props: TProps) {
   let section: HmisDirectScreenField | null = null;
 
   for (const field of fields) {
-    if (
-      field.type === 2 &&
-      !field.hidden &&
-      evaluateConstraintCondition(field.constraintConditions, values)
-    ) {
-      section = field;
+    if (field.type === 2) {
+      section =
+        !field.hidden &&
+        evaluateConstraintCondition(field.constraintConditions, values)
+          ? field
+          : null;
       continue;
     }
 

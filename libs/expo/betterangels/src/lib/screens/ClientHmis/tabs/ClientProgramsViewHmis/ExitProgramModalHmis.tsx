@@ -51,11 +51,11 @@ export function ExitProgramModalHmis(props: TProps) {
   >({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const seededRef = useRef(false);
+  const seededDataRef = useRef<typeof data | null>(null);
 
   useEffect(() => {
-    if (!data || seededRef.current) return;
-    seededRef.current = true;
+    if (!data || seededDataRef.current === data) return;
+    seededDataRef.current = data;
     setAnswers(
       initialAnswers(data.screen.screenFields, data.emptyScreenValues),
     );
@@ -88,11 +88,17 @@ export function ExitProgramModalHmis(props: TProps) {
       onClose();
       void Promise.resolve(onExited()).catch(() => undefined);
     } catch (caught) {
-      setSubmitError(
-        caught instanceof ErrorHmisDirect && caught.status === 401
-          ? 'Your HMIS session expired. Sign in again and retry.'
-          : 'Clarity rejected the program exit. Check the answers and try again.',
-      );
+      if (caught instanceof ErrorHmisDirect) {
+        setSubmitError(
+          caught.status === 401
+            ? 'Your HMIS session expired. Sign in again and retry.'
+            : 'Clarity rejected the program exit. Check the answers and try again.',
+        );
+      } else if (caught instanceof Error && caught.message) {
+        setSubmitError(caught.message);
+      } else {
+        setSubmitError('Something went wrong. Please try again.');
+      }
     } finally {
       setSubmitting(false);
     }
