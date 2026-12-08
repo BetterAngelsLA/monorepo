@@ -38,11 +38,12 @@ describe('clearSessionCookies', () => {
               cookie('did'),
               cookie('did_compat'),
               cookie('auth0_session_0'),
+              cookie('did_leading_dot', '.auth.clarityhs.com'),
               cookie('clarity_session', 'betterangels-sandbox.clarityhs.com'),
               cookie('sessionid', 'localhost'),
             ]
-          : []
-      )
+          : [],
+      ),
     );
 
     await clearSessionCookies({ keepDeviceTrust: true });
@@ -53,14 +54,17 @@ describe('clearSessionCookies', () => {
 
     const restored = vi
       .mocked(CookieManager.set)
-      .mock.calls.map(([url, restored]) => `${restored.name}@${url}`);
+      .mock.calls.map(
+        ([url, restored]) => `${restored.name}@${url}@${restored.domain ?? ''}`,
+      );
 
     // Everything on the identity provider's host survives; the Clarity session
     // and the app's own cookies do not.
     expect(restored).toEqual([
-      'did@https://auth.clarityhs.com',
-      'did_compat@https://auth.clarityhs.com',
-      'auth0_session_0@https://auth.clarityhs.com',
+      'did@https://auth.clarityhs.com@auth.clarityhs.com',
+      'did_compat@https://auth.clarityhs.com@auth.clarityhs.com',
+      'auth0_session_0@https://auth.clarityhs.com@auth.clarityhs.com',
+      'did_leading_dot@https://auth.clarityhs.com@auth.clarityhs.com',
     ]);
   });
 
@@ -78,7 +82,7 @@ describe('clearSessionCookies', () => {
 
   it('never throws: the session is already gone when this runs', async () => {
     vi.mocked(CookieManager.clearAllStores).mockRejectedValueOnce(
-      new Error('store unavailable')
+      new Error('store unavailable'),
     );
 
     await expect(clearSessionCookies()).resolves.toBeUndefined();
