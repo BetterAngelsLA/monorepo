@@ -124,6 +124,7 @@ export const CLIENT_PROGRAMS_FIELDS_DEFAULT = [
   'end_date',
   'enrollment.id',
   'enrollment.screenId',
+  'enrollment.screenValues.*',
   'homeAgency.name',
   'id',
   'private',

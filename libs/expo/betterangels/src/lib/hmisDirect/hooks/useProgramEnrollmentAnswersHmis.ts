@@ -30,15 +30,19 @@ export function useProgramEnrollmentAnswersHmis(
         return null;
       }
 
-      const [screen, enrollment] = await Promise.all([
-        apiClient.getScreen(screenId),
-        apiClient.getClientProgramScreen(
-          clientHmisId,
-          clientProgram.id,
-          'enroll',
-          enrollmentId,
-        ),
-      ]);
+      const screen = await apiClient.getScreen(screenId);
+      const listValues = clientProgram.enrollment?.screenValues;
+
+      if (listValues && Object.keys(listValues).length > 0) {
+        return { screen: screen.data, screenValues: listValues };
+      }
+
+      const enrollment = await apiClient.getClientProgramScreen(
+        clientHmisId,
+        clientProgram.id,
+        'enroll',
+        enrollmentId,
+      );
 
       return {
         screen: screen.data,

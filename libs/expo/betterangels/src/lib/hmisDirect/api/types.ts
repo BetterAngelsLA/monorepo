@@ -182,6 +182,7 @@ export interface HmisDirectClientProgramItem {
   enrollment?: {
     id?: number | string | null;
     screenId?: number | null;
+    screenValues?: Record<string, unknown> | null;
   } | null;
   user?: HmisDirectClientProgramUser | null;
   agency?: HmisDirectNameRef | null;

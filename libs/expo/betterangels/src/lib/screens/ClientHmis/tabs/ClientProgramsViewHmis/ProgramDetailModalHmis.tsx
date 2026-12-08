@@ -83,10 +83,15 @@ function buildAnswerSections(
 
   for (const field of fields) {
     if (field.type === 2) {
+      const title = field.display_name?.trim();
+      if (!title) {
+        continue;
+      }
+
       addCurrent();
       current = {
         key: `section-${field.id}`,
-        title: field.display_name?.trim() || 'Additional information',
+        title,
         fields: [],
       };
       continue;
@@ -120,8 +125,11 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 export function ProgramDetailModalHmis(props: TProps) {
   const { clientHmisId, item, onUnenroll } = props;
   const { end_date, program, start_date } = item;
-  const { data: enrollmentData, isLoading: loadingAnswers } =
-    useProgramEnrollmentAnswersHmis(clientHmisId, item);
+  const {
+    data: enrollmentData,
+    isLoading: loadingAnswers,
+    isError: answersError,
+  } = useProgramEnrollmentAnswersHmis(clientHmisId, item);
   const isActive = !end_date && hasStartedHmis(start_date);
 
   const sections = buildAnswerSections(
@@ -150,7 +158,9 @@ export function ProgramDetailModalHmis(props: TProps) {
 
         {!loadingAnswers && !hasAnswers && (
           <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-            No enrollment details are available.
+            {answersError
+              ? 'Could not load the enrollment details.'
+              : 'No enrollment details are available.'}
           </TextRegular>
         )}
 
