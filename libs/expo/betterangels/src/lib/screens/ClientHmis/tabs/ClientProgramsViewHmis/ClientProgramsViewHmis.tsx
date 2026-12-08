@@ -1,6 +1,6 @@
 import { FolderIcon, PlusIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
-import { IconButton, TextBold } from '@monorepo/expo/shared/ui-components';
+import { IconButton } from '@monorepo/expo/shared/ui-components';
 import { StyleSheet, View } from 'react-native';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { pagePaddingHorizontal } from '../../../../static';
@@ -82,7 +82,6 @@ export function ClientProgramsViewHmis(props: TProps) {
       />
 
       <View style={styles.header}>
-        <TextBold size="sm">Programs</TextBold>
         <IconButton
           onPress={() =>
             showModalScreen({
@@ -136,7 +135,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     paddingHorizontal: Spacings.sm,
     paddingVertical: Spacings.xs,
   },
