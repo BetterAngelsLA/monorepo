@@ -46,7 +46,7 @@ export function getHmisUploadValidationError(
   const parsedSubCategoryId = parseInt(selection.subCategoryId, 10);
 
   if (!selection.categoryId || !selection.subCategoryId) {
-    return 'Missing category or subcategory Id';
+    return 'Select a document type to continue.';
   }
 
   if (parsedSubCategoryId === 0 && !selection.customFilename?.trim()) {

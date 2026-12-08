@@ -51,6 +51,16 @@ describe('getHmisUploadValidationError', () => {
     expect(getHmisUploadValidationError(document, selection)).toBeNull();
   });
 
+  it('asks for a document type when the selection is empty', () => {
+    expect(
+      getHmisUploadValidationError(document, {
+        ...selection,
+        categoryId: '',
+        subCategoryId: '',
+      }),
+    ).toBe('Select a document type to continue.');
+  });
+
   it('rejects a missing custom filename', () => {
     expect(
       getHmisUploadValidationError(document, {
