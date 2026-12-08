@@ -32,6 +32,7 @@ import {
   getClarityNoteBodyHmis,
 } from './ClarityNoteBodyHmis';
 import { PendingAttachBannerHmis } from './PendingAttachBannerHmis';
+import { HmisNoteLocationPreview } from './HmisNoteLocationPreview';
 
 type TProps = {
   /** The client's Clarity id: every Clarity note call is addressed under it. */
@@ -166,7 +167,7 @@ export function NoteViewHmis(props: TProps) {
 
   const linkages = linkagesData?.hmisNoteLinkages;
   const noteBody = getClarityNoteBodyHmis(note?.note ?? '');
-  const street = linkages?.location?.address?.street;
+  const location = linkages?.location;
 
   return (
     <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT} ref={scrollRef}>
@@ -196,12 +197,7 @@ export function NoteViewHmis(props: TProps) {
           </View>
         )}
 
-        {!!street && (
-          <View>
-            <TextBold mb="xs">Location</TextBold>
-            <TextRegular selectable>{street}</TextRegular>
-          </View>
-        )}
+        <HmisNoteLocationPreview location={location} />
 
         {!!linkages?.providedServices?.length && (
           <View>

@@ -4,7 +4,7 @@ import {
   HmisNoteLinkagesBulkDocument,
   type HmisNoteLinkagesBulkQuery,
   type HmisNoteLinkagesBulkQueryVariables,
-} from './__generated__/useHmisNoteLinkagesBulkHmis.generated';
+} from './__generated__/noteLinkagesBulk.generated';
 
 export type THmisNoteLinkage =
   HmisNoteLinkagesBulkQuery['hmisNoteLinkagesBulk'][number];
