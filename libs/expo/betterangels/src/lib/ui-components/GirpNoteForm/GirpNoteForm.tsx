@@ -82,7 +82,7 @@ export function GirpNoteForm(props: TProps) {
           italic
         />
         <ToolbarButton
-          label="• List"
+          label="•"
           accessibilityLabel="Bullet list"
           accessibilityHint="format line as a bullet list"
           active={!!styleState?.unorderedList.isActive}
@@ -90,7 +90,7 @@ export function GirpNoteForm(props: TProps) {
           onPress={() => editorRef.current?.toggleUnorderedList()}
         />
         <ToolbarButton
-          label="1. List"
+          label="1."
           accessibilityLabel="Numbered list"
           accessibilityHint="format line as a numbered list"
           active={!!styleState?.orderedList.isActive}
@@ -154,9 +154,7 @@ export function GirpNoteForm(props: TProps) {
             accessibilityLabel="Note input"
             accessibilityHint="area to write a note"
             scrollEnabled={false}
-            placeholder={
-              'Tap “Generate” to auto-draft a note in GIRP format. When finished, tap Done.”'
-            }
+            placeholder={'Tap “Generate” to auto-draft a note.'}
             style={styles.input}
           />
         </View>
@@ -256,15 +254,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   toolbar: {
+    width: 184,
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-start',
     gap: Spacings.xxs,
-    paddingHorizontal: Spacings.xs,
+    paddingHorizontal: Spacings.xxs,
   },
   toolbarButton: {
-    minWidth: 36,
-    minHeight: 30,
-    paddingHorizontal: Spacings.xxs,
+    width: 40,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radiuses.xs,
