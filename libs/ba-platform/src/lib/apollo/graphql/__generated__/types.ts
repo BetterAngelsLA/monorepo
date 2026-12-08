@@ -801,6 +801,7 @@ export type CreateSocialMediaProfilePayload = OperationInfo | SocialMediaProfile
 export type CreateTaskInput = {
   assigneeId?: InputMaybe<Scalars['ID']['input']>;
   clientHmisId?: InputMaybe<Scalars['String']['input']>;
+  clientHmisName?: InputMaybe<Scalars['String']['input']>;
   clientProfile?: InputMaybe<Scalars['ID']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
   hmisNoteHmisId?: InputMaybe<Scalars['String']['input']>;
@@ -2907,6 +2908,7 @@ export enum RelationshipTypeEnum {
 }
 
 export type RemoveHmisNoteServiceRequestInput = {
+  clientHmisId: Scalars['String']['input'];
   noteHmisId: Scalars['String']['input'];
   serviceRequestId: Scalars['ID']['input'];
 };
@@ -3637,6 +3639,7 @@ export type TaskType = {
   __typename: 'TaskType';
   assignee?: Maybe<UserType>;
   clientHmisId: Scalars['String']['output'];
+  clientHmisName: Scalars['String']['output'];
   clientProfile?: Maybe<ClientProfileType>;
   createdAt: Scalars['DateTime']['output'];
   createdBy: UserType;

@@ -85,6 +85,7 @@ class TaskType:
     id: ID
     client_hmis_id: str
     client_profile: Optional[ClientProfileType]
+    client_hmis_name: auto
     created_at: auto
     created_by: UserType
     assignee: Optional[UserType]
@@ -105,6 +106,7 @@ class TaskType:
 class CreateTaskInput:
     client_profile: Optional[ID]
     client_hmis_id: Optional[str]
+    client_hmis_name: Optional[str]
     description: auto
     note: Optional[ID]
     hmis_note_hmis_id: Optional[str]

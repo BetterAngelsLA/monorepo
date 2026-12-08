@@ -807,6 +807,7 @@ union CreateSocialMediaProfilePayload = SocialMediaProfileType | OperationInfo
 input CreateTaskInput {
   clientProfile: ID
   clientHmisId: String
+  clientHmisName: String
   description: String
   note: ID
   hmisNoteHmisId: String
@@ -2186,6 +2187,7 @@ enum RelationshipTypeEnum {
 }
 
 input RemoveHmisNoteServiceRequestInput {
+  clientHmisId: String!
   noteHmisId: String!
   serviceRequestId: ID!
 }
@@ -2883,6 +2885,7 @@ type TaskType {
   id: ID!
   clientHmisId: String!
   clientProfile: ClientProfileType
+  clientHmisName: String!
   createdAt: DateTime!
   createdBy: UserType!
   assignee: UserType

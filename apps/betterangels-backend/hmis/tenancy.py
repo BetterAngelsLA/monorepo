@@ -22,7 +22,14 @@ def hmis_organization_ids(user: User) -> list[int]:
     agency, so a caller's own memberships are the tenant boundary: a row can
     only be read or changed by a session that could have written it.
     """
-    return list(user.organizations_organization.values_list("id", flat=True))
+    # The same request often asks twice (list + count); resolving memberships
+    # once keeps the second call free and gives every resolver the same scope.
+    cached = user.__dict__.get("_hmis_organization_ids")
+    if cached is None:
+        cached = list(user.organizations_organization.values_list("id", flat=True))
+        user.__dict__["_hmis_organization_ids"] = cached
+
+    return cached
 
 
 def hmis_organization(user: User) -> Organization:

@@ -21,6 +21,12 @@ type TaskCardProps = {
 export function TaskCard(props: TaskCardProps) {
   const { task, onPress, onClientPress, variant = 'default' } = props;
   const { clientProfile } = task;
+  const clientName = clientProfile
+    ? [clientProfile.firstName, clientProfile.lastName]
+        .filter(Boolean)
+        .join(' ')
+    : task.clientHmisName;
+  const clientId = clientProfile?.id ?? task.clientHmisId;
 
   return (
     <View style={styles.container}>
@@ -40,15 +46,14 @@ export function TaskCard(props: TaskCardProps) {
           simply drops that column rather than leaving a hole.
         */}
         <View style={styles.people}>
-          {variant !== 'withoutClient' && clientProfile && (
+          {variant !== 'withoutClient' && !!clientName && (
             <TaskCardClient
               style={styles.person}
-              firstName={clientProfile.firstName}
-              lastName={clientProfile.lastName}
-              profilePhotoUrl={clientProfile.profilePhoto?.url}
+              firstName={clientName}
+              profilePhotoUrl={clientProfile?.profilePhoto?.url}
               onPress={
-                onClientPress
-                  ? () => onClientPress(clientProfile.id)
+                onClientPress && clientId
+                  ? () => onClientPress(clientId)
                   : undefined
               }
             />

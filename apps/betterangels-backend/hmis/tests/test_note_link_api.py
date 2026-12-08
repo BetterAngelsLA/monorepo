@@ -143,6 +143,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         baker.make(
             HmisNoteServiceRequest,
             note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
             service_request=service_request,
             service_request_type=ServiceRequestTypeEnum.REQUESTED,
             organization=self.org_1,
@@ -154,7 +155,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
                 removeHmisNoteServiceRequest(data: $data) { ... on DeletedObjectType { id } }
             }
             """,
-            {"data": {"noteHmisId": NOTE_HMIS_ID, "serviceRequestId": str(service_request.pk)}},
+            {"data": {"clientHmisId": CLIENT_HMIS_ID, "noteHmisId": NOTE_HMIS_ID, "serviceRequestId": str(service_request.pk)}},
         )
 
         self.assertNotIn("errors", response)
@@ -169,6 +170,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         baker.make(
             HmisNoteServiceRequest,
             note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
             service_request=service_request,
             service_request_type=ServiceRequestTypeEnum.PROVIDED,
             organization=self.org_1,
@@ -205,6 +207,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         baker.make(
             HmisNoteServiceRequest,
             note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
             service_request=baker.make(ServiceRequest),
             service_request_type=ServiceRequestTypeEnum.PROVIDED,
             organization=self.org_1,
@@ -306,6 +309,46 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         self.assertEqual(linkages["requestedServices"], [])
         self.assertEqual(linkages["tasks"], [])
 
+    def test_bulk_linkages_scope_services_and_tasks_to_the_client(self) -> None:
+        """A note id from another client must not return that client's rows."""
+        baker.make(
+            HmisNoteServiceRequest,
+            note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id="another-client",
+            service_request=baker.make(ServiceRequest),
+            service_request_type=ServiceRequestTypeEnum.PROVIDED,
+            organization=self.org_1,
+        )
+        baker.make(
+            Task,
+            hmis_note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id="another-client",
+            organization=self.org_1,
+            created_by=self.org_1_case_manager_1,
+        )
+
+        response = self.execute_graphql(
+            """
+            query ($clientHmisId: String!, $noteHmisIds: [String!]!) {
+                hmisNoteLinkagesBulk(
+                    clientHmisId: $clientHmisId
+                    noteHmisIds: $noteHmisIds
+                ) {
+                    providedServices { id }
+                    requestedServices { id }
+                    tasks { id }
+                }
+            }
+            """,
+            {"clientHmisId": CLIENT_HMIS_ID, "noteHmisIds": [NOTE_HMIS_ID]},
+        )
+
+        self.assertNotIn("errors", response)
+        linkage = response["data"]["hmisNoteLinkagesBulk"][0]
+        self.assertEqual(linkage["providedServices"], [])
+        self.assertEqual(linkage["requestedServices"], [])
+        self.assertEqual(linkage["tasks"], [])
+
     # -- tenancy -----------------------------------------------------------
     def test_another_organizations_linkages_are_invisible_and_immutable(self) -> None:
         """Clarity note ids are Clarity-wide, so the tenant is the only boundary."""
@@ -319,6 +362,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         baker.make(
             HmisNoteServiceRequest,
             note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
             service_request=baker.make(ServiceRequest),
             service_request_type=ServiceRequestTypeEnum.PROVIDED,
             organization=self.org_2,
@@ -416,6 +460,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         baker.make(
             HmisNoteServiceRequest,
             note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
             service_request=baker.make(ServiceRequest),
             service_request_type=ServiceRequestTypeEnum.PROVIDED,
             organization=self.org_2,
@@ -457,6 +502,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         baker.make(
             HmisNoteServiceRequest,
             note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
             service_request=baker.make(ServiceRequest),
             service_request_type=ServiceRequestTypeEnum.PROVIDED,
             organization=self.org_2,

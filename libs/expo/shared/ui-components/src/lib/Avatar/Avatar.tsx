@@ -10,34 +10,43 @@ import { ReplayMask } from '../ReplayMask';
  * The CDN re-signs the same photo on every response, so the query changes while
  * the path does not. A new URI is a new image to `expo-image`, which loads it and
  * paints the avatar blank first — the flicker when switching tabs. Keep the URI
- * already on screen while the path is unchanged, and fall back to the latest one
- * if the held signature has aged out.
+ * already on screen while the path is unchanged.
  */
 function useStableImageUrl(imageUrl?: string | null): {
   url: string | undefined;
   adoptCurrent: () => void;
+  failed: boolean;
+  markFailed: () => void;
 } {
   const path = imageUrl?.split('?')[0] ?? null;
   const [heldPath, setHeldPath] = useState(path);
   const [heldUrl, setHeldUrl] = useState<string | undefined>(
     imageUrl ?? undefined,
   );
+  const [failed, setFailed] = useState(false);
 
   // Adjusting state during render rather than in an effect: an effect commits
   // the held URI for a frame first, which is the flicker this exists to avoid.
   if (heldPath !== path) {
     setHeldPath(path);
     setHeldUrl(imageUrl ?? undefined);
+    setFailed(false);
   }
 
   // The held signature can age out and 404; adopt the current one and let the
-  // next render settle. `heldPath: null` forces that re-adoption.
+  // next render settle. The caller only does this when the URLs differ, so a
+  // URL that genuinely 404s falls back to the icon instead of looping.
   const adoptCurrent = () => {
-    setHeldPath(null);
+    setHeldPath(path);
     setHeldUrl(imageUrl ?? undefined);
   };
 
-  return { url: heldUrl, adoptCurrent };
+  return {
+    url: heldUrl,
+    adoptCurrent,
+    failed,
+    markFailed: () => setFailed(true),
+  };
 }
 
 type TSpacing = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -96,7 +105,12 @@ export function Avatar(props: IAvatarProps) {
   // Stable identity for the photo, so a re-signed URI reuses the cached image
   // instead of being fetched as a new one (native; web caches by URI).
   const cacheKey = imageUrl?.split('?')[0];
-  const { url: stableImageUrl, adoptCurrent } = useStableImageUrl(imageUrl);
+  const {
+    url: stableImageUrl,
+    adoptCurrent,
+    failed,
+    markFailed,
+  } = useStableImageUrl(imageUrl);
 
   const getTextComponent = (size: 'sm' | 'lg' | 'xl' | '2xl') => {
     switch (size) {
@@ -115,10 +129,12 @@ export function Avatar(props: IAvatarProps) {
   // Without an image the avatar is an icon, so the label has to go on this
   // wrapper: the <Image> that takes it is not rendered in that branch, and an
   // icon-only avatar would otherwise announce nothing.
+  // An HMIS photo URL is built from the client id, so it exists even when
+  // Clarity has no photo and the request 404s. Fall back to the same icon the
+  // non-HMIS avatar uses instead of leaving a blank circle.
+  const showFallback = !loading && (!imageUrl || failed);
   const labelled =
-    !loading && !imageUrl && !!accessibilityLabel
-      ? accessibilityLabel
-      : undefined;
+    showFallback && !!accessibilityLabel ? accessibilityLabel : undefined;
 
   return (
     <View
@@ -153,8 +169,8 @@ export function Avatar(props: IAvatarProps) {
         }}
       >
         {!!loading && <Loading />}
-        {!loading && !imageUrl && getTextComponent(size)}
-        {!loading && !!imageUrl && (
+        {showFallback && getTextComponent(size)}
+        {!loading && !!imageUrl && !failed && (
           <ReplayMask
             style={{
               height: SIZE[size] - 1,
@@ -164,7 +180,13 @@ export function Avatar(props: IAvatarProps) {
             }}
           >
             <Image
-              onError={adoptCurrent}
+              onError={() => {
+                if (stableImageUrl !== imageUrl) {
+                  adoptCurrent();
+                } else {
+                  markFailed();
+                }
+              }}
               accessible
               accessibilityLabel={accessibilityLabel}
               accessibilityRole="image"

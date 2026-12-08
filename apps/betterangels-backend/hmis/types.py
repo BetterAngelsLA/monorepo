@@ -72,6 +72,7 @@ class CreateHmisNoteServiceRequestInput:
 
 @strawberry.input
 class RemoveHmisNoteServiceRequestInput:
+    client_hmis_id: str
     note_hmis_id: str
     service_request_id: ID
 

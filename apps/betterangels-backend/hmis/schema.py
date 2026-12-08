@@ -164,6 +164,7 @@ def _hmis_note_linkages_bulk(
     for link in (
         HmisNoteServiceRequest.objects.filter(
             note_hmis_id__in=unique_ids,
+            client_hmis_id=client_hmis_id,
             organization_id__in=organization_ids,
         )
         .select_related("service_request", "service_request__service")
@@ -505,6 +506,7 @@ class Mutation:
             HmisNoteServiceRequest.objects.create(
                 organization=organization,
                 note_hmis_id=note_hmis_id,
+                client_hmis_id=data.client_hmis_id,
                 service_request=service_request,
                 service_request_type=ServiceRequestTypeEnum(service_request_type),
             )
@@ -515,6 +517,7 @@ class Mutation:
     def remove_hmis_note_service_request(
         self, info: Info, data: RemoveHmisNoteServiceRequestInput
     ) -> DeletedObjectType:
+        _require_clarity_id(data.client_hmis_id, "Client hmis_id")
         _require_clarity_id(data.note_hmis_id, "Note hmis_id")
 
         if not str(data.service_request_id).isdigit():
@@ -522,6 +525,7 @@ class Mutation:
 
         link = HmisNoteServiceRequest.objects.filter(
             note_hmis_id=data.note_hmis_id,
+            client_hmis_id=data.client_hmis_id,
             service_request_id=int(data.service_request_id),
             organization_id__in=hmis_organization_ids(_caller(info)),
         ).first()

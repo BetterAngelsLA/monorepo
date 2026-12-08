@@ -1,6 +1,5 @@
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { TextRegular } from '@monorepo/expo/shared/ui-components';
-import NoteCardByline from '../NoteCard/NoteCardByline';
 import NoteCardFooter from '../NoteCard/NoteCardFooter';
 import NoteCardHeader from '../NoteCard/NoteCardHeader';
 import NoteCardServices from '../NoteCard/NoteCardServices';
@@ -32,12 +31,6 @@ export default function NoteCardHmis(props: INoteCardProps) {
       ]}
     >
       {!!hmisNote.title && <NoteCardHeader purpose={hmisNote.title} />}
-      {!!hmisNote.createdBy && (
-        <NoteCardByline
-          createdBy={hmisNote.createdBy}
-          organization={hmisNote.createdBy.organizationsOrganization?.[0]}
-        />
-      )}
       {(!!hmisNote.providedServices?.length ||
         !!hmisNote.requestedServices?.length) && (
         <NoteCardServices
