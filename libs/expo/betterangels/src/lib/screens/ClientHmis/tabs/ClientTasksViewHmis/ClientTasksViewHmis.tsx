@@ -32,7 +32,6 @@ import {
 import { TaskFormData } from '../../../../ui-components/NoteTasks';
 import { CreateTaskDocument } from '../../../../ui-components/TaskForm/__generated__/createTask.generated';
 import { TasksDocument } from '../../../../ui-components/TaskList/__generated__/Tasks.generated';
-import { resolveTaskOrganizations } from './resolveTaskOrganizations';
 
 function getInitialTaskFilters(): TModelFilters {
   return {
@@ -155,13 +154,13 @@ export function ClientTasksViewHmis(props: TProps) {
     });
   }
 
-  const modelFilters = toModelFilterValues(currentFilters);
-  const selectedOrganizations = modelFilters.organizations;
   const serverFilters = toTaskFilter({
     search,
-    ...modelFilters,
+    ...toModelFilterValues(currentFilters),
     clientHmisIds: client.hmisId ? [client.hmisId] : undefined,
-    organizations: resolveTaskOrganizations(selectedOrganizations, activeOrgId),
+    // HMIS tasks belong to the active HMIS organization; the organization is
+    // switched globally, not inside this client's task filters.
+    organizations: activeOrgId ? [activeOrgId] : undefined,
   });
 
   return (
@@ -184,7 +183,7 @@ export function ClientTasksViewHmis(props: TProps) {
         key={filtersKey}
         selected={currentFilters}
         onChange={onFilterChange}
-        filters={['teamIds', 'taskStatus', 'authors', 'organizations']}
+        filters={['teamIds', 'taskStatus', 'authors']}
       />
 
       <TaskList
