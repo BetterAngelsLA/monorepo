@@ -8,7 +8,12 @@
  * Exports mirror `Keyboard.tsx` one-for-one; keep them in step.
  */
 import { forwardRef, type ReactNode } from 'react';
-import { ScrollView, type ScrollViewProps } from 'react-native';
+import {
+  ScrollView,
+  View,
+  type ScrollViewProps,
+  type ViewProps,
+} from 'react-native';
 
 type TKeyboardAwareScrollViewProps = ScrollViewProps & {
   /** Native-only: how far above the keyboard to keep the focused input. */
@@ -38,6 +43,18 @@ export type KeyboardAwareScrollViewRef = ScrollView;
 /** No native keyboard module to install, so this is a pass-through. */
 export function KeyboardProvider({ children }: { children?: ReactNode }) {
   return <>{children}</>;
+}
+
+/** No native keyboard; render the dock in its normal flow position. */
+export function KeyboardStickyView({
+  offset: _offset,
+  enabled: _enabled,
+  ...props
+}: ViewProps & {
+  offset?: { closed?: number; opened?: number };
+  enabled?: boolean;
+}) {
+  return <View {...props} />;
 }
 
 function KeyboardToolbarDone() {

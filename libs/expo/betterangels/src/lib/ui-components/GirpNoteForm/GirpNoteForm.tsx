@@ -7,6 +7,7 @@ import {
 import {
   Button,
   KeyboardAwareScrollView,
+  KeyboardStickyView,
   TextBold,
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
@@ -17,7 +18,6 @@ import {
   type EnrichedTextInputInstance,
   type OnChangeStateEvent,
 } from 'react-native-enriched-html';
-import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   plainTextToClarityHtmlHmis,
