@@ -32,9 +32,8 @@ beforeEach(() => {
 });
 
 it('clears unowned legacy data and revokes callbacks at sign-out while retaining scoped drafts on disk', async () => {
-  const { getPersistentReferralDraft, endReferralDraftSession } = await import(
-    './referralDraftStorage'
-  );
+  const { getPersistentReferralDraft, endReferralDraftSession } =
+    await import('./referralDraftStorage');
   const draft = getPersistentReferralDraft(scope);
   draft.startNew(scope.clientId);
   draft.setField('notes', 'Fictional retained answer');
@@ -93,34 +92,18 @@ it('preserves several client drafts across restarts without mixing accounts, org
   ).toBe('Second client');
 }, 15_000);
 
-it('recovers a legacy draft only by explicit request for its client and never overwrites an existing draft', async () => {
-  const legacy = {
-    clientId: 'client-1',
-    step: 'intake',
-    fields: { notes: 'Older draft' },
-    pii: {},
-    selectedShelterId: null,
-    updatedAt: 1,
-  };
-  stores.set('referral-draft', new Map([['draft', JSON.stringify(legacy)]]));
-  const {
-    getPersistentReferralDraft,
-    hasLegacyReferralDraft,
-    recoverLegacyReferralDraft,
-  } = await import('./referralDraftStorage');
-  expect(getPersistentReferralDraft(scope).getSnapshot()).toBeNull();
-  expect(hasLegacyReferralDraft('client-2')).toBe(false);
-  expect(recoverLegacyReferralDraft({ ...scope, clientId: 'client-2' })).toBe(
-    false,
-  );
-  getPersistentReferralDraft(scope).startNew(scope.clientId);
-  expect(recoverLegacyReferralDraft(scope)).toBe(false);
-  getPersistentReferralDraft(scope).clear();
-  expect(recoverLegacyReferralDraft(scope)).toBe(true);
-  expect(getPersistentReferralDraft(scope).getSnapshot()?.answers.notes).toBe(
-    'Older draft',
-  );
+it('discards the unowned legacy draft without touching scoped drafts', async () => {
+  const { discardLegacyReferralDraft, getPersistentReferralDraft } =
+    await import('./referralDraftStorage');
+  const store = getPersistentReferralDraft(scope);
+  store.startNew(scope.clientId);
+  store.setField('notes', 'Scoped answer');
+  stores.set('referral-draft', new Map([['draft', 'legacy answer']]));
+
+  discardLegacyReferralDraft();
+
   expect(stores.get('referral-draft')?.has('draft')).toBe(false);
+  expect(store.getSnapshot()?.answers.notes).toBe('Scoped answer');
 });
 
 it('rejects an incomplete scope or a cross-client write', async () => {
@@ -134,12 +117,10 @@ it('rejects an incomplete scope or a cross-client write', async () => {
 it('isolates malformed JSON and mismatched client data without overwriting either', async () => {
   const key = JSON.stringify(Object.values(scope));
   stores.set('referral-drafts-v2', new Map([[key, '{bad JSON']]));
-  const { getPersistentReferralDraft, recoverLegacyReferralDraft } =
-    await import('./referralDraftStorage');
+  const { getPersistentReferralDraft } = await import('./referralDraftStorage');
   const store = getPersistentReferralDraft(scope);
   expect(store.getRecoveryState()).toBe('unreadable');
   expect(store.startNew(scope.clientId)).toBe(false);
-  expect(recoverLegacyReferralDraft(scope)).toBe(false);
   expect(stores.get('referral-drafts-v2')?.get(key)).toBe('{bad JSON');
   stores
     .get('referral-drafts-v2')
