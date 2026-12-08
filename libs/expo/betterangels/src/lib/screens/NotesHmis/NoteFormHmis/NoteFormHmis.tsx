@@ -305,7 +305,11 @@ export function NoteFormHmis(props: TProps) {
         required
         disabled={formDisabled}
         title="Note"
-        value={noteValue ? <ClarityNoteBodyHmis html={noteValue} /> : undefined}
+        value={
+          noteBody.hasContent ? (
+            <ClarityNoteBodyHmis safeHtml={noteBody.safeHtml} />
+          ) : undefined
+        }
         actionName="Add Note"
         onPress={handleGirpFormOpen}
         expanded={false}
