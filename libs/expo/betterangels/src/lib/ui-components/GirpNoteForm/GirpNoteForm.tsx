@@ -12,6 +12,7 @@ import {
 } from '@monorepo/expo/shared/ui-components';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 import {
   EnrichedTextInput,
   type EnrichedTextInputInstance,
@@ -64,25 +65,23 @@ export function GirpNoteForm(props: TProps) {
     setKeyboardToolbarContent(
       <View style={styles.toolbar}>
         <ToolbarButton
-          label="B"
+          icon="bold"
           accessibilityLabel="Bold"
           accessibilityHint="format selection as bold"
           active={!!styleState?.bold.isActive}
           disabled={disabled || !!styleState?.bold.isBlocking}
           onPress={() => editorRef.current?.toggleBold()}
-          bold
         />
         <ToolbarButton
-          label="I"
+          icon="italic"
           accessibilityLabel="Italic"
           accessibilityHint="format selection as italic"
           active={!!styleState?.italic.isActive}
           disabled={disabled || !!styleState?.italic.isBlocking}
           onPress={() => editorRef.current?.toggleItalic()}
-          italic
         />
         <ToolbarButton
-          label="•"
+          icon="bullet"
           accessibilityLabel="Bullet list"
           accessibilityHint="format line as a bullet list"
           active={!!styleState?.unorderedList.isActive}
@@ -90,7 +89,7 @@ export function GirpNoteForm(props: TProps) {
           onPress={() => editorRef.current?.toggleUnorderedList()}
         />
         <ToolbarButton
-          label="1."
+          icon="numbered"
           accessibilityLabel="Numbered list"
           accessibilityHint="format line as a numbered list"
           active={!!styleState?.orderedList.isActive}
@@ -213,18 +212,21 @@ export function GirpNoteForm(props: TProps) {
   );
 }
 
+type TToolbarIcon = 'bold' | 'italic' | 'bullet' | 'numbered';
+
 function ToolbarButton(props: {
-  label: string;
+  icon: TToolbarIcon;
   accessibilityLabel: string;
   accessibilityHint: string;
   active: boolean;
   disabled: boolean;
   onPress: () => void;
-  bold?: boolean;
-  italic?: boolean;
 }) {
+  const color = props.active ? Colors.PRIMARY : Colors.PRIMARY_EXTRA_DARK;
+
   return (
     <Pressable
+      accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel}
       accessibilityHint={props.accessibilityHint}
       accessibilityState={{ disabled: props.disabled, selected: props.active }}
@@ -236,15 +238,96 @@ function ToolbarButton(props: {
         props.disabled && styles.toolbarButtonDisabled,
       ]}
     >
-      <TextRegular
-        size="sm"
-        style={
-          props.bold ? styles.bold : props.italic ? styles.italic : undefined
-        }
-      >
-        {props.label}
-      </TextRegular>
+      <FormatIcon icon={props.icon} color={color} />
     </Pressable>
+  );
+}
+
+function FormatIcon({ icon, color }: { icon: TToolbarIcon; color: string }) {
+  if (icon === 'bold') {
+    return (
+      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+        <Path
+          d="M7 5h5.2a3.8 3.8 0 0 1 0 7.6H7V5Z"
+          stroke={color}
+          strokeWidth={2}
+          strokeLinejoin="round"
+        />
+        <Path
+          d="M7 12.6h6a3.7 3.7 0 0 1 0 7.4H7v-7.4Z"
+          stroke={color}
+          strokeWidth={2}
+          strokeLinejoin="round"
+        />
+      </Svg>
+    );
+  }
+
+  if (icon === 'italic') {
+    return (
+      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+        <Path
+          d="M10 5h7M7 19h7M14 5l-4 14"
+          stroke={color}
+          strokeWidth={2}
+          strokeLinecap="round"
+        />
+      </Svg>
+    );
+  }
+
+  if (icon === 'bullet') {
+    return (
+      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+        <Circle cx={5} cy={7} r={1.6} fill={color} />
+        <Circle cx={5} cy={12} r={1.6} fill={color} />
+        <Circle cx={5} cy={17} r={1.6} fill={color} />
+        <Path
+          d="M9 7h11M9 12h11M9 17h11"
+          stroke={color}
+          strokeWidth={2}
+          strokeLinecap="round"
+        />
+      </Svg>
+    );
+  }
+
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+      <SvgText
+        x={2}
+        y={9}
+        fill={color}
+        fontSize={8}
+        fontFamily="Poppins-SemiBold"
+      >
+        1
+      </SvgText>
+      <SvgText
+        x={2}
+        y={16}
+        fill={color}
+        fontSize={8}
+        fontFamily="Poppins-SemiBold"
+      >
+        2
+      </SvgText>
+      <SvgText
+        x={2}
+        y={23}
+        fill={color}
+        fontSize={8}
+        fontFamily="Poppins-SemiBold"
+      >
+        3
+      </SvgText>
+      <Path
+        d="M8 6h13M8 13h13M8 20h13"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+    </Svg>
   );
 }
 
@@ -254,17 +337,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   toolbar: {
-    width: 184,
     height: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-start',
     gap: Spacings.xxs,
     paddingHorizontal: Spacings.xxs,
   },
   toolbarButton: {
-    width: 40,
-    height: 36,
+    width: 44,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radiuses.xs,
