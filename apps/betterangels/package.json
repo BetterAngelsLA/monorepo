@@ -106,7 +106,8 @@
     "rxjs": "*",
     "http-proxy-middleware": "*",
     "react-router": "*",
-    "posthog-js": "*"
+    "posthog-js": "*",
+    "react-native-enriched-html": "*"
   },
   "devDependencies": {}
 }
