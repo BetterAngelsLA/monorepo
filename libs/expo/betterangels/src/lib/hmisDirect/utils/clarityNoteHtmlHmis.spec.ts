@@ -12,6 +12,16 @@ describe('clarityNoteHtmlHmis', () => {
     ).toBe('<p><strong>Bold</strong> <em>italic</em></p><ul><li>one</li></ul>');
   });
 
+  it('keeps underline, blockquote and checkbox-list markup', () => {
+    expect(
+      sanitizeClarityNoteHtmlHmis(
+        '<p><u>under</u></p><blockquote>quote</blockquote><ul data-type="checkbox"><li checked>done</li><li>todo</li></ul>',
+      ),
+    ).toBe(
+      '<p><u>under</u></p><blockquote>quote</blockquote><ul data-type="checkbox"><li checked>done</li><li>todo</li></ul>',
+    );
+  });
+
   it('drops attributes and unknown tags', () => {
     expect(
       sanitizeClarityNoteHtmlHmis(

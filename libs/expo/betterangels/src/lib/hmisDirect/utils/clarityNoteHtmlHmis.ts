@@ -5,12 +5,25 @@ import sanitizeHtml from 'sanitize-html';
  * editor offers; everything else is discarded before it reaches Clarity or a
  * renderer.
  */
-const CLARITY_NOTE_TAGS = ['p', 'br', 'strong', 'em', 'ul', 'ol', 'li'];
+const CLARITY_NOTE_TAGS = [
+  'p',
+  'br',
+  'strong',
+  'em',
+  'u',
+  'ul',
+  'ol',
+  'li',
+  'blockquote',
+];
 
 export function sanitizeClarityNoteHtmlHmis(html: string): string {
   const clean = sanitizeHtml(html, {
     allowedTags: CLARITY_NOTE_TAGS,
-    allowedAttributes: {},
+    allowedAttributes: {
+      ul: ['data-type'],
+      li: ['checked'],
+    },
     disallowedTagsMode: 'discard',
     // Clarity historically used <b>/<i>; normalize them to the editor's tags.
     transformTags: {

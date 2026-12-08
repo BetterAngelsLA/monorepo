@@ -12,7 +12,7 @@ import {
 } from '@monorepo/expo/shared/ui-components';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 import {
   EnrichedTextInput,
   type EnrichedTextInputInstance,
@@ -81,6 +81,14 @@ export function GirpNoteForm(props: TProps) {
           onPress={() => editorRef.current?.toggleItalic()}
         />
         <ToolbarButton
+          icon="underline"
+          accessibilityLabel="Underline"
+          accessibilityHint="format selection as underline"
+          active={!!styleState?.underline.isActive}
+          disabled={disabled || !!styleState?.underline.isBlocking}
+          onPress={() => editorRef.current?.toggleUnderline()}
+        />
+        <ToolbarButton
           icon="bullet"
           accessibilityLabel="Bullet list"
           accessibilityHint="format line as a bullet list"
@@ -95,6 +103,22 @@ export function GirpNoteForm(props: TProps) {
           active={!!styleState?.orderedList.isActive}
           disabled={disabled || !!styleState?.orderedList.isBlocking}
           onPress={() => editorRef.current?.toggleOrderedList()}
+        />
+        <ToolbarButton
+          icon="checkbox"
+          accessibilityLabel="Checkbox list"
+          accessibilityHint="format line as a checkbox list"
+          active={!!styleState?.checkboxList.isActive}
+          disabled={disabled || !!styleState?.checkboxList.isBlocking}
+          onPress={() => editorRef.current?.toggleCheckboxList(true)}
+        />
+        <ToolbarButton
+          icon="quote"
+          accessibilityLabel="Blockquote"
+          accessibilityHint="format line as a blockquote"
+          active={!!styleState?.blockQuote.isActive}
+          disabled={disabled || !!styleState?.blockQuote.isBlocking}
+          onPress={() => editorRef.current?.toggleBlockQuote()}
         />
       </View>,
     );
@@ -212,7 +236,14 @@ export function GirpNoteForm(props: TProps) {
   );
 }
 
-type TToolbarIcon = 'bold' | 'italic' | 'bullet' | 'numbered';
+type TToolbarIcon =
+  | 'bold'
+  | 'italic'
+  | 'underline'
+  | 'bullet'
+  | 'numbered'
+  | 'checkbox'
+  | 'quote';
 
 function ToolbarButton(props: {
   icon: TToolbarIcon;
@@ -292,6 +323,56 @@ function FormatIcon({ icon, color }: { icon: TToolbarIcon; color: string }) {
     );
   }
 
+  if (icon === 'underline') {
+    return (
+      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+        <Path
+          d="M7 4v6a5 5 0 0 0 10 0V4M5 20h14"
+          stroke={color}
+          strokeWidth={2}
+          strokeLinecap="round"
+        />
+      </Svg>
+    );
+  }
+
+  if (icon === 'checkbox') {
+    return (
+      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+        <Rect
+          x={4}
+          y={4}
+          width={16}
+          height={16}
+          rx={3}
+          stroke={color}
+          strokeWidth={2}
+        />
+        <Path
+          d="m8 12 3 3 5-6"
+          stroke={color}
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
+    );
+  }
+
+  if (icon === 'quote') {
+    return (
+      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+        <Path
+          d="M9 7H5v6h4v4H5M19 7h-4v6h4v4h-4"
+          stroke={color}
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
+    );
+  }
+
   return (
     <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
       <SvgText
@@ -344,7 +425,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacings.xxs,
   },
   toolbarButton: {
-    width: 44,
+    width: 40,
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
