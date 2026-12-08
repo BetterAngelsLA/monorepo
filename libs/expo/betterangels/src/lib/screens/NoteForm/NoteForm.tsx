@@ -32,8 +32,6 @@ export interface NoteFormProps {
   noteData?: ViewNoteQuery['note'] | null;
   /** Whether the form is creating or editing an interaction. */
   mode: 'create' | 'edit';
-  /** Resolved client profile ID. */
-  clientProfileId: string;
   /** Whether note is already submitted. */
   isSubmitted: boolean;
   /** Whether a save is in flight; disables both save actions. */
@@ -54,7 +52,6 @@ export default function NoteForm(props: NoteFormProps) {
     setValue,
     noteData,
     mode,
-    clientProfileId,
     isSubmitted,
     isSaving = false,
     onCancel,
@@ -145,11 +142,9 @@ export default function NoteForm(props: NoteFormProps) {
           type={ServiceRequestTypeEnum.Requested}
         />
         <NoteTasks
-          clientProfileId={clientProfileId}
           scrollRef={scrollRef}
           tasks={form.tasks}
           teamId={form.teamId}
-          isDraftMode
           onDraftTasksChange={(v) =>
             setValue('tasks', v, { shouldDirty: true })
           }

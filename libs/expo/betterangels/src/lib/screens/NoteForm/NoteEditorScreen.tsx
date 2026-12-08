@@ -333,7 +333,6 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
       setValue={setValue}
       noteData={data?.note}
       mode={mode}
-      clientProfileId={resolvedClientProfileId || ''}
       isSubmitted={isSubmitted}
       isSaving={isSaving}
       onCancel={handleDiscard}

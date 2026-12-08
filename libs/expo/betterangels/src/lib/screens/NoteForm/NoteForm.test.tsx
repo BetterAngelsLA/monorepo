@@ -6,8 +6,7 @@ import type { TNoteFormInputs } from './schema';
 
 const mocks = vi.hoisted(() => ({
   bottomActions: undefined as
-    | { isLoading?: boolean; optionalAction?: ReactNode }
-    | undefined,
+    { isLoading?: boolean; optionalAction?: ReactNode } | undefined,
   textButtons: {} as Record<
     string,
     { disabled?: boolean; onPress?: () => void }
@@ -58,7 +57,6 @@ function renderForm(isSaving?: boolean) {
       form={form}
       setValue={vi.fn() as unknown as NoteFormProps['setValue']}
       mode="create"
-      clientProfileId="client-1"
       isSubmitted={false}
       isSaving={isSaving}
       onCancel={vi.fn()}

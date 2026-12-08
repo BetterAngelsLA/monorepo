@@ -15,10 +15,6 @@ const mocks = vi.hoisted(() => ({
 
 const FLOW_ID = '018f4c0e-0000-7000-8000-000000000001';
 
-vi.mock('@apollo/client/react', () => ({
-  useMutation: () => [vi.fn()],
-}));
-
 vi.mock('@monorepo/expo/shared/ui-components', () => ({
   CTAButton: ({ label, onPress }: { label?: string; onPress?: () => void }) => (
     <Text onPress={onPress}>{label}</Text>
@@ -81,8 +77,6 @@ beforeEach(() => {
 it('reports starting a task from the interaction form', async () => {
   const view = await render(
     <NoteTasks
-      clientProfileId="client-1"
-      isDraftMode
       tasks={[{ id: 'task-1', summary: 'Existing' }]}
       onDraftTasksChange={vi.fn()}
       scrollRef={scrollRef}
@@ -105,8 +99,6 @@ it('reports starting a task from the interaction form', async () => {
 it('reports opening a persisted task as an edit, not a journey', async () => {
   const view = await render(
     <NoteTasks
-      clientProfileId="client-1"
-      isDraftMode
       tasks={[{ id: 'task-1', summary: 'Existing' }]}
       onDraftTasksChange={vi.fn()}
       scrollRef={scrollRef}
@@ -132,8 +124,6 @@ it('reports opening a persisted task as an edit, not a journey', async () => {
 it('does not start an edit for a draft still in its creation journey', async () => {
   const view = await render(
     <NoteTasks
-      clientProfileId="client-1"
-      isDraftMode
       tasks={[
         {
           id: 'temp-1',
@@ -161,8 +151,6 @@ it('puts the journey id on the draft task it saves', async () => {
 
   const view = await render(
     <NoteTasks
-      clientProfileId="client-1"
-      isDraftMode
       tasks={[{ id: 'task-1', summary: 'Existing' }]}
       onDraftTasksChange={onDraftTasksChange}
       scrollRef={scrollRef}
@@ -196,8 +184,6 @@ it('keeps a draft task journey id when the draft is edited', async () => {
 
   const view = await render(
     <NoteTasks
-      clientProfileId="client-1"
-      isDraftMode
       tasks={[
         {
           id: 'temp-1',
