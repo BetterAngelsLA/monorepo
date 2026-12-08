@@ -24,6 +24,7 @@ export function useProgramEnrollmentAnswersHmis(
       clientHmisId,
       clientProgram.id,
       enrollmentId,
+      clientProgram.enrollment?.screenValues,
     ],
     queryFn: async () => {
       if (!screenId || !enrollmentId) {
