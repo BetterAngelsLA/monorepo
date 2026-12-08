@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useClientInteractionsMapStateHmis } from '../../../../state';
 import { NoteCardHmis } from '../../../../ui-components';
+import { useHmisNoteLinkagesBulkHmis } from '../../../NotesHmis/useHmisNoteLinkagesBulkHmis';
 
 export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
   const { clientHmisId } = props;
@@ -18,6 +19,11 @@ export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
   const [mapState] = useClientInteractionsMapStateHmis();
 
   const { selectedInteractions } = mapState;
+  const selectedIds = useMemo(
+    () => selectedInteractions.map((interaction) => interaction.id),
+    [selectedInteractions],
+  );
+  const { byNoteId } = useHmisNoteLinkagesBulkHmis(clientHmisId, selectedIds);
 
   const snapPoints = useMemo(() => [titleHeight], [titleHeight]);
 
@@ -64,6 +70,8 @@ export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
         }}
       >
         {selectedInteractions.map((interaction) => {
+          const linkage = byNoteId.get(interaction.id);
+
           return (
             <NoteCardHmis
               onPress={() => {
@@ -73,7 +81,12 @@ export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
                 });
               }}
               key={interaction.id}
-              hmisNote={interaction}
+              hmisNote={{
+                ...interaction,
+                location: linkage?.location ?? interaction.location,
+                providedServices: linkage?.providedServices,
+                requestedServices: linkage?.requestedServices,
+              }}
               hasBorder
             />
           );

@@ -19,6 +19,15 @@ export interface THmisNoteCard {
   isSubmitted?: boolean;
   /** Plain text body. Clarity sends HTML; strip it before passing it here. */
   bodyText?: string | null;
+  location?: {
+    address?: {
+      street?: string | null;
+      city?: string | null;
+      state?: string | null;
+      zipCode?: string | null;
+      formattedAddress?: string | null;
+    } | null;
+  } | null;
   // Full domain type on purpose: the byline sub-component takes it, and a
   // note without an author simply omits the field.
   createdBy?: UserType | null;

@@ -12,6 +12,7 @@ import { pagePaddingHorizontal } from '../../../../static';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { NoteCardHmis } from '../../../../ui-components';
 import { HmisEmptyState } from '../../HmisEmptyState';
+import { useHmisNoteLinkagesBulkHmis } from '../../../NotesHmis/useHmisNoteLinkagesBulkHmis';
 import { getHmisEmptyInteractionsCopy } from '../../hmisEmptyCopy';
 
 const NOTES_ERROR_TITLE = 'HMIS notes failed';
@@ -56,6 +57,9 @@ export function ClientInteractionsViewHmis(props: TProps) {
     [notes],
   );
 
+  const noteIds = useMemo(() => items.map((item) => item.id), [items]);
+  const { byNoteId } = useHmisNoteLinkagesBulkHmis(clientHmisId, noteIds);
+
   const handleAddNote = useCallback(() => {
     const route = noteCreateRouteHmis(clientHmisId);
 
@@ -73,21 +77,30 @@ export function ClientInteractionsViewHmis(props: TProps) {
       data={items}
       keyExtractor={(item) => item.id}
       renderResultsHeader={null}
-      renderItem={(item) => (
-        <NoteCardHmis
-          hmisNote={item}
-          onPress={() => {
-            if (!clientHmisId) {
-              return;
-            }
+      renderItem={(item) => {
+        const linkage = byNoteId.get(item.id);
 
-            router.navigate({
-              pathname: '/notes-hmis/[id]',
-              params: { id: item.id, clientHmisId },
-            });
-          }}
-        />
-      )}
+        return (
+          <NoteCardHmis
+            hmisNote={{
+              ...item,
+              location: linkage?.location,
+              providedServices: linkage?.providedServices,
+              requestedServices: linkage?.requestedServices,
+            }}
+            onPress={() => {
+              if (!clientHmisId) {
+                return;
+              }
+
+              router.navigate({
+                pathname: '/notes-hmis/[id]',
+                params: { id: item.id, clientHmisId },
+              });
+            }}
+          />
+        );
+      }}
       // The first page's spinner belongs to the list, not to the footer: a
       // footer spinner during the initial load would render an empty list first.
       loading={isFetching && !isFetchingNextPage}

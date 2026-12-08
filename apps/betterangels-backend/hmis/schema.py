@@ -76,6 +76,7 @@ HMIS_NOTE_ID_MAX_LENGTH = 50
 #: bounded until the query takes a viewport. The count endpoint tells the client
 #: when this cap was hit.
 HMIS_NOTE_LOCATIONS_MAX = 500
+HMIS_NOTE_LINKAGES_BULK_MAX = 200
 
 
 def _note_locations_queryset(info: Info, client_hmis_id: str) -> QuerySet:
@@ -125,6 +126,87 @@ class IsHmisAuthenticated(BasePermission):
         return True
 
 
+def _hmis_note_linkages_bulk(
+    info: Info,
+    client_hmis_id: str,
+    note_hmis_ids: list[str],
+) -> dict[str, HmisNoteLinkagesType]:
+    """One set of queries for every requested note, grouped by note id."""
+    unique_ids = list(dict.fromkeys(note_hmis_ids))[:HMIS_NOTE_LINKAGES_BULK_MAX]
+    if not unique_ids:
+        return {}
+
+    organization_ids = hmis_organization_ids(_caller(info))
+
+    locations = (
+        HmisNoteLocation.objects.select_related("location")
+        .filter(
+            client_hmis_id=client_hmis_id,
+            note_hmis_id__in=unique_ids,
+            organization_id__in=organization_ids,
+        )
+        .order_by("note_hmis_id", "-created_at")
+    )
+    location_by_note: dict[str, HmisNoteLocation] = {}
+    for location in locations:
+        location_by_note.setdefault(location.note_hmis_id, location)
+
+    links_by_note: dict[str, list[HmisNoteServiceRequest]] = {note_id: [] for note_id in unique_ids}
+    for link in (
+        HmisNoteServiceRequest.objects.filter(
+            note_hmis_id__in=unique_ids,
+            organization_id__in=organization_ids,
+        )
+        .select_related("service_request", "service_request__service")
+        .order_by("note_hmis_id", "created_at")
+    ):
+        links_by_note[link.note_hmis_id].append(link)
+
+    tasks_by_note: dict[str, list[Task]] = {note_id: [] for note_id in unique_ids}
+    for task in (
+        Task.objects.filter(
+            hmis_note_hmis_id__in=unique_ids,
+            organization_id__in=organization_ids,
+        )
+        .select_related("organization", "created_by", "assignee", "team")
+        .order_by("hmis_note_hmis_id", "created_at")
+    ):
+        if task.hmis_note_hmis_id:
+            tasks_by_note[task.hmis_note_hmis_id].append(task)
+
+    result: dict[str, HmisNoteLinkagesType] = {}
+    for note_id in unique_ids:
+        links = links_by_note[note_id]
+        location_link = location_by_note.get(note_id)
+        location = (
+            cast(LocationType, location_link.location)
+            if location_link is not None and location_link.location is not None
+            else None
+        )
+
+        result[note_id] = HmisNoteLinkagesType(
+            note_hmis_id=note_id,
+            location=location,
+            provided_services=[
+                cast(ServiceRequestType, link.service_request)
+                for link in links
+                if link.service_request_type == ServiceRequestTypeEnum.PROVIDED
+            ],
+            requested_services=[
+                cast(ServiceRequestType, link.service_request)
+                for link in links
+                if link.service_request_type == ServiceRequestTypeEnum.REQUESTED
+            ],
+            tasks=cast(list[TaskType], tasks_by_note[note_id]),
+        )
+
+    return result
+
+
+def _hmis_note_linkages(info: Info, client_hmis_id: str, note_hmis_id: str) -> HmisNoteLinkagesType:
+    return _hmis_note_linkages_bulk(info, client_hmis_id, [note_hmis_id])[note_hmis_id]
+
+
 @apply_schema_directives_and_permissions_to_all_fields(
     directives=[HmisDirective],
     permission_classes=[IsHmisAuthenticated],
@@ -157,53 +239,23 @@ class Query:
 
     @strawberry_django.field
     def hmis_note_linkages(self, info: Info, client_hmis_id: str, note_hmis_id: str) -> HmisNoteLinkagesType:
-        """Everything BetterAngels holds about one Clarity note.
+        """Everything BetterAngels holds about one Clarity note."""
+        return _hmis_note_linkages(info, client_hmis_id, note_hmis_id)
 
-        The note itself is Clarity's and is read from Clarity. This is only the
-        attachments we own, so a note that has none needs no row anywhere.
+    @strawberry_django.field
+    def hmis_note_linkages_bulk(
+        self,
+        info: Info,
+        client_hmis_id: str,
+        note_hmis_ids: list[str],
+    ) -> list[HmisNoteLinkagesType]:
+        """The same linked attachments for several notes in one request.
+
+        The notes tab needs the location/services for every visible card; one
+        query per card would turn a page render into N round trips.
         """
-        organization_ids = hmis_organization_ids(_caller(info))
-
-        location_link = (
-            HmisNoteLocation.objects.select_related("location")
-            .filter(
-                client_hmis_id=client_hmis_id,
-                note_hmis_id=note_hmis_id,
-                organization_id__in=organization_ids,
-            )
-            .first()
-        )
-
-        links = list(
-            HmisNoteServiceRequest.objects.filter(note_hmis_id=note_hmis_id, organization_id__in=organization_ids)
-            .select_related("service_request", "service_request__service")
-            .order_by("created_at")
-        )
-
-        location = None
-        if location_link is not None and location_link.location is not None:
-            location = cast(LocationType, location_link.location)
-
-        return HmisNoteLinkagesType(
-            location=location,
-            provided_services=[
-                cast(ServiceRequestType, link.service_request)
-                for link in links
-                if link.service_request_type == ServiceRequestTypeEnum.PROVIDED
-            ],
-            requested_services=[
-                cast(ServiceRequestType, link.service_request)
-                for link in links
-                if link.service_request_type == ServiceRequestTypeEnum.REQUESTED
-            ],
-            tasks=cast(
-                list[TaskType],
-                list(
-                    Task.objects.filter(hmis_note_hmis_id=note_hmis_id, organization_id__in=organization_ids)
-                    .select_related("organization", "created_by", "assignee", "team")
-                    .order_by("created_at")
-                ),
-            ),
+        return list(
+            _hmis_note_linkages_bulk(info, client_hmis_id, note_hmis_ids).values()
         )
 
 

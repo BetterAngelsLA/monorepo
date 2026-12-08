@@ -51,6 +51,19 @@ describe('NoteCardHmis', () => {
     ]);
   });
 
+  it('shows an attached location', async () => {
+    const view = await render(
+      <NoteCardHmis
+        hmisNote={{
+          id: '1',
+          location: { address: { formattedAddress: '123 Main St' } },
+        }}
+      />,
+    );
+
+    expect(view.getByText('Location: 123 Main St')).toBeTruthy();
+  });
+
   it('omits the footer without a date', async () => {
     const view = await render(<NoteCardHmis hmisNote={{ id: '1' }} />);
 

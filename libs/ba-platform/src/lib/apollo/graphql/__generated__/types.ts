@@ -1143,6 +1143,7 @@ export type HmisNoteLinkInput = {
 
 export type HmisNoteLinkagesType = {
   __typename: 'HmisNoteLinkagesType';
+  noteHmisId: Scalars['String']['output'];
   location?: Maybe<LocationType>;
   providedServices: Array<ServiceRequestType>;
   requestedServices: Array<ServiceRequestType>;
@@ -2414,6 +2415,7 @@ export type Query = {
   densityScale?: Maybe<DensityScaleType>;
   featureControls: FeatureControlData;
   hmisNoteLinkages: HmisNoteLinkagesType;
+  hmisNoteLinkagesBulk: Array<HmisNoteLinkagesType>;
   hmisNoteLocations: Array<HmisNoteLocationType>;
   hmisNoteLocationsCount: Scalars['Int']['output'];
   hmisProfile: HmisProfileType;

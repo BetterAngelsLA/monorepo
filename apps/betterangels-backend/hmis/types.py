@@ -54,6 +54,7 @@ class HmisNoteLinkagesType:
     tasks that hang off it.
     """
 
+    note_hmis_id: str
     location: Optional[LocationType]
     provided_services: list[ServiceRequestType]
     requested_services: list[ServiceRequestType]
