@@ -58,7 +58,7 @@ describe('getHmisUploadValidationError', () => {
         subCategoryId: '0',
         customFilename: ' ',
       }),
-    ).toBe('No filename entered for subcategory_id [0]');
+    ).toBe('A filename is required for this document.');
   });
 
   it('rejects an unsupported file type', () => {

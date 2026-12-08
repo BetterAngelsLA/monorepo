@@ -50,7 +50,7 @@ export function getHmisUploadValidationError(
   }
 
   if (parsedSubCategoryId === 0 && !selection.customFilename?.trim()) {
-    return 'No filename entered for subcategory_id [0]';
+    return 'A filename is required for this document.';
   }
 
   if (!ALLOWED_FILE_TYPES.includes(document.type as AllowedFileType)) {
