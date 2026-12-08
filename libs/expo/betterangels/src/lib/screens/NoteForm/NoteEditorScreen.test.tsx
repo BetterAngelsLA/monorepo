@@ -9,8 +9,14 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Text } from 'react-native';
-import { InteractionCreationSource } from '../../analytics';
-import { AnalyticsEvent } from '../../analytics';
+import {
+  AnalyticsEvent,
+  InteractionCreationSource,
+  TaskCreationSource,
+  TaskStatusUpdateSource,
+  TaskUpdateSource,
+} from '../../analytics';
+import { TaskStatusEnum } from '../../apollo';
 import NoteEditorScreen from './NoteEditorScreen';
 
 const mocks = vi.hoisted(() => ({
@@ -22,6 +28,8 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   setOptions: vi.fn(),
   submit: undefined as (() => void) | undefined,
+  formSetValue: undefined as
+    ((name: string, value: unknown, options?: unknown) => void) | undefined,
   noteData: undefined as { note: unknown } | undefined,
 }));
 
@@ -71,12 +79,15 @@ vi.mock('./NoteForm', () => ({
     onSaveDraft,
     onSubmit,
     onCancel,
+    setValue,
   }: {
     onSaveDraft: () => void;
     onSubmit: () => void;
     onCancel: () => void;
+    setValue: (name: string, value: unknown, options?: unknown) => void;
   }) => {
     mocks.submit = onSubmit;
+    mocks.formSetValue = setValue;
 
     return (
       <>
@@ -107,6 +118,42 @@ const noteFixture = {
   clientProfile: { id: 'client-1' },
 };
 
+const draftTask = (summary: string, taskFlowId?: string) => ({
+  id: `temp-${summary}`,
+  summary,
+  description: '',
+  status: TaskStatusEnum.ToDo,
+  teamId: null,
+  assigneeId: null,
+  taskFlowId,
+});
+
+/** The persisted task the form loads, as the note query returns it. */
+const persistedTask = {
+  id: 'task-1',
+  summary: 'Call the client',
+  description: '',
+  status: TaskStatusEnum.ToDo,
+  team: null,
+  assignee: null,
+};
+
+/** The same task as the form holds it, after an edit. */
+const editedTask = (overrides: Record<string, unknown> = {}) => ({
+  id: 'task-1',
+  summary: 'Call the client',
+  description: '',
+  status: TaskStatusEnum.ToDo,
+  teamId: null,
+  assigneeId: null,
+  ...overrides,
+});
+
+const noteWithTask = {
+  ...noteFixture,
+  tasks: [persistedTask],
+};
+
 function renderScreen(props: { interactionFlowId?: string } = {}) {
   return render(
     <NoteEditorScreen
@@ -118,6 +165,12 @@ function renderScreen(props: { interactionFlowId?: string } = {}) {
   );
 }
 
+async function seedTasks(tasks: unknown[]) {
+  await act(async () => {
+    mocks.formSetValue?.('tasks', tasks, { shouldDirty: true });
+  });
+}
+
 beforeEach(() => {
   mocks.createNote.mockReset();
   mocks.refetchQueries.mockReset();
@@ -125,6 +178,7 @@ beforeEach(() => {
   mocks.showSnackbar.mockReset();
   mocks.setOptions.mockReset();
   mocks.noteData = undefined;
+  mocks.formSetValue = undefined;
   mocks.createNote.mockResolvedValue(created);
 });
 
@@ -193,8 +247,7 @@ it('stays quiet when the entry point supplied no flow id', async () => {
  */
 async function renderDiscard() {
   const options = mocks.setOptions.mock.calls.at(-1)?.[0] as
-    | { headerLeft?: () => ReactElement }
-    | undefined;
+    { headerLeft?: () => ReactElement } | undefined;
   const headerLeft = options?.headerLeft;
 
   expect(headerLeft).toBeDefined();
@@ -321,4 +374,149 @@ it('can save again after a failed save', async () => {
 
   // The guard must be released on failure, or the form is unsaveable.
   expect(mocks.createNote).toHaveBeenCalledTimes(2);
+});
+
+it('reports the tasks an edit persisted, and only the new ones', async () => {
+  // The note already holds a task, and `editedTask()` is the form's untouched
+  // copy of it — so "only the new ones" has a persisted task to exclude.
+  mocks.noteData = { note: noteWithTask };
+  mocks.createNote.mockResolvedValue({
+    data: { updateNote: { id: 'note-1' } },
+  });
+  const view = await render(<NoteEditorScreen mode="edit" noteId="note-1" />);
+
+  await seedTasks([editedTask(), draftTask('Call the client', 'task-flow-1')]);
+
+  await fireEvent.press(view.getByText('submit'));
+
+  // The edit also reports `interaction_updated`, so count only task reports.
+  const taskCalls = mocks.captureAnalytics.mock.calls.filter(
+    ([event]) => event === AnalyticsEvent.TaskCreated,
+  );
+
+  expect(taskCalls).toHaveLength(1);
+  expect(taskCalls[0]).toEqual([
+    AnalyticsEvent.TaskCreated,
+    {
+      source: TaskCreationSource.InteractionForm,
+      flow_id: 'task-flow-1',
+    },
+  ]);
+
+  // The persisted task was left alone, so it is not an edit either.
+  expect(mocks.captureAnalytics).not.toHaveBeenCalledWith(
+    AnalyticsEvent.TaskUpdated,
+    expect.anything(),
+  );
+});
+
+it('reports a task added while creating the interaction', async () => {
+  const view = await renderScreen();
+
+  await seedTasks([draftTask('Call the client', 'task-flow-1')]);
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.TaskCreated,
+    {
+      source: TaskCreationSource.InteractionForm,
+      flow_id: 'task-flow-1',
+    },
+  );
+});
+
+it('reports nothing when the edit is refused', async () => {
+  mocks.noteData = { note: noteFixture };
+  mocks.createNote.mockResolvedValue({
+    data: { updateNote: { __typename: 'OperationInfo', messages: [] } },
+  });
+  const view = await render(<NoteEditorScreen mode="edit" noteId="note-1" />);
+
+  await seedTasks([draftTask('Call the client', 'task-flow-1')]);
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.captureAnalytics).not.toHaveBeenCalled();
+  expect(mocks.showSnackbar).toHaveBeenCalled();
+});
+
+it('reports no task when the create is refused', async () => {
+  // A refused create persists neither the interaction nor the draft task the
+  // form was holding, so the task's journey must not be completed either.
+  mocks.createNote.mockResolvedValue({
+    data: { createNote: { __typename: 'OperationInfo', messages: [] } },
+  });
+  const view = await renderScreen();
+
+  await seedTasks([draftTask('Call the client', 'task-flow-1')]);
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.captureAnalytics).not.toHaveBeenCalledWith(
+    AnalyticsEvent.TaskCreated,
+    expect.anything(),
+  );
+  expect(mocks.showSnackbar).toHaveBeenCalled();
+});
+
+it('reports a task the interaction edit changed', async () => {
+  mocks.noteData = { note: noteWithTask };
+  mocks.createNote.mockResolvedValue({
+    data: { updateNote: { id: 'note-1' } },
+  });
+  const view = await render(<NoteEditorScreen mode="edit" noteId="note-1" />);
+
+  await seedTasks([editedTask({ description: 'Left a voicemail' })]);
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.TaskUpdated,
+    { source: TaskUpdateSource.InteractionForm },
+  );
+});
+
+it('reports a task status the interaction edit changed', async () => {
+  mocks.noteData = { note: noteWithTask };
+  mocks.createNote.mockResolvedValue({
+    data: { updateNote: { id: 'note-1' } },
+  });
+  const view = await render(<NoteEditorScreen mode="edit" noteId="note-1" />);
+
+  await seedTasks([editedTask({ status: TaskStatusEnum.Completed })]);
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.captureAnalytics).toHaveBeenCalledWith(
+    AnalyticsEvent.TaskStatusUpdated,
+    {
+      from: 'to_do',
+      to: 'completed',
+      source: TaskStatusUpdateSource.InteractionForm,
+    },
+  );
+  expect(mocks.captureAnalytics).not.toHaveBeenCalledWith(
+    AnalyticsEvent.TaskUpdated,
+    expect.anything(),
+  );
+});
+
+it('reports no task change when the interaction edit left the tasks alone', async () => {
+  mocks.noteData = { note: noteWithTask };
+  mocks.createNote.mockResolvedValue({
+    data: { updateNote: { id: 'note-1' } },
+  });
+  const view = await render(<NoteEditorScreen mode="edit" noteId="note-1" />);
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.captureAnalytics).not.toHaveBeenCalledWith(
+    AnalyticsEvent.TaskUpdated,
+    expect.anything(),
+  );
+  expect(mocks.captureAnalytics).not.toHaveBeenCalledWith(
+    AnalyticsEvent.TaskStatusUpdated,
+    expect.anything(),
+  );
 });

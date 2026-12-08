@@ -4,6 +4,11 @@ import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { TaskType, toTaskFilter } from '../../apollo';
+import {
+  AnalyticsEvent,
+  TaskAccessSource,
+  captureAnalytics,
+} from '../../analytics';
 import { useUser } from '../../hooks';
 import { useUserTeamPreference } from '../../state';
 import { pagePaddingHorizontal } from '../../static';
@@ -46,6 +51,10 @@ export default function Tasks({ arrivedFrom = '/tasks' }: TProps) {
 
   const handleTaskPress = useCallback(
     (task: TaskType) => {
+      captureAnalytics(AnalyticsEvent.TaskViewed, {
+        source: TaskAccessSource.TasksScreen,
+      });
+
       router.navigate({
         pathname: `/task/${task.id}`,
         params: { arrivedFrom },

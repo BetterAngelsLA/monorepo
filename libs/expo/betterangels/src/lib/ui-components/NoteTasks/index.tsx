@@ -9,9 +9,17 @@ import {
 import { RefObject } from 'react';
 import { ScrollView, View } from 'react-native';
 import { TaskStatusEnum, UpdateTaskInput } from '../../apollo';
+import {
+  AnalyticsEvent,
+  FormMode,
+  TaskCreationSource,
+  TaskUpdateSource,
+  captureAnalytics,
+  createFlowId,
+} from '../../analytics';
 import { useActiveOrgId, useSnackbar } from '../../hooks';
 import { useModalScreen } from '../../providers';
-import { DraftTask as LocalDraftTask } from '../../screens/NotesHmis/NoteFormHmis/formSchema';
+import type { DraftTask as LocalDraftTask } from '../../screens/NoteForm/schema';
 import { CreateTaskDocument } from '../TaskForm/__generated__/createTask.generated';
 import { DeleteTaskDocument } from '../TaskForm/__generated__/deleteTask.generated';
 import { deleteTaskMeta } from '../TaskForm/__generated__/deleteTask_meta.generated';
@@ -95,7 +103,11 @@ export default function NoteTasks(props: INoteTasksProps) {
   });
 
   // --- DRAFT HANDLERS ---
-  const handleDraftSave = (data: TaskFormData, existingId?: string) => {
+  const handleDraftSave = (
+    data: TaskFormData,
+    existingId?: string,
+    flowId?: string,
+  ) => {
     if (!onDraftTasksChange) return;
 
     const newTask: LocalDraftTask = {
@@ -107,6 +119,9 @@ export default function NoteTasks(props: INoteTasksProps) {
       // `||`, not `??`: a cleared select reports '' and must land as null.
       teamId: data.teamId || teamId || null,
       assigneeId: data.assigneeId || null,
+      // Carried until the interaction submit succeeds; the task is not durable
+      // before that, so completion waits for `NoteEditorScreen`.
+      taskFlowId: flowId,
     };
 
     if (existingId) {
@@ -198,15 +213,47 @@ export default function NoteTasks(props: INoteTasksProps) {
     }
   };
 
-  const onSave = (data: TaskFormData, existingId?: string) => {
+  const onSave = (data: TaskFormData, existingId?: string, flowId?: string) => {
     if (isDraftMode) {
-      return handleDraftSave(data, existingId);
+      return handleDraftSave(data, existingId, flowId);
     }
 
     return handleLiveSave(data, existingId);
   };
 
   const openModal = (taskToEdit?: UpdateTaskInput | LocalDraftTask) => {
+    // A draft being edited already carries the id its creation minted; a task
+    // loaded from the server carries none, so its edit is a start of its own
+    // (below) rather than a second creation.
+    const existingFlowId =
+      taskToEdit && 'taskFlowId' in taskToEdit
+        ? taskToEdit.taskFlowId
+        : undefined;
+
+    let flowId = existingFlowId;
+
+    if (!taskToEdit) {
+      // Adding a task starts a journey, which `task_created` completes.
+      flowId = createFlowId();
+
+      captureAnalytics(AnalyticsEvent.TaskFormOpened, {
+        source: TaskCreationSource.InteractionForm,
+        mode: FormMode.Create,
+        flow_id: flowId,
+      });
+    } else if (!existingFlowId && taskToEdit.id) {
+      /**
+       * Editing a task that already exists is a start of its own — the detail's
+       * edit form reports the same thing — and the interaction save completes
+       * it with `task_updated`. A draft still inside its creation journey does
+       * not start another.
+       */
+      captureAnalytics(AnalyticsEvent.TaskFormOpened, {
+        mode: FormMode.Edit,
+        source: TaskUpdateSource.InteractionForm,
+      });
+    }
+
     const taskProp = taskToEdit
       ? ({
           id: taskToEdit.id,
@@ -235,7 +282,7 @@ export default function NoteTasks(props: INoteTasksProps) {
           refetch={refetch || (async () => undefined)}
           closeModal={close}
           // Unified Submit Handler
-          onSubmit={(data) => onSave(data, taskToEdit?.id)}
+          onSubmit={(data) => onSave(data, taskToEdit?.id, flowId)}
           // Unified Delete Handler (Show button if ID exists, regardless of mode)
           onDelete={
             taskToEdit?.id

@@ -2,6 +2,14 @@ import { useMutation } from '@apollo/client/react';
 import { EditButton, TextRegular } from '@monorepo/expo/shared/ui-components';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import {
+  AnalyticsEvent,
+  FormMode,
+  TaskStatusUpdateSource,
+  TaskUpdateSource,
+  captureAnalytics,
+  toAnalyticsValue,
+} from '../../analytics';
 import { TaskStatusEnum } from '../../apollo';
 import { useSnackbar } from '../../hooks';
 import { useModalScreen } from '../../providers';
@@ -12,6 +20,12 @@ import {
 } from '../../ui-components/TaskForm/TaskForm';
 import { DeleteTaskDocument } from '../../ui-components/TaskForm/__generated__/deleteTask.generated';
 import { UpdateTaskDocument } from '../../ui-components/TaskForm/__generated__/updateTask.generated';
+import {
+  formTaskFields,
+  hasContentChanges,
+  hasStatusChange,
+  queryTaskFields,
+} from '../../util/taskChanges';
 import { TaskQuery } from './__generated__/Task.generated';
 
 type TTaskHeaderProps = {
@@ -22,6 +36,15 @@ type TTaskHeaderProps = {
 
 export default function TaskHeader(props: TTaskHeaderProps) {
   const { task, id, arrivedFrom } = props;
+
+  /**
+   * The persisted task as the edit form opens it.
+   *
+   * `onSubmit`'s own `task` parameter is the form's values and shadows this
+   * prop, so the "before" side of a change has to be read here — and from the
+   * render that opened the form, so the mutation's cache update cannot move it.
+   */
+  const persistedFields = queryTaskFields(task);
 
   const { showSnackbar } = useSnackbar();
   const { showModalScreen } = useModalScreen();
@@ -131,6 +154,41 @@ export default function TaskHeader(props: TTaskHeaderProps) {
         );
       }
 
+      if (payload?.__typename === 'TaskType') {
+        // `task` here is the submitted form's values, not the persisted prop.
+        const submittedFields = formTaskFields(task);
+
+        /**
+         * A save that changes a field other than the status is an edit; one
+         * that only moves the status is a transition, reported separately. A
+         * save that changes nothing is neither — opening the form and closing
+         * it again is not an update.
+         */
+        if (hasContentChanges(submittedFields, persistedFields)) {
+          captureAnalytics(AnalyticsEvent.TaskUpdated, {
+            source: TaskUpdateSource.TaskForm,
+          });
+        }
+
+        /**
+         * The server decides what the status became: a `TaskType` without one
+         * is not a confirmed move, and a `TaskType` that kept the old status is
+         * not a transition either. The form's status field is the other control
+         * that sets a status; the inline control reports its own.
+         */
+        if (
+          payload.status &&
+          payload.status !== persistedFields.status &&
+          hasStatusChange(submittedFields, persistedFields)
+        ) {
+          captureAnalytics(AnalyticsEvent.TaskStatusUpdated, {
+            from: toAnalyticsValue(persistedFields.status),
+            to: toAnalyticsValue(payload.status),
+            source: TaskStatusUpdateSource.TaskForm,
+          });
+        }
+      }
+
       closeForm();
     } catch (e) {
       showSnackbar({
@@ -157,6 +215,11 @@ export default function TaskHeader(props: TTaskHeaderProps) {
   };
 
   function openTaskForm() {
+    captureAnalytics(AnalyticsEvent.TaskFormOpened, {
+      mode: FormMode.Edit,
+      source: TaskUpdateSource.TaskForm,
+    });
+
     showModalScreen({
       presentation: 'fullScreenModal',
       renderContent: ({ close }) => (

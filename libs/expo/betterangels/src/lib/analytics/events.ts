@@ -1,4 +1,5 @@
 import { ShelterSearchEvent } from '@monorepo/shared/shelter-handoff';
+import type { TaskStatusEnum } from '../apollo';
 import type { ClientViewTabEnum } from '../screens/Client/clientViewTab';
 import type { ClientHmisTabEnum } from '../screens/ClientHmis/clientHmisTab';
 
@@ -95,10 +96,53 @@ export const AnalyticsEvent = {
    */
   InteractionFormDiscarded: 'interaction_form_discarded',
 
-  /* Viewing an existing interaction ---------------------------------------- */
+  /* Viewing an existing record -------------------------------------------- */
 
   /** An existing interaction was viewed from `source`. */
   InteractionViewed: 'interaction_viewed',
+  /** An existing task was viewed from `source`. */
+  TaskViewed: 'task_viewed',
+
+  /* The task form and its outcome ------------------------------------------ */
+
+  /**
+   * The task form was opened from `source`.
+   *
+   * `mode` separates adding from editing: the same component serves both. A
+   * create start carries the `source` and `flow_id` that pair it with
+   * `task_created`; an edit start carries the form that opened it and joins
+   * nothing.
+   */
+  TaskFormOpened: 'task_form_opened',
+  /**
+   * The task was successfully persisted.
+   *
+   * A task added inside the interaction form is reported when that interaction
+   * is saved, not when its modal closes. `source` says which path it came from,
+   * and the event's own time says when it landed — a separate property would
+   * only restate the source.
+   */
+  TaskCreated: 'task_created',
+  /**
+   * An existing task was updated through a form.
+   *
+   * The completion for `task_form_opened { mode: edit }` from either form. It
+   * reports only a change to something other than the status: a save that moves
+   * nothing but the status is `task_status_updated`, so the two are disjoint
+   * and a save that changes both reports both.
+   */
+  TaskUpdated: 'task_updated',
+  /**
+   * A task's status changed through one of the controls that set it.
+   *
+   * `from` is the status the change started from and `to` the status it wrote.
+   * An inline move reads `from` off the control the worker saw and `to` off the
+   * server's echo. A form save reads `from` off the row's last persisted status
+   * (the form may have moved it more than once before saving) and `to` off the
+   * server's echo where the mutation returns the task, or off the submitted
+   * value where it returns only the note.
+   */
+  TaskStatusUpdated: 'task_status_updated',
 
   /* Shelter search (shared with shelter-web) ------------------------------- */
 
@@ -142,8 +186,7 @@ export function toAnalyticsValue<T extends string>(value: T): Lowercase<T> {
  * `ClientViewTabEnum`.
  */
 export type ClientProfileTabValue =
-  | Lowercase<ClientViewTabEnum>
-  | Lowercase<ClientHmisTabEnum>;
+  Lowercase<ClientViewTabEnum> | Lowercase<ClientHmisTabEnum>;
 
 /**
  * Where an interaction can be started.
@@ -179,6 +222,45 @@ export const InteractionOriginScreen = {
 export type InteractionOriginScreen =
   (typeof InteractionOriginScreen)[keyof typeof InteractionOriginScreen];
 
+/** Where a task can be started. */
+export const TaskCreationSource = {
+  InteractionForm: 'interaction_form',
+  ClientProfileTasksTab: 'client_profile_tasks_tab',
+} as const;
+
+export type TaskCreationSource =
+  (typeof TaskCreationSource)[keyof typeof TaskCreationSource];
+
+/**
+ * The forms that can write a task's fields.
+ *
+ * A card or the detail's inline control can set a status but cannot edit a
+ * task, so `task_updated` accepts only these two. `TaskStatusUpdateSource`
+ * spreads them in, so both events spell a form's name the same way.
+ */
+export const TaskUpdateSource = {
+  /** The task's own edit form, opened from the detail. */
+  TaskForm: 'task_form',
+  /** The task modal inside the interaction form. */
+  InteractionForm: 'interaction_form',
+} as const;
+
+export type TaskUpdateSource =
+  (typeof TaskUpdateSource)[keyof typeof TaskUpdateSource];
+
+/** Which control changed the status. */
+export const TaskStatusUpdateSource = {
+  TaskCard: 'task_card',
+  TaskDetail: 'task_detail',
+  ...TaskUpdateSource,
+} as const;
+
+export type TaskStatusUpdateSource =
+  (typeof TaskStatusUpdateSource)[keyof typeof TaskStatusUpdateSource];
+
+/** `TaskStatusEnum` as it appears on an event — see `toAnalyticsValue`. */
+export type TaskStatusValue = Lowercase<TaskStatusEnum>;
+
 /** Where an existing interaction was opened from. */
 export const InteractionAccessSource = {
   InteractionsScreen: 'interactions_screen',
@@ -189,6 +271,15 @@ export const InteractionAccessSource = {
 
 export type InteractionAccessSource =
   (typeof InteractionAccessSource)[keyof typeof InteractionAccessSource];
+
+/** Where an existing task was opened from. */
+export const TaskAccessSource = {
+  TasksScreen: 'tasks_screen',
+  ClientProfileTasksTab: 'client_profile_tasks_tab',
+} as const;
+
+export type TaskAccessSource =
+  (typeof TaskAccessSource)[keyof typeof TaskAccessSource];
 
 /**
  * Route params are untrusted: a hand-edited URL could otherwise put an
@@ -261,6 +352,35 @@ export type AnalyticsEventProperties = {
 
   [AnalyticsEvent.InteractionViewed]: {
     source: InteractionAccessSource;
+  };
+  [AnalyticsEvent.TaskViewed]: {
+    source: TaskAccessSource;
+  };
+
+  [AnalyticsEvent.TaskFormOpened]:
+    | {
+        mode: (typeof FormMode)['Create'];
+        /** Where the task was started. */
+        source: TaskCreationSource;
+        /** Pairs this start with the `task_created` that completes it. */
+        flow_id: string;
+      }
+    | {
+        mode: (typeof FormMode)['Edit'];
+        /** Which edit form was opened. */
+        source: TaskUpdateSource;
+      };
+  [AnalyticsEvent.TaskCreated]: {
+    source: TaskCreationSource;
+    flow_id: string;
+  };
+  [AnalyticsEvent.TaskUpdated]: {
+    source: TaskUpdateSource;
+  };
+  [AnalyticsEvent.TaskStatusUpdated]: {
+    from: TaskStatusValue;
+    to: TaskStatusValue;
+    source: TaskStatusUpdateSource;
   };
 
   [AnalyticsEvent.ShelterSearchOpened]: {
