@@ -32,7 +32,8 @@ import {
   getClarityNoteBodyHmis,
 } from './ClarityNoteBodyHmis';
 import { PendingAttachBannerHmis } from './PendingAttachBannerHmis';
-import { HmisNoteLocationPreview } from './HmisNoteLocationPreview';
+import NoteLocation from '../../Note/NoteLocation';
+import NoteServices from '../../Note/NoteServices';
 
 type TProps = {
   /** The client's Clarity id: every Clarity note call is addressed under it. */
@@ -197,28 +198,18 @@ export function NoteViewHmis(props: TProps) {
           </View>
         )}
 
-        <HmisNoteLocationPreview location={location} />
+        {!!location?.point && <NoteLocation note={{ location } as never} />}
 
-        {!!linkages?.providedServices?.length && (
-          <View>
-            <TextBold mb="xs">Provided services</TextBold>
-            {linkages.providedServices.map((service) => (
-              <TextRegular key={service.id} size="sm">
-                {service.service?.label}
-              </TextRegular>
-            ))}
-          </View>
-        )}
-
-        {!!linkages?.requestedServices?.length && (
-          <View>
-            <TextBold mb="xs">Requested services</TextBold>
-            {linkages.requestedServices.map((service) => (
-              <TextRegular key={service.id} size="sm">
-                {service.service?.label}
-              </TextRegular>
-            ))}
-          </View>
+        {(!!linkages?.providedServices?.length ||
+          !!linkages?.requestedServices?.length) && (
+          <NoteServices
+            note={
+              {
+                providedServices: linkages?.providedServices ?? [],
+                requestedServices: linkages?.requestedServices ?? [],
+              } as never
+            }
+          />
         )}
 
         {!!linkages?.tasks?.length && (
