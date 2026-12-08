@@ -36,6 +36,7 @@ import {
   getClarityNoteBodyHmis,
 } from './ClarityNoteBodyHmis';
 import { PendingAttachBannerHmis } from './PendingAttachBannerHmis';
+import NoteByline from '../../Note/NoteByline';
 import NoteClient from '../../Note/NoteClient';
 import NoteLocation from '../../Note/NoteLocation';
 import NoteServices from '../../Note/NoteServices';
@@ -208,6 +209,17 @@ export function NoteViewHmis(props: TProps) {
                 profilePhoto: null,
               } as never
             }
+          />
+        )}
+        {!!note.user && (
+          <NoteByline
+            createdBy={
+              {
+                firstName: note.user.first_name,
+                lastName: note.user.last_name,
+              } as never
+            }
+            organization={note.agency ? { name: note.agency.name } : null}
           />
         )}
 

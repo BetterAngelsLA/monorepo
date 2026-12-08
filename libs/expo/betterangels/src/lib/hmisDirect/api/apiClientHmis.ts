@@ -499,7 +499,11 @@ class ApiClient {
       `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
         clientId,
       )}/client-notes/${encodeURIComponent(noteId)}`,
-      {},
+      {
+        expand: 'user,agency',
+        fields:
+          '*,user.id,user.first_name,user.last_name,agency.id,agency.name',
+      },
     );
   }
 

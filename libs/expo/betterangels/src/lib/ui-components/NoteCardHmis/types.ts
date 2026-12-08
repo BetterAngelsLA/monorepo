@@ -17,6 +17,12 @@ export interface THmisNoteCard {
   isSubmitted?: boolean;
   /** Plain text body. Clarity sends HTML; strip it before passing it here. */
   bodyText?: string | null;
+  /** Clarity's expanded `user`, the note author. */
+  createdBy?: {
+    firstName?: string | null;
+    lastName?: string | null;
+  } | null;
+  organization?: { name?: string | null } | null;
   providedServices?: Array<{ service?: { label: string } | null }> | null;
   requestedServices?: Array<{ service?: { label: string } | null }> | null;
 }

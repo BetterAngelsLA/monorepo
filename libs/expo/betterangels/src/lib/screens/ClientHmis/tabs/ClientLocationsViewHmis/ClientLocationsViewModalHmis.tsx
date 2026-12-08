@@ -47,6 +47,13 @@ function MapNoteCardHmis(props: {
         title: note?.title,
         date: note?.date ?? interaction.date,
         bodyText: note?.note ? stripHtml(note.note) : undefined,
+        createdBy: note?.user
+          ? {
+              firstName: note.user.first_name,
+              lastName: note.user.last_name,
+            }
+          : undefined,
+        organization: note?.agency ? { name: note.agency.name } : undefined,
         providedServices: resolved?.providedServices,
         requestedServices: resolved?.requestedServices,
       }}

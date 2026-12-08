@@ -30,7 +30,10 @@ describe('hmisDeviceMarkerHmis', () => {
 
   it('sets and clears the marker', async () => {
     await markHmisDeviceSessionHmis();
-    expect(AsyncStorage.setItem).toHaveBeenCalledWith('hmis_device_session', '1');
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+      'hmis_device_session',
+      '1',
+    );
 
     await clearHmisDeviceMarkerHmis();
     expect(AsyncStorage.removeItem).toHaveBeenCalledWith('hmis_device_session');

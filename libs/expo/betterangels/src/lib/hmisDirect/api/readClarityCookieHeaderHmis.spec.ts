@@ -12,7 +12,7 @@ describe('readClarityCookieHeaderHmis', () => {
 
     expect(vi.mocked(CookieManager.getCookieHeader)).toHaveBeenCalledWith(
       'https://hmis.example.com',
-      true
+      true,
     );
   });
 });

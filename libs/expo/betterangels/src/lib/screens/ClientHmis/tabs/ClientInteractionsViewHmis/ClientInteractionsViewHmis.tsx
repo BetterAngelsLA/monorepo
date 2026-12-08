@@ -53,6 +53,13 @@ export function ClientInteractionsViewHmis(props: TProps) {
         title: note.title ?? null,
         date: note.date ?? null,
         bodyText: stripHtml(note.note),
+        createdBy: note.user
+          ? {
+              firstName: note.user.first_name,
+              lastName: note.user.last_name,
+            }
+          : null,
+        organization: note.agency ? { name: note.agency.name } : null,
       })),
     [notes],
   );

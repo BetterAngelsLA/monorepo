@@ -175,6 +175,10 @@ export const CLIENT_NOTES_DEFAULT_QUERY = {
   page: '1',
   per_page: '50', // first page; `useInfiniteQuery` follows `_links.next`.
   sort: '-date',
+  // `ref_user` is only an id; the note endpoint returns the author object when
+  // asked to expand it and the name is a requested field.
+  expand: 'user,agency',
+  fields: '*,user.id,user.first_name,user.last_name,agency.id,agency.name',
 } as const;
 
 /**
