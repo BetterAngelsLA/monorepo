@@ -1,3 +1,8 @@
+import {
+  getHmisUploadValidationError,
+  type TFileCategorySelection,
+} from './hmisUploadValidation';
+
 vi.mock('@monorepo/expo/shared/clients', () => ({
   ALLOWED_FILE_TYPES: ['application/pdf'],
   InvalidFileTypeErrorHmis: class InvalidFileTypeErrorHmis extends Error {
@@ -28,11 +33,6 @@ vi.mock('../../../../hmisDirect/api', () => ({
     }
   },
 }));
-
-import {
-  getHmisUploadValidationError,
-  type TFileCategorySelection,
-} from './hmisUploadValidation';
 
 const document = {
   uri: 'file://doc.pdf',
