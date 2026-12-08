@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   showSnackbar: vi.fn(),
   onClose: vi.fn(),
   onEnrolled: vi.fn(),
+  addListener: vi.fn(() => vi.fn()),
 }));
 
 vi.mock('expo-router', () => ({
@@ -23,7 +24,10 @@ vi.mock('expo-router', () => ({
     push: vi.fn(),
     replace: vi.fn(),
   }),
-  useNavigation: () => ({ addListener: vi.fn(), setOptions: vi.fn() }),
+  useNavigation: () => ({
+    addListener: mocks.addListener,
+    setOptions: vi.fn(),
+  }),
   useLocalSearchParams: () => ({}),
   useFocusEffect: vi.fn(),
   Stack: { Screen: () => null },
@@ -241,5 +245,45 @@ describe('ProgramFormModalHmis', () => {
     );
     expect(mocks.onClose).not.toHaveBeenCalled();
     expect(mocks.onEnrolled).not.toHaveBeenCalled();
+  });
+
+  it('blocks dismissal while submitting and releases the guard on success', async () => {
+    let finishEnrollment: (value: unknown) => void = () => undefined;
+    mocks.createClientProgram.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishEnrollment = resolve;
+        }),
+    );
+
+    const view = await render(
+      <ProgramFormModalHmis
+        clientHmisId="client-1"
+        onClose={mocks.onClose}
+        onEnrolled={mocks.onEnrolled}
+      />,
+    );
+
+    fireEvent.press(view.getByText('Enroll'));
+
+    await waitFor(() =>
+      expect(mocks.addListener).toHaveBeenCalledWith(
+        'beforeRemove',
+        expect.any(Function),
+      ),
+    );
+    const handler = mocks.addListener.mock.calls.find(
+      ([event]) => event === 'beforeRemove',
+    )?.[1] as (event: { preventDefault: () => void }) => void;
+    const blocked = { preventDefault: vi.fn() };
+    handler(blocked);
+    expect(blocked.preventDefault).toHaveBeenCalledTimes(1);
+
+    finishEnrollment({});
+    await waitFor(() => expect(mocks.onClose).toHaveBeenCalled());
+
+    const released = { preventDefault: vi.fn() };
+    handler(released);
+    expect(released.preventDefault).not.toHaveBeenCalled();
   });
 });

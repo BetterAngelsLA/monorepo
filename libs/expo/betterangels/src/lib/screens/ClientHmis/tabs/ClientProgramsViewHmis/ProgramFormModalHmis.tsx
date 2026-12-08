@@ -190,6 +190,7 @@ export function ProgramFormModalHmis(props: TProps) {
       return;
     }
 
+    allowCloseRef.current = false;
     setSubmitting(true);
     setSubmitError(null);
 
