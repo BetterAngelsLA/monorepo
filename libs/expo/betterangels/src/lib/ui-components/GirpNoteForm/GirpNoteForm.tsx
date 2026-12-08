@@ -17,6 +17,7 @@ import {
   type EnrichedTextInputInstance,
   type OnChangeStateEvent,
 } from 'react-native-enriched-html';
+import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   plainTextToClarityHtmlHmis,
@@ -100,43 +101,6 @@ export function GirpNoteForm(props: TProps) {
             “Done.”
           </TextRegular>
 
-          <View style={styles.toolbar}>
-            <ToolbarButton
-              label="B"
-              accessibilityLabel="Bold"
-              accessibilityHint="format selection as bold"
-              active={!!styleState?.bold.isActive}
-              disabled={disabled || !!styleState?.bold.isBlocking}
-              onPress={() => editorRef.current?.toggleBold()}
-              bold
-            />
-            <ToolbarButton
-              label="I"
-              accessibilityLabel="Italic"
-              accessibilityHint="format selection as italic"
-              active={!!styleState?.italic.isActive}
-              disabled={disabled || !!styleState?.italic.isBlocking}
-              onPress={() => editorRef.current?.toggleItalic()}
-              italic
-            />
-            <ToolbarButton
-              label="• List"
-              accessibilityLabel="Bullet list"
-              accessibilityHint="format line as a bullet list"
-              active={!!styleState?.unorderedList.isActive}
-              disabled={disabled || !!styleState?.unorderedList.isBlocking}
-              onPress={() => editorRef.current?.toggleUnorderedList()}
-            />
-            <ToolbarButton
-              label="1. List"
-              accessibilityLabel="Numbered list"
-              accessibilityHint="format line as a numbered list"
-              active={!!styleState?.orderedList.isActive}
-              disabled={disabled || !!styleState?.orderedList.isBlocking}
-              onPress={() => editorRef.current?.toggleOrderedList()}
-            />
-          </View>
-
           <EnrichedTextInput
             ref={editorRef}
             editable={!disabled}
@@ -153,56 +117,95 @@ export function GirpNoteForm(props: TProps) {
           />
         </View>
       </KeyboardAwareScrollView>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: Colors.WHITE,
-          padding: Spacings.sm,
-          paddingBottom: bottomOffset + Spacings.sm,
-          gap: Spacings.xs,
-          elevation: 5,
-          shadowColor: '#CCC',
-          shadowOffset: { width: 0, height: -3 },
-          shadowOpacity: 0.3,
-          shadowRadius: Radiuses.xxs,
-        }}
-      >
-        <View style={{ flex: 1 }}>
-          <Button
-            disabled={disabled}
-            onPress={() => {
-              if (localText) {
-                editorRef.current?.setValue('');
-                setLocalText('');
-              } else {
-                generateNote();
-              }
-            }}
-            height="xl"
-            accessibilityHint={
-              localText ? 'Clears GIRP note' : 'Generates GIRP note'
-            }
-            size="full"
-            variant="secondary"
-            title={(!!localText && 'Clear') || 'Generate'}
+      <KeyboardStickyView>
+        <View style={styles.toolbar}>
+          <ToolbarButton
+            label="B"
+            accessibilityLabel="Bold"
+            accessibilityHint="format selection as bold"
+            active={!!styleState?.bold.isActive}
+            disabled={disabled || !!styleState?.bold.isBlocking}
+            onPress={() => editorRef.current?.toggleBold()}
+            bold
+          />
+          <ToolbarButton
+            label="I"
+            accessibilityLabel="Italic"
+            accessibilityHint="format selection as italic"
+            active={!!styleState?.italic.isActive}
+            disabled={disabled || !!styleState?.italic.isBlocking}
+            onPress={() => editorRef.current?.toggleItalic()}
+            italic
+          />
+          <ToolbarButton
+            label="• List"
+            accessibilityLabel="Bullet list"
+            accessibilityHint="format line as a bullet list"
+            active={!!styleState?.unorderedList.isActive}
+            disabled={disabled || !!styleState?.unorderedList.isBlocking}
+            onPress={() => editorRef.current?.toggleUnorderedList()}
+          />
+          <ToolbarButton
+            label="1. List"
+            accessibilityLabel="Numbered list"
+            accessibilityHint="format line as a numbered list"
+            active={!!styleState?.orderedList.isActive}
+            disabled={disabled || !!styleState?.orderedList.isBlocking}
+            onPress={() => editorRef.current?.toggleOrderedList()}
           />
         </View>
 
-        <View style={{ flex: 1 }}>
-          <Button
-            disabled={disabled || !localText.trim().length}
-            onPress={() => {
-              void handleDone();
-            }}
-            height="xl"
-            accessibilityHint="clears HMIS input"
-            size="full"
-            variant="primary"
-            title="Done"
-          />
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: Colors.WHITE,
+            padding: Spacings.sm,
+            paddingBottom: bottomOffset + Spacings.sm,
+            gap: Spacings.xs,
+            elevation: 5,
+            shadowColor: '#CCC',
+            shadowOffset: { width: 0, height: -3 },
+            shadowOpacity: 0.3,
+            shadowRadius: Radiuses.xxs,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <Button
+              disabled={disabled}
+              onPress={() => {
+                if (localText) {
+                  editorRef.current?.setValue('');
+                  setLocalText('');
+                } else {
+                  generateNote();
+                }
+              }}
+              height="xl"
+              accessibilityHint={
+                localText ? 'Clears GIRP note' : 'Generates GIRP note'
+              }
+              size="full"
+              variant="secondary"
+              title={(!!localText && 'Clear') || 'Generate'}
+            />
+          </View>
+
+          <View style={{ flex: 1 }}>
+            <Button
+              disabled={disabled || !localText.trim().length}
+              onPress={() => {
+                void handleDone();
+              }}
+              height="xl"
+              accessibilityHint="clears HMIS input"
+              size="full"
+              variant="primary"
+              title="Done"
+            />
+          </View>
         </View>
-      </View>
+      </KeyboardStickyView>
     </>
   );
 }
