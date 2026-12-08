@@ -144,6 +144,18 @@ export function ClientTasksViewHmis(props: TProps) {
     throw new Error('Something went wrong. Please try again.');
   }
 
+  // Task reads are organization-scoped. Without an active organization the
+  // query would be unscoped, so render an idle state instead of mounting it.
+  if (!activeOrgId) {
+    return (
+      <View style={styles.container}>
+        <TextRegular size="sm">
+          Select an HMIS organization to view its tasks.
+        </TextRegular>
+      </View>
+    );
+  }
+
   function openTaskForm() {
     showModalScreen({
       presentation: 'fullScreenModal',
