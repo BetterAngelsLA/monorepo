@@ -51,17 +51,19 @@ export const submittableFieldName = (
   return name;
 };
 
-/** The picklist value Clarity expects, preserving non-numeric codes. */
-export function optionPayloadValue(option: HmisDirectScreenOption): unknown {
-  if (option.code === '') {
+/** The picklist value Clarity expects for a raw code, preserving non-numeric codes. */
+export function codePayloadValue(code: string): unknown {
+  if (code === '') {
     return null;
   }
 
-  const numeric = Number(option.code);
+  const numeric = Number(code);
 
-  return Number.isFinite(numeric) && String(numeric) === option.code
-    ? numeric
-    : option.code;
+  return Number.isFinite(numeric) && String(numeric) === code ? numeric : code;
+}
+
+export function optionPayloadValue(option: HmisDirectScreenOption): unknown {
+  return codePayloadValue(option.code);
 }
 
 export function fieldKind(field: HmisDirectScreenField): THmisFieldKind {
@@ -300,9 +302,7 @@ function answerToPayload(
         // Clarity may seed a code no longer present in the option list (or
         // return the screen without its options expansion); submit the code
         // unchanged rather than blocking the whole enrollment.
-        return optionPayloadValue({
-          code: String(answer),
-        } as HmisDirectScreenOption);
+        return codePayloadValue(String(answer));
       }
 
       return optionPayloadValue(option);
