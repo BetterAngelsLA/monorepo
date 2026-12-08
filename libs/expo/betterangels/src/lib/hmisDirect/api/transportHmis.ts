@@ -122,6 +122,22 @@ export class HmisTransport {
     }
   }
 
+  private async getAuthContext(url: string): Promise<{
+    authHeaders: Record<string, string>;
+    requestContext: HmisDirectRequestContext;
+  }> {
+    const authHeaders = await getAuthHeadersHmis();
+
+    return {
+      authHeaders,
+      requestContext: {
+        url,
+        hasAuthToken: !!authHeaders['Authorization'],
+        authDomain: await getHmisAuthDomainHost(),
+      },
+    };
+  }
+
   private async requestWithXhr<T>(
     path: string,
     body: unknown,
@@ -129,12 +145,7 @@ export class HmisTransport {
     options: THmisUploadOptions,
   ): Promise<HmisDirectRequestResult<T>> {
     const url = `${this.baseUrl}${path}`;
-    const authHeaders = await getAuthHeadersHmis();
-    const requestContext: HmisDirectRequestContext = {
-      url,
-      hasAuthToken: !!authHeaders['Authorization'],
-      authDomain: await getHmisAuthDomainHost(),
-    };
+    const { authHeaders, requestContext } = await this.getAuthContext(url);
 
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -261,19 +272,12 @@ export class HmisTransport {
   ): Promise<HmisDirectRequestResult<T>> {
     const url = `${this.baseUrl}${path}`;
     const headers = new Headers(init.headers);
-
-    const authHeaders = await getAuthHeadersHmis();
+    const { authHeaders, requestContext } = await this.getAuthContext(url);
 
     Object.entries(authHeaders).forEach(([key, value]) => {
       headers.set(key, value);
     });
     headers.set(HEADER_NAMES.USER_AGENT, MODERN_BROWSER_USER_AGENT);
-
-    const requestContext: HmisDirectRequestContext = {
-      url,
-      hasAuthToken: !!authHeaders['Authorization'],
-      authDomain: await getHmisAuthDomainHost(),
-    };
 
     const { response, responseText } = await this.fetchWithBody(
       url,
