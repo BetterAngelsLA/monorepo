@@ -27,7 +27,6 @@ import {
   useProgramEnrolmentFormHmis,
 } from '../../../../hmisDirect/hooks';
 import {
-  answerFromClarity,
   initialAnswers,
   isCheckedValue,
 } from '../../../../hmisDirect/programForms/programAnswersHmis';
@@ -39,7 +38,6 @@ import {
   fieldKind,
   fieldLabel,
   isScreenFieldVisible,
-  submittableFieldName,
   type THmisFieldKind,
   type THmisProgramAnswer,
 } from '../../../../hmisDirect/programForms/programFormHmis';

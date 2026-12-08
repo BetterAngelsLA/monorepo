@@ -1,10 +1,6 @@
 import { FolderIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
-import {
-  Button,
-  TextBold,
-  TextRegular,
-} from '@monorepo/expo/shared/ui-components';
+import { Button, TextBold } from '@monorepo/expo/shared/ui-components';
 import { StyleSheet, View } from 'react-native';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { pagePaddingHorizontal } from '../../../../static';
