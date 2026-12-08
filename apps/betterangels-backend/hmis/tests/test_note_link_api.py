@@ -629,6 +629,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
             baker.make(
                 HmisNoteServiceRequest,
                 note_hmis_id=NOTE_HMIS_ID,
+                client_hmis_id=CLIENT_HMIS_ID,
                 service_request=baker.make(ServiceRequest),
                 service_request_type=ServiceRequestTypeEnum.PROVIDED,
                 organization=self.org_1,
