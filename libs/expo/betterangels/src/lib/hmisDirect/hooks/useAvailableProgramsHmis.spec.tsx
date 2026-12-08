@@ -9,6 +9,19 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../api', () => ({
   ErrorHmisDirect: class ErrorHmisDirect extends Error {},
+  fetchAllPagesHmisDirect: async (
+    fetchPage: (page: number) => Promise<any>,
+  ) => {
+    const first = await fetchPage(1);
+    const items = [...first.data.items];
+
+    if (first.data._links?.next) {
+      const next = await fetchPage(2);
+      items.push(...next.data.items);
+    }
+
+    return items;
+  },
   HMIS_QUERY_KEY_ROOT: 'hmisDirect',
   HMIS_QUERY_STALE_TIME_MS: 0,
 }));
@@ -26,8 +39,16 @@ const program = (id: number) => ({
   template: { enroll_screen: 100 + id },
 });
 
-const result = (items: ReturnType<typeof program>[], pageCount: number) => ({
-  data: { items, _meta: { page_count: pageCount } },
+const result = (
+  items: ReturnType<typeof program>[],
+  pageCount: number,
+  hasNext = false,
+) => ({
+  data: {
+    items,
+    _meta: { page_count: pageCount },
+    _links: hasNext ? { next: 'next' } : {},
+  },
   debugInfo: {},
 });
 
@@ -50,20 +71,17 @@ describe('useAvailableProgramsHmis', () => {
   });
 
   it('follows every page Clarity reports', async () => {
-    mocks.getAvailablePrograms.mockImplementation(
-      (_id: string, page: number) =>
-        Promise.resolve(
-          page === 1
-            ? result([program(1)], 2)
-            : result([program(2), program(3)], 2),
-        ),
+    mocks.getAvailablePrograms.mockImplementation((_id: string, page: number) =>
+      Promise.resolve(
+        page === 1
+          ? result([program(1)], 2, true)
+          : result([program(2), program(3)], 2),
+      ),
     );
 
     const { result: hook } = await renderPrograms();
 
-    await waitFor(() =>
-      expect(hook.current.data?.items).toHaveLength(3),
-    );
+    await waitFor(() => expect(hook.current.data?.items).toHaveLength(3));
     expect(mocks.getAvailablePrograms).toHaveBeenNthCalledWith(
       1,
       'client-1',

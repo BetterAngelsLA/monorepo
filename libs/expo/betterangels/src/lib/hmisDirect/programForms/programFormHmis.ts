@@ -16,6 +16,14 @@ export type THmisEnrolmentPayload = {
 
 export type THmisFieldKind = 'text' | 'number' | 'date' | 'select' | 'checkbox';
 
+const SCREEN_FIELD_TYPE_INPUT = 1;
+const REF_FIELD_TYPE_DATE = 4;
+const REF_FIELD_TYPE_NUMBER = 5;
+const REF_FIELD_TYPE_CHECKBOX = 6;
+const REF_FIELD_TYPE_SELECT = 8;
+const REF_FIELD_TYPE_PICKLIST = 10;
+const REF_FIELD_TYPE_COMPUTED = 9;
+
 const fieldName = (field: HmisDirectScreenField): string | null => {
   const name = field.field?.name?.trim();
 
@@ -27,10 +35,16 @@ const fieldName = (field: HmisDirectScreenField): string | null => {
  * layers hidden/readonly on top; the answer and disabled-field loops use this
  * same predicate.
  */
-const submittableFieldName = (field: HmisDirectScreenField): string | null => {
+export const submittableFieldName = (
+  field: HmisDirectScreenField,
+): string | null => {
   const name = fieldName(field);
 
-  if (!name || field.type !== 1 || field.field?.ref_field_type === 9) {
+  if (
+    !name ||
+    field.type !== SCREEN_FIELD_TYPE_INPUT ||
+    field.field?.ref_field_type === REF_FIELD_TYPE_COMPUTED
+  ) {
     return null;
   }
 
@@ -52,14 +66,14 @@ export function optionPayloadValue(option: HmisDirectScreenOption): unknown {
 
 export function fieldKind(field: HmisDirectScreenField): THmisFieldKind {
   switch (field.field?.ref_field_type) {
-    case 4:
+    case REF_FIELD_TYPE_DATE:
       return 'date';
-    case 5:
+    case REF_FIELD_TYPE_NUMBER:
       return 'number';
-    case 6:
+    case REF_FIELD_TYPE_CHECKBOX:
       return 'checkbox';
-    case 8:
-    case 10:
+    case REF_FIELD_TYPE_SELECT:
+    case REF_FIELD_TYPE_PICKLIST:
       return 'select';
     default:
       return 'text';

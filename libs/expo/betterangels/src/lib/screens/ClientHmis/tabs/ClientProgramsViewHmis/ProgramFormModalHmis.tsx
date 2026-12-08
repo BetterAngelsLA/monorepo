@@ -34,6 +34,7 @@ import {
   fieldKind,
   fieldLabel,
   isScreenFieldVisible,
+  submittableFieldName,
   type THmisFieldKind,
   type THmisProgramAnswer,
 } from '../../../../hmisDirect/programForms/programFormHmis';
@@ -96,9 +97,9 @@ const initialAnswers = (
   const answers: Record<string, THmisProgramAnswer | undefined> = {};
 
   for (const field of fields) {
-    const name = field.field?.name?.trim();
+    const name = submittableFieldName(field);
 
-    if (!name || field.type !== 1) {
+    if (!name) {
       continue;
     }
 
