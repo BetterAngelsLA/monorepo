@@ -1,9 +1,4 @@
-import {
-  ALLOWED_FILE_TYPES,
-  type AllowedFileType,
-  InvalidFileTypeErrorHmis,
-  ReactNativeFile,
-} from '@monorepo/expo/shared/clients';
+import { ReactNativeFile } from '@monorepo/expo/shared/clients';
 import {
   Form,
   LoadingView,
@@ -15,10 +10,10 @@ import { useFileCategoryAndNamesHmis, useSnackbar } from '../../../../hooks';
 import { FileUploadsPreview } from '../../../../ui-components';
 import { FileCategorySelector } from './FileCategorySelector';
 import {
-  getHmisUploadErrorMessage,
+  getHmisUploadValidationError,
   type TFileCategorySelection,
-  useHmisDocumentUpload,
-} from './useHmisDocumentUpload';
+} from './hmisUploadValidation';
+import { useHmisDocumentUpload } from './useHmisDocumentUpload';
 
 type TProps = {
   client?: THmisClientProfile;
@@ -67,40 +62,13 @@ export default function UploadModalHmis(props: TProps) {
       return;
     }
 
-    const { categoryId, subCategoryId, customFilename } = fileSelection;
-    const parsedSubCategoryId = parseInt(subCategoryId, 10);
+    const validationError = getHmisUploadValidationError(
+      document,
+      fileSelection,
+    );
 
-    // Keep the picker open on input errors; the upload hook repeats these
-    // checks at its own boundary.
-    if (!ALLOWED_FILE_TYPES.includes(document.type as AllowedFileType)) {
-      showSnackbar({
-        message: getHmisUploadErrorMessage(
-          new InvalidFileTypeErrorHmis('Invalid file type', 400, {
-            received: document.type,
-            allowed: ALLOWED_FILE_TYPES,
-          }),
-        ),
-        type: 'error',
-      });
-
-      return;
-    }
-
-    if (parsedSubCategoryId === 0 && !customFilename?.trim()) {
-      showSnackbar({
-        message: 'No filename entered for subcategory_id [0]',
-        type: 'error',
-      });
-
-      return;
-    }
-
-    if (!categoryId || !subCategoryId) {
-      showSnackbar({
-        message: 'Missing category or subcategory Id',
-        type: 'error',
-      });
-
+    if (validationError) {
+      showSnackbar({ message: validationError, type: 'error' });
       return;
     }
 

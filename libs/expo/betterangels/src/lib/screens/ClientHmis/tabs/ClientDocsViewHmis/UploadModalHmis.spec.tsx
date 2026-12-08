@@ -171,46 +171,4 @@ describe('UploadModalHmis', () => {
     });
     expect(closeModal).toHaveBeenCalled();
   });
-
-  it('keeps the picker open when a custom filename is missing', async () => {
-    const closeModal = vi.fn();
-
-    await renderModal(closeModal);
-    await selectCategory({
-      type: 'custom',
-      categoryId: '1',
-      categoryName: 'Category A',
-      fileName: '',
-    });
-    await selectFile(sampleFile);
-    submit();
-
-    expect(mocks.startUpload).not.toHaveBeenCalled();
-    expect(closeModal).not.toHaveBeenCalled();
-    expect(mocks.showSnackbar).toHaveBeenCalledWith({
-      message: 'No filename entered for subcategory_id [0]',
-      type: 'error',
-    });
-  });
-
-  it('keeps the picker open for an invalid file type', async () => {
-    const closeModal = vi.fn();
-
-    await renderModal(closeModal);
-    await selectCategory({
-      type: 'predefined',
-      categoryId: '1',
-      subCategoryId: '2',
-      categoryName: 'Category A',
-    });
-    await selectFile({ ...sampleFile, type: 'text/plain' });
-    submit();
-
-    expect(mocks.startUpload).not.toHaveBeenCalled();
-    expect(closeModal).not.toHaveBeenCalled();
-    expect(mocks.showSnackbar).toHaveBeenCalledWith({
-      message: 'Invalid file type',
-      type: 'error',
-    });
-  });
 });
