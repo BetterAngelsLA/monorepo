@@ -158,6 +158,7 @@ export function ClientTasksViewHmis(props: TProps) {
     search,
     ...toModelFilterValues(currentFilters),
     clientHmisIds: client.hmisId ? [client.hmisId] : undefined,
+    organizations: activeOrgId ? [activeOrgId] : undefined,
   });
 
   return (
