@@ -1,4 +1,7 @@
-import type { THmisClientProfile } from '@monorepo/ba-platform/types';
+import {
+  HmisSsnQualityEnum,
+  type THmisClientProfile,
+} from '@monorepo/ba-platform/types';
 import { HmisDirectClientDetail } from '../api';
 import {
   dobQualityOrdinalToEnumNameHmisDirect,
@@ -25,6 +28,10 @@ export const clientDetailToHmisClientProfile = (
   detail: HmisDirectClientDetail,
 ): THmisClientProfile => {
   const sub = detail.screenValues ?? {};
+  const ssnQuality = mapOrdinalToEnumNameHmisDirect(
+    ssnQualityOrdinalToEnumNameHmisDirect,
+    detail.ssn_quality,
+  );
 
   return {
     id: String(detail.id),
@@ -43,20 +50,14 @@ export const clientDetailToHmisClientProfile = (
       detail.dob_quality,
     ),
     personalId: detail.personal_id ?? null,
-    ssn1: detail.ssn1 ?? null,
-    ssn2: detail.ssn2 ?? null,
-    ssn3: detail.ssn3 ?? null,
-    // `createClientPayloadHmis` writes `ssn3: 'xxxx'` for "not collected";
-    // only mask when an actual digit is present.
-    ssn: [detail.ssn1, detail.ssn2, detail.ssn3].some((part) =>
-      /\d/.test(part ?? ''),
-    )
-      ? '***-**-****'
-      : null,
-    ssnQuality: mapOrdinalToEnumNameHmisDirect(
-      ssnQualityOrdinalToEnumNameHmisDirect,
-      detail.ssn_quality,
-    ),
+    // `ssn_quality` is the only SSN field we request. Full/partial means an
+    // SSN exists; we never pull the digits into the app or its debug payload.
+    ssn:
+      ssnQuality === HmisSsnQualityEnum.Full ||
+      ssnQuality === HmisSsnQualityEnum.Partial
+        ? '***-**-****'
+        : null,
+    ssnQuality,
     nameMiddle: sub.name_middle ?? detail.name_middle ?? null,
     nameSuffix: mapOrdinalToEnumNameHmisDirect(
       suffixOrdinalToEnumNameHmisDirect,

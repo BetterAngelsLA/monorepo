@@ -3,7 +3,6 @@ import {
   HmisGenderEnum,
   HmisNameQualityEnum,
   HmisRaceEnum,
-  HmisSsnQualityEnum,
   HmisSuffixEnum,
   HmisVeteranStatusEnum,
   type THmisClientProfile,
@@ -45,24 +44,6 @@ describe('toUpdateClientProfileInputHmis', () => {
     expect(merged?.dobQuality).toBe(HmisDobQualityEnum.Full);
     expect(merged?.gender).toEqual([HmisGenderEnum.NonBinary]);
     expect(merged?.raceEthnicity).toEqual([HmisRaceEnum.Black]);
-  });
-
-  it('preserves the raw SSN parts when another section is saved', () => {
-    const merged = toUpdateClientProfileInputHmis(
-      {
-        ...client,
-        ssn1: '123',
-        ssn2: '45',
-        ssn3: '6789',
-        ssnQuality: HmisSsnQualityEnum.Full,
-      },
-      { firstName: 'Grace' },
-    );
-
-    expect(merged.ssn1).toBe('123');
-    expect(merged.ssn2).toBe('45');
-    expect(merged.ssn3).toBe('6789');
-    expect(merged.ssnQuality).toBe(HmisSsnQualityEnum.Full);
   });
 
   it('lets the form override every field it does edit', () => {

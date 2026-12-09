@@ -3,7 +3,6 @@ import {
   HmisGenderEnum,
   HmisNameQualityEnum,
   HmisRaceEnum,
-  HmisSsnQualityEnum,
   HmisSuffixEnum,
   HmisVeteranStatusEnum,
   type THmisClientUpdateInput,
@@ -47,21 +46,13 @@ describe('updateClientPayloadHmis', () => {
     });
   });
 
-  it('sends the SSN columns and quality back unchanged', () => {
-    const payload = updateClientPayloadHmis({
-      ...fullInput,
-      ssn1: '123',
-      ssn2: '45',
-      ssn3: '6789',
-      ssnQuality: HmisSsnQualityEnum.Full,
-    });
+  it('never sends raw SSN columns', () => {
+    const payload = updateClientPayloadHmis(fullInput);
 
-    expect(payload.client).toMatchObject({
-      ssn1: '123',
-      ssn2: '45',
-      ssn3: '6789',
-      ssn_quality: 1,
-    });
+    expect(payload.client).not.toHaveProperty('ssn1');
+    expect(payload.client).not.toHaveProperty('ssn2');
+    expect(payload.client).not.toHaveProperty('ssn3');
+    expect(payload.client).not.toHaveProperty('ssn_quality');
   });
 
   it('sends the alias and an explicitly cleared date', () => {

@@ -11,9 +11,6 @@ describe('clientDetailToHmisClientProfile', () => {
       birth_date: '2001-01-01',
       dob_quality: 1,
       name_quality: 1,
-      ssn1: '123',
-      ssn2: '45',
-      ssn3: '6789',
       ssn_quality: 1,
       personal_id: 'P-42',
       screenValues: {
@@ -51,17 +48,15 @@ describe('clientDetailToHmisClientProfile', () => {
       personalId: 'P-42',
     });
   });
-  it('does not treat the create-client xxxx sentinel as a real SSN', () => {
-    const client = clientDetailToHmisClientProfile({
-      id: 7,
-      first_name: 'Test',
-      last_name: 'Client',
-      ssn3: 'xxxx',
-      ssn_quality: 99,
-    } as never);
+  it('masks for full or partial SSN quality, not for not-collected', () => {
+    const full = clientDetailToHmisClientProfile({ id: 1, ssn_quality: 1 });
+    const partial = clientDetailToHmisClientProfile({ id: 2, ssn_quality: 2 });
+    const none = clientDetailToHmisClientProfile({ id: 3, ssn_quality: 99 });
 
-    expect(client.ssn).toBeNull();
-    expect(client.ssnQuality).toBe('NOT_COLLECTED');
+    expect(full.ssn).toBe('***-**-****');
+    expect(partial.ssn).toBe('***-**-****');
+    expect(none.ssn).toBeNull();
+    expect(none.ssnQuality).toBe('NOT_COLLECTED');
   });
 
   it('falls back to top-level values when a sub-field is not nested', () => {

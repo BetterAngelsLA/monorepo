@@ -5,7 +5,6 @@ import {
   genderToOrdinal,
   nameQualityToOrdinal,
   ordinal,
-  ssnQualityToOrdinal,
   ordinals,
   raceToOrdinal,
   suffixToOrdinal,
@@ -48,13 +47,6 @@ const CLIENT_FIELDS = {
   nameQuality: {
     to: 'name_quality',
     value: (i) => ordinal(nameQualityToOrdinal, i.nameQuality),
-  },
-  ssn1: { to: 'ssn1', value: (i) => i.ssn1 ?? undefined },
-  ssn2: { to: 'ssn2', value: (i) => i.ssn2 ?? undefined },
-  ssn3: { to: 'ssn3', value: (i) => i.ssn3 ?? undefined },
-  ssnQuality: {
-    to: 'ssn_quality',
-    value: (i) => ordinal(ssnQualityToOrdinal, i.ssnQuality),
   },
 } satisfies TFieldTable;
 

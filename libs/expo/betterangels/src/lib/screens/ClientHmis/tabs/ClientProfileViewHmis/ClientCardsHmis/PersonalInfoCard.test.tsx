@@ -47,6 +47,8 @@ describe('PersonalInfoCardHmis', () => {
     );
 
     const text = view.getByTestId('card').props.children;
+    expect(text).toContain('Date of Birth:01/01/2001');
+    expect(text).toContain('Quality of DOB:Full DOB reported');
     expect(text).toContain('Age:24');
     expect(text).toContain('Social Security Number:***-**-****');
     expect(text).toContain('Quality of SSN:Full SSN reported');
