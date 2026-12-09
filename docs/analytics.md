@@ -98,6 +98,47 @@ The two link views are split because `notes_note_provided_services` and
 `notes_note_requested_services` are separate tables with independent `id` sequences; one
 view over both could not be synced on a single cursor.
 
+Five of the eight views (`client_summary`, `client_interaction`, `client_task`,
+`client_document`, `client_referral`) also emit one extra row per key that stopped being
+reportable, so the grain column above is the live grain, not the only row a key can have.
+The two link views and `service_rollup` are re-read in full and have no such rows.
+
+### Incremental sync
+
+A sync field can only describe rows that are returned, and three things in a live view break
+that:
+
+- **A deleted row stops being returned.** Nothing in the row describes a disappearance, so
+  the destination keeps it forever.
+- **A row can leave without being deleted.** `Task.client_profile` and
+  `Referral.client_profile` are `SET NULL`, so deleting a client unlinks them with an
+  `UPDATE` that never touches `updated_at`; a merge hides a client profile the same way.
+- **An aggregate can move with no write to its own row.** Adding a contact, a phone number or
+  an attachment changes `client_summary` while every column on `clients_clientprofile` stays
+  as it was.
+
+So `analytics` holds three tables beside the views — `delete_marker`, `client_profile_touch`
+and `note_touch` — written by `AFTER` triggers on the source tables. They carry ids and
+timestamps only, never client information, and the five views read them and grow two columns
+at the tail (the only place `CREATE OR REPLACE VIEW` can add one):
+
+- `*_cursor_ts` — the sync field. On a live row, the row's own timestamp, or the later of
+  that and its children's touch for the two views that read a touch table; on a marker row,
+  the time the key stopped being reportable. It duplicates that timestamp on live rows
+  deliberately: the timestamp column has to keep meaning what its name says, and a deletion
+  time parked in it would be a lie no report writer can see. The `_ts` suffix is the tell —
+  every other timestamp here ends in `_at`, because this one is sync plumbing rather than a
+  peer of the row's own time.
+- `is_deleted` — `false` on a live row, `true` on a marker row.
+
+A marker row is the view saying "this key is gone": `is_deleted = true`, a NULL `client_id`,
+and every payload column NULL. That is why the three tables stay out of the grant —
+`delete_marker` joined to already-synced rows would reconstruct "note N for client X was
+deleted at T", which the views deliberately do not expose. Because a marker stores a key and
+a time rather than attribution, it can also describe a key that was never in the view (a
+standalone note, a note attachment); every consumer filters `is_deleted`, so those rows are
+inert, and closing that gap would cost the marker its ids-and-timestamps-only property.
+
 ---
 
 ## Conventions
@@ -202,6 +243,10 @@ comparing consecutive events.
    wrong number of them.
 5. **Check for a key.** `client_id` / `note_id` / `task_id` / `attachment_id` /
    `referral_id` / `note_service_link_id`.
+6. **Decide whether it syncs incrementally.** If it does, append `*_cursor_ts` and
+   `is_deleted` as the last two columns — `CREATE OR REPLACE VIEW` can only add columns at
+   the tail — give it the marker arm for the tables it reads (see "Incremental sync"), and
+   add both columns to the test allowlists.
 
 ### Re-applying an edited migration
 
@@ -229,13 +274,18 @@ Deleting the cache alone is not enough: `pytest --reuse-db` will happily reuse t
 database, and the cache manifest only compares applied migration _names_ against the ones on
 disk, never view definitions.
 
-A re-apply does not re-grant anything either. The grants live in an ops script rather than
-these migrations, because a `RunSQL` grant fails wherever the role is absent. `migrate
-analytics 0001` only reverses `0002`, so the schema survives with its default privileges;
-`analytics zero` drops the schema, and takes every grant on it — and the schema's
-`pg_default_acl` rows, which are what auto-grant future views — with it. Views created
-afterwards are unreadable until the script is re-run against that database. Dev databases
-are where this bites; prod would need the same re-run if the reverse is ever used there.
+Re-applying restores the grants too: both steps above re-execute
+`0005_analytics_warehouse_grants`, so the `SELECT` on the eight views comes back with the
+views. It lives in a migration rather than an ops script, inside a `DO` block that returns
+early when the `posthog` role does not exist — which is why it is a no-op in CI and in the
+test database, and why an environment that never created the role comes back ungranted and
+says nothing. The role itself is created per environment and never from git; `0005`'s
+docstring lists the steps. Where the role exists, the block grants the eight views by name —
+so a missing view fails the migration instead of being silently skipped — revokes the three
+marker tables, and drops any matching `ALTER DEFAULT PRIVILEGES` in the schema. A hand-run
+`GRANT SELECT ON ALL TABLES IN SCHEMA analytics` is therefore undone on the next migrate: do
+not create one, and do not add a default ACL, because the migration is the only place the
+grant is written.
 
 ---
 

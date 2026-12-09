@@ -1,26 +1,30 @@
 """Tests for the ``client_summary`` reporting view.
 
-These pin the two properties the PostHog spike depends on, not the numbers in it:
+These pin the three properties the PostHog sync depends on, not the numbers in it:
 
-* the view exposes no client-identifying column, and
-* the timestamp it surfaces is the raw ``updated_at`` — inflated by no-op saves on
-  purpose, because the definition of a real change is deferred to Product.
+* the view exposes no client-identifying column;
+* ``client_last_saved_at`` is the raw ``updated_at`` — inflated by no-op saves on
+  purpose, because the definition of a real change is deferred to Product; and
+* ``client_cursor_ts`` is the column the sync actually filters on, so it has to move when
+  an aggregate changes and has to carry the deletion time on a marker row.
 
 The second is easy to "helpfully" fix later. It should fail loudly if someone starts
 filtering, so the number the PM is shown keeps matching the number we told them to
 expect.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 from django.contrib.contenttypes.models import ContentType
 from django.db import connection
+from django.utils import timezone
 from model_bakery import baker
 
 from clients.enums import RelationshipTypeEnum
 from clients.models import ClientContact, ClientHouseholdMember, ClientProfile, SocialMediaProfile
 from common.models import PhoneNumber
+from tasks.models import Task
 
 # The complete column list, not a forbidden-name check: adding a client-identifying
 # column has to fail this test, and so does dropping one the reports read.
@@ -53,6 +57,8 @@ EXPECTED_COLUMNS = frozenset(
         "client_task_count",
         "client_task_assigned_count",
         "client_task_completed_count",
+        "client_cursor_ts",
+        "is_deleted",
     }
 )
 
@@ -241,3 +247,78 @@ def test_has_phone_number_covers_the_generic_phone_relation() -> None:
         row = summary_row(client)
         assert row is not None
         assert row["has_phone_number"] is expected, client.first_name
+
+
+@pytest.mark.django_db
+def test_a_new_client_cursor_falls_back_to_its_last_saved_at() -> None:
+    """No touch row means nothing has changed since deploy, so the profile's own stamp is it."""
+    client = baker.make(ClientProfile, first_name="Dale")
+
+    row = summary_row(client)
+    assert row is not None
+    assert row["is_deleted"] is False
+    assert row["client_cursor_ts"] == row["client_last_saved_at"]
+
+
+@pytest.mark.django_db
+def test_adding_a_phone_number_moves_the_cursor() -> None:
+    """``has_phone_number`` counts ``common_phonenumber``, which saves nothing on the profile.
+
+    The value changes and every column on ``clients_clientprofile`` stays put, so without
+    ``0003``'s touch marker an incremental sync would never re-read this client.
+
+    The profile's ``updated_at`` is backdated so the assertion does not depend on the touch
+    timestamp landing after the row's own — in production they are days apart, but inside
+    one test they are the same instant.
+    """
+    client = baker.make(ClientProfile, first_name="Dale", phone_number=None)
+    ClientProfile.objects.filter(pk=client.pk).update(updated_at=timezone.now() - timedelta(minutes=5))
+
+    before = summary_row(client)
+    assert before is not None
+    assert before["has_phone_number"] is False
+
+    PhoneNumber.objects.create(
+        number="+12125550101",
+        content_type=ContentType.objects.get_for_model(ClientProfile),
+        object_id=client.pk,
+    )
+
+    after = summary_row(client)
+    assert after is not None
+    assert after["has_phone_number"] is True
+    assert timestamp(after, "client_cursor_ts") > timestamp(before, "client_cursor_ts")
+
+
+@pytest.mark.django_db
+def test_merging_a_client_emits_a_marker() -> None:
+    """A merge hides the profile without deleting it, so nothing else would tell the sync."""
+    client = baker.make(ClientProfile, first_name="Dale")
+    survivor = baker.make(ClientProfile, first_name="Dale")
+
+    client.merged_into = survivor
+    client.save(update_fields=["merged_into"])
+
+    row = summary_row(client)
+    assert row is not None
+    assert row["is_deleted"] is True
+    assert row["client_cursor_ts"] is not None
+
+    # The survivor is still a live row, and the view hides nothing else.
+    survivor_row = summary_row(survivor)
+    assert survivor_row is not None
+    assert survivor_row["is_deleted"] is False
+
+
+@pytest.mark.django_db
+def test_a_task_write_moves_its_clients_cursor() -> None:
+    client = baker.make(ClientProfile, first_name="Dale")
+    before = summary_row(client)
+    assert before is not None
+
+    baker.make(Task, client_profile=client, summary="Follow up")
+
+    after = summary_row(client)
+    assert after is not None
+    assert after["client_task_count"] == 1
+    assert timestamp(after, "client_cursor_ts") > timestamp(before, "client_cursor_ts")
