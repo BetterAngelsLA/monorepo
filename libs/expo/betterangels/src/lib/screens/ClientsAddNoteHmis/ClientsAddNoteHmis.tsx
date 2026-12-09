@@ -6,9 +6,10 @@ import {
 } from '@monorepo/expo/shared/ui-components';
 import { router } from 'expo-router';
 import { ElementType, useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useClientSearchResultsHmis } from '../../hmisDirect/hooks';
 import { pagePaddingHorizontal } from '../../static';
+import { FocusedInfiniteList } from '../../ui-components/InfiniteList/FocusedInfiniteList';
 import { noteCreateRouteHmis } from './noteCreateRouteHmis';
 import {
   ClientCardHmis,
@@ -19,7 +20,7 @@ import {
 /**
  * Pick the client a new HMIS note is for.
  *
- * Searches Clarity directly, like `ClientsScreenHmisDirect` — the client list
+ * Searches Clarity directly, like `ClientsScreenHmis` — the client list
  * cannot come from our database any more: we only keep a link row per client,
  * so names and ages live in Clarity alone. The card's `id` is the Clarity id,
  * which is what the note mutation links on.
@@ -27,8 +28,18 @@ import {
 export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
   const [search, setSearch] = useState('');
 
-  const { clients, isFetching, isError, isEmpty } =
-    useClientSearchResultsHmis(search);
+  const {
+    clients,
+    total,
+    hasMore,
+    loadMore,
+    isFetching,
+    isFetchingNextPage,
+    isRefetching,
+    isError,
+    error,
+    refetch,
+  } = useClientSearchResultsHmis(search);
 
   const handleClientPress = useCallback((hmisId?: string | null) => {
     const route = noteCreateRouteHmis(hmisId);
@@ -37,6 +48,8 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
       router.navigate(route);
     }
   }, []);
+
+  const errorMessage = error instanceof Error ? error.message : undefined;
 
   return (
     <View style={styles.container}>
@@ -59,36 +72,34 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
           />
         </HorizontalContainer>
 
-        <ScrollView
-          contentContainerStyle={styles.list}
-          keyboardShouldPersistTaps="handled"
-        >
-          {isFetching && (
-            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-              Searching HMIS clients…
-            </TextRegular>
-          )}
-
-          {isError && (
-            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-              Sorry, something went wrong loading clients.
-            </TextRegular>
-          )}
-
-          {isEmpty && (
-            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-              No clients found.
-            </TextRegular>
-          )}
-
-          {clients.map((client) => (
+        <FocusedInfiniteList
+          modelName="client"
+          data={clients}
+          keyExtractor={(client) => client.id}
+          scrollResetKey={search.trim()}
+          totalItems={total}
+          renderItem={(client) => (
             <ClientCardHmis
-              key={client.id}
               client={client}
               onPress={() => handleClientPress(client.id)}
             />
-          ))}
-        </ScrollView>
+          )}
+          loading={isFetching && !isFetchingNextPage}
+          loadingMore={isFetchingNextPage}
+          error={isError}
+          errorTitle="HMIS clients failed"
+          errorMessage={errorMessage}
+          refreshing={isRefetching}
+          onRefresh={refetch}
+          hasMore={hasMore}
+          loadMore={loadMore}
+          ListEmptyComponent={
+            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
+              No clients found.
+            </TextRegular>
+          }
+          style={{ paddingHorizontal: pagePaddingHorizontal }}
+        />
       </View>
     </View>
   );
@@ -102,10 +113,5 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     marginTop: Spacings.sm,
-  },
-  list: {
-    paddingHorizontal: pagePaddingHorizontal,
-    paddingBottom: Spacings.lg,
-    gap: Spacings.xs,
   },
 });
