@@ -3,6 +3,7 @@ import {
   HmisGenderEnum,
   HmisNameQualityEnum,
   HmisRaceEnum,
+  HmisSsnQualityEnum,
   HmisSuffixEnum,
   HmisVeteranStatusEnum,
 } from '@monorepo/ba-platform/types';
@@ -11,6 +12,7 @@ import {
   genderOrdinalToEnumNameHmisDirect,
   nameQualityOrdinalToEnumNameHmisDirect,
   raceOrdinalToEnumNameHmisDirect,
+  ssnQualityOrdinalToEnumNameHmisDirect,
   suffixOrdinalToEnumNameHmisDirect,
   veteranOrdinalToEnumNameHmisDirect,
 } from './enumOrdinalMapsHmis';
@@ -44,6 +46,10 @@ export const nameQualityToOrdinal: TEnumToOrdinal<HmisNameQualityEnum> = invert(
 
 export const dobQualityToOrdinal: TEnumToOrdinal<HmisDobQualityEnum> = invert(
   dobQualityOrdinalToEnumNameHmisDirect,
+);
+
+export const ssnQualityToOrdinal: TEnumToOrdinal<HmisSsnQualityEnum> = invert(
+  ssnQualityOrdinalToEnumNameHmisDirect,
 );
 
 export const suffixToOrdinal: TEnumToOrdinal<HmisSuffixEnum> = invert(

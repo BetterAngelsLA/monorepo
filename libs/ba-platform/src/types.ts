@@ -107,6 +107,10 @@ export type THmisClientUpdateInput = {
   raceEthnicity?: HmisRaceEnum[] | null;
   additionalRaceEthnicityDetail?: string | null;
   veteran?: HmisVeteranStatusEnum | null;
+  ssn1?: string | null;
+  ssn2?: string | null;
+  ssn3?: string | null;
+  ssnQuality?: HmisSsnQualityEnum | null;
 };
 
 /**
@@ -128,6 +132,10 @@ export type THmisClientProfile = {
   nameQuality?: HmisNameQualityEnum | null;
   ssn?: string | null;
   ssnQuality?: HmisSsnQualityEnum | null;
+  /** Raw Clarity parts, kept only to round-trip an edit of another section. */
+  ssn1?: string | null;
+  ssn2?: string | null;
+  ssn3?: string | null;
   personalId?: string | null;
   nameMiddle?: string | null;
   nameSuffix?: HmisSuffixEnum | null;

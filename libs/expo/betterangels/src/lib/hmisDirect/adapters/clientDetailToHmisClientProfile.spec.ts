@@ -51,6 +51,19 @@ describe('clientDetailToHmisClientProfile', () => {
       personalId: 'P-42',
     });
   });
+  it('does not treat the create-client xxxx sentinel as a real SSN', () => {
+    const client = clientDetailToHmisClientProfile({
+      id: 7,
+      first_name: 'Test',
+      last_name: 'Client',
+      ssn3: 'xxxx',
+      ssn_quality: 99,
+    } as never);
+
+    expect(client.ssn).toBeNull();
+    expect(client.ssnQuality).toBe('NOT_COLLECTED');
+  });
+
   it('falls back to top-level values when a sub-field is not nested', () => {
     const client = clientDetailToHmisClientProfile({
       id: '42',

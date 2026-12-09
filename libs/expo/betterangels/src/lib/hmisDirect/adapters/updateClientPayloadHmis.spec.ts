@@ -3,6 +3,7 @@ import {
   HmisGenderEnum,
   HmisNameQualityEnum,
   HmisRaceEnum,
+  HmisSsnQualityEnum,
   HmisSuffixEnum,
   HmisVeteranStatusEnum,
   type THmisClientUpdateInput,
@@ -43,6 +44,23 @@ describe('updateClientPayloadHmis', () => {
       race_ethnicity: [3],
       additional_race_ethnicity_detail: '',
       veteran: 0,
+    });
+  });
+
+  it('sends the SSN columns and quality back unchanged', () => {
+    const payload = updateClientPayloadHmis({
+      ...fullInput,
+      ssn1: '123',
+      ssn2: '45',
+      ssn3: '6789',
+      ssnQuality: HmisSsnQualityEnum.Full,
+    });
+
+    expect(payload.client).toMatchObject({
+      ssn1: '123',
+      ssn2: '45',
+      ssn3: '6789',
+      ssn_quality: 1,
     });
   });
 

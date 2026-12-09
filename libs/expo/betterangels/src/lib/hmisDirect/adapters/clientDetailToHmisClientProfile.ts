@@ -43,7 +43,16 @@ export const clientDetailToHmisClientProfile = (
       detail.dob_quality,
     ),
     personalId: detail.personal_id ?? null,
-    ssn: detail.ssn1 || detail.ssn2 || detail.ssn3 ? '***-**-****' : null,
+    ssn1: detail.ssn1 ?? null,
+    ssn2: detail.ssn2 ?? null,
+    ssn3: detail.ssn3 ?? null,
+    // `createClientPayloadHmis` writes `ssn3: 'xxxx'` for "not collected";
+    // only mask when an actual digit is present.
+    ssn: [detail.ssn1, detail.ssn2, detail.ssn3].some((part) =>
+      /\d/.test(part ?? ''),
+    )
+      ? '***-**-****'
+      : null,
     ssnQuality: mapOrdinalToEnumNameHmisDirect(
       ssnQualityOrdinalToEnumNameHmisDirect,
       detail.ssn_quality,
