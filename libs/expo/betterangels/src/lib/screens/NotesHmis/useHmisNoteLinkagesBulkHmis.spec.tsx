@@ -25,7 +25,10 @@ describe('useHmisNoteLinkagesBulkHmis', () => {
     mocks.useQuery.mockImplementation(
       (
         _document: unknown,
-        options: { skip?: boolean; variables: { clientHmisId: string } },
+        options: {
+          skip?: boolean;
+          variables: { clientHmisId: string; noteHmisIds?: string[] };
+        },
       ) => {
         mocks.calls.push({
           client: options.variables.clientHmisId,
