@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { clientSearchItemToHmisClientProfile } from '../adapters';
-import { mergeHmisPagesHmis } from './paginationHmis';
+import { loadMoreHmis, mergeHmisPagesHmis } from './paginationHmis';
 import { useSearchClientsHmis } from './useSearchClientsHmis';
 
 /**
@@ -31,10 +31,6 @@ export function useClientSearchResultsHmis(search: string) {
     clients,
     total,
     hasMore: query.hasNextPage,
-    loadMore: () => {
-      if (query.hasNextPage && !query.isFetchingNextPage) {
-        void query.fetchNextPage();
-      }
-    },
+    loadMore: () => loadMoreHmis(query),
   };
 }

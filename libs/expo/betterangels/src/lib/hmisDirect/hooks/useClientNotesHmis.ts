@@ -7,7 +7,11 @@ import {
   type HmisDirectRequestDebugInfo,
   HMIS_QUERY_STALE_TIME_MS,
 } from '../api';
-import { mergeHmisPagesHmis, nextPageHmis } from './paginationHmis';
+import {
+  loadMoreHmis,
+  mergeHmisPagesHmis,
+  nextPageHmis,
+} from './paginationHmis';
 import { useHmisApiClient } from './useHmisApiClient';
 
 export const getClientNotesHmisQueryKey = (baseUrl: string, id: string) =>
@@ -57,11 +61,7 @@ export function useClientNotesHmis(id: string) {
       query.data?.pages[0]?.data._meta?.total_count ?? notes.length,
     ),
     hasMore: query.hasNextPage,
-    loadMore: () => {
-      if (query.hasNextPage && !query.isFetchingNextPage) {
-        void query.fetchNextPage();
-      }
-    },
+    loadMore: () => loadMoreHmis(query),
     debugInfo,
   };
 }

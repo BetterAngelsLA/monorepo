@@ -55,3 +55,14 @@ export function mergeHmisPagesHmis<T>(
     }),
   );
 }
+
+/** Guarded `fetchNextPage` for the feature's infinite lists. */
+export function loadMoreHmis(query: {
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  fetchNextPage: () => Promise<unknown>;
+}): void {
+  if (query.hasNextPage && !query.isFetchingNextPage) {
+    void query.fetchNextPage();
+  }
+}
