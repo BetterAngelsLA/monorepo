@@ -64,7 +64,6 @@ export const CLIENT_SEARCH_FIELDS_DEFAULT = [
 ];
 
 export const DEFAULT_SEARCH_PAYLOAD = {
-  expand: 'userCreated,userUpdated',
   page: 1,
   per_page: 50, // pagination not implemented, so setting this high
   sort: '-last_updated',

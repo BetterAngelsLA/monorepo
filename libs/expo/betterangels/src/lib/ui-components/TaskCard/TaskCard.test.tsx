@@ -38,14 +38,14 @@ vi.mock('../TaskPersonRow', () => ({
   ),
 }));
 
-const task = {
+const task: Record<string, unknown> = {
   id: 't1',
   clientHmisId: '',
   createdAt: '2026-12-08',
   updatedAt: '2026-12-08',
   createdBy: { id: 'u1', firstName: 'Paul', lastName: 'Vecchio' },
   status: 'TO_DO',
-} as never;
+};
 
 describe('TaskCard client resolution', () => {
   it('prefers the task client profile', async () => {

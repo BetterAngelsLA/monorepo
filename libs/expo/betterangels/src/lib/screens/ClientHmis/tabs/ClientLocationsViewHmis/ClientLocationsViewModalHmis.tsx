@@ -8,7 +8,11 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useQuery } from '@apollo/client/react';
-import { useClientNoteHmis } from '../../../../hmisDirect/hooks';
+import {
+  useClientNoteHmis,
+  useClientNotesHmis,
+} from '../../../../hmisDirect/hooks';
+import type { HmisDirectClientNoteItem } from '../../../../hmisDirect/api';
 import { stripHtml } from '../../../../hmisDirect/utils';
 import { useClientInteractionsMapStateHmis } from '../../../../state';
 import type { THmisMapInteraction } from '../../../../state/clientInteractionsMapStateHmis/clientInteractionsMapStateHmis';
@@ -17,7 +21,7 @@ import { NoteCardHmis } from '../../../../ui-components';
 import { useHmisNoteLinkagesBulkHmis } from '../../../NotesHmis/useHmisNoteLinkagesBulkHmis';
 import { areLinkagesReady } from './linkagesReady';
 
-function MapNoteCardHmis(props: {
+type TMapNoteCardProps = {
   clientHmisId: string;
   interaction: THmisMapInteraction;
   linkage: ReturnType<
@@ -28,9 +32,13 @@ function MapNoteCardHmis(props: {
   /** False while the bulk read is still in flight; do not race it. */
   linkagesReady: boolean;
   onPress: () => void;
-}) {
-  const { clientHmisId, interaction, linkage, linkagesReady, onPress } = props;
-  const { data: note } = useClientNoteHmis(clientHmisId, interaction.id);
+};
+
+function MapNoteCardHmis(
+  props: TMapNoteCardProps & { note?: HmisDirectClientNoteItem },
+) {
+  const { clientHmisId, interaction, linkage, linkagesReady, note, onPress } =
+    props;
   // The bulk endpoint is new; fall back to the existing single-note query so
   // the preview still shows its pills while older backends are deployed.
   const { data: singleLinkage } = useQuery(HmisNoteLinkagesDocument, {
@@ -62,12 +70,26 @@ function MapNoteCardHmis(props: {
   );
 }
 
+/** Only notes missing from the loaded client-notes page pay for a read. */
+function MapNoteCardFetchHmis(props: TMapNoteCardProps) {
+  const { clientHmisId, interaction } = props;
+  const { data: note } = useClientNoteHmis(clientHmisId, interaction.id);
+
+  return <MapNoteCardHmis {...props} note={note} />;
+}
+
 export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
   const { clientHmisId } = props;
   const [titleHeight, setTitleHeight] = useState<number>(1);
   const router = useRouter();
 
   const [mapState] = useClientInteractionsMapStateHmis();
+  const { notes } = useClientNotesHmis(clientHmisId);
+
+  const notesById = useMemo(
+    () => new Map(notes.map((note) => [String(note.id), note])),
+    [notes],
+  );
 
   const { selectedInteractions } = mapState;
   const selectedIds = useMemo(
@@ -129,21 +151,27 @@ export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
           gap: Spacings.sm,
         }}
       >
-        {selectedInteractions.map((interaction) => (
-          <MapNoteCardHmis
-            key={interaction.id}
-            clientHmisId={clientHmisId}
-            interaction={interaction}
-            linkage={byNoteId.get(interaction.id)}
-            linkagesReady={linkagesReady}
-            onPress={() => {
+        {selectedInteractions.map((interaction) => {
+          const cardProps = {
+            clientHmisId,
+            interaction,
+            linkage: byNoteId.get(interaction.id),
+            linkagesReady,
+            onPress: () => {
               router.navigate({
                 pathname: '/notes-hmis/[id]',
                 params: { id: interaction.id, clientHmisId },
               });
-            }}
-          />
-        ))}
+            },
+          };
+          const note = notesById.get(interaction.id);
+
+          return note ? (
+            <MapNoteCardHmis key={interaction.id} {...cardProps} note={note} />
+          ) : (
+            <MapNoteCardFetchHmis key={interaction.id} {...cardProps} />
+          );
+        })}
       </View>
     </BottomSheetPanel>
   );
