@@ -137,9 +137,7 @@ def _hmis_note_linkages_bulk(
         return {}
 
     if len(unique_ids) > HMIS_NOTE_LINKAGES_BULK_MAX:
-        raise ValidationError(
-            f"At most {HMIS_NOTE_LINKAGES_BULK_MAX} note ids can be requested at once."
-        )
+        raise ValidationError(f"At most {HMIS_NOTE_LINKAGES_BULK_MAX} note ids can be requested at once.")
 
     _require_clarity_id(client_hmis_id, "Client hmis_id")
     for note_id in unique_ids:
@@ -265,9 +263,7 @@ class Query:
         The notes tab needs the location/services for every visible card; one
         query per card would turn a page render into N round trips.
         """
-        return list(
-            _hmis_note_linkages_bulk(info, client_hmis_id, note_hmis_ids).values()
-        )
+        return list(_hmis_note_linkages_bulk(info, client_hmis_id, note_hmis_ids).values())
 
 
 @apply_schema_directives_and_permissions_to_all_fields(

@@ -155,7 +155,13 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
                 removeHmisNoteServiceRequest(data: $data) { ... on DeletedObjectType { id } }
             }
             """,
-            {"data": {"clientHmisId": CLIENT_HMIS_ID, "noteHmisId": NOTE_HMIS_ID, "serviceRequestId": str(service_request.pk)}},
+            {
+                "data": {
+                    "clientHmisId": CLIENT_HMIS_ID,
+                    "noteHmisId": NOTE_HMIS_ID,
+                    "serviceRequestId": str(service_request.pk),
+                }
+            },
         )
 
         self.assertNotIn("errors", response)
@@ -548,9 +554,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         payload = response["data"]["createHmisNoteServiceRequest"]
         self.assertEqual(payload["__typename"], "OperationInfo")
         self.assertIn("different client", payload["messages"][0]["message"])
-        self.assertFalse(
-            HmisNoteServiceRequest.objects.filter(note_hmis_id=NOTE_HMIS_ID).exists()
-        )
+        self.assertFalse(HmisNoteServiceRequest.objects.filter(note_hmis_id=NOTE_HMIS_ID).exists())
 
     def test_unlinking_leaves_another_organizations_linkages_alone(self) -> None:
         baker.make(
