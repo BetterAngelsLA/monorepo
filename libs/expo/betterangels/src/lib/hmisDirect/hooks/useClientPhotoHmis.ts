@@ -4,9 +4,8 @@ import {
 } from '@monorepo/expo/shared/clients';
 import { useQuery } from '@tanstack/react-query';
 import { getClientPhotoUrisHmis } from './clientPhotoUrisHmis';
+import { HMIS_PHOTO_HEADERS_QUERY_KEY } from './hmisPhotoQueryKey';
 import { useHmisApiClient } from './useHmisApiClient';
-
-const HMIS_PHOTO_HEADERS_QUERY_KEY = ['hmisDirect', 'photoHeaders'] as const;
 
 /**
  * Authenticated Clarity profile-photo URLs for the current HMIS session.

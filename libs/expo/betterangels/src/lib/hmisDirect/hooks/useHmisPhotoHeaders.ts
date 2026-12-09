@@ -1,6 +1,6 @@
 import { getAuthHeadersHmis } from '@monorepo/expo/shared/clients';
 import { useQuery } from '@tanstack/react-query';
-import { HMIS_QUERY_KEY_ROOT } from '../api';
+import { HMIS_PHOTO_HEADERS_QUERY_KEY } from './hmisPhotoQueryKey';
 import { useHmisApiClient } from './useHmisApiClient';
 
 /**
@@ -14,7 +14,7 @@ export function useHmisPhotoHeaders() {
   const { baseUrl } = useHmisApiClient();
 
   const { data } = useQuery({
-    queryKey: [HMIS_QUERY_KEY_ROOT, 'photoHeaders', baseUrl],
+    queryKey: [...HMIS_PHOTO_HEADERS_QUERY_KEY, baseUrl],
     queryFn: getAuthHeadersHmis,
     staleTime: 0,
     gcTime: 0,
