@@ -52,6 +52,12 @@ export function toUpdateClientProfileInputHmis(
     dobQuality: inputs.dobQuality ?? client.dobQuality ?? FALLBACK_DOB_DATA_QUALITY,
     nameQuality:
       inputs.nameQuality ?? client.nameQuality ?? FALLBACK_NAME_DATA_QUALITY,
+    // Preserve the SSN columns when another section is saved. The card shows
+    // only the mask; these raw parts never leave the edit request.
+    ssn1: inputs.ssn1 ?? client.ssn1 ?? undefined,
+    ssn2: inputs.ssn2 ?? client.ssn2 ?? undefined,
+    ssn3: inputs.ssn3 ?? client.ssn3 ?? undefined,
+    ssnQuality: inputs.ssnQuality ?? client.ssnQuality ?? undefined,
     // Screen answers Clarity clears when a request omits them.
     gender: firstNonEmptyArray(inputs.gender, client.gender) ?? [FALLBACK_GENDER],
     raceEthnicity:

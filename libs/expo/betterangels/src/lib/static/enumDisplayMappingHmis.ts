@@ -3,6 +3,7 @@ import {
   HmisGenderEnum,
   HmisNameQualityEnum,
   HmisRaceEnum,
+  HmisSsnQualityEnum,
   HmisSuffixEnum,
   HmisVeteranStatusEnum,
 } from '../apollo';
@@ -25,6 +26,16 @@ export const enumDobQualityHmis: {
   [HmisDobQualityEnum.DontKnow]: "Client doesn't know",
   [HmisDobQualityEnum.NoAnswer]: 'Client prefers not to answer',
   [HmisDobQualityEnum.NotCollected]: 'Data not collected',
+};
+
+export const enumSsnQualityHmis: {
+  [key in HmisSsnQualityEnum]: string;
+} = {
+  [HmisSsnQualityEnum.Full]: 'Full SSN reported',
+  [HmisSsnQualityEnum.Partial]: 'Approximate or partial SSN reported',
+  [HmisSsnQualityEnum.DontKnow]: "Client doesn't know",
+  [HmisSsnQualityEnum.NoAnswer]: 'Client prefers not to answer',
+  [HmisSsnQualityEnum.NotCollected]: 'Data not collected',
 };
 
 export const enumGenderHmis: {

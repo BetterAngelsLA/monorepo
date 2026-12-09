@@ -11,6 +11,8 @@ describe('clientDetailToHmisClientProfile', () => {
       birth_date: '2001-01-01',
       dob_quality: 1,
       name_quality: 1,
+      ssn_quality: 1,
+      personal_id: 'P-42',
       screenValues: {
         age: 24,
         gender: [0, 3],
@@ -41,8 +43,22 @@ describe('clientDetailToHmisClientProfile', () => {
       raceEthnicity: ['INDIGENOUS', 'ASIAN'],
       additionalRaceEthnicityDetail: 'AddlRace',
       veteran: 'YES',
+      ssn: '***-**-****',
+      ssnQuality: 'FULL',
+      personalId: 'P-42',
     });
   });
+  it('masks for full or partial SSN quality, not for not-collected', () => {
+    const full = clientDetailToHmisClientProfile({ id: 1, ssn_quality: 1 });
+    const partial = clientDetailToHmisClientProfile({ id: 2, ssn_quality: 2 });
+    const none = clientDetailToHmisClientProfile({ id: 3, ssn_quality: 99 });
+
+    expect(full.ssn).toBe('***-**-****');
+    expect(partial.ssn).toBe('***-**-****');
+    expect(none.ssn).toBeNull();
+    expect(none.ssnQuality).toBe('NOT_COLLECTED');
+  });
+
   it('falls back to top-level values when a sub-field is not nested', () => {
     const client = clientDetailToHmisClientProfile({
       id: '42',
@@ -66,5 +82,8 @@ describe('clientDetailToHmisClientProfile', () => {
     expect(client.age).toBeNull();
     expect(client.gender).toBeNull();
     expect(client.veteran).toBeNull();
+    expect(client.ssn).toBeNull();
+    expect(client.ssnQuality).toBeNull();
+    expect(client.personalId).toBeNull();
   });
 });

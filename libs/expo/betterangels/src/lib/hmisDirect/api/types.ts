@@ -236,6 +236,7 @@ export interface HmisDirectClientDetail {
   last_name?: string | null;
   birth_date?: string | null;
   dob_quality?: number | null;
+  ssn_quality?: number | null;
   name_quality?: number | null;
   age?: number | null;
   gender?: number[] | null;

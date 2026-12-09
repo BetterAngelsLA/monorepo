@@ -87,6 +87,7 @@ export const CLIENT_DETAIL_FIELDS_DEFAULT = [
   'last_name',
   'birth_date',
   'dob_quality',
+  'ssn_quality',
   'name_quality',
   'screenValues.age',
   'screenValues.gender',

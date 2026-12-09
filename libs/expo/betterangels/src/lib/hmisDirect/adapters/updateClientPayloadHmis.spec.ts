@@ -46,6 +46,15 @@ describe('updateClientPayloadHmis', () => {
     });
   });
 
+  it('never sends raw SSN columns', () => {
+    const payload = updateClientPayloadHmis(fullInput);
+
+    expect(payload.client).not.toHaveProperty('ssn1');
+    expect(payload.client).not.toHaveProperty('ssn2');
+    expect(payload.client).not.toHaveProperty('ssn3');
+    expect(payload.client).not.toHaveProperty('ssn_quality');
+  });
+
   it('sends the alias and an explicitly cleared date', () => {
     const payload = updateClientPayloadHmis({
       ...fullInput,

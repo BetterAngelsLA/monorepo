@@ -1,4 +1,7 @@
-import type { THmisClientProfile } from '@monorepo/ba-platform/types';
+import {
+  HmisSsnQualityEnum,
+  type THmisClientProfile,
+} from '@monorepo/ba-platform/types';
 import { HmisDirectClientDetail } from '../api';
 import {
   dobQualityOrdinalToEnumNameHmisDirect,
@@ -6,6 +9,7 @@ import {
   mapOrdinalListToEnumNamesHmisDirect,
   mapOrdinalToEnumNameHmisDirect,
   nameQualityOrdinalToEnumNameHmisDirect,
+  ssnQualityOrdinalToEnumNameHmisDirect,
   raceOrdinalToEnumNameHmisDirect,
   suffixOrdinalToEnumNameHmisDirect,
   veteranOrdinalToEnumNameHmisDirect,
@@ -24,6 +28,10 @@ export const clientDetailToHmisClientProfile = (
   detail: HmisDirectClientDetail,
 ): THmisClientProfile => {
   const sub = detail.screenValues ?? {};
+  const ssnQuality = mapOrdinalToEnumNameHmisDirect(
+    ssnQualityOrdinalToEnumNameHmisDirect,
+    detail.ssn_quality,
+  );
 
   return {
     id: String(detail.id),
@@ -41,6 +49,15 @@ export const clientDetailToHmisClientProfile = (
       dobQualityOrdinalToEnumNameHmisDirect,
       detail.dob_quality,
     ),
+    personalId: detail.personal_id ?? null,
+    // `ssn_quality` is the only SSN field we request. Full/partial means an
+    // SSN exists; we never pull the digits into the app or its debug payload.
+    ssn:
+      ssnQuality === HmisSsnQualityEnum.Full ||
+      ssnQuality === HmisSsnQualityEnum.Partial
+        ? '***-**-****'
+        : null,
+    ssnQuality,
     nameMiddle: sub.name_middle ?? detail.name_middle ?? null,
     nameSuffix: mapOrdinalToEnumNameHmisDirect(
       suffixOrdinalToEnumNameHmisDirect,
