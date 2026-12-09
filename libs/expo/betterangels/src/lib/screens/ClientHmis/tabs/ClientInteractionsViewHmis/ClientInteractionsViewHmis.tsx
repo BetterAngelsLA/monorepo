@@ -120,8 +120,7 @@ export function ClientInteractionsViewHmis(props: TProps) {
       errorMessage={error instanceof Error ? error.message : undefined}
       refreshing={isRefetching}
       onRefresh={() => {
-        refreshLinkages();
-        void refetch();
+        void refetch().finally(() => refreshLinkages());
       }}
       hasMore={hasMore}
       loadMore={loadMore}

@@ -46,11 +46,30 @@ export function useHmisLinkageMapHmis(
       return;
     }
 
-    if (!byNoteId.size) return;
+    const visibleIds = new Set(noteIds);
+    fetchedIds.current.forEach((id) => {
+      if (!visibleIds.has(id)) fetchedIds.current.delete(id);
+    });
 
-    byNoteId.forEach((_value, id) => fetchedIds.current.add(id));
-    setLinkagesById((previous) => new Map([...previous, ...byNoteId]));
-  }, [byNoteId, clientHmisId]);
+    byNoteId.forEach((_value, id) => {
+      if (visibleIds.has(id)) fetchedIds.current.add(id);
+    });
+
+    setLinkagesById((previous) => {
+      const next = new Map<string, THmisNoteLinkage>();
+
+      for (const id of visibleIds) {
+        const linkage = byNoteId.get(id) ?? previous.get(id);
+        if (linkage) next.set(id, linkage);
+      }
+
+      const changed =
+        next.size !== previous.size ||
+        [...next].some(([id, linkage]) => previous.get(id) !== linkage);
+
+      return changed ? next : previous;
+    });
+  }, [byNoteId, clientHmisId, noteIds]);
 
   const refresh = useCallback(() => {
     fetchedIds.current.clear();
