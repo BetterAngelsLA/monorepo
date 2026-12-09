@@ -72,6 +72,27 @@ describe('TaskCard client resolution', () => {
     expect(onClientPress).toHaveBeenCalledWith('client-1');
   });
 
+  it('falls back to the override when the profile name is empty', async () => {
+    const onClientPress = vi.fn();
+    const view = await render(
+      <TaskCard
+        task={
+          {
+            ...task,
+            clientProfile: { id: 'client-1', firstName: '', lastName: '' },
+            clientHmisId: 'hmis-1',
+          } as never
+        }
+        clientOverride={{ id: 'hmis-1', name: 'Clarity Client' }}
+        onClientPress={onClientPress}
+      />,
+    );
+
+    expect(view.getByText('Clarity Client')).toBeTruthy();
+    fireEvent.press(view.getByTestId('person-Clarity Client'));
+    expect(onClientPress).toHaveBeenCalledWith('hmis-1');
+  });
+
   it('uses the resolved Clarity override and its photo headers', async () => {
     const onClientPress = vi.fn();
     const view = await render(

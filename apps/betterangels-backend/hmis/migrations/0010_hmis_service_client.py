@@ -6,26 +6,39 @@ def backfill_client_hmis_id(apps, schema_editor):
     LocationLink = apps.get_model("hmis", "HmisNoteLocation")
     Task = apps.get_model("tasks", "Task")
 
-    for link in ServiceLink.objects.filter(client_hmis_id=""):
-        client_id = (
-            LocationLink.objects.filter(
-                note_hmis_id=link.note_hmis_id,
-                organization_id=link.organization_id,
-            )
-            .values_list("client_hmis_id", flat=True)
-            .first()
-        ) or (
-            Task.objects.filter(
-                hmis_note_hmis_id=link.note_hmis_id,
-                organization_id=link.organization_id,
-            )
+    links = list(ServiceLink.objects.filter(client_hmis_id=""))
+    if not links:
+        return
+
+    note_ids = {link.note_hmis_id for link in links}
+
+    location_clients = {
+        (note_id, organization_id): client_id
+        for note_id, organization_id, client_id in (
+            LocationLink.objects.filter(note_hmis_id__in=note_ids)
             .exclude(client_hmis_id="")
-            .values_list("client_hmis_id", flat=True)
-            .first()
+            .values_list("note_hmis_id", "organization_id", "client_hmis_id")
         )
+    }
+    task_clients = {
+        (note_id, organization_id): client_id
+        for note_id, organization_id, client_id in (
+            Task.objects.filter(hmis_note_hmis_id__in=note_ids)
+            .exclude(client_hmis_id="")
+            .values_list("hmis_note_hmis_id", "organization_id", "client_hmis_id")
+        )
+    }
+
+    changed = []
+    for link in links:
+        key = (link.note_hmis_id, link.organization_id)
+        client_id = location_clients.get(key) or task_clients.get(key)
         if client_id:
             link.client_hmis_id = client_id
-            link.save(update_fields=["client_hmis_id"])
+            changed.append(link)
+
+    if changed:
+        ServiceLink.objects.bulk_update(changed, ["client_hmis_id"])
 
 
 class Migration(migrations.Migration):

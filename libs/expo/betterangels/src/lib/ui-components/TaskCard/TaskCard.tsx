@@ -40,12 +40,16 @@ export function TaskCard(props: TaskCardProps) {
     clientOverride,
   } = props;
   const { clientProfile } = task;
-  const clientName = clientProfile
+  const profileName = clientProfile
     ? [clientProfile.firstName, clientProfile.lastName]
         .filter(Boolean)
         .join(' ')
-    : clientOverride?.name;
-  const clientId = clientProfile?.id ?? clientOverride?.id ?? task.clientHmisId;
+    : undefined;
+  const clientName = profileName || clientOverride?.name;
+  const clientId =
+    (profileName ? clientProfile?.id : undefined) ??
+    clientOverride?.id ??
+    task.clientHmisId;
   const clientPhotoUrl =
     clientProfile?.profilePhoto?.url ?? clientOverride?.photoUrl;
   const clientPhotoHeaders = clientOverride?.photoHeaders;
