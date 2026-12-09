@@ -28,8 +28,15 @@ export function useClientPhotoHmis(
     staleTime: Infinity,
   });
 
+  const photoHeaders = headers ?? null;
+
   return {
-    ...getClientPhotoUrisHmis(baseUrl, clientId, version, hasPhoto),
-    headers: headers ?? null,
+    ...getClientPhotoUrisHmis(
+      baseUrl,
+      clientId,
+      version,
+      hasPhoto && !!photoHeaders,
+    ),
+    headers: photoHeaders,
   };
 }
