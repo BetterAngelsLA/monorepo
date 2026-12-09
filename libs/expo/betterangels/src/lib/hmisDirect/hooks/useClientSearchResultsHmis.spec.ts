@@ -47,12 +47,12 @@ describe('useClientSearchResultsHmis', () => {
     expect(result.current.total).toBe(1);
   });
 
-  it('is not empty while the default list is loading', async () => {
+  it('keeps loaded clients while a refetch is in flight', async () => {
     mocks.query = {
-      data: undefined,
+      data: { pages: [page([item], 1)], pageParams: [1] },
       isFetching: true,
       isError: false,
-      isSuccess: false,
+      isSuccess: true,
       hasNextPage: false,
       isFetchingNextPage: false,
       fetchNextPage: mocks.fetchNextPage,
@@ -60,7 +60,8 @@ describe('useClientSearchResultsHmis', () => {
 
     const { result } = await renderHook(() => useClientSearchResultsHmis(''));
 
-    expect(result.current.clients).toHaveLength(0);
+    expect(result.current.clients).toHaveLength(1);
+    expect(result.current.clients[0].id).toBe('479');
   });
 
   it('is empty only after a successful search with no matches', async () => {
@@ -78,6 +79,7 @@ describe('useClientSearchResultsHmis', () => {
       useClientSearchResultsHmis('nobody'),
     );
 
+    expect(result.current.isSuccess).toBe(true);
     expect(result.current.clients).toHaveLength(0);
   });
 

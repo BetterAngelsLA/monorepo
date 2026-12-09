@@ -49,16 +49,14 @@ export function ProfilePhotoUploaderHmis({
       const formData = buildFormData(file);
       await apiClient.uploadClientPhoto(clientId, formData);
       // The profile is a Clarity-backed react-query now, not an Apollo one.
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: [HMIS_QUERY_KEY_ROOT, 'client'],
-        }),
-        // The clients list and picker cache the search rows; refetch them so a
-        // changed avatar is rendered without waiting for a search or remount.
-        queryClient.invalidateQueries({
-          queryKey: [HMIS_QUERY_KEY_ROOT, 'searchClients'],
-        }),
-      ]);
+      await queryClient.invalidateQueries({
+        queryKey: [HMIS_QUERY_KEY_ROOT, 'client'],
+      });
+      // The list/picker can refresh in the background; the upload modal must
+      // not wait for a remote client-list refetch.
+      void queryClient.invalidateQueries({
+        queryKey: [HMIS_QUERY_KEY_ROOT, 'searchClients'],
+      });
       incrementClientPhotoVersion(clientId);
     } catch {
       showSnackbar({
