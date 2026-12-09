@@ -47,10 +47,13 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
 
   const {
     clients,
-    data,
+    total,
+    hasMore,
+    loadMore,
     debugInfo,
     error,
     isFetching,
+    isFetchingNextPage,
     isError,
     isRefetching,
     refetch,
@@ -95,7 +98,7 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
           data={clients}
           keyExtractor={(client) => client.id}
           scrollResetKey={search.trim()}
-          totalItems={data?._meta?.total_count ?? clients.length}
+          totalItems={total}
           renderResultsHeader={clients.length > 0 ? undefined : null}
           renderItem={(client) => (
             <ClientCardHmis
@@ -103,7 +106,8 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
               onPress={() => handleClientPress(client.id)}
             />
           )}
-          loading={isFetching}
+          loading={isFetching && !isFetchingNextPage}
+          loadingMore={isFetchingNextPage}
           error={isError}
           errorTitle={SEARCH_ERROR_TITLE}
           errorMessage={errorMessage}
@@ -118,7 +122,8 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
           }
           refreshing={isRefetching}
           onRefresh={refetch}
-          hasMore={false}
+          hasMore={hasMore}
+          loadMore={loadMore}
           ListEmptyComponent={
             <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
               No clients found.

@@ -27,7 +27,7 @@ import {
 export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
   const [search, setSearch] = useState('');
 
-  const { clients, isFetching, isError, isEmpty, hasSearched } =
+  const { clients, isFetching, isError, isEmpty } =
     useClientSearchResultsHmis(search);
 
   const handleClientPress = useCallback((hmisId?: string | null) => {
@@ -63,12 +63,6 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
         >
-          {!hasSearched && (
-            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-              Type at least 2 characters to search HMIS clients.
-            </TextRegular>
-          )}
-
           {isFetching && (
             <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
               Searching HMIS clients…

@@ -1,5 +1,5 @@
 import { useDebounce } from '@monorepo/react/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import {
   ErrorHmisDirect,
   HMIS_QUERY_KEY_ROOT,
@@ -38,13 +38,34 @@ export function useSearchClientsHmis(search: string) {
   const debouncedSearch = useDebounce(search.trim(), SEARCH_DEBOUNCE_MS);
   const effectiveSearch = clientSearchTermHmis(debouncedSearch);
 
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey: getSearchClientsHmisDirectQueryKey(baseUrl, effectiveSearch),
-    queryFn: () =>
+    queryFn: ({ pageParam }) =>
       apiClientHmis.searchClients({
         search: effectiveSearch,
         recentlySearched: effectiveSearch === '',
+        page: pageParam,
       }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _pages, lastPageParam) => {
+      const meta = lastPage.data?._meta;
+      const currentPage = Number(meta?.current_page ?? lastPageParam);
+      const pageCount =
+        meta?.page_count === undefined ? undefined : Number(meta.page_count);
+
+      if (pageCount !== undefined) {
+        return currentPage < pageCount ? currentPage + 1 : undefined;
+      }
+
+      if (meta?.total_count === undefined) return undefined;
+
+      const perPage = Number(meta.per_page ?? lastPage.data.items?.length ?? 0);
+      if (!perPage) return undefined;
+
+      return currentPage * perPage < Number(meta.total_count)
+        ? currentPage + 1
+        : undefined;
+    },
     enabled: true,
     // Default retry (3x, ~7s backoff) only delays what are deterministic
     // failures here — a missing/expired HMIS session or Clarity's CSRF guard —
@@ -60,11 +81,10 @@ export function useSearchClientsHmis(search: string) {
     query.error instanceof ErrorHmisDirect ? query.error.debugInfo : null;
 
   const debugInfo: HmisDirectRequestDebugInfo | null =
-    errorDebugInfo ?? query.data?.debugInfo ?? null;
+    errorDebugInfo ?? query.data?.pages.at(-1)?.debugInfo ?? null;
 
   return {
     ...query,
-    data: query.data?.data,
     debugInfo,
   };
 }
