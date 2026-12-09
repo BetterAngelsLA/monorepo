@@ -58,6 +58,7 @@ export interface HmisDirectClientSearchItem {
   last_name?: string | null;
   fullName?: string | null;
   alias?: string | null;
+  image?: number | null;
   birth_date?: string | null;
   /** Clarity's older name for the same column; their app checks both. */
   dob?: string | null;
@@ -231,6 +232,7 @@ export interface HmisDirectClientScreenValues {
  */
 export interface HmisDirectClientDetail {
   id: number | string;
+  image?: number | null;
   personal_id?: string | null;
   unique_identifier?: string | null;
   alias?: string | null;

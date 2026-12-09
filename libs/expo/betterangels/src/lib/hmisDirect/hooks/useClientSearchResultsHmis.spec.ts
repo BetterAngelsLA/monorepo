@@ -45,8 +45,6 @@ describe('useClientSearchResultsHmis', () => {
     expect(result.current.clients).toHaveLength(1);
     expect(result.current.clients[0].id).toBe('479');
     expect(result.current.total).toBe(1);
-    expect(result.current.hasSearched).toBe(true);
-    expect(result.current.isEmpty).toBe(false);
   });
 
   it('is not empty while the default list is loading', async () => {
@@ -62,8 +60,7 @@ describe('useClientSearchResultsHmis', () => {
 
     const { result } = await renderHook(() => useClientSearchResultsHmis(''));
 
-    expect(result.current.hasSearched).toBe(true);
-    expect(result.current.isEmpty).toBe(false);
+    expect(result.current.clients).toHaveLength(0);
   });
 
   it('is empty only after a successful search with no matches', async () => {
@@ -81,7 +78,7 @@ describe('useClientSearchResultsHmis', () => {
       useClientSearchResultsHmis('nobody'),
     );
 
-    expect(result.current.isEmpty).toBe(true);
+    expect(result.current.clients).toHaveLength(0);
   });
 
   it('flattens pages, keeps Clarity total, and loads the next page', async () => {

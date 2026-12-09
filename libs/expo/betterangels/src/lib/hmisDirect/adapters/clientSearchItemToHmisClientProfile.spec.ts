@@ -14,6 +14,15 @@ describe('clientSearchItemToHmisClientProfile', () => {
     vi.useRealTimers();
   });
 
+  it('marks whether Clarity has a photo', () => {
+    expect(
+      clientSearchItemToHmisClientProfile(itemFor({ image: 1 })).hasPhoto,
+    ).toBe(true);
+    expect(
+      clientSearchItemToHmisClientProfile(itemFor({ image: null })).hasPhoto,
+    ).toBe(false);
+  });
+
   it("prefers Clarity's age when it is present", () => {
     const client = clientSearchItemToHmisClientProfile(
       itemFor({ age: 41, birth_date: '1985-01-01' }),

@@ -29,10 +29,11 @@ export function ClientCardHmis(props: IClientCardProps) {
       nameSuffix,
       age,
       uniqueIdentifier,
+      hasPhoto,
     },
     onPress,
   } = props;
-  const { thumbnailUri, headers } = useClientPhotoHmis(clientId);
+  const { thumbnailUri, headers } = useClientPhotoHmis(clientId, hasPhoto);
 
   return (
     <Pressable

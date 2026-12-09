@@ -11,7 +11,7 @@ import {
 interface ProfilePhotoModalHmisProps {
   closeModal: () => void;
   isModalVisible: boolean;
-  imageUrl: string;
+  imageUrl: string | null;
   headers?: Record<string, string> | null;
   onAddOrChangePhoto?: () => void;
 }
@@ -41,14 +41,14 @@ export function ProfilePhotoModalHmis({
     setTimeout(() => onAddOrChangePhoto?.(), 300);
   };
 
-  const viewActionNode = (
+  const viewActionNode = imageUrl ? (
     <MainModalActionBtn
       key="view-action"
       title="View image"
       Icon={ViewIcon}
       onPress={handleViewImagePress}
     />
-  );
+  ) : null;
 
   const addOrChangeActionNode = onAddOrChangePhoto ? (
     <MainModalActionBtn

@@ -18,6 +18,7 @@ const HMIS_PHOTO_HEADERS_QUERY_KEY = ['hmisDirect', 'photoHeaders'] as const;
  */
 export function useClientPhotoHmis(
   clientId: string | number | null | undefined,
+  hasPhoto = true,
 ) {
   const { baseUrl } = useHmisApiClient();
   const version = useClientPhotoVersionHmis(clientId);
@@ -28,7 +29,7 @@ export function useClientPhotoHmis(
   });
 
   return {
-    ...getClientPhotoUrisHmis(baseUrl, clientId, version),
+    ...getClientPhotoUrisHmis(baseUrl, clientId, version, hasPhoto),
     headers: headers ?? null,
   };
 }

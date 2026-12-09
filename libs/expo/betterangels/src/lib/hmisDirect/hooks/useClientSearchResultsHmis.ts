@@ -42,10 +42,5 @@ export function useClientSearchResultsHmis(search: string) {
         void query.fetchNextPage();
       }
     },
-    hasSearched: query.isFetching || query.isSuccess || query.isError,
-    isEmpty:
-      query.isSuccess && !query.isFetching && query.isError === false
-        ? clients.length === 0
-        : false,
   };
 }

@@ -32,6 +32,7 @@ export const clientDetailToHmisClientProfile = (
     firstName: detail.first_name ?? null,
     lastName: detail.last_name ?? null,
     alias: detail.alias ?? null,
+    hasPhoto: Boolean(detail.image),
     birthDate: detail.birth_date ?? null,
     nameQuality: mapOrdinalToEnumNameHmisDirect(
       nameQualityOrdinalToEnumNameHmisDirect,

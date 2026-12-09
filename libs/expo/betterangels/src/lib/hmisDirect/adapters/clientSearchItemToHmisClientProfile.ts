@@ -2,7 +2,10 @@ import { THmisClientProfile } from '@monorepo/ba-platform/types';
 import { differenceInYears } from 'date-fns';
 import { isoToDateSafe } from '@monorepo/shared/scalars';
 import { HmisDirectClientSearchItem } from '../api';
-import { mapOrdinalToEnumNameHmisDirect, suffixOrdinalToEnumNameHmisDirect } from './enumOrdinalMapsHmis';
+import {
+  mapOrdinalToEnumNameHmisDirect,
+  suffixOrdinalToEnumNameHmisDirect,
+} from './enumOrdinalMapsHmis';
 
 /**
  * Map a Clarity client search item to the shape `ClientCardHmis` expects.
@@ -34,6 +37,7 @@ export const clientSearchItemToHmisClientProfile = (
   firstName: item.first_name ?? null,
   lastName: item.last_name ?? null,
   alias: item.alias ?? null,
+  hasPhoto: Boolean(item.image),
   birthDate: item.birth_date ?? item.dob ?? null,
   age: item.age ?? deriveAge(item.birth_date ?? item.dob),
   // The search row carries the same ordinal as the detail payload; the mapper

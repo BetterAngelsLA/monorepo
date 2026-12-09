@@ -32,8 +32,9 @@ export function ClientProfileHeaderHmis(props: IClientHeaderProps) {
     alias,
     nameSuffix,
     uniqueIdentifier,
+    hasPhoto,
   } = client || {};
-  const { thumbnailUri, headers } = useClientPhotoHmis(clientId);
+  const { thumbnailUri, headers } = useClientPhotoHmis(clientId, hasPhoto);
 
   const nameParts = [firstName, nameMiddle, lastName].filter((s) => !!s);
 

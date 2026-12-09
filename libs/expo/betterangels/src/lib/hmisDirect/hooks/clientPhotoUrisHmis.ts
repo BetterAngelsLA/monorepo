@@ -7,8 +7,9 @@ export const getClientPhotoUrisHmis = (
   baseUrl: string | null,
   clientId: string | number | null | undefined,
   version: number,
+  hasPhoto = true,
 ) => {
-  if (!baseUrl || !clientId) {
+  if (!baseUrl || !clientId || !hasPhoto) {
     return { contentUri: null, thumbnailUri: null };
   }
 

@@ -8,6 +8,15 @@ describe('getClientPhotoUrisHmis', () => {
     });
   });
 
+  it('uses our placeholder when Clarity has no photo', () => {
+    expect(
+      getClientPhotoUrisHmis('https://clarity.test', 42, 0, false),
+    ).toEqual({
+      contentUri: null,
+      thumbnailUri: null,
+    });
+  });
+
   it('returns no URLs without a client or base URL', () => {
     expect(getClientPhotoUrisHmis(null, 42, 0)).toEqual({
       contentUri: null,
