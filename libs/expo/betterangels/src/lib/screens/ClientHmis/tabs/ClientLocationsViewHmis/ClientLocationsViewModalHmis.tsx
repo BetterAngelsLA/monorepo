@@ -84,14 +84,18 @@ export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
   const router = useRouter();
 
   const [mapState] = useClientInteractionsMapStateHmis();
-  const { notes } = useClientNotesHmis(clientHmisId);
+  const { selectedInteractions } = mapState;
+
+  // One marker does not justify fetching a whole notes page; the single-note
+  // card below is cheaper. A cluster reuses the page the notes tab already has.
+  const { notes } = useClientNotesHmis(clientHmisId, {
+    enabled: selectedInteractions.length > 1,
+  });
 
   const notesById = useMemo(
     () => new Map(notes.map((note) => [String(note.id), note])),
     [notes],
   );
-
-  const { selectedInteractions } = mapState;
   const selectedIds = useMemo(
     () => selectedInteractions.map((interaction) => interaction.id),
     [selectedInteractions],

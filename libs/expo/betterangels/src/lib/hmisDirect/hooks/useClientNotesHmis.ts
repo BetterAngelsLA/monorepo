@@ -12,10 +12,8 @@ import {
 } from '../api';
 import { useHmisApiClient } from './useHmisApiClient';
 
-export const getClientNotesHmisQueryKey = (
-  baseUrl: string,
-  id: string,
-) => [HMIS_QUERY_KEY_ROOT, 'clientNotes', baseUrl, id] as const;
+export const getClientNotesHmisQueryKey = (baseUrl: string, id: string) =>
+  [HMIS_QUERY_KEY_ROOT, 'clientNotes', baseUrl, id] as const;
 
 type TPage = HmisDirectRequestResult<GetClientNotesResponseHmisDirect>;
 
@@ -27,10 +25,14 @@ type TPage = HmisDirectRequestResult<GetClientNotesResponseHmisDirect>;
  * a page that turns out to be empty. A response without `_meta` is treated as
  * the only page rather than paged speculatively.
  */
-export function nextPageHmis(page: TPage, lastPage: number): number | undefined {
+export function nextPageHmis(
+  page: TPage,
+  lastPage: number,
+): number | undefined {
   const meta: HmisDirectPaginationMeta = page.data?._meta ?? {};
   const currentPage = Number(meta.current_page ?? lastPage);
-  const pageCount = meta.page_count === undefined ? undefined : Number(meta.page_count);
+  const pageCount =
+    meta.page_count === undefined ? undefined : Number(meta.page_count);
 
   if (pageCount !== undefined) {
     return currentPage < pageCount ? currentPage + 1 : undefined;
@@ -45,7 +47,9 @@ export function nextPageHmis(page: TPage, lastPage: number): number | undefined 
     return undefined;
   }
 
-  return currentPage * perPage < Number(meta.total_count) ? currentPage + 1 : undefined;
+  return currentPage * perPage < Number(meta.total_count)
+    ? currentPage + 1
+    : undefined;
 }
 
 /**
@@ -59,16 +63,20 @@ export function nextPageHmis(page: TPage, lastPage: number): number | undefined 
  * backend the app talks to, failures are not retried, and `debugInfo` is
  * exposed for the debug row.
  */
-export function useClientNotesHmis(id: string) {
+export function useClientNotesHmis(
+  id: string,
+  options?: { enabled?: boolean },
+) {
   const { apiClient: apiClient, baseUrl } = useHmisApiClient();
 
   const query = useInfiniteQuery({
     queryKey: getClientNotesHmisQueryKey(baseUrl, id),
-    queryFn: ({ pageParam }) => apiClient.getClientNotes(id, { page: pageParam }),
+    queryFn: ({ pageParam }) =>
+      apiClient.getClientNotes(id, { page: pageParam }),
     initialPageParam: 1,
     getNextPageParam: (lastPage, _pages, lastPageParam) =>
       nextPageHmis(lastPage, lastPageParam),
-    enabled: !!id,
+    enabled: !!id && (options?.enabled ?? true),
     retry: false,
     staleTime: HMIS_QUERY_STALE_TIME_MS,
   });
@@ -97,7 +105,9 @@ export function useClientNotesHmis(id: string) {
   return {
     ...query,
     notes,
-    total: Number(query.data?.pages[0]?.data._meta?.total_count ?? notes.length),
+    total: Number(
+      query.data?.pages[0]?.data._meta?.total_count ?? notes.length,
+    ),
     hasMore: query.hasNextPage,
     loadMore: () => {
       if (query.hasNextPage && !query.isFetchingNextPage) {

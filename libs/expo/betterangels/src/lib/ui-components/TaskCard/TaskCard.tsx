@@ -51,8 +51,11 @@ export function TaskCard(props: TaskCardProps) {
     clientOverride?.id ??
     task.clientHmisId;
   const clientPhotoUrl =
-    clientProfile?.profilePhoto?.url ?? clientOverride?.photoUrl;
-  const clientPhotoHeaders = clientOverride?.photoHeaders;
+    (profileName ? clientProfile?.profilePhoto?.url : undefined) ??
+    clientOverride?.photoUrl;
+  const clientPhotoHeaders = profileName
+    ? undefined
+    : clientOverride?.photoHeaders;
 
   return (
     <View style={styles.container}>
