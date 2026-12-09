@@ -1,4 +1,4 @@
-import { useClientPhotoContentUriHmis } from '@monorepo/expo/shared/clients';
+import { useClientPhotoHmis } from '../../hmisDirect/hooks';
 import {
   IdCardOutlineIcon,
   UserOutlineIcon,
@@ -32,7 +32,7 @@ export function ClientCardHmis(props: IClientCardProps) {
     },
     onPress,
   } = props;
-  const { thumbnailUri, headers } = useClientPhotoContentUriHmis(clientId);
+  const { thumbnailUri, headers } = useClientPhotoHmis(clientId);
 
   return (
     <Pressable

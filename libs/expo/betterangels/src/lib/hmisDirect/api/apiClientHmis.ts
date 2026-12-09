@@ -620,6 +620,19 @@ class ApiClient {
     );
   }
 
+  /** POST /api1/clients/{id}/photo/upload — multipart profile photo. */
+  uploadClientPhoto(
+    clientId: string,
+    formData: FormData,
+    options?: THmisUploadOptions,
+  ): Promise<HmisDirectRequestResult<unknown>> {
+    const path = `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+      clientId,
+    )}/photo/upload`;
+
+    return this.transport.upload(path, formData, options);
+  }
+
   /** POST /api1/clients/{id}/client-files — the base64 upload body. */
   uploadClientFile(
     clientId: string,

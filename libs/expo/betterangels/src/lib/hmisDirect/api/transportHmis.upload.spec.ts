@@ -46,10 +46,10 @@ class FakeXHR {
   statusText = '';
   responseText = '';
   withCredentials = false;
-  body?: string;
+  body?: unknown;
   headers: Record<string, string> = {};
   open = vi.fn();
-  send = vi.fn((body: string) => {
+  send = vi.fn((body: unknown) => {
     this.body = body;
   });
   abort = vi.fn(() => this.onabort?.());
@@ -114,6 +114,26 @@ describe('HmisTransport.upload', () => {
     expect(xhr.headers['X-YII-XSRF-TOKEN']).toBe('token-1');
     expect(xhr.headers.Authorization).toBe('Bearer bearer-1');
     expect(xhr.body).toBe('{"hello":"world"}');
+  });
+
+  it('sends multipart bodies without a JSON content type', async () => {
+    const transport = new HmisTransport('https://clarity.test');
+    const formData = new FormData();
+    formData.append('FileForm[uploadedFile]', 'photo' as unknown as Blob);
+    const request = transport.upload('/api1/clients/1/photo/upload', formData);
+
+    await vi.waitFor(() => expect(FakeXHR.instances).toHaveLength(1));
+    const xhr = FakeXHR.instances[0];
+    await vi.waitFor(() => expect(xhr.send).toHaveBeenCalled());
+
+    expect(xhr.body).toBe(formData);
+    expect(xhr.headers['Content-Type']).toBeUndefined();
+
+    xhr.status = 200;
+    xhr.responseText = '{"ok":true}';
+    xhr.onload?.();
+
+    await expect(request).resolves.toMatchObject({ data: { ok: true } });
   });
 
   it('retries a CSRF mismatch once with a fresh token', async () => {

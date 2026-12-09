@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSnackbar } from '../../../hooks';
 import { HMIS_QUERY_KEY_ROOT } from '../../../hmisDirect/api/constants';
-import { useClientHmis } from '../../../hooks/useClientHmis';
+import { useHmisApiClient } from '../../../hmisDirect/hooks';
 import { ProfilePhotoModalHmis } from './ProfilePhotoModalHmis';
 
 interface ProfilePhotoUploaderHmisProps {
@@ -35,7 +35,7 @@ export function ProfilePhotoUploaderHmis({
   const [modalType, setModalType] = useState<ModalType>(null);
   const [uploading, setUploading] = useState(false);
   const { showSnackbar } = useSnackbar();
-  const { uploadClientPhoto } = useClientHmis();
+  const { apiClient } = useHmisApiClient();
   const queryClient = useQueryClient();
 
   const handleUpload = async (file: ReactNativeFile) => {
@@ -47,7 +47,7 @@ export function ProfilePhotoUploaderHmis({
 
     try {
       const formData = buildFormData(file);
-      await uploadClientPhoto(clientId, formData);
+      await apiClient.uploadClientPhoto(clientId, formData);
       // The profile is a Clarity-backed react-query now, not an Apollo one.
       await queryClient.invalidateQueries({
         queryKey: [HMIS_QUERY_KEY_ROOT, 'client'],

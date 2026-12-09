@@ -12,6 +12,7 @@ export * from './useHmisSessionWatch';
 export * from './useHmisSignOut';
 export * from './useSearchClientsHmis';
 export * from './useClientSearchResultsHmis';
+export * from './useClientPhotoHmis';
 export * from './useHmisRelink';
 export * from './useLinkHmisSession';
 export * from './useProgramExitFormHmis';
