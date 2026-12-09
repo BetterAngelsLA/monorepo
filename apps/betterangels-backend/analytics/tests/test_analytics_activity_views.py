@@ -517,9 +517,7 @@ def test_deleting_a_note_marks_the_task_it_cascaded_away() -> None:
 
     assert Task.objects.filter(pk__in=task_pks).exists() is False
 
-    markers = {
-        row["source_id"]: row for row in marker_rows() if row["source_table"] == "public.tasks_task"
-    }
+    markers = {row["source_id"]: row for row in marker_rows() if row["source_table"] == "public.tasks_task"}
     assert set(markers) == task_pks
 
     rows = {row["task_id"]: row for row in rows_of("client_task")}
