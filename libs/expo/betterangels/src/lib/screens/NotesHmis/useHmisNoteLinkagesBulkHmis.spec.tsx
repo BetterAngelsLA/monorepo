@@ -1,9 +1,10 @@
-import { renderHook } from '@testing-library/react-native';
+import { renderHook, waitFor } from '@testing-library/react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useHmisNoteLinkagesBulkHmis } from './useHmisNoteLinkagesBulkHmis';
 
 const mocks = vi.hoisted(() => ({
   useQuery: vi.fn(),
+  calls: [] as { client: string; ids: string[] }[],
 }));
 
 vi.mock('@apollo/client/react', () => ({
@@ -20,15 +21,23 @@ const linkage = (id: string) => ({
 describe('useHmisNoteLinkagesBulkHmis', () => {
   beforeEach(() => {
     mocks.useQuery.mockReset();
+    mocks.calls.length = 0;
     mocks.useQuery.mockImplementation(
       (
         _document: unknown,
         options: { skip?: boolean; variables: { clientHmisId: string } },
-      ) => ({
-        data: options.skip
-          ? undefined
-          : { hmisNoteLinkagesBulk: [linkage('2'), linkage('1')] },
-      }),
+      ) => {
+        mocks.calls.push({
+          client: options.variables.clientHmisId,
+          ids: options.variables.noteHmisIds ?? [],
+        });
+
+        return {
+          data: options.skip
+            ? undefined
+            : { hmisNoteLinkagesBulk: [linkage('2'), linkage('1')] },
+        };
+      },
     );
   });
 
@@ -43,6 +52,22 @@ describe('useHmisNoteLinkagesBulkHmis', () => {
     });
     expect(result.current.byNoteId.get('1')).toEqual(linkage('1'));
     expect(result.current.byNoteId.get('2')).toEqual(linkage('2'));
+  });
+
+  it('fetches once the client id arrives after a skipped render', async () => {
+    const { result, rerender } = await renderHook(
+      ({ client, ids }: { client?: string; ids: string[] }) =>
+        useHmisNoteLinkagesBulkHmis(client, ids),
+      { initialProps: { client: undefined as string | undefined, ids: ['1'] } },
+    );
+
+    expect(result.current.byNoteId.size).toBe(0);
+    expect(mocks.calls[0].client).toBe('');
+
+    rerender({ client: 'client-1', ids: ['1'] });
+
+    await waitFor(() => expect(result.current.byNoteId.size).toBe(2));
+    expect(mocks.calls.at(-1)?.client).toBe('client-1');
   });
 
   it('keeps the previous map when the client id becomes transiently undefined', async () => {
