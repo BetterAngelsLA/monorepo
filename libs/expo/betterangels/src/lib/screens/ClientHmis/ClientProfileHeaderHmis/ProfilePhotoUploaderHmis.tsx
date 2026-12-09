@@ -80,6 +80,7 @@ export function ProfilePhotoUploaderHmis({
   return (
     <>
       <Pressable
+        testID="hmis-profile-photo-uploader"
         onPress={handleAvatarPress}
         accessibilityRole="button"
         accessibilityHint={
