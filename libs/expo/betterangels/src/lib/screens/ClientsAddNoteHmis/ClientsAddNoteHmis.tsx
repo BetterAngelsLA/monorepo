@@ -1,21 +1,11 @@
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
-import {
-  SearchBar,
-  TextBold,
-  TextRegular,
-} from '@monorepo/expo/shared/ui-components';
+import { TextBold } from '@monorepo/expo/shared/ui-components';
 import { router } from 'expo-router';
 import { ElementType, useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useClientSearchResultsHmis } from '../../hmisDirect/hooks';
-import { pagePaddingHorizontal } from '../../static';
-import { FocusedInfiniteList } from '../../ui-components/InfiniteList/FocusedInfiniteList';
+import { HmisClientSearchList } from '../../hmisDirect/components/HmisClientSearchList';
 import { noteCreateRouteHmis } from './noteCreateRouteHmis';
-import {
-  ClientCardHmis,
-  Header,
-  HorizontalContainer,
-} from '../../ui-components';
+import { Header, HorizontalContainer } from '../../ui-components';
 
 /**
  * Pick the client a new HMIS note is for.
@@ -28,19 +18,6 @@ import {
 export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
   const [search, setSearch] = useState('');
 
-  const {
-    clients,
-    total,
-    hasMore,
-    loadMore,
-    isFetching,
-    isFetchingNextPage,
-    isRefetching,
-    isError,
-    error,
-    refetch,
-  } = useClientSearchResultsHmis(search);
-
   const handleClientPress = useCallback((hmisId?: string | null) => {
     const route = noteCreateRouteHmis(hmisId);
 
@@ -49,56 +26,26 @@ export function ClientsAddNoteHmis({ Logo }: { Logo: ElementType }) {
     }
   }, []);
 
-  const errorMessage = error instanceof Error ? error.message : undefined;
-
   return (
     <View style={styles.container}>
       <Header title="Clients" Logo={Logo} />
 
       <View style={styles.content}>
-        <HorizontalContainer>
-          <TextBold mb="sm" size="lg">
-            Who is this note for?
-          </TextBold>
-
-          <SearchBar
-            value={search}
-            placeholder="Search by name"
-            testID="add-note-client-search-input"
-            autoCapitalize="none"
-            onChange={(text) => setSearch(text)}
-            onClear={() => setSearch('')}
-            style={{ marginBottom: Spacings.xs }}
-          />
-        </HorizontalContainer>
-
-        <FocusedInfiniteList
-          modelName="client"
-          data={clients}
-          keyExtractor={(client) => client.id}
-          scrollResetKey={search.trim()}
-          totalItems={total}
-          renderItem={(client) => (
-            <ClientCardHmis
-              client={client}
-              onPress={() => handleClientPress(client.id)}
-            />
-          )}
-          loading={isFetching && !isFetchingNextPage}
-          loadingMore={isFetchingNextPage}
-          error={isError}
+        <HmisClientSearchList
+          search={search}
+          onSearchChange={setSearch}
+          onClear={() => setSearch('')}
+          onClientPress={handleClientPress}
+          placeholder="Search by name"
+          searchTestID="add-note-client-search-input"
           errorTitle="HMIS clients failed"
-          errorMessage={errorMessage}
-          refreshing={isRefetching}
-          onRefresh={refetch}
-          hasMore={hasMore}
-          loadMore={loadMore}
-          ListEmptyComponent={
-            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-              No clients found.
-            </TextRegular>
+          header={
+            <HorizontalContainer>
+              <TextBold mb="sm" size="lg">
+                Who is this note for?
+              </TextBold>
+            </HorizontalContainer>
           }
-          style={{ paddingHorizontal: pagePaddingHorizontal }}
         />
       </View>
     </View>

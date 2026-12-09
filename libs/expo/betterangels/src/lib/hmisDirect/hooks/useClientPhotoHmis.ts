@@ -19,16 +19,20 @@ const HMIS_PHOTO_HEADERS_QUERY_KEY = ['hmisDirect', 'photoHeaders'] as const;
 export function useClientPhotoHmis(
   clientId: string | number | null | undefined,
   hasPhoto = true,
+  sharedHeaders?: Record<string, string> | null,
 ) {
   const { baseUrl } = useHmisApiClient();
   const version = useClientPhotoVersionHmis(clientId);
-  const { data: headers } = useQuery({
+  const { data: fetchedHeaders } = useQuery({
     queryKey: [...HMIS_PHOTO_HEADERS_QUERY_KEY, baseUrl],
     queryFn: getAuthHeadersHmis,
-    staleTime: Infinity,
+    enabled: sharedHeaders === undefined,
+    staleTime: 0,
+    gcTime: 0,
   });
 
-  const photoHeaders = headers ?? null;
+  const photoHeaders =
+    sharedHeaders !== undefined ? sharedHeaders : (fetchedHeaders ?? null);
 
   return {
     ...getClientPhotoUrisHmis(

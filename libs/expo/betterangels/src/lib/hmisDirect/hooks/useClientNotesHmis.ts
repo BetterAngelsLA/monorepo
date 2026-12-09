@@ -7,7 +7,7 @@ import {
   type HmisDirectRequestDebugInfo,
   HMIS_QUERY_STALE_TIME_MS,
 } from '../api';
-import { nextPageHmis } from './paginationHmis';
+import { mergeHmisPagesHmis, nextPageHmis } from './paginationHmis';
 import { useHmisApiClient } from './useHmisApiClient';
 
 export const getClientNotesHmisQueryKey = (baseUrl: string, id: string) =>
@@ -39,20 +39,10 @@ export function useClientNotesHmis(id: string) {
     staleTime: HMIS_QUERY_STALE_TIME_MS,
   });
 
-  const notes = useMemo<HmisDirectClientNoteItem[]>(() => {
-    const seen = new Set<string>();
-
-    return (query.data?.pages ?? []).flatMap((page) =>
-      (page.data.items ?? []).filter((note) => {
-        const noteId = String(note.id);
-        if (seen.has(noteId)) {
-          return false;
-        }
-        seen.add(noteId);
-        return true;
-      }),
-    );
-  }, [query.data]);
+  const notes = useMemo<HmisDirectClientNoteItem[]>(
+    () => mergeHmisPagesHmis(query.data?.pages, (note) => String(note.id)),
+    [query.data],
+  );
 
   const errorDebugInfo =
     query.error instanceof ErrorHmisDirect ? query.error.debugInfo : null;

@@ -1,4 +1,7 @@
-import { useClientPhotoHmis } from '../../../hmisDirect/hooks';
+import {
+  useClientPhotoHmis,
+  useHmisPhotoHeaders,
+} from '../../../hmisDirect/hooks';
 import { IdCardOutlineIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import {
@@ -34,7 +37,12 @@ export function ClientProfileHeaderHmis(props: IClientHeaderProps) {
     uniqueIdentifier,
     hasPhoto,
   } = client || {};
-  const { thumbnailUri, headers } = useClientPhotoHmis(clientId, hasPhoto);
+  const photoHeaders = useHmisPhotoHeaders();
+  const { thumbnailUri, headers } = useClientPhotoHmis(
+    clientId,
+    hasPhoto,
+    photoHeaders,
+  );
 
   const nameParts = [firstName, nameMiddle, lastName].filter((s) => !!s);
 

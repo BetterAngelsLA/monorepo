@@ -33,3 +33,25 @@ export function nextPageHmis<
     ? currentPage + 1
     : undefined;
 }
+
+/**
+ * Merge Clarity's pages into one list, keeping the first occurrence of an id.
+ *
+ * A write while the reader is paging can shift a row onto the next page, so
+ * the same client/note can arrive twice. The id is stable and Clarity-wide.
+ */
+export function mergeHmisPagesHmis<T>(
+  pages: readonly { data: { items?: T[] } }[] | undefined,
+  getId: (item: T) => string,
+): T[] {
+  const seen = new Set<string>();
+
+  return (pages ?? []).flatMap((page) =>
+    (page.data.items ?? []).filter((item) => {
+      const id = getId(item);
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    }),
+  );
+}

@@ -16,6 +16,7 @@ import { formatScalarDate } from '@monorepo/shared/scalars';
 export interface IClientCardProps {
   client: THmisClientProfile;
   onPress?: () => void;
+  photoHeaders?: Record<string, string> | null;
 }
 
 export function ClientCardHmis(props: IClientCardProps) {
@@ -33,7 +34,11 @@ export function ClientCardHmis(props: IClientCardProps) {
     },
     onPress,
   } = props;
-  const { thumbnailUri, headers } = useClientPhotoHmis(clientId, hasPhoto);
+  const { thumbnailUri, headers } = useClientPhotoHmis(
+    clientId,
+    hasPhoto,
+    props.photoHeaders,
+  );
 
   return (
     <Pressable

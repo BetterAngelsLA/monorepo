@@ -18,3 +18,4 @@ export * from './useLinkHmisSession';
 export * from './useProgramExitFormHmis';
 export * from './useProgramEnrollmentAnswersHmis';
 export * from './useHmisClients';
+export * from './useHmisPhotoHeaders';
