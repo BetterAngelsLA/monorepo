@@ -169,6 +169,35 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         # The record is about the client, not about the note's lifecycle.
         self.assertTrue(ServiceRequest.objects.filter(pk=service_request.pk).exists())
 
+    def test_removing_a_service_without_a_client_id_still_works(self) -> None:
+        """Older app builds omit clientHmisId; the note + org still scope it."""
+        service_request = baker.make(ServiceRequest)
+        baker.make(
+            HmisNoteServiceRequest,
+            note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
+            service_request=service_request,
+            service_request_type=ServiceRequestTypeEnum.REQUESTED,
+            organization=self.org_1,
+        )
+
+        response = self.execute_graphql(
+            """
+            mutation ($data: RemoveHmisNoteServiceRequestInput!) {
+                removeHmisNoteServiceRequest(data: $data) { ... on DeletedObjectType { id } }
+            }
+            """,
+            {
+                "data": {
+                    "noteHmisId": NOTE_HMIS_ID,
+                    "serviceRequestId": str(service_request.pk),
+                }
+            },
+        )
+
+        self.assertNotIn("errors", response)
+        self.assertFalse(HmisNoteServiceRequest.objects.exists())
+
     # -- unlinking a note that is going away -------------------------------
     def test_unlinking_a_note_drops_our_linkages_and_its_tasks(self) -> None:
         self._upsert_location([-118.25, 34.05])

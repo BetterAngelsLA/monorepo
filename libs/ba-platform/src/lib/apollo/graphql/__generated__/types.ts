@@ -2907,7 +2907,7 @@ export enum RelationshipTypeEnum {
 }
 
 export type RemoveHmisNoteServiceRequestInput = {
-  clientHmisId: Scalars['String']['input'];
+  clientHmisId?: InputMaybe<Scalars['String']['input']>;
   noteHmisId: Scalars['String']['input'];
   serviceRequestId: Scalars['ID']['input'];
 };

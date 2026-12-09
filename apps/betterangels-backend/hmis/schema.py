@@ -539,18 +539,23 @@ class Mutation:
     def remove_hmis_note_service_request(
         self, info: Info, data: RemoveHmisNoteServiceRequestInput
     ) -> DeletedObjectType:
-        _require_clarity_id(data.client_hmis_id, "Client hmis_id")
+        client_hmis_id = (data.client_hmis_id or "").strip()
+        if client_hmis_id:
+            _require_clarity_id(client_hmis_id, "Client hmis_id")
         _require_clarity_id(data.note_hmis_id, "Note hmis_id")
 
         if not str(data.service_request_id).isdigit():
             raise ValidationError("Invalid service request id")
 
-        link = HmisNoteServiceRequest.objects.filter(
-            note_hmis_id=data.note_hmis_id,
-            client_hmis_id=data.client_hmis_id,
-            service_request_id=int(data.service_request_id),
-            organization_id__in=hmis_organization_ids(_caller(info)),
-        ).first()
+        filters = {
+            "note_hmis_id": data.note_hmis_id,
+            "service_request_id": int(data.service_request_id),
+            "organization_id__in": hmis_organization_ids(_caller(info)),
+        }
+        if client_hmis_id:
+            filters["client_hmis_id"] = client_hmis_id
+
+        link = HmisNoteServiceRequest.objects.filter(**filters).first()
 
         if link is None:
             raise ObjectDoesNotExist("This service is not recorded against that note.")

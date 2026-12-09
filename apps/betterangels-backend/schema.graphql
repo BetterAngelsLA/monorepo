@@ -2186,7 +2186,7 @@ enum RelationshipTypeEnum {
 }
 
 input RemoveHmisNoteServiceRequestInput {
-  clientHmisId: String!
+  clientHmisId: String = null
   noteHmisId: String!
   serviceRequestId: ID!
 }

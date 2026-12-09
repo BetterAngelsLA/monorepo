@@ -72,7 +72,8 @@ class CreateHmisNoteServiceRequestInput:
 
 @strawberry.input
 class RemoveHmisNoteServiceRequestInput:
-    client_hmis_id: str
+    # Optional for older app builds; when present the link must match it.
+    client_hmis_id: Optional[str] = None
     note_hmis_id: str
     service_request_id: ID
 
