@@ -63,10 +63,7 @@ export function nextPageHmis(
  * backend the app talks to, failures are not retried, and `debugInfo` is
  * exposed for the debug row.
  */
-export function useClientNotesHmis(
-  id: string,
-  options?: { enabled?: boolean },
-) {
+export function useClientNotesHmis(id: string) {
   const { apiClient: apiClient, baseUrl } = useHmisApiClient();
 
   const query = useInfiniteQuery({
@@ -76,7 +73,7 @@ export function useClientNotesHmis(
     initialPageParam: 1,
     getNextPageParam: (lastPage, _pages, lastPageParam) =>
       nextPageHmis(lastPage, lastPageParam),
-    enabled: !!id && (options?.enabled ?? true),
+    enabled: !!id,
     retry: false,
     staleTime: HMIS_QUERY_STALE_TIME_MS,
   });

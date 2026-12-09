@@ -78,6 +78,65 @@ function MapNoteCardFetchHmis(props: TMapNoteCardProps) {
   return <MapNoteCardHmis {...props} note={note} />;
 }
 
+type TPreviewProps = {
+  clientHmisId: string;
+  interactions: THmisMapInteraction[];
+  byNoteId: ReturnType<typeof useHmisNoteLinkagesBulkHmis>['byNoteId'];
+  linkagesReady: boolean;
+  onPress: (interactionId: string) => void;
+};
+
+/** A cluster reuses the notes page the notes tab already has. */
+function ClusterPreviewHmis(props: TPreviewProps) {
+  const { clientHmisId, interactions, byNoteId, linkagesReady, onPress } =
+    props;
+  const { notes } = useClientNotesHmis(clientHmisId);
+
+  const notesById = useMemo(
+    () => new Map(notes.map((note) => [String(note.id), note])),
+    [notes],
+  );
+
+  return (
+    <>
+      {interactions.map((interaction) => {
+        const cardProps = {
+          clientHmisId,
+          interaction,
+          linkage: byNoteId.get(interaction.id),
+          linkagesReady,
+          onPress: () => onPress(interaction.id),
+        };
+        const note = notesById.get(interaction.id);
+
+        return note ? (
+          <MapNoteCardHmis key={interaction.id} {...cardProps} note={note} />
+        ) : (
+          <MapNoteCardFetchHmis key={interaction.id} {...cardProps} />
+        );
+      })}
+    </>
+  );
+}
+
+function PreviewCardsHmis(props: TPreviewProps) {
+  if (props.interactions.length === 1) {
+    const [interaction] = props.interactions;
+
+    return (
+      <MapNoteCardFetchHmis
+        clientHmisId={props.clientHmisId}
+        interaction={interaction}
+        linkage={props.byNoteId.get(interaction.id)}
+        linkagesReady={props.linkagesReady}
+        onPress={() => props.onPress(interaction.id)}
+      />
+    );
+  }
+
+  return <ClusterPreviewHmis {...props} />;
+}
+
 export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
   const { clientHmisId } = props;
   const [titleHeight, setTitleHeight] = useState<number>(1);
@@ -86,16 +145,6 @@ export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
   const [mapState] = useClientInteractionsMapStateHmis();
   const { selectedInteractions } = mapState;
 
-  // One marker does not justify fetching a whole notes page; the single-note
-  // card below is cheaper. A cluster reuses the page the notes tab already has.
-  const { notes } = useClientNotesHmis(clientHmisId, {
-    enabled: selectedInteractions.length > 1,
-  });
-
-  const notesById = useMemo(
-    () => new Map(notes.map((note) => [String(note.id), note])),
-    [notes],
-  );
   const selectedIds = useMemo(
     () => selectedInteractions.map((interaction) => interaction.id),
     [selectedInteractions],
@@ -155,27 +204,18 @@ export function ClientLocationsViewModalHmis(props: { clientHmisId: string }) {
           gap: Spacings.sm,
         }}
       >
-        {selectedInteractions.map((interaction) => {
-          const cardProps = {
-            clientHmisId,
-            interaction,
-            linkage: byNoteId.get(interaction.id),
-            linkagesReady,
-            onPress: () => {
-              router.navigate({
-                pathname: '/notes-hmis/[id]',
-                params: { id: interaction.id, clientHmisId },
-              });
-            },
-          };
-          const note = notesById.get(interaction.id);
-
-          return note ? (
-            <MapNoteCardHmis key={interaction.id} {...cardProps} note={note} />
-          ) : (
-            <MapNoteCardFetchHmis key={interaction.id} {...cardProps} />
-          );
-        })}
+        <PreviewCardsHmis
+          clientHmisId={clientHmisId}
+          interactions={selectedInteractions}
+          byNoteId={byNoteId}
+          linkagesReady={linkagesReady}
+          onPress={(interactionId) => {
+            router.navigate({
+              pathname: '/notes-hmis/[id]',
+              params: { id: interactionId, clientHmisId },
+            });
+          }}
+        />
       </View>
     </BottomSheetPanel>
   );
