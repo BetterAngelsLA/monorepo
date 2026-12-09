@@ -500,25 +500,35 @@ def test_deleting_a_note_emits_a_marker() -> None:
 
 @pytest.mark.django_db
 def test_deleting_a_note_marks_the_task_it_cascaded_away() -> None:
-    """``Task.note`` is ``CASCADE``, so the task is deleted with its note and still needs a
-    marker — the row is gone, and that absence is what the marker arm keys on."""
+    """``Task.note`` is ``CASCADE``, so the tasks are deleted with their note and still need
+    a marker each — the rows are gone, and that absence is what the marker arm keys on.
+
+    Two tasks on one note, because that is the normal shape and a per-note mechanism that
+    kept only the first child would pass a one-task version.
+    """
     org = baker.make(Organization)
     client = baker.make(ClientProfile, first_name="Dale")
     note = baker.make(Note, client_profile=client, organization=org)
     task = baker.make(Task, client_profile=client, note=note, summary="Follow up")
-    task_pk = task.pk
+    other_task = baker.make(Task, client_profile=client, note=note, summary="Also follow up")
+    task_pks = {task.pk, other_task.pk}
 
     note.delete()
 
-    assert Task.objects.filter(pk=task_pk).exists() is False
+    assert Task.objects.filter(pk__in=task_pks).exists() is False
 
-    (marker,) = [row for row in marker_rows() if row["source_table"] == "public.tasks_task"]
-    assert marker["source_id"] == task_pk
+    markers = {
+        row["source_id"]: row for row in marker_rows() if row["source_table"] == "public.tasks_task"
+    }
+    assert set(markers) == task_pks
 
-    (row,) = rows_of("client_task")
-    assert row["task_id"] == task_pk
-    assert row["is_deleted"] is True
-    assert row["client_id"] is None
+    rows = {row["task_id"]: row for row in rows_of("client_task")}
+    assert set(rows) == task_pks
+    assert all(row["is_deleted"] is True for row in rows.values())
+    assert all(row["client_id"] is None for row in rows.values())
+
+    marker = markers[other_task.pk]
+    row = rows[other_task.pk]
     assert row["task_cursor_ts"] == marker["deleted_at"]
 
 
