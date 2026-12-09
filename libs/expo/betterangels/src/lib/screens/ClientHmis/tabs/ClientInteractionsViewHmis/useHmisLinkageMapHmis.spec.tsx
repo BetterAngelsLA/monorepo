@@ -15,7 +15,6 @@ vi.mock('../../../NotesHmis/useHmisNoteLinkagesBulkHmis', () => ({
 
     // Real hook memoizes the map by query data; keep it stable per id set so
     // the merge effect does not loop.
-    const key = noteHmisIds.join(',');
     const previous = bulkResult.current;
     const sameKey =
       previous.size === noteHmisIds.length &&
