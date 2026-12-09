@@ -1,21 +1,12 @@
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
-import { SearchBar, TextRegular } from '@monorepo/expo/shared/ui-components';
-import { FocusedInfiniteList } from '../../ui-components/InfiniteList/FocusedInfiniteList';
 import { useRouter } from 'expo-router';
 import { ElementType, useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSignOut } from '../../hooks';
+import { Header } from '../../ui-components';
 import { clientDetailRouteHmis } from '../clientDetailRouteHmis';
-import { pagePaddingHorizontal } from '../../static';
-import {
-  ClientCardHmis,
-  Header,
-  HorizontalContainer,
-} from '../../ui-components';
-import { isAuthErrorHmisDirect } from '../api';
-import { DebugRow } from '../components';
+import { HmisClientSearchList } from '../components/HmisClientSearchList';
 import { HmisSessionWatcher } from '../HmisSessionWatcher';
-import { useClientSearchResultsHmis } from '../hooks';
 import { ClientsScreenHmisError } from './ClientsScreenHmisError';
 
 const SEARCH_ERROR_TITLE = 'HMIS search failed';
@@ -23,42 +14,17 @@ const SEARCH_ERROR_TITLE = 'HMIS search failed';
 /**
  * Entry screen for the HMIS prod feature (experimental).
  *
- * Rendered by the clients tab for any HMIS session.
- * Feature-private: nothing else under `lib/hmisDirect` is exported publicly.
- *
- * Searches clients directly against HMIS (`/api1/clients/long`) via
- * `useClientSearchResultsHmis`; tapping a result opens the Clarity-backed
- * client screen at `/client/{id}`. With `HMIS_DIRECT_DEMO_DEBUG_MODE` on, a
- * "Debug Info" row offers the request URL, status, and auth context for
- * copy/paste — the raw response body is included only for failures, since
- * successful search responses contain client data. Auth failures (401/403)
- * additionally offer a "Log in again" action that signs out cleanly so the
- * user can re-authenticate. The screen also mounts `HmisSessionWatcher`,
- * which proactively checks the HMIS session whenever the app returns to the
- * foreground while the feature is live.
+ * Searches clients directly against HMIS (`/api1/clients/long`) through the
+ * shared `HmisClientSearchList`; tapping a result opens the Clarity-backed
+ * client screen at `/client/{id}`. Auth failures (401/403) offer a "Log in
+ * again" action that signs out cleanly. The screen also mounts
+ * `HmisSessionWatcher`, which proactively checks the HMIS session whenever the
+ * app returns to the foreground while the feature is live.
  */
-
 export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
   const [search, setSearch] = useState('');
-
   const router = useRouter();
-
   const { signOut } = useSignOut();
-
-  const {
-    clients,
-    data,
-    debugInfo,
-    error,
-    isFetching,
-    isError,
-    isRefetching,
-    isSuccess,
-    refetch,
-  } = useClientSearchResultsHmis(search);
-
-  const errorMessage = error instanceof Error ? error.message : undefined;
-  const isAuthError = isAuthErrorHmisDirect(error);
 
   const handleClientPress = useCallback(
     (id: string) => {
@@ -70,8 +36,6 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
     [router],
   );
 
-  const hasSearched = isFetching || isSuccess || isError;
-
   return (
     <View style={styles.container} testID="hmis-direct-clients-screen">
       {/* Force-signs out if the HMIS session dies while the feature is mounted. */}
@@ -79,66 +43,25 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
       <Header title="HMIS Clients" Logo={Logo} />
 
       <View style={styles.content}>
-        <HorizontalContainer>
-          <SearchBar
-            value={search}
-            placeholder="Search name, HMIS ID"
-            testID="hmis-direct-clients-search-input"
-            autoCapitalize="none"
-            onChange={(text) => setSearch(text)}
-            onClear={() => setSearch('')}
-            style={{ marginBottom: Spacings.xs }}
-          />
-        </HorizontalContainer>
-
-        <DebugRow debugInfo={debugInfo} label="client search debug info" />
-
-        {!hasSearched && (
-          <View style={styles.searchHint}>
-            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-              Type at least 2 characters to search HMIS clients.
-            </TextRegular>
-          </View>
-        )}
-
-        {hasSearched && (
-          <FocusedInfiniteList
-            modelName="client"
-            data={clients}
-            keyExtractor={(client) => client.id}
-            scrollResetKey={search.trim()}
-            totalItems={data?._meta?.total_count ?? clients.length}
-            renderResultsHeader={clients.length > 0 ? undefined : null}
-            renderItem={(client) => (
-              <ClientCardHmis
-                client={client}
-                onPress={() => handleClientPress(client.id)}
+        <HmisClientSearchList
+          search={search}
+          onSearchChange={setSearch}
+          onClear={() => setSearch('')}
+          onClientPress={handleClientPress}
+          placeholder="Search name, HMIS ID"
+          searchTestID="hmis-direct-clients-search-input"
+          errorTitle={SEARCH_ERROR_TITLE}
+          showDebug
+          renderError={({ error, isAuthError }) =>
+            isAuthError ? (
+              <ClientsScreenHmisError
+                title={SEARCH_ERROR_TITLE}
+                bodyText={error instanceof Error ? error.message : undefined}
+                onLogInAgain={signOut}
               />
-            )}
-            loading={isFetching}
-            error={isError}
-            errorTitle={SEARCH_ERROR_TITLE}
-            errorMessage={errorMessage}
-            ErrorViewComponent={
-              isAuthError ? (
-                <ClientsScreenHmisError
-                  title={SEARCH_ERROR_TITLE}
-                  bodyText={errorMessage}
-                  onLogInAgain={signOut}
-                />
-              ) : null
-            }
-            refreshing={isRefetching}
-            onRefresh={refetch}
-            hasMore={false}
-            ListEmptyComponent={
-              <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-                No clients found.
-              </TextRegular>
-            }
-            style={{ paddingHorizontal: pagePaddingHorizontal }}
-          />
-        )}
+            ) : null
+          }
+        />
       </View>
     </View>
   );
@@ -152,8 +75,5 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     marginTop: Spacings.sm,
-  },
-  searchHint: {
-    paddingHorizontal: pagePaddingHorizontal,
   },
 });

@@ -3,7 +3,8 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorHmisDirect, type HmisDirectRequestDebugInfo } from '../api';
-import { nextPageHmis, useClientNotesHmis } from './useClientNotesHmis';
+import { nextPageHmis } from './paginationHmis';
+import { useClientNotesHmis } from './useClientNotesHmis';
 
 const mocks = vi.hoisted(() => ({
   createApiClientHmis: vi.fn(),
@@ -86,7 +87,11 @@ describe('nextPageHmis', () => {
   it('asks for the next page while Clarity reports more', () => {
     expect(
       nextPageHmis(
-        notesPage([{ id: 1 }], { current_page: 1, page_count: 3, per_page: 50 }),
+        notesPage([{ id: 1 }], {
+          current_page: 1,
+          page_count: 3,
+          per_page: 50,
+        }),
         1,
       ),
     ).toBe(2);
@@ -95,7 +100,11 @@ describe('nextPageHmis', () => {
   it('stops on the last page Clarity reports', () => {
     expect(
       nextPageHmis(
-        notesPage([{ id: 1 }], { current_page: 3, page_count: 3, per_page: 50 }),
+        notesPage([{ id: 1 }], {
+          current_page: 3,
+          page_count: 3,
+          per_page: 50,
+        }),
         3,
       ),
     ).toBeUndefined();
@@ -104,14 +113,22 @@ describe('nextPageHmis', () => {
   it('falls back to total_count when page_count is missing', () => {
     expect(
       nextPageHmis(
-        notesPage([{ id: 1 }], { current_page: 1, per_page: 1, total_count: 2 }),
+        notesPage([{ id: 1 }], {
+          current_page: 1,
+          per_page: 1,
+          total_count: 2,
+        }),
         1,
       ),
     ).toBe(2);
 
     expect(
       nextPageHmis(
-        notesPage([{ id: 1 }, { id: 2 }], { current_page: 2, per_page: 1, total_count: 2 }),
+        notesPage([{ id: 1 }, { id: 2 }], {
+          current_page: 2,
+          per_page: 1,
+          total_count: 2,
+        }),
         2,
       ),
     ).toBeUndefined();

@@ -524,3 +524,47 @@ describe('ApiClient note author expansion', () => {
     expect(url).toContain('user.first_name');
   });
 });
+
+describe('ApiClient client landing list', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.hmisToken = 'token-1';
+  });
+
+  it('asks Clarity for recently searched clients when there is no search', async () => {
+    setStoredToken('token-1');
+    fetchMock.mockResolvedValueOnce(responseWith(200, '{"items":[]}'));
+
+    const client = createApiClientHmis(BASE_URL);
+
+    await client.searchClients({ search: '', recentlySearched: true });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE_URL}/api1/clients/long?with_links=0`);
+
+    const body = JSON.parse(init.body as string);
+    expect(body).toMatchObject({
+      page: 1,
+      recently_searched: 1,
+      total_count_limit: 1000,
+    });
+    expect(body.search).toBeUndefined();
+  });
+
+  it('keeps the normal search body for a typed term', async () => {
+    setStoredToken('token-1');
+    fetchMock.mockResolvedValueOnce(responseWith(200, '{"items":[]}'));
+
+    const client = createApiClientHmis(BASE_URL);
+
+    await client.searchClients({ search: 'qa' });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE_URL}/api1/clients/long`);
+
+    const body = JSON.parse(init.body as string);
+    expect(body.search).toBe('qa');
+    expect(body.recently_searched).toBeUndefined();
+  });
+});

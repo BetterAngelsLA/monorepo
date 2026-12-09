@@ -89,6 +89,7 @@ export type THmisClientUpdateInput = {
   firstName?: string | null;
   lastName?: string | null;
   alias?: string | null;
+  hasPhoto?: boolean;
   birthDate?: string | null;
   dobQuality?: HmisDobQualityEnum | null;
   nameQuality?: HmisNameQualityEnum | null;
@@ -115,6 +116,7 @@ export type THmisClientProfile = {
   firstName?: string | null;
   lastName?: string | null;
   alias?: string | null;
+  hasPhoto?: boolean;
   birthDate?: string | null;
   dobQuality?: HmisDobQualityEnum | null;
   nameQuality?: HmisNameQualityEnum | null;

@@ -58,6 +58,7 @@ export const CLIENT_SEARCH_FIELDS_DEFAULT = [
   'first_name',
   'fullName',
   'id',
+  'image',
   'last_name',
   'name_suffix',
   'unique_identifier',
@@ -65,7 +66,7 @@ export const CLIENT_SEARCH_FIELDS_DEFAULT = [
 
 export const DEFAULT_SEARCH_PAYLOAD = {
   page: 1,
-  per_page: 50, // pagination not implemented, so setting this high
+  per_page: 25,
   sort: '-last_updated',
 } as const;
 
@@ -80,6 +81,7 @@ export const DEFAULT_SEARCH_PAYLOAD = {
  */
 export const CLIENT_DETAIL_FIELDS_DEFAULT = [
   'id',
+  'image',
   'personal_id',
   'unique_identifier',
   'alias',

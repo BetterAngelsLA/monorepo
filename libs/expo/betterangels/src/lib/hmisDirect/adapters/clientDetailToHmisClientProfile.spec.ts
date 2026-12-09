@@ -11,6 +11,7 @@ describe('clientDetailToHmisClientProfile', () => {
       birth_date: '2001-01-01',
       dob_quality: 1,
       name_quality: 1,
+      image: 1,
       screenValues: {
         age: 24,
         gender: [0, 3],
@@ -30,6 +31,7 @@ describe('clientDetailToHmisClientProfile', () => {
       firstName: 'John',
       lastName: 'Smith',
       birthDate: '2001-01-01',
+      hasPhoto: true,
       // Clarity ordinals are converted to the names the display maps key on.
       nameQuality: 'FULL',
       dobQuality: 'FULL',
