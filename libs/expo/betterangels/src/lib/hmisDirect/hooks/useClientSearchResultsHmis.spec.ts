@@ -25,7 +25,9 @@ describe('useClientSearchResultsHmis', () => {
       isSuccess: true,
     };
 
-    const { result } = await renderHook(() => useClientSearchResultsHmis('qastage'));
+    const { result } = await renderHook(() =>
+      useClientSearchResultsHmis('qastage'),
+    );
 
     expect(result.current.clients).toHaveLength(1);
     expect(result.current.clients[0].id).toBe('479');
@@ -33,19 +35,17 @@ describe('useClientSearchResultsHmis', () => {
     expect(result.current.isEmpty).toBe(false);
   });
 
-  it('is not empty before the user has searched', async () => {
-    // The search is disabled under two characters: no answer yet, so the
-    // screen must not claim there are no clients.
+  it('is not empty while the default list is loading', async () => {
     mocks.query = {
       data: undefined,
-      isFetching: false,
+      isFetching: true,
       isError: false,
       isSuccess: false,
     };
 
-    const { result } = await renderHook(() => useClientSearchResultsHmis('q'));
+    const { result } = await renderHook(() => useClientSearchResultsHmis(''));
 
-    expect(result.current.hasSearched).toBe(false);
+    expect(result.current.hasSearched).toBe(true);
     expect(result.current.isEmpty).toBe(false);
   });
 
@@ -57,7 +57,9 @@ describe('useClientSearchResultsHmis', () => {
       isSuccess: true,
     };
 
-    const { result } = await renderHook(() => useClientSearchResultsHmis('nobody'));
+    const { result } = await renderHook(() =>
+      useClientSearchResultsHmis('nobody'),
+    );
 
     expect(result.current.isEmpty).toBe(true);
   });

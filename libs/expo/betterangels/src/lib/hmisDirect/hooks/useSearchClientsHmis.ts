@@ -6,6 +6,7 @@ import {
   type HmisDirectRequestDebugInfo,
   HMIS_QUERY_STALE_TIME_MS,
 } from '../api';
+import { clientSearchTermHmis } from './clientSearchTermHmis';
 import { useHmisApiClient } from './useHmisApiClient';
 
 const SEARCH_DEBOUNCE_MS = 200;
@@ -19,7 +20,8 @@ export const getSearchClientsHmisDirectQueryKey = (
  * Search clients directly against HMIS (Clarity `/api1/clients/long`).
  *
  * - Debounces the search term (200 ms).
- * - Disabled until the term is at least 2 characters.
+ * - Loads Clarity's recently-searched client list when the term is empty or
+ *   one character, matching the Clarity clients landing page.
  * - Picks the HMIS host from the BA backend the app is actually talking to
  *   (`useApiConfig().apiUrl`) — local and dev backends authenticate against
  *   the sandbox HMIS, only the prod backend uses LA Clarity. This matches the
@@ -34,14 +36,16 @@ export const getSearchClientsHmisDirectQueryKey = (
 export function useSearchClientsHmis(search: string) {
   const { apiClient: apiClientHmis, baseUrl } = useHmisApiClient();
   const debouncedSearch = useDebounce(search.trim(), SEARCH_DEBOUNCE_MS);
+  const effectiveSearch = clientSearchTermHmis(debouncedSearch);
 
   const query = useQuery({
-    queryKey: getSearchClientsHmisDirectQueryKey(baseUrl, debouncedSearch),
+    queryKey: getSearchClientsHmisDirectQueryKey(baseUrl, effectiveSearch),
     queryFn: () =>
       apiClientHmis.searchClients({
-        search: debouncedSearch,
+        search: effectiveSearch,
+        recentlySearched: effectiveSearch === '',
       }),
-    enabled: debouncedSearch.length > 1,
+    enabled: true,
     // Default retry (3x, ~7s backoff) only delays what are deterministic
     // failures here — a missing/expired HMIS session or Clarity's CSRF guard —
     // and sends repeat failed POSTs to Clarity. To retry, pull-to-refresh or

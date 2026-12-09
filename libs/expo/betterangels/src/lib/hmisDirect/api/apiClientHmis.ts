@@ -137,13 +137,29 @@ class ApiClient {
   searchClients(
     payload: SearchClientsPayloadHmisDirect,
   ): Promise<HmisDirectRequestResult<SearchClientsResponseHmisDirect>> {
-    const { fields = CLIENT_SEARCH_FIELDS_DEFAULT, ...rest } = payload;
+    const {
+      fields = CLIENT_SEARCH_FIELDS_DEFAULT,
+      recentlySearched = false,
+      search,
+      ...rest
+    } = payload;
+    const basePayload = recentlySearched
+      ? {
+          page: 1,
+          per_page: DEFAULT_SEARCH_PAYLOAD.per_page,
+          recently_searched: 1,
+          total_count_limit: 1000,
+        }
+      : DEFAULT_SEARCH_PAYLOAD;
 
     return this.transport.mutate<SearchClientsResponseHmisDirect>(
-      HMIS_DIRECT_CLIENTS_LONG_PATH,
+      recentlySearched
+        ? `${HMIS_DIRECT_CLIENTS_LONG_PATH}?with_links=0`
+        : HMIS_DIRECT_CLIENTS_LONG_PATH,
       {
-        ...DEFAULT_SEARCH_PAYLOAD,
+        ...basePayload,
         ...rest,
+        ...(recentlySearched ? {} : { search }),
         fields: fields.join(','),
         as_array: '1',
       },

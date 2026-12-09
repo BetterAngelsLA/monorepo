@@ -53,7 +53,6 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
     isFetching,
     isError,
     isRefetching,
-    isSuccess,
     refetch,
   } = useClientSearchResultsHmis(search);
 
@@ -69,8 +68,6 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
     },
     [router],
   );
-
-  const hasSearched = isFetching || isSuccess || isError;
 
   return (
     <View style={styles.container} testID="hmis-direct-clients-screen">
@@ -93,52 +90,42 @@ export function ClientsScreenHmis({ Logo }: { Logo: ElementType }) {
 
         <DebugRow debugInfo={debugInfo} label="client search debug info" />
 
-        {!hasSearched && (
-          <View style={styles.searchHint}>
-            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-              Type at least 2 characters to search HMIS clients.
-            </TextRegular>
-          </View>
-        )}
-
-        {hasSearched && (
-          <FocusedInfiniteList
-            modelName="client"
-            data={clients}
-            keyExtractor={(client) => client.id}
-            scrollResetKey={search.trim()}
-            totalItems={data?._meta?.total_count ?? clients.length}
-            renderResultsHeader={clients.length > 0 ? undefined : null}
-            renderItem={(client) => (
-              <ClientCardHmis
-                client={client}
-                onPress={() => handleClientPress(client.id)}
+        <FocusedInfiniteList
+          modelName="client"
+          data={clients}
+          keyExtractor={(client) => client.id}
+          scrollResetKey={search.trim()}
+          totalItems={data?._meta?.total_count ?? clients.length}
+          renderResultsHeader={clients.length > 0 ? undefined : null}
+          renderItem={(client) => (
+            <ClientCardHmis
+              client={client}
+              onPress={() => handleClientPress(client.id)}
+            />
+          )}
+          loading={isFetching}
+          error={isError}
+          errorTitle={SEARCH_ERROR_TITLE}
+          errorMessage={errorMessage}
+          ErrorViewComponent={
+            isAuthError ? (
+              <ClientsScreenHmisError
+                title={SEARCH_ERROR_TITLE}
+                bodyText={errorMessage}
+                onLogInAgain={signOut}
               />
-            )}
-            loading={isFetching}
-            error={isError}
-            errorTitle={SEARCH_ERROR_TITLE}
-            errorMessage={errorMessage}
-            ErrorViewComponent={
-              isAuthError ? (
-                <ClientsScreenHmisError
-                  title={SEARCH_ERROR_TITLE}
-                  bodyText={errorMessage}
-                  onLogInAgain={signOut}
-                />
-              ) : null
-            }
-            refreshing={isRefetching}
-            onRefresh={refetch}
-            hasMore={false}
-            ListEmptyComponent={
-              <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
-                No clients found.
-              </TextRegular>
-            }
-            style={{ paddingHorizontal: pagePaddingHorizontal }}
-          />
-        )}
+            ) : null
+          }
+          refreshing={isRefetching}
+          onRefresh={refetch}
+          hasMore={false}
+          ListEmptyComponent={
+            <TextRegular size="sm" color={Colors.NEUTRAL_DARK}>
+              No clients found.
+            </TextRegular>
+          }
+          style={{ paddingHorizontal: pagePaddingHorizontal }}
+        />
       </View>
     </View>
   );
@@ -152,8 +139,5 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     marginTop: Spacings.sm,
-  },
-  searchHint: {
-    paddingHorizontal: pagePaddingHorizontal,
   },
 });

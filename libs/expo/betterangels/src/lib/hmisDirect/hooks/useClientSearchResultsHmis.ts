@@ -6,16 +6,16 @@ import { useSearchClientsHmis } from './useSearchClientsHmis';
  * Clarity client search, mapped to the card type the list renders.
  *
  * Both the clients screen and the note client picker show the same list, so the
- * mapping and the "has the user searched yet" rule live here rather than in
- * each screen. The search is disabled under two characters, so an empty result
- * before then is not an answer — say nothing rather than "no clients found".
+ * mapping lives here rather than in each screen. An empty search is Clarity's
+ * default client list, so loading is now an answer state rather than a
+ * "wait until the user searches" state.
  */
 export function useClientSearchResultsHmis(search: string) {
   const query = useSearchClientsHmis(search);
 
   const clients = useMemo(
     () => (query.data?.items ?? []).map(clientSearchItemToHmisClientProfile),
-    [query.data]
+    [query.data],
   );
 
   return {

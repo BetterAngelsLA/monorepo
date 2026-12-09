@@ -4,6 +4,8 @@ export type HmisDirectBaseUrlKey = keyof typeof HMIS_DIRECT_BASE_URLS;
 
 export interface SearchClientsPayloadHmisDirect {
   search: string;
+  /** Clarity's landing list: recently searched clients, no search term. */
+  recentlySearched?: boolean;
   expand?: string;
   page?: number;
   per_page?: number | string;
