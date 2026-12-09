@@ -287,6 +287,11 @@ marker tables, and drops any matching `ALTER DEFAULT PRIVILEGES` in the schema. 
 not create one, and do not add a default ACL, because the migration is the only place the
 grant is written.
 
+`0005` runs once and re-asserts nothing afterwards, so a grant or default privilege added
+later is not taken back by anything. Its ops notes carry the check — the role must hold no
+privilege on the three marker tables, and `pg_default_acl` must name it nowhere in this
+schema. Run it after a release.
+
 ---
 
 ## Not done yet

@@ -499,6 +499,30 @@ def test_deleting_a_note_emits_a_marker() -> None:
 
 
 @pytest.mark.django_db
+def test_deleting_a_note_marks_the_task_it_cascaded_away() -> None:
+    """``Task.note`` is ``CASCADE``, so the task is deleted with its note and still needs a
+    marker — the row is gone, and that absence is what the marker arm keys on."""
+    org = baker.make(Organization)
+    client = baker.make(ClientProfile, first_name="Dale")
+    note = baker.make(Note, client_profile=client, organization=org)
+    task = baker.make(Task, client_profile=client, note=note, summary="Follow up")
+    task_pk = task.pk
+
+    note.delete()
+
+    assert Task.objects.filter(pk=task_pk).exists() is False
+
+    (marker,) = [row for row in marker_rows() if row["source_table"] == "public.tasks_task"]
+    assert marker["source_id"] == task_pk
+
+    (row,) = rows_of("client_task")
+    assert row["task_id"] == task_pk
+    assert row["is_deleted"] is True
+    assert row["client_id"] is None
+    assert row["task_cursor_ts"] == marker["deleted_at"]
+
+
+@pytest.mark.django_db
 def test_deleting_a_client_marks_the_referral_it_unlinks() -> None:
     """``Referral.client_profile`` is ``SET NULL``: the referral survives the delete, so only
     the scope trigger says it left the view."""

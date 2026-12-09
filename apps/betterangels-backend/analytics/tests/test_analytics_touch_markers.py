@@ -44,6 +44,11 @@ def test_reassigning_a_child_touches_both_clients() -> None:
     second = baker.make(ClientProfile, first_name="Grace")
     task = baker.make(Task, client_profile=first, summary="Follow up")
 
+    # Clear the INSERT's touch so the set below is attributable to the move alone — with
+    # that row still present, a NEW-only update branch would pass this test too.
+    with connection.cursor() as cursor:
+        cursor.execute("DELETE FROM analytics.client_profile_touch")
+
     task.client_profile = second
     task.save()
 

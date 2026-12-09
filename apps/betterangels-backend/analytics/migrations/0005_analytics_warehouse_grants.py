@@ -27,14 +27,28 @@ The steps that cannot be in a migration, because they are per-environment:
 
 1. ``CREATE ROLE posthog WITH LOGIN PASSWORD '<secret>' NOSUPERUSER NOCREATEDB
    NOCREATEROLE NOINHERIT;`` — secret from the secret manager, never from git. Create it
-   *before* ``migrate``: a role created afterwards is never granted, because this migration
-   has already been recorded. Rotation is ``ALTER ROLE posthog PASSWORD '<secret>'``.
+   *before* ``migrate``: a role created afterwards gets neither the grant nor the revoke,
+   because this migration has already been recorded. Rotation is
+   ``ALTER ROLE posthog PASSWORD '<secret>'``.
 2. Connectivity: a ``pg_hba`` entry, TLS (sources created after 2026-02-18 require it), and
    PostHog's egress addresses allowed. Private ranges are unreachable — an SSH tunnel is the
    answer if the database is not public.
 3. In the PostHog source, select only the eight views. The grant is the real boundary; the
    source's table list is a second, weaker one.
 4. Per-view primary key, ``*_cursor_ts`` as the sync field, a 1h lookback, a billing limit.
+5. Verify the boundary after ``migrate``. This migration runs once and nothing re-asserts
+   it, so a grant or a default privilege added later is never taken back. The first query
+   must return ``false`` in every row, the second no rows at all::
+
+       SELECT t, has_table_privilege(
+                  'posthog', 'analytics.' || t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE'
+              ) AS any_privilege
+       FROM unnest(ARRAY['delete_marker', 'client_profile_touch', 'note_touch']) AS t;
+
+       SELECT d.defaclobjtype, d.defaclacl
+       FROM pg_default_acl d
+       JOIN pg_namespace n ON n.oid = d.defaclnamespace
+       WHERE n.nspname = 'analytics' AND d.defaclacl::text LIKE '%posthog=%';
 
 Reverse revokes what the forward granted. It cannot restore a hand-run grant it never
 knew about — including SELECT on the marker tables, which the forward direction removes.
