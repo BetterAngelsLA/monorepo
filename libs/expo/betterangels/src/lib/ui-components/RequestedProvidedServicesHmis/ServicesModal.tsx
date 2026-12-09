@@ -43,7 +43,7 @@ type ApiCategory =
 type ApiService = NonNullable<ApiCategory['services']>[number];
 
 type TItem = { id: string; label: string };
-type TCategory = { title: string; items: TItem[] };
+type TCategory = { id: string; title: string; items: TItem[] };
 
 interface IServicesModalProps {
   selectedServices: SelectedService[];
@@ -85,6 +85,7 @@ export default function ServicesModal(props: IServicesModalProps) {
         sortCategories(categories),
         rmap(
           (cat: ApiCategory): TCategory => ({
+            id: cat.id,
             title: cat.name,
             items: pipe(
               sortServices((cat.services ?? []) as ApiService[]),
@@ -299,7 +300,7 @@ export default function ServicesModal(props: IServicesModalProps) {
           {hasResults ? (
             filteredServices.map((category) =>
               category.items.length > 0 ? (
-                <View key={category.title}>
+                <View key={category.id}>
                   <TextBold mb="xs">{category.title}</TextBold>
                   {category.items.map((item, idx) => {
                     const entry = rfind(rows, (r) => r.service?.id === item.id);
