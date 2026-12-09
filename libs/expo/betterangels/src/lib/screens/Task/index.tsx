@@ -7,11 +7,13 @@ import { StyleSheet, View } from 'react-native';
 import { TaskStatusUpdateSource } from '../../analytics';
 import { MainScrollContainer, TaskStatusBtn } from '../../ui-components';
 import { useUser } from '../../hooks';
+import { useHmisClients } from '../../hmisDirect/hooks';
 
 import { useQuery } from '@apollo/client/react';
 import TaskAssignee from './TaskAssignee';
 import TaskBody from './TaskBody';
 import TaskClient from './TaskClient';
+import { TaskClientHmis } from './TaskClientHmis';
 import TaskCreatedBy from './TaskCreatedBy';
 import TaskHeader from './TaskHeader';
 import { ShareTaskButton } from './ShareTaskButton';
@@ -33,6 +35,15 @@ export default function Task({
   const { user } = useUser();
   const task = data?.task;
   const clientProfileId = task?.clientProfile?.id;
+  const clientHmisId = task?.clientHmisId;
+  const hmisClientIds = useMemo(
+    () => (clientHmisId ? [clientHmisId] : []),
+    [clientHmisId],
+  );
+  const hmisClientsById = useHmisClients(hmisClientIds);
+  const hmisClient = clientHmisId
+    ? hmisClientsById.get(clientHmisId)
+    : undefined;
 
   const taskId = task?.id;
 
@@ -85,13 +96,19 @@ export default function Task({
           The creator keeps a line of its own but at caption weight.
         */}
         <View style={styles.people}>
-          {task.clientProfile && (
+          {task.clientProfile ? (
             <TaskClient
               style={styles.person}
               clientProfile={task.clientProfile}
               onPress={handleClientPress}
             />
-          )}
+          ) : clientHmisId && hmisClient ? (
+            <TaskClientHmis
+              style={styles.person}
+              clientHmisId={clientHmisId}
+              client={hmisClient}
+            />
+          ) : null}
           {!!task.assignee && (
             <TaskAssignee style={styles.person} assignee={task.assignee} />
           )}
