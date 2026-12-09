@@ -10,8 +10,6 @@ import {
 import { nextPageHmis } from './paginationHmis';
 import { useHmisApiClient } from './useHmisApiClient';
 
-export { nextPageHmis } from './paginationHmis';
-
 export const getClientNotesHmisQueryKey = (baseUrl: string, id: string) =>
   [HMIS_QUERY_KEY_ROOT, 'clientNotes', baseUrl, id] as const;
 
