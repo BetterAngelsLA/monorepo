@@ -88,6 +88,7 @@ export function ProfilePhotoUploaderHmis({
         testID="hmis-profile-photo-uploader"
         onPress={handleAvatarPress}
         accessibilityRole="button"
+        accessibilityLabel="Profile photo"
         accessibilityHint={
           imageUrl ? 'view profile photo options' : 'update profile photo'
         }
