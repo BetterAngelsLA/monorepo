@@ -1,5 +1,5 @@
 import { ClockIcon } from '@monorepo/expo/shared/icons';
-import { Colors } from '@monorepo/expo/shared/static';
+import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { pagePaddingHorizontal } from '../../../../static';
 import { DebugRow } from '../../../../hmisDirect/components';
@@ -54,7 +54,10 @@ export function ClientHistoryViewHmis(props: TProps) {
             {...hmisEmptyHistoryCopy}
           />
         }
-        style={{ paddingHorizontal: pagePaddingHorizontal }}
+        style={{
+          paddingHorizontal: pagePaddingHorizontal,
+          paddingTop: Spacings.sm,
+        }}
       />
     </>
   );

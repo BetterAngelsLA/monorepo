@@ -101,6 +101,27 @@ describe('ProgramDetailModalHmis', () => {
     expect(onUnenroll).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the staff already returned with the enrollment', async () => {
+    const view = await render(
+      <ProgramDetailModalHmis
+        clientHmisId="client-1"
+        item={{
+          ...activeItem,
+          user: { first_name: 'Mike', last_name: 'Feldberg' },
+          referralNotDeleted: {
+            user: { first_name: 'Paul', last_name: 'Vecchio' },
+          },
+        }}
+        onUnenroll={vi.fn()}
+      />,
+    );
+
+    expect(view.getByText('Enrolled by')).toBeTruthy();
+    expect(view.getByText('Mike Feldberg')).toBeTruthy();
+    expect(view.getByText('Referred by')).toBeTruthy();
+    expect(view.getByText('Paul Vecchio')).toBeTruthy();
+  });
+
   it('hides the unenroll action after the program has exited', async () => {
     const view = await render(
       <ProgramDetailModalHmis

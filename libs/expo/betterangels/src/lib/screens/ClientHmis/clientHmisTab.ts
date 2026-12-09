@@ -31,8 +31,8 @@ const CLIENT_HMIS_TAB_CONFIG: readonly {
   { tab: ClientViewTabEnum.Interactions, label: 'Notes' },
   { tab: ClientViewTabEnum.Locations, label: 'Locations' },
   { tab: ClientViewTabEnum.Tasks, label: 'Tasks' },
-  { tab: ClientHmisTabEnum.History, label: 'History' },
   { tab: ClientHmisTabEnum.Programs, label: 'Programs' },
+  { tab: ClientHmisTabEnum.History, label: 'History' },
 ];
 
 export const CLIENT_HMIS_TABS: TClientHmisTab[] = CLIENT_HMIS_TAB_CONFIG.map(
@@ -46,7 +46,6 @@ export const CLIENT_HMIS_TAB_LABELS = CLIENT_HMIS_TAB_CONFIG.reduce(
 
 export function isClientHmisTab(value: unknown): value is TClientHmisTab {
   return (
-    typeof value === 'string' &&
-    (CLIENT_HMIS_TABS as string[]).includes(value)
+    typeof value === 'string' && (CLIENT_HMIS_TABS as string[]).includes(value)
   );
 }

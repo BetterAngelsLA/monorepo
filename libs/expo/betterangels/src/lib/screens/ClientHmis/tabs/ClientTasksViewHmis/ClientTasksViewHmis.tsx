@@ -144,6 +144,18 @@ export function ClientTasksViewHmis(props: TProps) {
     throw new Error('Something went wrong. Please try again.');
   }
 
+  // Task reads are organization-scoped. Without an active organization the
+  // query would be unscoped, so render an idle state instead of mounting it.
+  if (!activeOrgId) {
+    return (
+      <View style={styles.container}>
+        <TextRegular size="sm">
+          Select an HMIS organization to view its tasks.
+        </TextRegular>
+      </View>
+    );
+  }
+
   function openTaskForm() {
     showModalScreen({
       presentation: 'fullScreenModal',
@@ -158,6 +170,9 @@ export function ClientTasksViewHmis(props: TProps) {
     search,
     ...toModelFilterValues(currentFilters),
     clientHmisIds: client.hmisId ? [client.hmisId] : undefined,
+    // HMIS tasks belong to the active HMIS organization; the organization is
+    // switched globally, not inside this client's task filters.
+    organizations: activeOrgId ? [activeOrgId] : undefined,
   });
 
   return (
@@ -180,7 +195,7 @@ export function ClientTasksViewHmis(props: TProps) {
         key={filtersKey}
         selected={currentFilters}
         onChange={onFilterChange}
-        filters={['teamIds', 'taskStatus', 'authors', 'organizations']}
+        filters={['teamIds', 'taskStatus', 'authors']}
       />
 
       <TaskList

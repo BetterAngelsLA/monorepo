@@ -12,6 +12,7 @@ import { pagePaddingHorizontal } from '../../../../static';
 import { FocusedInfiniteList } from '../../../../ui-components/InfiniteList/FocusedInfiniteList';
 import { NoteCardHmis } from '../../../../ui-components';
 import { HmisEmptyState } from '../../HmisEmptyState';
+import { useHmisLinkageMapHmis } from './useHmisLinkageMapHmis';
 import { getHmisEmptyInteractionsCopy } from '../../hmisEmptyCopy';
 
 const NOTES_ERROR_TITLE = 'HMIS notes failed';
@@ -52,8 +53,22 @@ export function ClientInteractionsViewHmis(props: TProps) {
         title: note.title ?? null,
         date: note.date ?? null,
         bodyText: stripHtml(note.note),
+        createdBy: note.user
+          ? {
+              firstName: note.user.first_name,
+              lastName: note.user.last_name,
+            }
+          : null,
+        organization: note.agency ? { name: note.agency.name } : null,
       })),
     [notes],
+  );
+
+  const noteIds = useMemo(() => items.map((item) => item.id), [items]);
+
+  const { linkagesById, refresh: refreshLinkages } = useHmisLinkageMapHmis(
+    clientHmisId,
+    noteIds,
   );
 
   const handleAddNote = useCallback(() => {
@@ -73,21 +88,29 @@ export function ClientInteractionsViewHmis(props: TProps) {
       data={items}
       keyExtractor={(item) => item.id}
       renderResultsHeader={null}
-      renderItem={(item) => (
-        <NoteCardHmis
-          hmisNote={item}
-          onPress={() => {
-            if (!clientHmisId) {
-              return;
-            }
+      renderItem={(item) => {
+        const linkage = linkagesById.get(item.id);
 
-            router.navigate({
-              pathname: '/notes-hmis/[id]',
-              params: { id: item.id, clientHmisId },
-            });
-          }}
-        />
-      )}
+        return (
+          <NoteCardHmis
+            hmisNote={{
+              ...item,
+              providedServices: linkage?.providedServices,
+              requestedServices: linkage?.requestedServices,
+            }}
+            onPress={() => {
+              if (!clientHmisId) {
+                return;
+              }
+
+              router.navigate({
+                pathname: '/notes-hmis/[id]',
+                params: { id: item.id, clientHmisId },
+              });
+            }}
+          />
+        );
+      }}
       // The first page's spinner belongs to the list, not to the footer: a
       // footer spinner during the initial load would render an empty list first.
       loading={isFetching && !isFetchingNextPage}
@@ -97,7 +120,7 @@ export function ClientInteractionsViewHmis(props: TProps) {
       errorMessage={error instanceof Error ? error.message : undefined}
       refreshing={isRefetching}
       onRefresh={() => {
-        void refetch();
+        void refetch().finally(() => refreshLinkages());
       }}
       hasMore={hasMore}
       loadMore={loadMore}

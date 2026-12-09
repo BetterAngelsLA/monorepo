@@ -57,6 +57,10 @@ class HmisNoteServiceRequest(BaseModel):
 
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="hmis_note_service_requests")
     note_hmis_id = models.CharField(max_length=50, db_index=True)
+    # The client the note belongs to, so the bulk read can scope services the
+    # same way it scopes locations and tasks. A note id alone is Clarity-wide
+    # and must not be a cross-client read capability.
+    client_hmis_id = models.CharField(max_length=50, blank=True, db_index=True)
     service_request = models.ForeignKey(ServiceRequest, on_delete=models.CASCADE, related_name="hmis_note_links")
     service_request_type = TextChoicesField(choices_enum=ServiceRequestTypeEnum)
 

@@ -8,13 +8,30 @@ import {
   PROVIDER_GOOGLE,
   ReplayMask,
 } from '@monorepo/expo/shared/ui-components';
-import { NoteSummaryQuery } from './__generated__/NoteSummary.generated';
+type TNoteLocation = {
+  location?: {
+    point?: number[] | null;
+    address?: {
+      street?: string | null;
+      city?: string | null;
+      state?: string | null;
+      zipCode?: string | null;
+      formattedAddress?: string | null;
+    } | null;
+  } | null;
+};
 
 export default function NoteLocation({
   note,
 }: {
-  note: NoteSummaryQuery['note'] | undefined;
+  note: TNoteLocation | undefined;
 }) {
+  const point = note?.location?.point;
+
+  if (!point) {
+    return null;
+  }
+
   return (
     <View>
       <TextBold mb="xs" size="sm">
@@ -28,16 +45,16 @@ export default function NoteLocation({
           region={{
             longitudeDelta: 0.005,
             latitudeDelta: 0.005,
-            latitude: note?.location?.point[1],
-            longitude: note?.location?.point[0],
+            latitude: point[1],
+            longitude: point[0],
           }}
           style={styles.map}
           userInterfaceStyle="light"
         >
           <Marker
             coordinate={{
-              latitude: note?.location?.point[1],
-              longitude: note?.location?.point[0],
+              latitude: point[1],
+              longitude: point[0],
             }}
           >
             <LocationPinIcon size="2xl" />

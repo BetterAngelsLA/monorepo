@@ -29,6 +29,10 @@ vi.mock('../../hooks', () => ({
   useUser: () => ({ user: { isHmisUser: false } }),
 }));
 
+vi.mock('../../hmisDirect/hooks', () => ({
+  useHmisClients: () => new Map(),
+}));
+
 vi.mock('../../state', () => ({
   useUserTeamPreference: () => [undefined],
 }));

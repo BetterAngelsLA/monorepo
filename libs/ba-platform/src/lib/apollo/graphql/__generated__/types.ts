@@ -1144,6 +1144,7 @@ export type HmisNoteLinkInput = {
 export type HmisNoteLinkagesType = {
   __typename: 'HmisNoteLinkagesType';
   location?: Maybe<LocationType>;
+  noteHmisId: Scalars['String']['output'];
   providedServices: Array<ServiceRequestType>;
   requestedServices: Array<ServiceRequestType>;
   tasks: Array<TaskType>;
@@ -2414,6 +2415,7 @@ export type Query = {
   densityScale?: Maybe<DensityScaleType>;
   featureControls: FeatureControlData;
   hmisNoteLinkages: HmisNoteLinkagesType;
+  hmisNoteLinkagesBulk: Array<HmisNoteLinkagesType>;
   hmisNoteLocations: Array<HmisNoteLocationType>;
   hmisNoteLocationsCount: Scalars['Int']['output'];
   hmisProfile: HmisProfileType;
@@ -2542,6 +2544,12 @@ export type QueryDensityScaleArgs = {
 export type QueryHmisNoteLinkagesArgs = {
   clientHmisId: Scalars['String']['input'];
   noteHmisId: Scalars['String']['input'];
+};
+
+
+export type QueryHmisNoteLinkagesBulkArgs = {
+  clientHmisId: Scalars['String']['input'];
+  noteHmisIds: Array<Scalars['String']['input']>;
 };
 
 
@@ -2899,6 +2907,7 @@ export enum RelationshipTypeEnum {
 }
 
 export type RemoveHmisNoteServiceRequestInput = {
+  clientHmisId?: InputMaybe<Scalars['String']['input']>;
   noteHmisId: Scalars['String']['input'];
   serviceRequestId: Scalars['ID']['input'];
 };

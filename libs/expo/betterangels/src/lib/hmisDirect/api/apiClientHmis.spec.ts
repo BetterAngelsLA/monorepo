@@ -485,3 +485,42 @@ describe('ApiClient.deleteClientFile', () => {
     expect((init as RequestInit).method).toBe('DELETE');
   });
 });
+
+describe('ApiClient note author expansion', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.hmisToken = 'token-1';
+  });
+
+  it('asks the note read to expand the author and agency', async () => {
+    setStoredToken('token-1');
+    fetchMock.mockResolvedValueOnce(responseWith(200, '{"id":709}'));
+
+    const client = createApiClientHmis(BASE_URL);
+
+    await client.getClientNote('1', '709');
+
+    const [url] = fetchMock.mock.calls[0];
+    expect(url).toContain('/api1/clients/1/client-notes/709?');
+    expect(url).toContain('expand=user%2Cagency%2Cclient');
+    expect(url).toContain('user.first_name');
+    expect(url).toContain('user.last_name');
+    expect(url).toContain('agency.name');
+    expect(url).toContain('client.first_name');
+  });
+
+  it('asks the notes list for the same author fields', async () => {
+    setStoredToken('token-1');
+    fetchMock.mockResolvedValueOnce(responseWith(200, '{"items":[]}'));
+
+    const client = createApiClientHmis(BASE_URL);
+
+    await client.getClientNotes('1');
+
+    const [url] = fetchMock.mock.calls[0];
+    expect(url).toContain('/api1/clients/1/client-notes?');
+    expect(url).toContain('expand=user%2Cagency');
+    expect(url).toContain('user.first_name');
+  });
+});

@@ -51,7 +51,7 @@ const seedCsrfToken = async (baseUrl: string): Promise<string | null> => {
  * pays for `csrf-cookie`, which is what every write used to do.
  */
 export const readCsrfToken = async (
-  baseUrl: string
+  baseUrl: string,
 ): Promise<string | null> => {
   try {
     return (await readStoredToken(baseUrl)) ?? (await seedCsrfToken(baseUrl));
@@ -65,7 +65,7 @@ export const readCsrfToken = async (
  * the token Clarity just rejected would only replay the write.
  */
 export const refreshCsrfToken = async (
-  baseUrl: string
+  baseUrl: string,
 ): Promise<string | null> => {
   try {
     return await seedCsrfToken(baseUrl);
