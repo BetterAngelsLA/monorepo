@@ -8,11 +8,17 @@ def backfill_client_hmis_id(apps, schema_editor):
 
     for link in ServiceLink.objects.filter(client_hmis_id=""):
         client_id = (
-            LocationLink.objects.filter(note_hmis_id=link.note_hmis_id)
+            LocationLink.objects.filter(
+                note_hmis_id=link.note_hmis_id,
+                organization_id=link.organization_id,
+            )
             .values_list("client_hmis_id", flat=True)
             .first()
         ) or (
-            Task.objects.filter(hmis_note_hmis_id=link.note_hmis_id)
+            Task.objects.filter(
+                hmis_note_hmis_id=link.note_hmis_id,
+                organization_id=link.organization_id,
+            )
             .exclude(client_hmis_id="")
             .values_list("client_hmis_id", flat=True)
             .first()

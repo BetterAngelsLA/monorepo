@@ -10,6 +10,7 @@ import {
   captureAnalytics,
 } from '../../analytics';
 import { useUser } from '../../hooks';
+import { useHmisClients } from '../../hmisDirect/hooks';
 import { useUserTeamPreference } from '../../state';
 import { pagePaddingHorizontal } from '../../static';
 import {
@@ -41,6 +42,13 @@ export default function Tasks({ arrivedFrom = '/tasks' }: TProps) {
   const [filtersKey, setFiltersKey] = useState(0); // used to trigger remount
   const [sortDirection, setSortDirection] =
     useState<TSortDirection>('newestFirst');
+  const [tasks, setTasks] = useState<TaskType[]>([]);
+  const hmisClientIds = useMemo(
+    () =>
+      tasks.map((task) => task.clientHmisId).filter((id): id is string => !!id),
+    [tasks],
+  );
+  const hmisClientsById = useHmisClients(hmisClientIds);
 
   const taskOrder = useMemo(() => getTaskOrder(sortDirection), [sortDirection]);
 
@@ -81,6 +89,11 @@ export default function Tasks({ arrivedFrom = '/tasks' }: TProps) {
       task.clientHmisId ? (
         <TaskCardHmis
           task={task}
+          client={
+            task.clientHmisId
+              ? hmisClientsById.get(task.clientHmisId)
+              : undefined
+          }
           onPress={handleTaskPress}
           onClientPress={handleClientPress}
         />
@@ -91,7 +104,7 @@ export default function Tasks({ arrivedFrom = '/tasks' }: TProps) {
           onClientPress={handleClientPress}
         />
       ),
-    [handleTaskPress, handleClientPress],
+    [handleTaskPress, handleClientPress, hmisClientsById],
   );
 
   function onFilterChange(selectedFilters: TModelFilters) {
@@ -143,6 +156,7 @@ export default function Tasks({ arrivedFrom = '/tasks' }: TProps) {
 
       <TaskList
         filters={serverFilters}
+        onItemsChange={setTasks}
         order={taskOrder}
         renderItem={renderTaskItem}
         renderHeader={(visible, total) => (
