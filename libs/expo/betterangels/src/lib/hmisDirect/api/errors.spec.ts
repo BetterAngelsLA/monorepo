@@ -21,7 +21,11 @@ const debugInfo = (response: string) => ({
 });
 
 const retried = (response: string) => {
-  const error = new ErrorHmisDirect('CSRF token mismatch.', 403, debugInfo(response));
+  const error = new ErrorHmisDirect(
+    'CSRF token mismatch.',
+    403,
+    debugInfo(response),
+  );
   error.csrfRetried = true;
 
   return error;
@@ -31,8 +35,8 @@ describe('isAuthErrorHmisDirect', () => {
   it('treats a 401 as a dead session', () => {
     expect(
       isAuthErrorHmisDirect(
-        new ErrorHmisDirect('gone', 401, { ...debugInfo(''), status: 401 })
-      )
+        new ErrorHmisDirect('gone', 401, { ...debugInfo(''), status: 401 }),
+      ),
     ).toBe(true);
   });
 
@@ -42,9 +46,9 @@ describe('isAuthErrorHmisDirect', () => {
         new ErrorHmisDirect(
           'CSRF token mismatch.',
           403,
-          debugInfo('CSRF token mismatch.')
-        )
-      )
+          debugInfo('CSRF token mismatch.'),
+        ),
+      ),
     ).toBe(true);
   });
 
@@ -55,8 +59,12 @@ describe('isAuthErrorHmisDirect', () => {
   it('does not sign out on an ordinary permission 403', () => {
     expect(
       isAuthErrorHmisDirect(
-        new ErrorHmisDirect('Forbidden', 403, debugInfo('{"message":"forbidden"}'))
-      )
+        new ErrorHmisDirect(
+          'Forbidden',
+          403,
+          debugInfo('{"message":"forbidden"}'),
+        ),
+      ),
     ).toBe(false);
   });
 

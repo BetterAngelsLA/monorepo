@@ -64,7 +64,6 @@ export const CLIENT_SEARCH_FIELDS_DEFAULT = [
 ];
 
 export const DEFAULT_SEARCH_PAYLOAD = {
-  expand: 'userCreated,userUpdated',
   page: 1,
   per_page: 50, // pagination not implemented, so setting this high
   sort: '-last_updated',
@@ -175,6 +174,12 @@ export const CLIENT_NOTES_DEFAULT_QUERY = {
   page: '1',
   per_page: '50', // first page; `useInfiniteQuery` follows `_links.next`.
   sort: '-date',
+  // `ref_user` is only an id; the note endpoint returns the author object when
+  // asked to expand it and the name is a requested field.
+  expand: 'user,agency',
+  // Only what the cards render; the single-note read still asks for `*`.
+  fields:
+    'id,title,date,note,ref_user,agency.id,agency.name,user.id,user.first_name,user.last_name',
 } as const;
 
 /**

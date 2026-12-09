@@ -32,6 +32,11 @@ import {
   getClarityNoteBodyHmis,
 } from './ClarityNoteBodyHmis';
 import { PendingAttachBannerHmis } from './PendingAttachBannerHmis';
+import NoteByline from '../../Note/NoteByline';
+import NoteClient from '../../Note/NoteClient';
+import NoteLocation from '../../Note/NoteLocation';
+import NoteServices from '../../Note/NoteServices';
+import NoteTitle from '../../Note/NoteTitle';
 
 type TProps = {
   /** The client's Clarity id: every Clarity note call is addressed under it. */
@@ -166,7 +171,7 @@ export function NoteViewHmis(props: TProps) {
 
   const linkages = linkagesData?.hmisNoteLinkages;
   const noteBody = getClarityNoteBodyHmis(note?.note ?? '');
-  const street = linkages?.location?.address?.street;
+  const location = linkages?.location;
 
   return (
     <MainScrollContainer bg={Colors.NEUTRAL_EXTRA_LIGHT} ref={scrollRef}>
@@ -181,8 +186,43 @@ export function NoteViewHmis(props: TProps) {
           />
         )}
 
-        {!!note.title && <TextBold>{note.title}</TextBold>}
-        {!!note.date && <TextRegular size="sm">{note.date}</TextRegular>}
+        <NoteTitle
+          note={{
+            purpose: note.title,
+            interactedAt: note.date,
+          }}
+          showTime={false}
+        />
+        {!!note.client && (
+          <NoteClient
+            clientProfile={{
+              firstName: note.client.first_name,
+              lastName: note.client.last_name,
+              profilePhoto: null,
+            }}
+          />
+        )}
+        {!!note.user && (
+          <NoteByline
+            createdBy={{
+              firstName: note.user.first_name,
+              lastName: note.user.last_name,
+            }}
+            organization={note.agency ? { name: note.agency.name } : null}
+          />
+        )}
+
+        {!!location?.point && <NoteLocation note={{ location }} />}
+
+        {(!!linkages?.providedServices?.length ||
+          !!linkages?.requestedServices?.length) && (
+          <NoteServices
+            note={{
+              providedServices: linkages?.providedServices ?? [],
+              requestedServices: linkages?.requestedServices ?? [],
+            }}
+          />
+        )}
 
         {noteBody.hasContent && (
           <View>
@@ -193,35 +233,6 @@ export function NoteViewHmis(props: TProps) {
                 hasContent={noteBody.hasContent}
               />
             </View>
-          </View>
-        )}
-
-        {!!street && (
-          <View>
-            <TextBold mb="xs">Location</TextBold>
-            <TextRegular selectable>{street}</TextRegular>
-          </View>
-        )}
-
-        {!!linkages?.providedServices?.length && (
-          <View>
-            <TextBold mb="xs">Provided services</TextBold>
-            {linkages.providedServices.map((service) => (
-              <TextRegular key={service.id} size="sm">
-                {service.service?.label}
-              </TextRegular>
-            ))}
-          </View>
-        )}
-
-        {!!linkages?.requestedServices?.length && (
-          <View>
-            <TextBold mb="xs">Requested services</TextBold>
-            {linkages.requestedServices.map((service) => (
-              <TextRegular key={service.id} size="sm">
-                {service.service?.label}
-              </TextRegular>
-            ))}
           </View>
         )}
 
@@ -246,7 +257,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacings.xs,
     paddingHorizontal: Spacings.sm,
     paddingVertical: Spacings.md,
-    gap: Spacings.md,
+    gap: Spacings.sm,
     borderRadius: Radiuses.xs,
     borderColor: Colors.NEUTRAL_LIGHT,
     borderWidth: 1,

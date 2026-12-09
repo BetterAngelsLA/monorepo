@@ -150,6 +150,15 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 export function ProgramDetailModalHmis(props: TProps) {
   const { clientHmisId, item, onUnenroll } = props;
   const { end_date, program, start_date } = item;
+  const enrolledBy = [item.user?.first_name, item.user?.last_name]
+    .filter(Boolean)
+    .join(' ');
+  const referredBy = [
+    item.referralNotDeleted?.user?.first_name,
+    item.referralNotDeleted?.user?.last_name,
+  ]
+    .filter(Boolean)
+    .join(' ');
   const {
     data: enrollmentData,
     isLoading: loadingAnswers,
@@ -188,6 +197,17 @@ export function ProgramDetailModalHmis(props: TProps) {
               ? 'Could not load the enrollment details.'
               : 'No enrollment details are available.'}
           </TextRegular>
+        )}
+
+        {(!!enrolledBy || !!referredBy) && (
+          <View style={styles.details}>
+            {!!enrolledBy && (
+              <DetailRow label="Enrolled by" value={enrolledBy} />
+            )}
+            {!!referredBy && (
+              <DetailRow label="Referred by" value={referredBy} />
+            )}
+          </View>
         )}
 
         {sections.map((section) => (

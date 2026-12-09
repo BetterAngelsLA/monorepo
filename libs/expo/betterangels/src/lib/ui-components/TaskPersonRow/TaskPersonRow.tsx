@@ -19,6 +19,7 @@ type TProps = {
   /** Second line, e.g. the creator's organization and team. */
   secondary?: string | null;
   avatarUrl?: string | null;
+  avatarHeaders?: Record<string, string> | null;
   onPress?: () => void;
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -46,6 +47,7 @@ export function TaskPersonRow(props: TProps) {
     name,
     secondary,
     avatarUrl,
+    avatarHeaders,
     onPress,
     accessibilityLabel,
     accessibilityHint,
@@ -61,6 +63,7 @@ export function TaskPersonRow(props: TProps) {
         accessibilityLabel={`${label} profile photo`}
         accessibilityHint={`${label} profile photo`}
         imageUrl={avatarUrl || ''}
+        headers={avatarHeaders}
       />
       <View style={styles.body}>
         {/*

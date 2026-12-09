@@ -297,6 +297,22 @@ export interface HmisDirectClientNoteItem {
   date?: string | null;
   note?: string | null;
   ref_user?: number | string | null;
+  /** Present when the read expands `user` (see CLIENT_NOTES_DEFAULT_QUERY). */
+  user?: {
+    id?: number | string;
+    first_name?: string | null;
+    last_name?: string | null;
+  } | null;
+  agency?: {
+    id?: number | string;
+    name?: string | null;
+  } | null;
+  client?: {
+    id?: number | string;
+    first_name?: string | null;
+    last_name?: string | null;
+    unique_identifier?: string | null;
+  } | null;
   ref_client_program?: number | string | null;
   added_date?: string | null;
   last_updated?: string | null;

@@ -91,7 +91,11 @@ export function useApplyNoteLinksHmis(clientHmisId: string) {
     for (const s of toDeleteStandard) {
       const result = await deleteService({
         variables: {
-          data: { serviceRequestId: s.serviceRequestId, noteHmisId },
+          data: {
+            clientHmisId,
+            serviceRequestId: s.serviceRequestId,
+            noteHmisId,
+          },
         },
       });
 
@@ -122,7 +126,11 @@ export function useApplyNoteLinksHmis(clientHmisId: string) {
     for (const o of toDeleteOther) {
       const result = await deleteService({
         variables: {
-          data: { serviceRequestId: o.serviceRequestId, noteHmisId },
+          data: {
+            clientHmisId,
+            serviceRequestId: o.serviceRequestId,
+            noteHmisId,
+          },
         },
       });
 
