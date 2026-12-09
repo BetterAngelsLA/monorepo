@@ -5,10 +5,11 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { View } from 'react-native';
-import { NoteSummaryQuery } from './__generated__/NoteSummary.generated';
-
 interface INoteBylineProps {
-  createdBy?: NoteSummaryQuery['note']['createdBy'];
+  createdBy?: {
+    firstName?: string | null;
+    lastName?: string | null;
+  } | null;
   organization?: { name?: string | null } | null;
   team?: { name?: string | null } | null;
 }

@@ -5,10 +5,12 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { View } from 'react-native';
-import { NoteType } from '../../apollo';
 
 interface INoteCardBylineProps {
-  createdBy?: NoteType['createdBy'];
+  createdBy?: {
+    firstName?: string | null;
+    lastName?: string | null;
+  } | null;
   organization?: { name?: string | null } | null;
   team?: { name?: string | null } | null;
 }

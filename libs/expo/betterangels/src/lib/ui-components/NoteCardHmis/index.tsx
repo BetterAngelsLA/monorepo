@@ -34,19 +34,17 @@ export default function NoteCardHmis(props: INoteCardProps) {
       {!!hmisNote.title && <NoteCardHeader purpose={hmisNote.title} />}
       {!!hmisNote.createdBy && (
         <NoteCardByline
-          createdBy={hmisNote.createdBy as never}
+          createdBy={hmisNote.createdBy}
           organization={hmisNote.organization}
         />
       )}
       {(!!hmisNote.providedServices?.length ||
         !!hmisNote.requestedServices?.length) && (
         <NoteCardServices
-          note={
-            {
-              providedServices: hmisNote.providedServices ?? [],
-              requestedServices: hmisNote.requestedServices ?? [],
-            } as never
-          }
+          note={{
+            providedServices: hmisNote.providedServices ?? [],
+            requestedServices: hmisNote.requestedServices ?? [],
+          }}
         />
       )}
       {!!hmisNote.bodyText && (

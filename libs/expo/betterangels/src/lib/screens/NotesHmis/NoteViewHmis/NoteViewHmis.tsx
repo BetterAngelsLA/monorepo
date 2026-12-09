@@ -187,48 +187,40 @@ export function NoteViewHmis(props: TProps) {
         )}
 
         <NoteTitle
-          note={
-            {
-              purpose: note.title,
-              interactedAt: note.date,
-            } as never
-          }
+          note={{
+            purpose: note.title,
+            interactedAt: note.date,
+          }}
           showTime={false}
         />
         {!!note.client && (
           <NoteClient
-            clientProfile={
-              {
-                firstName: note.client.first_name,
-                lastName: note.client.last_name,
-                profilePhoto: null,
-              } as never
-            }
+            clientProfile={{
+              firstName: note.client.first_name,
+              lastName: note.client.last_name,
+              profilePhoto: null,
+            }}
           />
         )}
         {!!note.user && (
           <NoteByline
-            createdBy={
-              {
-                firstName: note.user.first_name,
-                lastName: note.user.last_name,
-              } as never
-            }
+            createdBy={{
+              firstName: note.user.first_name,
+              lastName: note.user.last_name,
+            }}
             organization={note.agency ? { name: note.agency.name } : null}
           />
         )}
 
-        {!!location?.point && <NoteLocation note={{ location } as never} />}
+        {!!location?.point && <NoteLocation note={{ location }} />}
 
         {(!!linkages?.providedServices?.length ||
           !!linkages?.requestedServices?.length) && (
           <NoteServices
-            note={
-              {
-                providedServices: linkages?.providedServices ?? [],
-                requestedServices: linkages?.requestedServices ?? [],
-              } as never
-            }
+            note={{
+              providedServices: linkages?.providedServices ?? [],
+              requestedServices: linkages?.requestedServices ?? [],
+            }}
           />
         )}
 
