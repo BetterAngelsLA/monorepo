@@ -92,7 +92,7 @@
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.4",
     "expo-updates": "~57.0.25",
-    "expo-web-browser": "~57.0.3",
+    "expo-web-browser": "~58.1.0",
     "graphql": "^16.13.2",
     "haversine-distance": "^1.2.3",
     "html2canvas-pro": "^2.0.4",

@@ -6413,7 +6413,7 @@ __metadata:
     expo-status-bar: "npm:~57.0.1"
     expo-system-ui: "npm:~57.0.4"
     expo-updates: "npm:~57.0.25"
-    expo-web-browser: "npm:~57.0.3"
+    expo-web-browser: "npm:~58.1.0"
     graphql: "npm:^16.13.2"
     haversine-distance: "npm:^1.2.3"
     html2canvas-pro: "npm:^2.0.4"
@@ -19076,13 +19076,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"expo-web-browser@npm:~57.0.3":
-  version: 57.0.3
-  resolution: "expo-web-browser@npm:57.0.3"
+"expo-web-browser@npm:~58.1.0":
+  version: 58.1.0
+  resolution: "expo-web-browser@npm:58.1.0"
   peerDependencies:
     expo: "*"
     react-native: "*"
-  checksum: 10/7bdafb3c301c5ffa90a3576cf76d473a89b4893ee1439161a9a90249aa54f6da21a84fc828187d198d60c95ab6babc2ceb8dd15492d9837dcbc9caf823be908e
+  checksum: 10/d1564bf4097ac1e9d26726016fb4f2601419e384003ad7a2cfbd55dc62f67fae0319048078be6e0835aea9ee742a8930329ea1557484e71f9dc10f616cf614f6
   languageName: node
   linkType: hard
 
