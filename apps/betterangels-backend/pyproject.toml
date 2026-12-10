@@ -14,7 +14,7 @@ requires-python = ">=3.15,<3.16"
 dependencies = [
     "celery[redis]>=5.7.0,<6",
     "celery-redbeat>=2.4.2,<3",
-    "cryptography>=50.0.2,<51",
+    "cryptography>=51.0.1,<52",
     "deepdiff>=8.6.1,<9",
     "dj-places>=5.2.1,<6",
     "django>=6.1.3,<7",
