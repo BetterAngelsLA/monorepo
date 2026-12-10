@@ -6375,7 +6375,7 @@ __metadata:
     core-js: "npm:3.36.1"
     date-fns: "npm:^4.4.0"
     dotenv: "npm:^17.4.2"
-    dotenv-cli: "npm:^11.0.0"
+    dotenv-cli: "npm:^11.1.0"
     embla-carousel-react: "npm:^8.6.0"
     esbuild: "npm:0.28.2"
     eslint: "npm:^10.16.0"
@@ -17159,9 +17159,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dotenv-cli@npm:^11.0.0":
-  version: 11.0.0
-  resolution: "dotenv-cli@npm:11.0.0"
+"dotenv-cli@npm:^11.1.0":
+  version: 11.1.0
+  resolution: "dotenv-cli@npm:11.1.0"
   dependencies:
     cross-spawn: "npm:^7.0.6"
     dotenv: "npm:^17.1.0"
@@ -17169,7 +17169,8 @@ __metadata:
     minimist: "npm:^1.2.6"
   bin:
     dotenv: cli.js
-  checksum: 10/0dab973aa8d94163f9b17f7452f9c9b567baf67e6551c3d883f3ea1df9edbd69a9ea55cbc8e020026c9e8d8f01056087526d011c1829924483c8c72f9c17c79a
+    dotenv-cli: cli.js
+  checksum: 10/923ad4a6ebe120b3435a3ad31f49b6763a51d038f58ec59a630dbe8eb9a86ddd00dd9424adf65184434078d890e6155a54e3156f28ab813d0f78b2bd72945812
   languageName: node
   linkType: hard
 
