@@ -10,7 +10,11 @@ import { MainContainer, NavButton } from '../../ui-components';
 
 export function AppSettings() {
   return (
-    <MainContainer pb={0} bg={Colors.NEUTRAL_EXTRA_LIGHT}>
+    <MainContainer
+      pb={0}
+      bg={Colors.NEUTRAL_EXTRA_LIGHT}
+      testId="settings-screen"
+    >
       <View style={styles.pageCard}>
         <NavButton title="About" Icon={InfoIcon} route="settings/about" />
         <NavButton title="Team" Icon={GroupsIcon} route="settings/team" />
