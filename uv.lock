@@ -129,7 +129,7 @@ requires-dist = [
     { name = "django-ses", specifier = ">=4.9.1,<5" },
     { name = "django-storages", extras = ["s3"], specifier = ">=1.14.6,<2" },
     { name = "django-structlog", specifier = ">=11.0.0,<12" },
-    { name = "django-stubs-ext", specifier = ">=6.1.2,<7" },
+    { name = "django-stubs-ext", specifier = ">=6.1.3,<7" },
     { name = "django-waffle", specifier = ">=5.0.0,<6" },
     { name = "djangorestframework", specifier = ">=3.18.3,<4" },
     { name = "gunicorn", extras = ["gevent"], specifier = ">=25.1.0,<26" },
@@ -909,15 +909,15 @@ compatible-mypy = [
 
 [[package]]
 name = "django-stubs-ext"
-version = "6.1.2"
+version = "6.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d9/62/de532d58736d671b9ac0c0467909a9429758ae579d636e868ce74519566b/django_stubs_ext-6.1.2.tar.gz", hash = "sha256:2142da7fffbbe897ccecf9b4c97e09ea1a2e9291760b0a824b4c402b375ce6f9", size = 7221, upload-time = "2026-10-05T06:46:43.717Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fc/e7/d76c6260f4e6cd44c63779c297db9c54367995e70cc72d2ff9e3a21f09b2/django_stubs_ext-6.1.3.tar.gz", hash = "sha256:b6eda763b19f469a7baefc434b0a2bfea5cf5760be7c1cadc5d63a6f10f13091", size = 8245, upload-time = "2026-12-05T18:37:58.509Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/21/bb/393c3c1e24aaf37d62918ea50f3ea22e30d5f3162fc62f4c3bf3275e5ed3/django_stubs_ext-6.1.2-py3-none-any.whl", hash = "sha256:7334e687ab6dc78a6c3da90ab1ccb0e412efd827ea11de8d3f85adbad948abb1", size = 10850, upload-time = "2026-10-05T06:46:42.647Z" },
+    { url = "https://files.pythonhosted.org/packages/60/9f/991968d23b80413fc75b602a60afb90c068c0a9f4a701d913d59ad3ccb15/django_stubs_ext-6.1.3-py3-none-any.whl", hash = "sha256:ff528a9b42d8b44e84b6bc4c6256995d852ca66defc41ca76d91af0af37596dc", size = 11140, upload-time = "2026-12-05T18:37:57.476Z" },
 ]
 
 [[package]]
@@ -1371,7 +1371,7 @@ dev = [
     { name = "boto3-stubs", extras = ["essential"], specifier = ">=1.43.126,<2" },
     { name = "celery-types", specifier = ">=0.26.0,<1" },
     { name = "django-stubs", extras = ["compatible-mypy"], specifier = ">=6.1.2,<7" },
-    { name = "django-stubs-ext", specifier = ">=6.1.2,<7" },
+    { name = "django-stubs-ext", specifier = ">=6.1.3,<7" },
     { name = "djangorestframework-stubs", extras = ["compatible-mypy"], specifier = ">=3.18.1,<4" },
     { name = "djlint", specifier = ">=1.50.4,<2" },
     { name = "faker", specifier = ">=40.54.0,<41" },
@@ -1382,8 +1382,8 @@ dev = [
     { name = "pytest-xdist", specifier = ">=3.8,<4" },
     { name = "ruff", specifier = ">=0.17.2,<1.0.0" },
     { name = "time-machine", specifier = ">=3.5.0,<4" },
-    { name = "types-gevent", specifier = ">=26.9.0.20261128,<27" },
-    { name = "types-openpyxl", specifier = ">=3.1.5.20261122,<4" },
+    { name = "types-gevent", specifier = ">=26.9.0.20261204,<27" },
+    { name = "types-openpyxl", specifier = ">=3.1.5.20261204,<4" },
     { name = "types-python-dateutil", specifier = ">=2.9.0.20261122,<3" },
     { name = "types-requests", specifier = ">=2.33.0.20261030,<3" },
     { name = "unittest-parametrize", specifier = ">=1.9.0,<2" },
@@ -2034,15 +2034,15 @@ wheels = [
 
 [[package]]
 name = "types-gevent"
-version = "26.9.0.20261128"
+version = "26.9.0.20261204"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "types-greenlet" },
     { name = "types-psutil" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4a/29/2204ac0b39198f7dc6e4e61a22b4e2a009ccc2d15e51ed5f1129e9ec6360/types_gevent-26.9.0.20261128.tar.gz", hash = "sha256:87d4812c8b15ba94d3493aa476c6f3ccdb24e984dbb62a9c29ac4fa9889bbb99", size = 39435, upload-time = "2026-11-28T09:32:41.154Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0f/55/f01135b93c5cd1ab288f1b96cc368f1e1b12e3b9e34712df5999fbaf6374/types_gevent-26.9.0.20261204.tar.gz", hash = "sha256:0cab78f2c41492c540353176ee66343eead28b9a6223804b32367838b82f8a24", size = 39514, upload-time = "2026-12-04T02:38:52.655Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/35/85/49c87423d547c177a6304393260e4842b8a7de921b39afe444cec9dceeb0/types_gevent-26.9.0.20261128-py3-none-any.whl", hash = "sha256:b328cb039410c71a6d108943bab27cb9241c94f9c14275a8aa3867c387f54bc0", size = 55895, upload-time = "2026-11-28T09:32:40.047Z" },
+    { url = "https://files.pythonhosted.org/packages/78/70/a2bdae79c5f5c07e2132fdb02c16e25c4974989a06476d1a6ea3c06b5962/types_gevent-26.9.0.20261204-py3-none-any.whl", hash = "sha256:28de2fd0b27eb3029b395c8937e22473cf81c2bdbeb15abe5f5f385fb0268d59", size = 55896, upload-time = "2026-12-04T02:38:51.707Z" },
 ]
 
 [[package]]
@@ -2056,11 +2056,11 @@ wheels = [
 
 [[package]]
 name = "types-openpyxl"
-version = "3.1.5.20261122"
+version = "3.1.5.20261204"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/e9/5a/30192a8e53334e9457073589a843408198cfab2d9f2c76698819d70bb87d/types_openpyxl-3.1.5.20261122.tar.gz", hash = "sha256:10b4b572021af793fabd87446594e621fc9a222e6e664b6b1f40fd51f638dee3", size = 102103, upload-time = "2026-11-22T08:59:53.69Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1d/aa/8c343b5712a76f89ac4384d8407ddeb3d737a7f35de0dd580c517e218bd3/types_openpyxl-3.1.5.20261204.tar.gz", hash = "sha256:bbfeee95a1bf41b3a6264f6a3ad8a1746f5094452e9cf0be7edb120a902d104d", size = 102352, upload-time = "2026-12-04T02:38:21.621Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/81/12/bf353e0a7c780b4cbc22bf8a32ee9c521e7a87055e1ecf5c99bd35762039/types_openpyxl-3.1.5.20261122-py3-none-any.whl", hash = "sha256:cc6d93aab042fa27f69e9b89f3b7b671d5630e632199326ee3d18c2e22977839", size = 165892, upload-time = "2026-11-22T08:59:52.262Z" },
+    { url = "https://files.pythonhosted.org/packages/93/12/25f5ae886d9c372783bbe1234ac0f8326d17038d2093f6ebc2f84462f7da/types_openpyxl-3.1.5.20261204-py3-none-any.whl", hash = "sha256:abad76f2b02bcef41d978cf148d3d09c9c20311a7a9dc8aaf49c0b2da1b58a8d", size = 166037, upload-time = "2026-12-04T02:38:20.507Z" },
 ]
 
 [[package]]
