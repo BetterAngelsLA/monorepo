@@ -18,7 +18,7 @@ yarn nx run betterangels-web-e2e:e2e
 yarn ba:e2e:web
 
 # A single spec file
-yarn playwright test -c apps/betterangels-web-e2e apps/betterangels-web-e2e/tests/auth/signIn.spec.ts
+yarn playwright test -c apps/betterangels-web-e2e apps/betterangels-web-e2e/tests/anonymous/sign-in/form.spec.ts
 
 # List discovered tests without running them
 yarn playwright test -c apps/betterangels-web-e2e --list
@@ -50,25 +50,52 @@ Notes:
 - Specs navigate with paths **relative to the base URL** (`page.goto('')`,
   `page.goto('sign-in')`) so the same specs work under any base path, including
   deployed previews served from `/branches/<branch>/`.
-- Only a `chromium` project is configured. Firefox/WebKit binaries are not
+- Four projects, split by what each may do with the session: `setup` and
+  `chromium-authenticated` (declared only when credentials exist), plus
+  `chromium-session` and `chromium-anonymous`. Firefox/WebKit binaries are not
   provisioned in the image.
 
 ## Scope
 
-Anonymous, client-side flows so far:
+One directory per auth rule, and one project per directory:
 
-- `tests/auth/signIn.spec.ts` — the unauthenticated redirect, the landing
-  screen, and the sign-in form's enable/disable logic. Nothing is submitted, so
-  no credentials are needed and no data is written.
+- `tests/anonymous/` — no session: the landing screen and the sign-in form's
+  enable/disable logic. Nothing is submitted.
+- `tests/session/` — creates and spends its own session: sign in → sign out →
+  a protected route still bounces to `/auth`.
+- `tests/authorized/` — starts from the session `setup` saved and never mutates
+  auth: the clients empty state, the nav menu.
+- `tests/setup/` — signs in once and writes `playwright/.auth/user.json`.
 
 Locators come from the app's own `testID`s. React Native Web renders `testID`
 as `data-testid` (verified in the installed `react-native-web`), so
 `page.getByTestId('clients-screen')` matches the same ID the Maestro flows use.
 Prefer the app's IDs over text; text on this app is mobile copy that changes.
 
-Authenticated flows need a Playwright setup project that signs in once and
-stores `storageState` (`admin@example.com` / `password` works against the dev
-API). Until that exists, keep this suite to anonymous flows.
+## Signed-in specs
+
+`setup` signs in once and saves the session to `playwright/.auth/user.json`;
+`chromium-authenticated` starts every test from it, and `chromium-session`
+creates its own. Locally, copy the sample and fill in the account:
+
+```bash
+cp apps/betterangels-web-e2e/.env.local.sample apps/betterangels-web-e2e/.env.local
+```
+
+`E2E_USER_CASEWORKER_EMAIL` / `E2E_USER_CASEWORKER_PASSWORD` are what it holds.
+
+The account needs a first and last name, accepted terms/privacy policy, and
+outreach authorization in an organization; missing the first two opens a consent
+sheet, missing the last lands on `/welcome`.
+
+Without those values nothing authenticates: `setup` and `chromium-authenticated`
+are not declared at all, so `tests/authorized/` does not run (rather than
+reporting skips), while `tests/session/` reports one skip. CI supplies them from
+`secrets.MAESTRO_BA_USER_*`.
+
+`E2E_WORKERS` overrides the worker count, which otherwise defaults to 1 against
+the local dev server (Metro compiles route chunks on first navigation) and 4
+against a deployed preview.
 
 ## CI
 

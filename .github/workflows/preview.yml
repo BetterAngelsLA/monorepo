@@ -153,6 +153,9 @@ jobs:
         env:
           CI: 'true'
           NX_DAEMON: 'false'
+          # Temporary: the Maestro user creds are already in the environment.
+          E2E_USER_CASEWORKER_EMAIL: ${{ secrets.MAESTRO_BA_USER_EMAIL }}
+          E2E_USER_CASEWORKER_PASSWORD: ${{ secrets.MAESTRO_BA_USER_PASSWORD }}
         run: |
           set -euo pipefail
           # Feeds `tools/shared/e2e-base-url.mjs`: a suite tests its branch

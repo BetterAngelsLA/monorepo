@@ -45,7 +45,11 @@ export function NavMenu(props: INavModalProps) {
       }}
     >
       <View style={styles.header}>
-        <CloseButton style={{ marginLeft: 'auto' }} onPress={onRequestClose} />
+        <CloseButton
+          testID="nav-menu-close-btn"
+          style={{ marginLeft: 'auto' }}
+          onPress={onRequestClose}
+        />
       </View>
 
       <View>

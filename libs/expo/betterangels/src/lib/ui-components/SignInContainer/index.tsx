@@ -43,6 +43,9 @@ export default function SignInContainer({
   useEffect(() => {
     if (user) {
       refetchFeatureFlags();
+
+      // Logged in: collapse the stack down to one screen.
+      router.dismissAll();
       router.replace(user.isOutreachAuthorized ? '/' : '/welcome');
     }
     // refetchFeatureFlags is called only when user just became truthy (login).

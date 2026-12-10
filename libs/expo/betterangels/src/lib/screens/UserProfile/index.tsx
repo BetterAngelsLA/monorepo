@@ -11,14 +11,14 @@ import {
 import { useNavigation, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { ReferralDraftRetention } from '../Client/Referrals/ReferralDraftRetention';
-import { discardAccountReferralDrafts } from '../../draft/referralDraftStorage';
 import {
   DeleteCurrentUserDocument,
   extractOperationInfoMessage,
 } from '../../apollo/index';
+import { discardAccountReferralDrafts } from '../../draft/referralDraftStorage';
 import { useSignOut, useSnackbar, useUser } from '../../hooks/index';
 import { HeaderSlot } from '../../navigation/index';
+import { ReferralDraftRetention } from '../Client/Referrals/ReferralDraftRetention';
 import InfoCard from './InfoCard';
 
 export default function UserProfile() {
@@ -114,7 +114,7 @@ export default function UserProfile() {
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={styles.container} testID="profile-screen">
       <View
         style={{
           alignItems: 'center',

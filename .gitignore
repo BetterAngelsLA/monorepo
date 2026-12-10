@@ -13,6 +13,10 @@ dist
 tmp
 /out-tsc
 
+# Playwright's saved sign-in state (a live session, written by the e2e setup
+# project; never commit and never upload as an artifact)
+**/playwright/.auth/
+
 # CI-only: the Nx run report the container writes for the job summary
 /nx-run-report.md
 
