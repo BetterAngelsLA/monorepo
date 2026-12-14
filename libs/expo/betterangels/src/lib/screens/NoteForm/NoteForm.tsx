@@ -48,6 +48,8 @@ export interface NoteFormProps {
   onDelete?: () => Promise<void> | void;
 }
 
+type TExpandedField = 'purpose' | 'interactedAt' | 'location';
+
 export default function NoteForm(props: NoteFormProps) {
   const {
     form,
@@ -65,7 +67,7 @@ export default function NoteForm(props: NoteFormProps) {
 
   const isEditMode = mode === 'edit';
 
-  const [expanded, setExpanded] = useState<undefined | string | null>();
+  const [expanded, setExpanded] = useState<TExpandedField | null>(null);
   const [errors, setErrors] = useState({
     purpose: false,
     location: false,
@@ -73,6 +75,10 @@ export default function NoteForm(props: NoteFormProps) {
     time: false,
   });
   const scrollRef = useRef<ScrollView>(null);
+
+  const toggleExpanded = (field: TExpandedField) => {
+    setExpanded((current) => (current === field ? null : field));
+  };
 
   const handleSubmit = () => {
     if (!form.location) {
@@ -95,8 +101,8 @@ export default function NoteForm(props: NoteFormProps) {
         <Purpose
           purpose={form.purpose}
           onPurposeChange={(v) => setValue('purpose', v, { shouldDirty: true })}
-          expanded={expanded}
-          setExpanded={setExpanded}
+          expanded={expanded === 'purpose'}
+          onToggle={() => toggleExpanded('purpose')}
           scrollRef={scrollRef}
         />
         <DateAndTime
@@ -104,8 +110,8 @@ export default function NoteForm(props: NoteFormProps) {
           onInteractedAtChange={(v) =>
             setValue('interactedAt', v, { shouldDirty: true })
           }
-          expanded={expanded}
-          setExpanded={setExpanded}
+          expanded={expanded === 'interactedAt'}
+          onToggle={() => toggleExpanded('interactedAt')}
           scrollRef={scrollRef}
         />
         <Team
@@ -123,8 +129,8 @@ export default function NoteForm(props: NoteFormProps) {
             setValue('location', v, { shouldDirty: true })
           }
           scrollRef={scrollRef}
-          expanded={expanded}
-          setExpanded={setExpanded}
+          expanded={expanded === 'location'}
+          onToggle={() => toggleExpanded('location')}
           errors={errors}
           setErrors={setErrors}
         />

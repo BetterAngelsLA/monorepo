@@ -265,7 +265,7 @@ export function NoteFormHmis(props: TProps) {
         error={errors.location?.message}
         editing={!!editing}
         expanded={expandedField === FORM_KEYS.location}
-        setExpanded={setExpandedField}
+        onToggle={() => toggleFieldExpanded(FORM_KEYS.location)}
       />
 
       <FieldCardHmisNote

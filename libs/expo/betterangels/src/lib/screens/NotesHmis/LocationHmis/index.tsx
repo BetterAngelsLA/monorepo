@@ -1,41 +1,29 @@
 import { LocationPinIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
-import { FieldCard, TextMedium } from '@monorepo/expo/shared/ui-components';
-import { Dispatch, SetStateAction } from 'react';
-import { useFormContext } from 'react-hook-form';
-import { StyleSheet } from 'react-native';
-import { useInitialLocation } from '../../../hooks';
 import {
+  FieldCard,
   MapView,
   Marker,
   PROVIDER_GOOGLE,
   ReplayMask,
+  TextMedium,
 } from '@monorepo/expo/shared/ui-components';
+import { useFormContext } from 'react-hook-form';
+import { StyleSheet } from 'react-native';
+import { useInitialLocation } from '../../../hooks';
 import { useModalScreen } from '../../../providers';
 import { LocationMapModal, TLocationData } from '../../../ui-components';
 import { LocationDraft } from '../NoteFormHmis';
 
-const FIELD_KEY = 'location';
-
-type SectionKey =
-  | 'location'
-  | 'title'
-  | 'date'
-  | 'refClientProgram'
-  | 'note'
-  | 'services'
-  | 'tasks'
-  | null;
-
 interface ILocationProps {
   expanded: boolean;
-  setExpanded: Dispatch<SetStateAction<SectionKey>>;
+  onToggle: () => void;
   editing?: boolean;
   error?: string;
 }
 
 export default function LocationComponentHmis(props: ILocationProps) {
-  const { expanded, setExpanded, editing, error } = props;
+  const { expanded, onToggle, editing, error } = props;
 
   const { showModalScreen } = useModalScreen();
   const { setValue, watch } = useFormContext();
@@ -68,8 +56,8 @@ export default function LocationComponentHmis(props: ILocationProps) {
     <FieldCard
       mb="xs"
       error={error}
-      setExpanded={() => {
-        setExpanded(isLocation ? null : FIELD_KEY);
+      onToggle={() => {
+        onToggle();
 
         showModalScreen({
           presentation: 'modal',
@@ -108,34 +96,35 @@ export default function LocationComponentHmis(props: ILocationProps) {
           </TextMedium>
         )
       }
-    >
-      {location && location.longitude && location.latitude && (
-        <ReplayMask style={{ paddingBottom: Spacings.md }}>
-          <MapView
-            zoomEnabled={false}
-            scrollEnabled={false}
-            provider={PROVIDER_GOOGLE}
-            region={{
-              longitudeDelta: 0.005,
-              latitudeDelta: 0.005,
-              latitude: location.latitude,
-              longitude: location.longitude,
-            }}
-            userInterfaceStyle="light"
-            style={styles.map}
-          >
-            <Marker
-              coordinate={{
+      summary={
+        location && location.longitude && location.latitude ? (
+          <ReplayMask style={{ paddingBottom: Spacings.md }}>
+            <MapView
+              zoomEnabled={false}
+              scrollEnabled={false}
+              provider={PROVIDER_GOOGLE}
+              region={{
+                longitudeDelta: 0.005,
+                latitudeDelta: 0.005,
                 latitude: location.latitude,
                 longitude: location.longitude,
               }}
+              userInterfaceStyle="light"
+              style={styles.map}
             >
-              <LocationPinIcon size="2xl" />
-            </Marker>
-          </MapView>
-        </ReplayMask>
-      )}
-    </FieldCard>
+              <Marker
+                coordinate={{
+                  latitude: location.latitude,
+                  longitude: location.longitude,
+                }}
+              >
+                <LocationPinIcon size="2xl" />
+              </Marker>
+            </MapView>
+          </ReplayMask>
+        ) : null
+      }
+    />
   );
 }
 

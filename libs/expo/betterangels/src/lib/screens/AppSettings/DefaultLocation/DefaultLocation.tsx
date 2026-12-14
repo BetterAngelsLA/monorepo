@@ -5,6 +5,8 @@ import { Pressable, StyleSheet } from 'react-native';
 import {
   FieldCard,
   MapLocationPicker,
+  MapView,
+  Marker,
   PROVIDER_GOOGLE,
   ReplayMask,
   TextBold,
@@ -13,7 +15,6 @@ import {
   TLocationData,
 } from '@monorepo/expo/shared/ui-components';
 import { useInitialLocation, useSnackbar } from '../../../hooks';
-import { MapView, Marker } from '@monorepo/expo/shared/ui-components';
 import { useModalScreen } from '../../../providers';
 import { useUserDefaultNoteLocation } from '../../../state';
 import { MainScrollContainer } from '../../../ui-components';
@@ -77,7 +78,7 @@ export function DefaultLocation() {
       <FieldCard
         required
         mb="xs"
-        setExpanded={() => {
+        onToggle={() => {
           showModalScreen({
             presentation: 'modal',
             title: 'Type or Pin Location',
@@ -104,43 +105,42 @@ export function DefaultLocation() {
         }}
         title="Location "
         actionName={<TextMedium size="sm">{getLocationLabel()}</TextMedium>}
-      >
-        {!!(
+        summary={
           defaultLocation &&
           defaultLocation.longitude &&
-          defaultLocation.latitude
-        ) && (
-          <>
-            {/* `MapView` is the raw native map, not `MapViewport`: a map is
+          defaultLocation.latitude ? (
+            <>
+              {/* `MapView` is the raw native map, not `MapViewport`: a map is
                 drawn by its own layer and passes through PostHog's masking, so
                 without this the pinned location is recorded as pixels. */}
-            <ReplayMask style={{ paddingBottom: Spacings.md }}>
-              <MapView
-                zoomEnabled={false}
-                scrollEnabled={false}
-                provider={PROVIDER_GOOGLE}
-                region={{
-                  longitudeDelta: 0.005,
-                  latitudeDelta: 0.005,
-                  latitude: defaultLocation.latitude,
-                  longitude: defaultLocation.longitude,
-                }}
-                userInterfaceStyle="light"
-                style={styles.map}
-              >
-                <Marker
-                  coordinate={{
+              <ReplayMask style={{ paddingBottom: Spacings.md }}>
+                <MapView
+                  zoomEnabled={false}
+                  scrollEnabled={false}
+                  provider={PROVIDER_GOOGLE}
+                  region={{
+                    longitudeDelta: 0.005,
+                    latitudeDelta: 0.005,
                     latitude: defaultLocation.latitude,
                     longitude: defaultLocation.longitude,
                   }}
+                  userInterfaceStyle="light"
+                  style={styles.map}
                 >
-                  <LocationPinIcon size="2xl" />
-                </Marker>
-              </MapView>
-            </ReplayMask>
-          </>
-        )}
-      </FieldCard>
+                  <Marker
+                    coordinate={{
+                      latitude: defaultLocation.latitude,
+                      longitude: defaultLocation.longitude,
+                    }}
+                  >
+                    <LocationPinIcon size="2xl" />
+                  </Marker>
+                </MapView>
+              </ReplayMask>
+            </>
+          ) : null
+        }
+      />
       {defaultLocation && (
         <Pressable
           style={styles.container}
