@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   loading: false,
   isIdle: false,
   error: undefined as Error | undefined,
+  skip: false,
 }));
 
 vi.mock('./useUserTeamPreference', () => ({
@@ -16,12 +17,16 @@ vi.mock('./useUserTeamPreference', () => ({
 }));
 
 vi.mock('../../../hooks', () => ({
-  useOrgTeams: () => ({
-    teams: mocks.teams,
-    loading: mocks.loading,
-    isIdle: mocks.isIdle,
-    error: mocks.error,
-  }),
+  useOrgTeams: (options: { skip?: boolean } = {}) => {
+    mocks.skip = options.skip ?? false;
+
+    return {
+      teams: mocks.teams,
+      loading: mocks.loading,
+      isIdle: mocks.isIdle,
+      error: mocks.error,
+    };
+  },
 }));
 
 function renderPreference() {
@@ -34,6 +39,7 @@ beforeEach(() => {
   mocks.loading = false;
   mocks.isIdle = false;
   mocks.error = undefined;
+  mocks.skip = false;
 });
 
 it('returns the saved team when the resolved organization owns it', async () => {
@@ -42,6 +48,7 @@ it('returns the saved team when the resolved organization owns it', async () => 
 
   const { result } = await renderPreference();
 
+  expect(mocks.skip).toBe(false);
   expect(result.current).toEqual({ teamId: 'team-1', isResolved: true });
 });
 
@@ -63,9 +70,10 @@ it('drops a saved team that is no longer in the organization', async () => {
   expect(result.current).toEqual({ teamId: null, isResolved: true });
 });
 
-it('resolves with no team when none was saved', async () => {
+it('resolves with no team when none was saved, without asking for teams', async () => {
   const { result } = await renderPreference();
 
+  expect(mocks.skip).toBe(true);
   expect(result.current).toEqual({ teamId: null, isResolved: true });
 });
 

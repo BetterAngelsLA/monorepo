@@ -4,7 +4,7 @@ import { useUserTeamPreference } from './useUserTeamPreference';
 export type TValidatedTeamPreference = {
   /** The saved team, but only once the org's team list confirms it. */
   teamId: string | null;
-  /** Whether the team list has resolved and the saved id could be checked. */
+  /** Whether the saved id (if any) has been checked against the team list. */
   isResolved: boolean;
 };
 
@@ -22,10 +22,13 @@ export type TValidatedTeamPreference = {
  */
 export function useValidatedTeamPreference(): TValidatedTeamPreference {
   const [savedTeamId] = useUserTeamPreference();
-  const { teams, loading, isIdle, error } = useOrgTeams();
-  const isResolved = !loading && !isIdle && !error;
+  const hasSavedTeam = savedTeamId !== null;
+  const { teams, loading, isIdle, error } = useOrgTeams({
+    skip: !hasSavedTeam,
+  });
+  const isResolved = !hasSavedTeam || (!loading && !isIdle && !error);
   const teamId =
-    isResolved && savedTeamId && teams.some((team) => team.id === savedTeamId)
+    hasSavedTeam && isResolved && teams.some((team) => team.id === savedTeamId)
       ? savedTeamId
       : null;
 
