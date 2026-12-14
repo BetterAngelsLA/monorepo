@@ -29,7 +29,6 @@ import {
   operatorShelterSortAtom,
   type SortableColumn,
 } from '../../atoms/shelterSortAtom';
-import { ConfirmationModal } from '../../components/base-ui/modal/ConfirmationModal';
 import { Pagination } from '../../components/base-ui/pagination';
 import type { SortDirection } from '../../components/base-ui/table';
 import { ShelterFilterPanel } from '../../components/ShelterFilterPanel/ShelterFilterPanel';
@@ -90,10 +89,6 @@ export function Dashboard() {
   const resetFilters = useResetAtom(operatorShelterFiltersAtom);
   const [sort, setSort] = useAtom(operatorShelterSortAtom);
   const resetSort = useResetAtom(operatorShelterSortAtom);
-  const [pendingShelter, setPendingShelter] = useState<{
-    id: string;
-    name: string;
-  } | null>(null);
 
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebounce(searchInput, SEARCH_DEBOUNCE_MS);
@@ -282,9 +277,12 @@ export function Dashboard() {
   const totalCount = activeData?.operatorShelters?.totalCount ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
-  const handleRowClick = useCallback((row: ShelterRowObject) => {
-    setPendingShelter({ id: row.id, name: row.name });
-  }, []);
+  const handleRowClick = useCallback(
+    (row: ShelterRowObject) => {
+      navigate(shelterProfileRoute(row.id, profileRouteConfig.children.basic));
+    },
+    [navigate],
+  );
 
   const handleSortChange = useCallback(
     (column: string | null, direction: SortDirection | null) => {
@@ -365,35 +363,6 @@ export function Dashboard() {
           Failed to load shelters.
         </div>
       )}
-
-      <ConfirmationModal
-        isOpen={pendingShelter !== null}
-        onClose={() => setPendingShelter(null)}
-        variant="info"
-        title="Switch shelter?"
-        description={
-          pendingShelter
-            ? `You are now managing ${pendingShelter.name}. Any changes you make will be applied to this shelter. Continue?`
-            : undefined
-        }
-        primaryAction={{
-          label: 'Continue',
-          onClick: () => {
-            if (!pendingShelter) return;
-            navigate(
-              shelterProfileRoute(
-                pendingShelter.id,
-                profileRouteConfig.children.basic,
-              ),
-            );
-            setPendingShelter(null);
-          },
-        }}
-        secondaryAction={{
-          label: 'Cancel',
-          onClick: () => setPendingShelter(null),
-        }}
-      />
     </div>
   );
 }
