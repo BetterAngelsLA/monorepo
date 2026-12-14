@@ -9,9 +9,15 @@ export function getClientsSearchInput(page: Page): Locator {
   return page.getByTestId('clients-search-input');
 }
 
-/** Client cards in the list; any match means the account has clients. */
+/**
+ * Client cards in the list; any match means the account has clients. A client
+ * with no `firstName` renders the bare `client-card` ID (toTestId drops empty
+ * segments), so match both forms.
+ */
 export function getClientsCards(page: Page): Locator {
-  return page.locator('[data-testid^="client-card-"]');
+  return page.locator(
+    '[data-testid="client-card"], [data-testid^="client-card-"]',
+  );
 }
 
 /** `ClientProfileList`'s empty view, shown when the search matches nothing. */

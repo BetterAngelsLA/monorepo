@@ -373,6 +373,12 @@ Sometimes we need to add a `testID` prop to React Native components so Maestro c
 - locate interactive elements (buttons, inputs, screens)
 - detect app state (auth status, loading states)
 
+#### Client cards
+
+Client cards use `client-card-<normalized firstName>`. Flows that target a
+specific client must give it a `firstName` (the fixture flows do); a client with
+no first name gets the bare `client-card` ID and can only be matched by prefix.
+
 #### Do `not` use IDs to:
 
 - verify displayed text — use `assertVisible: 'Tasks'` instead
