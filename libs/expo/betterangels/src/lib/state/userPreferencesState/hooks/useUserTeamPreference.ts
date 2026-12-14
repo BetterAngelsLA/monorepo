@@ -9,6 +9,10 @@ import { userPreferencesTeamAtomFamily } from '../atoms/userPreferencesTeamAtomF
  * organization rather than stored once per user. Switching organizations reads
  * that organization's default (or none), never a team left behind by the
  * previous one.
+ *
+ * This is the stored value. A caller that can apply it as a default should use
+ * `useValidatedTeamPreference`, which drops an id that is no longer in the
+ * organization's team list.
  */
 export function useUserTeamPreference() {
   const { user } = useUser();

@@ -32,7 +32,10 @@ const mocks = vi.hoisted(() => ({
     | ((name: string, value: unknown, options?: unknown) => void)
     | undefined,
   noteData: undefined as { note: unknown } | undefined,
-  teamPreference: undefined as string | null | undefined,
+  validatedTeamPreference: {
+    teamId: null as string | null,
+    isResolved: true,
+  },
 }));
 
 vi.mock('expo-router', () => ({
@@ -64,7 +67,7 @@ vi.mock('../../hooks', () => ({
 }));
 
 vi.mock('../../state', () => ({
-  useUserTeamPreference: () => [mocks.teamPreference],
+  useValidatedTeamPreference: () => mocks.validatedTeamPreference,
 }));
 
 vi.mock('../../navigation', () => ({
@@ -158,15 +161,19 @@ const noteWithTask = {
   tasks: [persistedTask],
 };
 
-function renderScreen(props: { interactionFlowId?: string } = {}) {
-  return render(
+function screenElement(props: { interactionFlowId?: string } = {}) {
+  return (
     <NoteEditorScreen
       mode="create"
       clientProfileId="client-1"
       interactionFlowId={props.interactionFlowId ?? FLOW_ID}
       interactionSource={InteractionCreationSource.BluePlus}
-    />,
+    />
   );
+}
+
+function renderScreen(props: { interactionFlowId?: string } = {}) {
+  return render(screenElement(props));
 }
 
 async function seedTasks(tasks: unknown[]) {
@@ -183,7 +190,10 @@ beforeEach(() => {
   mocks.setOptions.mockReset();
   mocks.noteData = undefined;
   mocks.formSetValue = undefined;
-  mocks.teamPreference = undefined;
+  mocks.validatedTeamPreference = {
+    teamId: null,
+    isResolved: true,
+  };
   mocks.createNote.mockResolvedValue(created);
 });
 
@@ -229,10 +239,39 @@ it('does not report a refused create', async () => {
   expect(mocks.showSnackbar).toHaveBeenCalled();
 });
 
-it("seeds the form with the active organization's saved team", async () => {
-  mocks.teamPreference = 'team-1';
+it("seeds the form with the active organization's validated team", async () => {
+  mocks.validatedTeamPreference = { teamId: 'team-1', isResolved: true };
 
   const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.createNote).toHaveBeenCalledWith({
+    variables: {
+      data: expect.objectContaining({ teamId: 'team-1' }),
+    },
+  });
+});
+
+it('does not seed the default team before the team list resolves', async () => {
+  mocks.validatedTeamPreference = { teamId: 'team-1', isResolved: false };
+
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('submit'));
+
+  const data = mocks.createNote.mock.calls[0]?.[0]?.variables?.data;
+
+  expect(data.teamId).toBeUndefined();
+});
+
+it('seeds the default team when the team list resolves later', async () => {
+  mocks.validatedTeamPreference = { teamId: null, isResolved: false };
+
+  const view = await renderScreen();
+
+  mocks.validatedTeamPreference = { teamId: 'team-1', isResolved: true };
+  await view.rerender(screenElement());
 
   await fireEvent.press(view.getByText('submit'));
 

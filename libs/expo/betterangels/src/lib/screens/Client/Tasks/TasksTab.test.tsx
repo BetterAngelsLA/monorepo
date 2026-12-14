@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   showSnackbar: vi.fn(),
   showModalScreen: vi.fn(),
   task: { id: 'task-1', summary: 'Call the client' },
-  teamPreference: undefined as string | null | undefined,
+  validatedTeamId: null as string | null,
   taskFormInitialValues: undefined as { teamId?: string | null } | undefined,
 }));
 
@@ -64,7 +64,10 @@ vi.mock('../../../providers', () => ({
 }));
 
 vi.mock('../../../state', () => ({
-  useUserTeamPreference: () => [mocks.teamPreference],
+  useValidatedTeamPreference: () => ({
+    teamId: mocks.validatedTeamId,
+    isResolved: true,
+  }),
 }));
 
 vi.mock('../../../ui-components', () => ({
@@ -112,7 +115,7 @@ beforeEach(() => {
   mocks.createTask.mockReset();
   mocks.showSnackbar.mockReset();
   mocks.showModalScreen.mockReset();
-  mocks.teamPreference = undefined;
+  mocks.validatedTeamId = null;
   mocks.taskFormInitialValues = undefined;
   mocks.createTask.mockResolvedValue({
     data: { createTask: { __typename: 'TaskType', id: 'task-1' } },
@@ -166,8 +169,8 @@ it('reports the form opening and the task it created', async () => {
   expect(close).toHaveBeenCalled();
 });
 
-it('seeds a new task with the active organization default team', async () => {
-  mocks.teamPreference = 'team-1';
+it('seeds a new task with the active organization validated team', async () => {
+  mocks.validatedTeamId = 'team-1';
 
   const view = await render(<TasksTab client={client} />);
 

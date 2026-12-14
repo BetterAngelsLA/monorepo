@@ -24,7 +24,7 @@ import {
 } from '../../apollo';
 import { useActiveOrgId, useSnackbar } from '../../hooks';
 import { HeaderSlot } from '../../navigation';
-import { useUserTeamPreference } from '../../state';
+import { useValidatedTeamPreference } from '../../state';
 import { CreateNoteDocument } from '../../ui-components/CreateClientInteraction';
 import { InteractionsDocument } from '../../ui-components/InteractionList';
 import NoteForm from './NoteForm';
@@ -60,7 +60,8 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
     interactionFlowId,
     interactionSource,
   } = props;
-  const [teamPreference] = useUserTeamPreference();
+  const { teamId: defaultTeamId, isResolved: defaultTeamResolved } =
+    useValidatedTeamPreference();
 
   const router = useRouter();
   const navigation = useNavigation();
@@ -89,7 +90,6 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
     resolver: zodResolver(NoteFormSchema),
     defaultValues: {
       ...NOTE_FORM_EMPTY_STATE,
-      teamId: teamPreference || undefined,
     },
     mode: 'onSubmit',
   });
@@ -116,6 +116,31 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
     seededTasks.current = snapshotPersistedTasks(seeded.tasks);
     reset(seeded);
   }, [data, isCreateMode, reset]);
+
+  /**
+   * Seed the default team only once the active organization's team list has
+   * confirmed it. The stored preference is org-scoped, but the team may have
+   * been deleted since it was chosen; the form must not hold an id the picker
+   * cannot show.
+   */
+  useEffect(() => {
+    if (!isCreateMode || !defaultTeamResolved || !defaultTeamId) {
+      return;
+    }
+
+    // The worker's own selection, or an explicit clear, wins over the default.
+    if (formState.dirtyFields.teamId) {
+      return;
+    }
+
+    setValue('teamId', defaultTeamId, { shouldDirty: false });
+  }, [
+    defaultTeamId,
+    defaultTeamResolved,
+    formState.dirtyFields.teamId,
+    isCreateMode,
+    setValue,
+  ]);
 
   const form = watch();
 
