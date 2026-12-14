@@ -68,6 +68,31 @@ export function buildNotePayload(
   return payload;
 }
 
+/**
+ * Clear team references the active organization does not own.
+ *
+ * The default team is remembered per user, not per organization, so a value
+ * can outlive the organization it was chosen in. A create must not carry it:
+ * the server refuses a team from another organization, and a draft task
+ * inherits the interaction's team unless it picked its own.
+ */
+export function withoutForeignTeams(
+  form: TNoteFormInputs,
+  teams: readonly { id: string }[],
+): TNoteFormInputs {
+  const knownTeamIds = new Set(teams.map((team) => team.id));
+
+  return {
+    ...form,
+    teamId: form.teamId && !knownTeamIds.has(form.teamId) ? null : form.teamId,
+    tasks: form.tasks.map((task) => ({
+      ...task,
+      teamId:
+        task.teamId && !knownTeamIds.has(task.teamId) ? null : task.teamId,
+    })),
+  };
+}
+
 export function formDataFromNote(note: ViewNoteQuery['note']): TNoteFormInputs {
   return {
     purpose: note.purpose,

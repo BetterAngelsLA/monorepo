@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -22,7 +23,7 @@ import {
   UpdateNoteDocument,
   ViewNoteDocument,
 } from '../../apollo';
-import { useActiveOrgId, useSnackbar } from '../../hooks';
+import { useActiveOrgId, useOrgTeams, useSnackbar } from '../../hooks';
 import { HeaderSlot } from '../../navigation';
 import { useUserTeamPreference } from '../../state';
 import { CreateNoteDocument } from '../../ui-components/CreateClientInteraction';
@@ -39,7 +40,11 @@ import {
   NoteFormSchema,
   TNoteFormInputs,
 } from './schema';
-import { buildNotePayload, formDataFromNote } from './transforms';
+import {
+  buildNotePayload,
+  formDataFromNote,
+  withoutForeignTeams,
+} from './transforms';
 
 type NoteEditorScreenProps = {
   mode: 'create' | 'edit';
@@ -70,6 +75,21 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
   const apolloClient = useApolloClient();
   const { showSnackbar } = useSnackbar();
   const activeOrgId = useActiveOrgId();
+  const {
+    teams,
+    loading: teamsLoading,
+    error: teamsError,
+    isIdle: teamsIdle,
+  } = useOrgTeams();
+  const knownTeamIds = useMemo(
+    () => new Set(teams.map((team) => team.id)),
+    [teams],
+  );
+  /**
+   * Whether the active org's team list is known. Until it is, a team id
+   * cannot be checked and must be left for the server to validate.
+   */
+  const teamsResolved = !teamsLoading && !teamsIdle && !teamsError;
 
   const isCreateMode = mode === 'create';
 
@@ -119,6 +139,25 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
     seededTasks.current = snapshotPersistedTasks(seeded.tasks);
     reset(seeded);
   }, [data, isCreateMode, reset]);
+
+  /**
+   * The remembered default team is stored per user, not per organization, so
+   * it can name a team the active organization does not own. The UI would show
+   * nothing selected for it, because the picker only offers this org's teams,
+   * while the form still held the foreign id and sent it on create. Drop it
+   * once the active org's teams are known.
+   */
+  useEffect(() => {
+    if (!isCreateMode || !teamsResolved) {
+      return;
+    }
+
+    const currentTeamId = getValues('teamId');
+
+    if (currentTeamId && !knownTeamIds.has(currentTeamId)) {
+      setValue('teamId', null, { shouldDirty: false });
+    }
+  }, [getValues, isCreateMode, knownTeamIds, setValue, teamsResolved]);
 
   const form = watch();
 
@@ -189,6 +228,8 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
     savingRef.current = true;
     setIsSaving(true);
 
+    let failureMessage = `Failed to ${isSubmitted ? 'submit' : 'save'} interaction.`;
+
     try {
       /**
        * One snapshot for both the mutation and the analytics.
@@ -200,7 +241,11 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
        */
       const formValues = getValues();
       const dirty = isCreateMode ? undefined : formState.dirtyFields;
-      const payload = buildNotePayload(formValues, isSubmitted, dirty);
+      const payloadSource =
+        isCreateMode && teamsResolved
+          ? withoutForeignTeams(formValues, teams)
+          : formValues;
+      const payload = buildNotePayload(payloadSource, isSubmitted, dirty);
 
       if (isCreateMode) {
         // No active org to anchor the create to (none remembered / none to
@@ -222,8 +267,19 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
           },
         });
 
-        if (!result.data?.createNote || !('id' in result.data.createNote)) {
-          throw new Error('Failed to create interaction');
+        const created = result.data?.createNote;
+        if (!created || !('id' in created)) {
+          const reason = created?.messages
+            ?.map((message) => message.message)
+            .join('; ');
+
+          if (reason) {
+            failureMessage = `Failed to ${isSubmitted ? 'submit' : 'save'} interaction: ${reason}`;
+          }
+
+          throw new Error(
+            `Failed to create interaction${reason ? `: ${reason}` : ''}`,
+          );
         }
 
         /**
@@ -260,10 +316,17 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
           // `result.data` is truthy even when the save failed, and the mutation's
           // `error` is undefined for exactly this case — the payload's messages
           // are the only reason the server gave, so surface those.
-          const reason =
-            updated?.messages?.map((message) => message.message).join('; ') ||
-            'unknown';
-          throw new Error(`Failed to update interaction: ${reason}`);
+          const reason = updated?.messages
+            ?.map((message) => message.message)
+            .join('; ');
+
+          if (reason) {
+            failureMessage = `Failed to ${isSubmitted ? 'submit' : 'save'} interaction: ${reason}`;
+          }
+
+          throw new Error(
+            `Failed to update interaction${reason ? `: ${reason}` : ''}`,
+          );
         }
 
         captureAnalytics(AnalyticsEvent.InteractionUpdated, {
@@ -293,7 +356,7 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
     } catch (err) {
       console.error(err);
       showSnackbar({
-        message: `Failed to ${isSubmitted ? 'submit' : 'save'} interaction.`,
+        message: failureMessage,
         type: 'error',
       });
     } finally {

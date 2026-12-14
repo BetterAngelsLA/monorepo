@@ -29,8 +29,12 @@ const mocks = vi.hoisted(() => ({
   setOptions: vi.fn(),
   submit: undefined as (() => void) | undefined,
   formSetValue: undefined as
-    ((name: string, value: unknown, options?: unknown) => void) | undefined,
+    | ((name: string, value: unknown, options?: unknown) => void)
+    | undefined,
   noteData: undefined as { note: unknown } | undefined,
+  teams: [] as { id: string }[],
+  teamsLoading: false,
+  teamPreference: undefined as string | null | undefined,
 }));
 
 vi.mock('expo-router', () => ({
@@ -58,10 +62,19 @@ vi.mock('../../analytics', async () => {
 
 vi.mock('../../hooks', () => ({
   useActiveOrgId: () => 'org-1',
+  useOrgTeams: () => ({
+    teams: mocks.teams,
+    totalCount: mocks.teams.length,
+    loading: mocks.teamsLoading,
+    isIdle: false,
+    error: undefined,
+  }),
   useSnackbar: () => ({ showSnackbar: mocks.showSnackbar }),
 }));
 
-vi.mock('../../state', () => ({ useUserTeamPreference: () => [undefined] }));
+vi.mock('../../state', () => ({
+  useUserTeamPreference: () => [mocks.teamPreference],
+}));
 
 vi.mock('../../navigation', () => ({
   HeaderSlot: ({ children }: { children?: unknown }) => <>{children}</>,
@@ -154,11 +167,14 @@ const noteWithTask = {
   tasks: [persistedTask],
 };
 
-function renderScreen(props: { interactionFlowId?: string } = {}) {
+function renderScreen(
+  props: { interactionFlowId?: string; teamId?: string } = {},
+) {
   return render(
     <NoteEditorScreen
       mode="create"
       clientProfileId="client-1"
+      teamId={props.teamId}
       interactionFlowId={props.interactionFlowId ?? FLOW_ID}
       interactionSource={InteractionCreationSource.BluePlus}
     />,
@@ -179,6 +195,9 @@ beforeEach(() => {
   mocks.setOptions.mockReset();
   mocks.noteData = undefined;
   mocks.formSetValue = undefined;
+  mocks.teams = [];
+  mocks.teamsLoading = false;
+  mocks.teamPreference = undefined;
   mocks.createNote.mockResolvedValue(created);
 });
 
@@ -224,6 +243,97 @@ it('does not report a refused create', async () => {
   expect(mocks.showSnackbar).toHaveBeenCalled();
 });
 
+it('does not send a default team from another organization', async () => {
+  // The default team is remembered per user, so switching organizations can
+  // carry a team id the active org does not own. The picker shows nothing
+  // selected for it, but the form must not send it.
+  mocks.teamPreference = 'team-from-other-org';
+
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.createNote).toHaveBeenCalledWith({
+    variables: {
+      data: expect.objectContaining({ teamId: null }),
+    },
+  });
+});
+
+it('keeps a default team that belongs to the active organization', async () => {
+  mocks.teamPreference = 'team-1';
+  mocks.teams = [{ id: 'team-1' }];
+
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.createNote).toHaveBeenCalledWith({
+    variables: {
+      data: expect.objectContaining({ teamId: 'team-1' }),
+    },
+  });
+});
+
+it('leaves the remembered team for the server while the team list is loading', async () => {
+  mocks.teamPreference = 'team-1';
+  mocks.teamsLoading = true;
+
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.createNote).toHaveBeenCalledWith({
+    variables: {
+      data: expect.objectContaining({ teamId: 'team-1' }),
+    },
+  });
+});
+
+it('drops a foreign team inherited by a draft task', async () => {
+  mocks.teams = [{ id: 'team-1' }];
+
+  const view = await renderScreen({ teamId: 'team-from-other-org' });
+
+  await seedTasks([
+    { ...draftTask('Call the client'), teamId: 'team-from-other-org' },
+  ]);
+  await fireEvent.press(view.getByText('submit'));
+
+  const data = mocks.createNote.mock.calls[0]?.[0]?.variables?.data;
+  expect(data.teamId).toBeNull();
+  expect(data.tasks).toHaveLength(1);
+  expect(data.tasks[0].teamId).toBeNull();
+});
+
+it('shows the server reason when a create is refused', async () => {
+  mocks.createNote.mockResolvedValue({
+    data: {
+      createNote: {
+        __typename: 'OperationInfo',
+        messages: [
+          {
+            __typename: 'OperationMessage',
+            kind: 'VALIDATION',
+            field: 'team',
+            message: 'The selected team does not belong to this organization.',
+          },
+        ],
+      },
+    },
+  });
+
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.showSnackbar).toHaveBeenCalledWith({
+    message:
+      'Failed to submit interaction: The selected team does not belong to this organization.',
+    type: 'error',
+  });
+});
+
 it('stays quiet when the entry point supplied no flow id', async () => {
   // A deep link into the form has no journey to join; the record still exists,
   // but there is nothing to attribute it to.
@@ -247,7 +357,8 @@ it('stays quiet when the entry point supplied no flow id', async () => {
  */
 async function renderDiscard() {
   const options = mocks.setOptions.mock.calls.at(-1)?.[0] as
-    { headerLeft?: () => ReactElement } | undefined;
+    | { headerLeft?: () => ReactElement }
+    | undefined;
   const headerLeft = options?.headerLeft;
 
   expect(headerLeft).toBeDefined();
