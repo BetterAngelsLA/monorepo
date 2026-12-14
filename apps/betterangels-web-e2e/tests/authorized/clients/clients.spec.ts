@@ -18,6 +18,10 @@ test('a search nothing matches shows the empty state', async ({ page }) => {
 
   await expect(getClientsScreen(page)).toBeVisible();
 
+  // The empty state must not already be showing, otherwise this passes even when
+  // the search does nothing (e.g. an environment that has zero clients).
+  await expect(getClientsEmptyState(page)).toBeHidden();
+
   // Deliberately unmatchable, so the expectation does not depend on this
   // environment's client data — unlike the Maestro flow, which searches by name.
   await getClientsSearchInput(page).fill('no-client-by-this-name');

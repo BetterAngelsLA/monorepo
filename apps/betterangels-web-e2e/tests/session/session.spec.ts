@@ -46,6 +46,10 @@ test('signs in and then signs out', async ({ page }) => {
   // that also fails loudly if the account still triggers the consent sheet.
   await assertSignedIn(page);
 
+  // Signing in collapses the stack, so the signed-out landing screen should be
+  // gone rather than left stale behind the signed-in UI.
+  await expect(landingScreen).toHaveCount(0);
+
   // Then sign-out
   await getNavMenuButton(page).click();
   await getNavMenuLink(page, 'Log Out').click();

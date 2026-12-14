@@ -107,7 +107,9 @@ export default defineConfig({
           {
             name: 'setup',
             testMatch: '**/auth.setup.ts',
-            use: { ...devices['Desktop Chrome'] },
+            // Trace records the value typed into the password field, and the
+            // report is uploaded as a CI artifact. Keep it off here.
+            use: { ...devices['Desktop Chrome'], trace: 'off' },
           },
           {
             name: 'chromium-authenticated',
@@ -123,7 +125,8 @@ export default defineConfig({
     {
       name: 'chromium-session',
       testMatch: '**/session/**/*.spec.ts',
-      use: { ...devices['Desktop Chrome'] },
+      // Signs in with the real account too — same credential-in-trace risk.
+      use: { ...devices['Desktop Chrome'], trace: 'off' },
     },
     {
       name: 'chromium-anonymous',

@@ -104,3 +104,9 @@ Joins CI without workflow edits: the project carries the `ci-e2e` tag and names
 [`tools/shared/e2e-projects.mjs`](../../tools/shared/e2e-projects.mjs) runs it
 only when that app was deployed in the same run. Both pipelines already run
 every `ci-e2e` project.
+
+The `e2e` target is deliberately uncached (`cache: false` in `nx.json`): results
+are not reproducible across runs because they depend on the credentials and the
+per-run deployed URL. Re-enabling caching requires `BASE_URL`,
+`PREVIEW_DEPLOYED_APPS`, `E2E_WORKERS`, and both `E2E_USER_CASEWORKER_*`
+variables as Nx inputs.
