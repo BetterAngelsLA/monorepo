@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  getClientsCards,
   getClientsEmptyState,
   getClientsScreen,
   getClientsSearchInput,
@@ -18,12 +19,15 @@ test('a search nothing matches shows the empty state', async ({ page }) => {
 
   await expect(getClientsScreen(page)).toBeVisible();
 
-  // The empty state must not already be showing, otherwise this passes even when
-  // the search does nothing (e.g. an environment that has zero clients).
-  await expect(getClientsEmptyState(page)).toBeHidden();
+  // The empty state can only be attributed to the search if there were clients
+  // to begin with — otherwise a zero-client environment passes regardless.
+  await expect(
+    getClientsCards(page),
+    'precondition: this account has no clients to search',
+  ).not.toHaveCount(0);
 
-  // Deliberately unmatchable, so the expectation does not depend on this
-  // environment's client data — unlike the Maestro flow, which searches by name.
+  // Deliberately unmatchable, so the result depends only on the filter
+  // working, not on which clients this environment has.
   await getClientsSearchInput(page).fill('no-client-by-this-name');
 
   await expect(getClientsEmptyState(page)).toBeVisible();

@@ -9,6 +9,11 @@ export function getClientsSearchInput(page: Page): Locator {
   return page.getByTestId('clients-search-input');
 }
 
+/** Client cards in the list; any match means the account has clients. */
+export function getClientsCards(page: Page): Locator {
+  return page.locator('[data-testid^="client-card-"]');
+}
+
 /** `ClientProfileList`'s empty view, shown when the search matches nothing. */
 export function getClientsEmptyState(page: Page): Locator {
   return page.getByText('No results', { exact: true });
