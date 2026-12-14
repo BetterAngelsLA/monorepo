@@ -18,12 +18,7 @@ from organizations.models import Organization
 from accounts.tests.baker_recipes import organization_recipe
 from clients.enums import HmisAgencyEnum
 from clients.models import ClientContact, ClientHouseholdMember, ClientProfile, HmisProfile, SocialMediaProfile
-from clients.services.merge import (
-    MergeValidationError,
-    merge_execute,
-    merge_preview,
-    merge_undo,
-)
+from clients.services.merge import MergeValidationError, merge_execute, merge_preview, merge_undo
 from common.enums import AttachmentType
 from common.models import Attachment, PhoneNumber
 from notes.models import Note, ServiceRequest

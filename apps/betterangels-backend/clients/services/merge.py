@@ -545,9 +545,7 @@ def _restore_gfk_relations(
             existing = set(gfk_info["model"].objects.filter(pk__in=moved_ids).values_list("pk", flat=True))
             if existing:
                 gfk_model = gfk_info["model"]
-                gfk_model.objects.filter(pk__in=existing).update(
-                    object_id=source.pk, **_updated_at_kwargs(gfk_model)
-                )
+                gfk_model.objects.filter(pk__in=existing).update(object_id=source.pk, **_updated_at_kwargs(gfk_model))
 
 
 def _clear_merge_markers(source: ClientProfile) -> None:
