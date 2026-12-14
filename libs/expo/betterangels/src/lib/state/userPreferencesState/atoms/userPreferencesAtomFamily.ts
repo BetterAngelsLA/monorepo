@@ -26,5 +26,9 @@ export const userPreferencesAtomFamily = atomFamily((userId: string) => {
     userPreferencesStorageKey,
     userPreferencesDefaultState,
     jotaiStorage,
+    // Storage is synchronous, so read it on the first render. Consumers such
+    // as the interaction form seed their initial field values during render and
+    // would otherwise see null before the on-mount read runs.
+    { getOnInit: true },
   );
 });

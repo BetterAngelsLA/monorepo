@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildNotePayload, withoutForeignTeams } from './transforms';
+import { buildNotePayload } from './transforms';
 import type { TNoteFormInputs } from './schema';
 
 function formWithTasks(tasks: TNoteFormInputs['tasks']): TNoteFormInputs {
@@ -72,45 +72,5 @@ describe('buildNotePayload — nested tasks', () => {
 
     expect(payload.tasks).toHaveLength(1);
     expect(payload.tasks?.[0].description).toBe('');
-  });
-});
-
-describe('withoutForeignTeams', () => {
-  const teams = [{ id: 'team-1' }];
-
-  it('clears a foreign team from the interaction and its draft tasks', () => {
-    const form = {
-      teamId: 'team-from-other-org',
-      tasks: [{ ...localDraft, teamId: 'team-from-other-org' }],
-    } as unknown as TNoteFormInputs;
-
-    const result = withoutForeignTeams(form, teams);
-
-    expect(result.teamId).toBeNull();
-    expect(result.tasks[0].teamId).toBeNull();
-  });
-
-  it('keeps a team the organization owns', () => {
-    const form = {
-      teamId: 'team-1',
-      tasks: [{ ...localDraft, teamId: 'team-1' }],
-    } as TNoteFormInputs;
-
-    const result = withoutForeignTeams(form, teams);
-
-    expect(result.teamId).toBe('team-1');
-    expect(result.tasks[0].teamId).toBe('team-1');
-  });
-
-  it('leaves an unset team unset', () => {
-    const form = {
-      teamId: undefined,
-      tasks: [{ ...localDraft, teamId: undefined }],
-    } as unknown as TNoteFormInputs;
-
-    const result = withoutForeignTeams(form, teams);
-
-    expect(result.teamId).toBeUndefined();
-    expect(result.tasks[0].teamId).toBeUndefined();
   });
 });

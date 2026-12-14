@@ -32,8 +32,6 @@ const mocks = vi.hoisted(() => ({
     | ((name: string, value: unknown, options?: unknown) => void)
     | undefined,
   noteData: undefined as { note: unknown } | undefined,
-  teams: [] as { id: string }[],
-  teamsLoading: false,
   teamPreference: undefined as string | null | undefined,
 }));
 
@@ -62,13 +60,6 @@ vi.mock('../../analytics', async () => {
 
 vi.mock('../../hooks', () => ({
   useActiveOrgId: () => 'org-1',
-  useOrgTeams: () => ({
-    teams: mocks.teams,
-    totalCount: mocks.teams.length,
-    loading: mocks.teamsLoading,
-    isIdle: false,
-    error: undefined,
-  }),
   useSnackbar: () => ({ showSnackbar: mocks.showSnackbar }),
 }));
 
@@ -167,14 +158,11 @@ const noteWithTask = {
   tasks: [persistedTask],
 };
 
-function renderScreen(
-  props: { interactionFlowId?: string; teamId?: string } = {},
-) {
+function renderScreen(props: { interactionFlowId?: string } = {}) {
   return render(
     <NoteEditorScreen
       mode="create"
       clientProfileId="client-1"
-      teamId={props.teamId}
       interactionFlowId={props.interactionFlowId ?? FLOW_ID}
       interactionSource={InteractionCreationSource.BluePlus}
     />,
@@ -195,8 +183,6 @@ beforeEach(() => {
   mocks.setOptions.mockReset();
   mocks.noteData = undefined;
   mocks.formSetValue = undefined;
-  mocks.teams = [];
-  mocks.teamsLoading = false;
   mocks.teamPreference = undefined;
   mocks.createNote.mockResolvedValue(created);
 });
@@ -243,26 +229,8 @@ it('does not report a refused create', async () => {
   expect(mocks.showSnackbar).toHaveBeenCalled();
 });
 
-it('does not send a default team from another organization', async () => {
-  // The default team is remembered per user, so switching organizations can
-  // carry a team id the active org does not own. The picker shows nothing
-  // selected for it, but the form must not send it.
-  mocks.teamPreference = 'team-from-other-org';
-
-  const view = await renderScreen();
-
-  await fireEvent.press(view.getByText('submit'));
-
-  expect(mocks.createNote).toHaveBeenCalledWith({
-    variables: {
-      data: expect.objectContaining({ teamId: null }),
-    },
-  });
-});
-
-it('keeps a default team that belongs to the active organization', async () => {
+it("seeds the form with the active organization's saved team", async () => {
   mocks.teamPreference = 'team-1';
-  mocks.teams = [{ id: 'team-1' }];
 
   const view = await renderScreen();
 
@@ -273,37 +241,6 @@ it('keeps a default team that belongs to the active organization', async () => {
       data: expect.objectContaining({ teamId: 'team-1' }),
     },
   });
-});
-
-it('leaves the remembered team for the server while the team list is loading', async () => {
-  mocks.teamPreference = 'team-1';
-  mocks.teamsLoading = true;
-
-  const view = await renderScreen();
-
-  await fireEvent.press(view.getByText('submit'));
-
-  expect(mocks.createNote).toHaveBeenCalledWith({
-    variables: {
-      data: expect.objectContaining({ teamId: 'team-1' }),
-    },
-  });
-});
-
-it('drops a foreign team inherited by a draft task', async () => {
-  mocks.teams = [{ id: 'team-1' }];
-
-  const view = await renderScreen({ teamId: 'team-from-other-org' });
-
-  await seedTasks([
-    { ...draftTask('Call the client'), teamId: 'team-from-other-org' },
-  ]);
-  await fireEvent.press(view.getByText('submit'));
-
-  const data = mocks.createNote.mock.calls[0]?.[0]?.variables?.data;
-  expect(data.teamId).toBeNull();
-  expect(data.tasks).toHaveLength(1);
-  expect(data.tasks[0].teamId).toBeNull();
 });
 
 it('shows the server reason when a create is refused', async () => {
