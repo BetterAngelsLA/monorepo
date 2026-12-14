@@ -5,41 +5,39 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { RefObject } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView } from 'react-native';
 
 interface IPurposeProps {
-  expanded: string | undefined | null;
-  setExpanded: (expanded: string | undefined | null) => void;
+  expanded: boolean;
+  onToggle: () => void;
   scrollRef: RefObject<ScrollView | null>;
   purpose: string | null | undefined;
   onPurposeChange: (value: string | null | undefined) => void;
 }
 
 export default function Purpose(props: IPurposeProps) {
-  const { expanded, setExpanded, scrollRef, purpose, onPurposeChange } = props;
-
-  const isPurpose = expanded === 'Purpose';
+  const { expanded, onToggle, scrollRef, purpose, onPurposeChange } = props;
 
   return (
     <FieldCard
       scrollRef={scrollRef}
       testId="note-purpose-field"
       expanded={expanded}
+      onToggle={onToggle}
       mb="xs"
-      setExpanded={() => setExpanded(isPurpose ? null : 'Purpose')}
       title="Purpose"
       actionName={
-        !purpose && !isPurpose ? (
+        !purpose && !expanded ? (
           <TextMedium size="sm">Add Purpose</TextMedium>
         ) : null
       }
+      summary={
+        purpose && !expanded ? (
+          <TextRegular mb="md">{purpose}</TextRegular>
+        ) : null
+      }
     >
-      <View
-        style={{
-          height: isPurpose ? 'auto' : 0,
-          overflow: 'hidden',
-        }}
-      >
+      {expanded && (
         <BasicInput
           testID="note-purpose-input"
           placeholder="Enter purpose"
@@ -48,9 +46,6 @@ export default function Purpose(props: IPurposeProps) {
           value={purpose || undefined}
           onChangeText={(e) => onPurposeChange(e)}
         />
-      </View>
-      {!!(purpose && !isPurpose) && (
-        <TextRegular mb="md">{purpose}</TextRegular>
       )}
     </FieldCard>
   );

@@ -69,7 +69,7 @@ export default function HmisRequestedProvidedServices(
       }
       mb="xs"
       title={`${enumDisplayServiceType[type]} Services`}
-      setExpanded={() =>
+      onToggle={() =>
         showModalScreen({
           presentation: 'modal',
           title: `${enumDisplayServiceType[type]} Services`,
@@ -90,10 +90,7 @@ export default function HmisRequestedProvidedServices(
           ),
         })
       }
-    >
-      {/* FieldCard requires children */}
-      <></>
-    </FieldCard>
+    />
   );
 }
 
