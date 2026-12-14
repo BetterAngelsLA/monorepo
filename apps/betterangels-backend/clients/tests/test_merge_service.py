@@ -5,11 +5,13 @@ Tests for the client merge service (merge_preview, merge_execute, merge_undo).
 from __future__ import annotations
 
 import secrets
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
+from django.utils import timezone
 from model_bakery import baker
 from organizations.models import Organization
 
@@ -25,6 +27,8 @@ from clients.services.merge import (
 from common.enums import AttachmentType
 from common.models import Attachment, PhoneNumber
 from notes.models import Note, ServiceRequest
+from referrals.models import Referral
+from tasks.models import Task
 from teams.models import Team
 
 if TYPE_CHECKING:
@@ -317,6 +321,35 @@ class ExecuteMergeTests(MergeServiceTests):
         with self.assertRaises(MergeValidationError):
             merge_execute(source_ids=[], target_id=t.pk, performed_by=self._user)
 
+    def test_merge_bumps_updated_at_on_repointed_rows(self) -> None:
+        """Re-pointed children must look modified to incremental analytics cursors."""
+        a = self._make_client(first_name="Alice")
+        t = self._make_client(first_name="Target")
+        ct = ContentType.objects.get_for_model(ClientProfile)
+
+        task = baker.make(Task, client_profile=a, summary="Follow up")
+        referral = baker.make(Referral, client_profile=a)
+        note = Note.objects.filter(client_profile=a).first()
+        attachment = Attachment.objects.filter(content_type=ct, object_id=a.pk).first()
+        self.assertIsNotNone(note)
+        self.assertIsNotNone(attachment)
+        assert note is not None and attachment is not None
+
+        rows = (
+            (Task, task.pk),
+            (Referral, referral.pk),
+            (Note, note.pk),
+            (Attachment, attachment.pk),
+        )
+        old = timezone.now() - timedelta(hours=1)
+        for model, pk in rows:
+            model.objects.filter(pk=pk).update(updated_at=old)
+
+        merge_execute(source_ids=[a.pk], target_id=t.pk, performed_by=self._user)
+
+        for model, pk in rows:
+            self.assertGreater(model.objects.get(pk=pk).updated_at, old)
+
 
 # ---------------------------------------------------------------------------
 # merge_undo tests
@@ -406,6 +439,38 @@ class UndoMergeTests(MergeServiceTests):
         with self.assertRaises(MergeValidationError) as ctx:
             merge_undo(target_id=t.pk, performed_by=self._user)
         self.assertIn("No merged sources", str(ctx.exception))
+
+    def test_undo_bumps_updated_at_on_restored_rows(self) -> None:
+        """Undo re-points children back; their cursors must move too."""
+        a = self._make_client(first_name="Alice")
+        t = self._make_client(first_name="Target")
+        ct = ContentType.objects.get_for_model(ClientProfile)
+
+        task = baker.make(Task, client_profile=a, summary="Follow up")
+        referral = baker.make(Referral, client_profile=a)
+        note = Note.objects.filter(client_profile=a).first()
+        attachment = Attachment.objects.filter(content_type=ct, object_id=a.pk).first()
+        self.assertIsNotNone(note)
+        self.assertIsNotNone(attachment)
+        assert note is not None and attachment is not None
+
+        rows = (
+            (Task, task.pk),
+            (Referral, referral.pk),
+            (Note, note.pk),
+            (Attachment, attachment.pk),
+        )
+
+        merge_execute(source_ids=[a.pk], target_id=t.pk, performed_by=self._user)
+
+        old = timezone.now() - timedelta(hours=1)
+        for model, pk in rows:
+            model.objects.filter(pk=pk).update(updated_at=old)
+
+        merge_undo(target_id=t.pk, performed_by=self._user)
+
+        for model, pk in rows:
+            self.assertGreater(model.objects.get(pk=pk).updated_at, old)
 
     def test_undo_missing_snapshot_raises(self) -> None:
         """Corrupt merged_data should raise, not silently skip."""

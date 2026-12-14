@@ -139,6 +139,14 @@ a time rather than attribution, it can also describe a key that was never in the
 standalone note, a note attachment); every consumer filters `is_deleted`, so those rows are
 inert, and closing that gap would cost the marker its ids-and-timestamps-only property.
 
+**Client merges.** `merge_execute` / `merge_undo` re-point a source's children with
+`QuerySet.update()`, which bypasses `auto_now`; the service stamps `updated_at` itself so the
+four activity cursors move. `0003`'s `merged_into_id` trigger writes the source's
+`client_summary` marker, and the child touch triggers move the target's cursor. Two paths
+are not covered and need a full refresh: un-merging by deleting or editing the target (no
+trigger fires for `merged_into_id` going back to null), and unlinking a note without
+deleting it.
+
 ---
 
 ## Conventions
