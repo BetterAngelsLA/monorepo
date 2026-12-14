@@ -4,7 +4,10 @@ import { nxE2EPreset } from '@nx/playwright/preset';
 import { defineConfig, devices } from '@playwright/test';
 
 import { e2eBaseUrl } from '../../tools/shared/e2e-base-url.mjs';
-import { AUTH_STATE_PATH, hasCredentials } from './lib/framework/auth/session';
+import {
+  AUTH_STATE_PATH,
+  hasE2eUserCredentials,
+} from './lib/framework/auth/session';
 
 /** The port is the Expo dev server's default (`expo start --web`). */
 const LOCAL_DEV_SERVER_URL = 'http://localhost:8081/';
@@ -102,14 +105,14 @@ export default defineConfig({
      * such edge, so it is always declared, and its specs skip without
      * credentials.
      */
-    ...(hasCredentials
+    ...(hasE2eUserCredentials
       ? [
           {
             name: 'setup',
             testMatch: '**/auth.setup.ts',
             // Trace records the value typed into the password field, and the
             // report is uploaded as a CI artifact. Keep it off here.
-            use: { ...devices['Desktop Chrome'], trace: 'off' },
+            use: { ...devices['Desktop Chrome'], trace: 'off' as const },
           },
           {
             name: 'chromium-authenticated',
@@ -126,7 +129,7 @@ export default defineConfig({
       name: 'chromium-session',
       testMatch: '**/session/**/*.spec.ts',
       // Signs in with the real account too — same credential-in-trace risk.
-      use: { ...devices['Desktop Chrome'], trace: 'off' },
+      use: { ...devices['Desktop Chrome'], trace: 'off' as const },
     },
     {
       name: 'chromium-anonymous',

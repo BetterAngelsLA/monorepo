@@ -4,7 +4,7 @@ import {
   assertSignedIn,
   getNavMenuButton,
   getNavMenuLink,
-  hasCredentials,
+  hasE2eUserCredentials,
   signIn,
 } from '../../lib';
 
@@ -25,7 +25,7 @@ import {
 // A skip, not a failure: fork PRs receive no secrets, and a local run without
 // `.env.local` has no account to sign in with.
 // eslint-disable-next-line playwright/no-skipped-test
-test.skip(!hasCredentials, 'set user credentials to run this spec');
+test.skip(!hasE2eUserCredentials, 'set user credentials to run this spec');
 
 test('signs in and then signs out', async ({ page }) => {
   // Exactly one, asserted below: signing in collapses the stack

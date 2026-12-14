@@ -20,7 +20,8 @@ export const AUTH_STATE_PATH = resolve(
  * `default.yml`) because the Maestro flows read their variables from the device
  * harness, not this runner.
  *
- * `''` when unset, so `hasCredentials` is the one check callers make.
+ * `''` when unset, so `hasE2eUserCredentials` is the one check callers
+ * make.
  */
 export const credentials = {
   email: process.env['E2E_USER_CASEWORKER_EMAIL'] ?? '',
@@ -28,6 +29,6 @@ export const credentials = {
 };
 
 /** False on fork PRs and on a local run without `.env.local`. */
-export const hasCredentials = Boolean(
+export const hasE2eUserCredentials = Boolean(
   credentials.email && credentials.password,
 );
