@@ -97,6 +97,7 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
   const { watch, setValue, getValues, reset, formState } = methods;
 
   const hasSeededForm = useRef(false);
+  const previousOrgId = useRef(activeOrgId);
 
   /**
    * The tasks the form loaded, so a save can report what it changed.
@@ -116,6 +117,34 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
     seededTasks.current = snapshotPersistedTasks(seeded.tasks);
     reset(seeded);
   }, [data, isCreateMode, reset]);
+
+  /**
+   * A team belongs to the organization it was chosen in. If the active
+   * organization changes while a create form is open, drop team references
+   * chosen under the old one; the validated-default effect below can then seed
+   * the new organization's default.
+   */
+  useEffect(() => {
+    if (previousOrgId.current === activeOrgId) {
+      return;
+    }
+    previousOrgId.current = activeOrgId;
+
+    if (!isCreateMode) {
+      return;
+    }
+
+    setValue('teamId', null, { shouldDirty: false });
+
+    const tasks = getValues('tasks');
+    if (tasks.some((task) => task.teamId)) {
+      setValue(
+        'tasks',
+        tasks.map((task) => (task.teamId ? { ...task, teamId: null } : task)),
+        { shouldDirty: false },
+      );
+    }
+  }, [activeOrgId, getValues, isCreateMode, setValue]);
 
   /**
    * Seed the default team only once the active organization's team list has

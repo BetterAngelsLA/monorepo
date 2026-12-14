@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
     | ((name: string, value: unknown, options?: unknown) => void)
     | undefined,
   noteData: undefined as { note: unknown } | undefined,
+  activeOrgId: 'org-1',
   validatedTeamPreference: {
     teamId: null as string | null,
     isResolved: true,
@@ -62,7 +63,7 @@ vi.mock('../../analytics', async () => {
 });
 
 vi.mock('../../hooks', () => ({
-  useActiveOrgId: () => 'org-1',
+  useActiveOrgId: () => mocks.activeOrgId,
   useSnackbar: () => ({ showSnackbar: mocks.showSnackbar }),
 }));
 
@@ -190,6 +191,7 @@ beforeEach(() => {
   mocks.setOptions.mockReset();
   mocks.noteData = undefined;
   mocks.formSetValue = undefined;
+  mocks.activeOrgId = 'org-1';
   mocks.validatedTeamPreference = {
     teamId: null,
     isResolved: true,
@@ -280,6 +282,55 @@ it('seeds the default team when the team list resolves later', async () => {
       data: expect.objectContaining({ teamId: 'team-1' }),
     },
   });
+});
+
+it('does not send a team when the active organization has no validated default', async () => {
+  mocks.validatedTeamPreference = { teamId: null, isResolved: true };
+
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('submit'));
+
+  const data = mocks.createNote.mock.calls[0]?.[0]?.variables?.data;
+
+  expect(data.teamId).toBeUndefined();
+});
+
+it('clears team references when the active organization changes', async () => {
+  mocks.validatedTeamPreference = { teamId: 'team-a', isResolved: true };
+
+  const view = await renderScreen();
+
+  await seedTasks([{ ...draftTask('Call the client'), teamId: 'team-a' }]);
+
+  mocks.activeOrgId = 'org-2';
+  mocks.validatedTeamPreference = { teamId: null, isResolved: true };
+  await view.rerender(screenElement());
+
+  await fireEvent.press(view.getByText('submit'));
+
+  const data = mocks.createNote.mock.calls[0]?.[0]?.variables?.data;
+
+  expect(data.organizationId).toBe('org-2');
+  expect(data.teamId).toBeNull();
+  expect(data.tasks[0].teamId).toBeNull();
+});
+
+it("seeds the new organization's default team after an organization change", async () => {
+  mocks.validatedTeamPreference = { teamId: 'team-a', isResolved: true };
+
+  const view = await renderScreen();
+
+  mocks.activeOrgId = 'org-2';
+  mocks.validatedTeamPreference = { teamId: 'team-b', isResolved: true };
+  await view.rerender(screenElement());
+
+  await fireEvent.press(view.getByText('submit'));
+
+  const data = mocks.createNote.mock.calls[0]?.[0]?.variables?.data;
+
+  expect(data.organizationId).toBe('org-2');
+  expect(data.teamId).toBe('team-b');
 });
 
 it('shows the server reason when a create is refused', async () => {

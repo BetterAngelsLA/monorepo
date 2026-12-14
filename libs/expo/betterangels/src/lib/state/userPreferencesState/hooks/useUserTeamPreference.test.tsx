@@ -80,8 +80,8 @@ function seedPreferences(value: Record<string, unknown>) {
 }
 
 beforeEach(() => {
-  // The atom family keeps its storage adapter for the life of the suite, so
-  // clear the backing maps rather than replacing them.
+  // The preferences atom keeps its storage adapter for the life of the suite,
+  // so clear the backing maps rather than replacing them.
   for (const backing of stores.values()) backing.clear();
   mocks.reads.length = 0;
   mocks.organizationId = 'org-1';
@@ -128,6 +128,10 @@ it('keeps a separate default team for each organization', async () => {
     result.current[1]('team-b');
   });
   expect(result.current[0]).toBe('team-b');
+  expect(storedPreferences()?.teamIdsByOrganization).toEqual({
+    'org-1': 'team-a',
+    'org-2': 'team-b',
+  });
 
   await rerender('org-1');
   expect(result.current[0]).toBe('team-a');

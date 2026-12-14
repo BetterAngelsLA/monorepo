@@ -1,6 +1,7 @@
 import { useAtom } from 'jotai';
+import { useCallback } from 'react';
 import { useActiveOrgId, useUser } from '../../../hooks';
-import { userPreferencesTeamAtomFamily } from '../atoms/userPreferencesTeamAtomFamily';
+import { userPreferencesAtomFamily } from '../atoms/userPreferencesAtomFamily';
 
 /**
  * The active organization's saved default team.
@@ -22,10 +23,27 @@ export function useUserTeamPreference() {
     throw new Error('[useUserTeamPreference] user missing.');
   }
 
-  return useAtom(
-    userPreferencesTeamAtomFamily({
-      userId: user.id,
-      organizationId,
-    }),
+  const [preferences, setPreferences] = useAtom(
+    userPreferencesAtomFamily(user.id),
   );
+  const teamId = organizationId
+    ? (preferences.teamIdsByOrganization?.[organizationId] ?? null)
+    : null;
+
+  const setTeamId = useCallback(
+    (nextTeamId: string | null) => {
+      if (!organizationId) return;
+
+      setPreferences((previous) => ({
+        ...previous,
+        teamIdsByOrganization: {
+          ...(previous.teamIdsByOrganization ?? {}),
+          [organizationId]: nextTeamId,
+        },
+      }));
+    },
+    [organizationId, setPreferences],
+  );
+
+  return [teamId, setTeamId] as const;
 }
