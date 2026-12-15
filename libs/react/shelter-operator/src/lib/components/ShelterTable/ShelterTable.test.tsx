@@ -59,6 +59,10 @@ const DEFAULT_HEADERS = [
 const onRowClick = vi.fn();
 const onSortChange = vi.fn();
 
+function openMenu() {
+  fireEvent.click(screen.getByRole('button', { name: /^Columns/ }));
+}
+
 function Harness({
   userId = 'user-1',
   rows = [SHELTER],
@@ -89,48 +93,30 @@ function Harness({
   );
 }
 
+function MoveHarness() {
+  const { visibleColumns, moveColumn } = useShelterColumns('user-1');
+
+  return (
+    <>
+      <button type="button" onClick={() => moveColumn('status', 'id')}>
+        move status
+      </button>
+      <ShelterTable
+        rows={[SHELTER]}
+        columns={visibleColumns}
+        onMoveColumn={moveColumn}
+        onRowClick={onRowClick}
+        onSortChange={onSortChange}
+      />
+    </>
+  );
+}
+
 function headers() {
   return screen.getAllByRole('columnheader').map((h) => h.textContent);
 }
 
-function openMenu() {
-  fireEvent.click(screen.getByRole('button', { name: /^Columns/ }));
-}
-
 /** jsdom has no layout, so give each menu row a 40px slot. */
-function mockMenuLayout() {
-  within(screen.getByRole('dialog'))
-    .getAllByRole('checkbox')
-    .forEach((checkbox) => {
-      const row = checkbox.closest('div');
-      if (!row) return;
-      vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() => {
-        const index = [...(row.parentElement?.children ?? [])].indexOf(row);
-        return new DOMRect(0, index * 40, 200, 40);
-      });
-    });
-}
-
-function movePointerTo(clientY: number, clientX = 0) {
-  fireEvent(
-    window,
-    new MouseEvent('pointermove', { buttons: 1, clientX, clientY }),
-  );
-}
-
-/** jsdom's synthetic pointer events carry no `button`. */
-function pressPointer(element: Element, clientY: number, clientX = 0) {
-  fireEvent(
-    element,
-    new MouseEvent('pointerdown', {
-      bubbles: true,
-      button: 0,
-      clientX,
-      clientY,
-    }),
-  );
-}
-
 describe('ShelterTable', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -300,143 +286,26 @@ describe('ShelterTable', () => {
     expect(screen.getByRole('button', { name: '10' })).toBeTruthy();
   });
 
-  it('reorders columns with the arrow keys and remembers the order', () => {
-    const moved = ['Shelter', 'ID', 'Address', 'Status'];
-    const { unmount } = render(<Harness />);
-    openMenu();
+  it('moves a column to another position and remembers the order', () => {
+    const { unmount } = render(<MoveHarness />);
 
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Status' }), {
-      key: 'ArrowDown',
-    });
-    expect(headers().slice(0, 4)).toEqual(moved);
-    expect(
-      within(screen.getByRole('dialog')).getByRole('status').textContent,
-    ).toBe('Status moved to position 3 of 11');
+    fireEvent.click(screen.getByRole('button', { name: 'move status' }));
+    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Status', 'ID']);
     unmount();
 
-    render(<Harness />);
-    expect(headers().slice(0, 4)).toEqual(moved);
+    render(<MoveHarness />);
+    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Status', 'ID']);
   });
 
-  it('reorders columns by dragging, keeping the shelter name first', () => {
+  it('renders drag handles only for non-frozen visible columns', () => {
     render(<Harness />);
-    openMenu();
-    mockMenuLayout();
 
-    // Anywhere on the row starts a drag, not just the handle.
-    pressPointer(screen.getByText('Last updated', { selector: 'label' }), 460);
-    movePointerTo(50);
-    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Last updated', 'ID']);
-
-    // Over the frozen column: the saved order must not change. The headers
-    // alone cannot show this, because the frozen column always renders first.
-    const savedOrder = localStorage.getItem(STORAGE_KEY);
-    movePointerTo(10);
-    expect(localStorage.getItem(STORAGE_KEY)).toBe(savedOrder);
-    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Last updated', 'ID']);
-
-    fireEvent(window, new MouseEvent('pointerup'));
-    movePointerTo(300);
-    expect(headers()[1]).toBe('Last updated');
-  });
-
-  it('reorders columns by dragging a table header, without sorting', () => {
-    render(<Harness />);
-    screen.getAllByRole('columnheader').forEach((_, index) => {
-      // Headers are re-rendered in place, so position follows the index.
-      vi.spyOn(
-        screen.getAllByRole('columnheader')[index],
-        'getBoundingClientRect',
-      ).mockReturnValue(new DOMRect(index * 100, 0, 100, 40));
-    });
-    const header = screen.getByRole('button', { name: 'Organization' });
-
-    pressPointer(header, 0, 450);
-    movePointerTo(0, 120);
-    fireEvent(window, new MouseEvent('pointerup'));
-    fireEvent.click(header);
-
-    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Organization', 'ID']);
-    expect(onSortChange).not.toHaveBeenCalled();
-  });
-
-  it('ends a drag whose release was missed', () => {
-    render(<Harness />);
-    openMenu();
-    mockMenuLayout();
-
-    pressPointer(screen.getByText('Last updated', { selector: 'label' }), 460);
-    movePointerTo(370);
-    const order = headers();
-
-    // Back in the window with no button held, then pressed somewhere else.
-    fireEvent(window, new MouseEvent('pointermove', { clientY: 50 }));
-    movePointerTo(50);
-    expect(headers()).toEqual(order);
-  });
-
-  it('swallows a late click after a drag, but not the next real one', async () => {
-    render(<Harness />);
-    const header = screen.getByRole('button', { name: 'Organization' });
-    const drag = () => {
-      pressPointer(header, 0, 450);
-      movePointerTo(0, 400);
-      fireEvent(window, new MouseEvent('pointerup'));
-    };
-
-    drag();
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    fireEvent.click(header);
-    expect(onSortChange).not.toHaveBeenCalled();
-
-    // This release fires no click, so the next press must still work.
-    drag();
-    pressPointer(header, 0, 450);
-    fireEvent(window, new MouseEvent('pointerup'));
-    fireEvent.click(header);
-    expect(onSortChange).toHaveBeenCalledWith('organization', 'asc');
-  });
-
-  it('drops a header in the right place when columns between are hidden', () => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ order: [], hidden: ['status', 'address'] }),
-    );
-    render(<Harness />);
-    screen.getAllByRole('columnheader').forEach((header) => {
-      // Headers move in the DOM, so read the position each time.
-      vi.spyOn(header, 'getBoundingClientRect').mockImplementation(() => {
-        const index = screen.getAllByRole('columnheader').indexOf(header);
-        return new DOMRect(index * 100, 0, 100, 40);
-      });
-    });
-    const visible = () => headers().slice(0, 4);
-    expect(visible()).toEqual(['Shelter', 'ID', 'Organization', 'Program']);
-
-    // Right, past the two hidden columns, onto Organization.
-    pressPointer(screen.getByText('ID'), 0, 150);
-    movePointerTo(0, 280);
-    fireEvent(window, new MouseEvent('pointerup'));
-    expect(visible()).toEqual(['Shelter', 'Organization', 'ID', 'Program']);
-
-    // And back to the left.
-    pressPointer(screen.getByText('ID'), 0, 250);
-    movePointerTo(0, 120);
-    fireEvent(window, new MouseEvent('pointerup'));
-    expect(visible()).toEqual(['Shelter', 'ID', 'Organization', 'Program']);
-  });
-
-  it('still sorts when a header is clicked without dragging', () => {
-    render(<Harness />);
-    const header = screen.getByRole('button', { name: 'Organization' });
-
-    pressPointer(header, 0, 450);
-    movePointerTo(0, 452);
-    fireEvent(window, new MouseEvent('pointerup'));
-    fireEvent.click(header);
-
-    expect(onSortChange).toHaveBeenCalledWith('organization', 'asc');
-    expect(headers()).toEqual(DEFAULT_HEADERS);
+    expect(
+      screen.getByRole('button', { name: 'Reorder ID' }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: 'Reorder Shelter' }),
+    ).toBeNull();
   });
 
   it('slots columns missing from a saved order beside their neighbors', () => {
@@ -499,9 +368,9 @@ describe('ShelterTable', () => {
         screen.getByRole('button', { name: 'Copied ID 12345' }),
       ).toBeTruthy(),
     );
-    expect(screen.getByRole('status').textContent).toBe(
-      'Shelter ID 12345 copied',
-    );
+    expect(
+      screen.getAllByRole('status').map((status) => status.textContent),
+    ).toContain('Shelter ID 12345 copied');
   });
 
   it('says so when the browser blocks copying', async () => {

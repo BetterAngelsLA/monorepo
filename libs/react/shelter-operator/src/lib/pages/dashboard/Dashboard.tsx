@@ -1,4 +1,4 @@
-import { useQuery } from '@apollo/client/react';
+import { useApolloClient, useQuery } from '@apollo/client/react';
 import { useActiveOrg } from '@monorepo/ba-platform';
 import {
   Ordering,
@@ -16,7 +16,8 @@ import {
   type StatusChoices,
   type StorageChoices,
 } from '@monorepo/ba-platform/types';
-import { useDebounce } from '@monorepo/react/shared';
+import { LoadingSpinner } from '@monorepo/react/components';
+import { mergeCss, useDebounce } from '@monorepo/react/shared';
 import { useUser } from '@monorepo/react/shelter';
 import { useAtom, useAtomValue } from 'jotai';
 import { useResetAtom } from 'jotai/utils';
@@ -51,6 +52,7 @@ import type { Shelter } from '../../types/shelter';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const PAGE_SIZE = 20;
+const PREFETCH_PAGE_OFFSETS = [-1, 1, 2] as const;
 
 /** Drop nullable enum names from a lookup list. */
 function toNames<T>(items: { name?: T | null }[]): T[] {
@@ -58,7 +60,13 @@ function toNames<T>(items: { name?: T | null }[]): T[] {
 }
 
 const loadingState = (
-  <div className="px-6 py-8 text-center text-sm text-gray-500">
+  <div
+    role="status"
+    className="flex items-center justify-center gap-2 px-6 py-8 text-sm text-gray-500"
+  >
+    <span aria-hidden="true">
+      <LoadingSpinner size="small" />
+    </span>
     Loading shelters…
   </div>
 );
@@ -185,85 +193,101 @@ export function Dashboard() {
     };
   }, [selectedFilters]);
 
+  const shelterFilters = useMemo(
+    () => ({
+      search: debouncedSearch || undefined,
+      properties: propertyFilters,
+      accessibility: selectedFilters.accessibility.length
+        ? (selectedFilters.accessibility as AccessibilityChoices[])
+        : undefined,
+      storage: selectedFilters.storage.length
+        ? (selectedFilters.storage as StorageChoices[])
+        : undefined,
+      shelterPrograms: selectedFilters.shelterPrograms.length
+        ? (selectedFilters.shelterPrograms as ShelterProgramChoices[])
+        : undefined,
+      // No default org scope: the backend bounds `operatorShelters` to the
+      // viewer's shelter reach, and `filters.organizations` only narrows it.
+      // Pass orgs only when the user selects them in the filter panel.
+      organizations: selectedFilters.organizations.length
+        ? selectedFilters.organizations
+        : undefined,
+      spa: selectedFilters.spa.length ? selectedFilters.spa : undefined,
+      spasServed: selectedFilters.spasServed.length
+        ? selectedFilters.spasServed
+        : undefined,
+      city: selectedFilters.city.length ? selectedFilters.city : undefined,
+      citiesServed: selectedFilters.citiesServed.length
+        ? selectedFilters.citiesServed
+        : undefined,
+      services: selectedFilters.services.length
+        ? selectedFilters.services
+        : undefined,
+      onSiteSecurity: selectedFilters.onSiteSecurity.includes('true')
+        ? true
+        : selectedFilters.onSiteSecurity.includes('false')
+          ? false
+          : undefined,
+      isPrivate: selectedFilters.isPrivate.includes('true')
+        ? true
+        : selectedFilters.isPrivate.includes('false')
+          ? false
+          : undefined,
+      status: selectedFilters.status.length
+        ? (selectedFilters.status as StatusChoices[])
+        : undefined,
+      overallRating: selectedFilters.overallRating.length
+        ? selectedFilters.overallRating.map(Number)
+        : undefined,
+      cityCouncilDistrict: selectedFilters.cityCouncilDistrict.length
+        ? selectedFilters.cityCouncilDistrict.map(Number)
+        : undefined,
+      supervisorialDistrict: selectedFilters.supervisorialDistrict.length
+        ? selectedFilters.supervisorialDistrict.map(Number)
+        : undefined,
+      maxStay: (() => {
+        const days = Number(selectedFilters.maxStayDays);
+        return selectedFilters.maxStayDays && Number.isFinite(days) && days >= 1
+          ? { days }
+          : undefined;
+      })(),
+    }),
+    [debouncedSearch, propertyFilters, selectedFilters],
+  );
+
+  const shelterOrdering = useMemo(
+    () => [
+      {
+        // Keep shelters with no value last in both directions.
+        [SORT_FIELD_MAP[sort.column]]:
+          sort.direction === Ordering.Desc
+            ? Ordering.DescNullsLast
+            : Ordering.AscNullsLast,
+      },
+      // Ties need a stable order or rows repeat across pages.
+      { id: Ordering.Asc },
+    ],
+    [sort.column, sort.direction],
+  );
+
+  const apolloClient = useApolloClient();
+  const shelterQueryKey = useMemo(
+    () =>
+      JSON.stringify({ filters: shelterFilters, ordering: shelterOrdering }),
+    [shelterFilters, shelterOrdering],
+  );
+  const prefetchedPagesInFlightRef = useRef(new Set<string>());
+
   const { data, loading, error, previousData } = useQuery(
     OperatorSheltersDocument,
     {
       variables: {
-        filters: {
-          search: debouncedSearch || undefined,
-          properties: propertyFilters,
-          accessibility: selectedFilters.accessibility.length
-            ? (selectedFilters.accessibility as AccessibilityChoices[])
-            : undefined,
-          storage: selectedFilters.storage.length
-            ? (selectedFilters.storage as StorageChoices[])
-            : undefined,
-          shelterPrograms: selectedFilters.shelterPrograms.length
-            ? (selectedFilters.shelterPrograms as ShelterProgramChoices[])
-            : undefined,
-          // No default org scope: the backend bounds `operatorShelters` to the
-          // viewer's shelter reach, and `filters.organizations` only narrows it.
-          // Pass orgs only when the user selects them in the filter panel.
-          organizations: selectedFilters.organizations.length
-            ? selectedFilters.organizations
-            : undefined,
-          spa: selectedFilters.spa.length ? selectedFilters.spa : undefined,
-          spasServed: selectedFilters.spasServed.length
-            ? selectedFilters.spasServed
-            : undefined,
-          city: selectedFilters.city.length ? selectedFilters.city : undefined,
-          citiesServed: selectedFilters.citiesServed.length
-            ? selectedFilters.citiesServed
-            : undefined,
-          services: selectedFilters.services.length
-            ? selectedFilters.services
-            : undefined,
-          onSiteSecurity: selectedFilters.onSiteSecurity.includes('true')
-            ? true
-            : selectedFilters.onSiteSecurity.includes('false')
-              ? false
-              : undefined,
-          isPrivate: selectedFilters.isPrivate.includes('true')
-            ? true
-            : selectedFilters.isPrivate.includes('false')
-              ? false
-              : undefined,
-          status: selectedFilters.status.length
-            ? (selectedFilters.status as StatusChoices[])
-            : undefined,
-          overallRating: selectedFilters.overallRating.length
-            ? selectedFilters.overallRating.map(Number)
-            : undefined,
-          cityCouncilDistrict: selectedFilters.cityCouncilDistrict.length
-            ? selectedFilters.cityCouncilDistrict.map(Number)
-            : undefined,
-          supervisorialDistrict: selectedFilters.supervisorialDistrict.length
-            ? selectedFilters.supervisorialDistrict.map(Number)
-            : undefined,
-          maxStay: (() => {
-            const days = Number(selectedFilters.maxStayDays);
-            return selectedFilters.maxStayDays &&
-              Number.isFinite(days) &&
-              days >= 1
-              ? { days }
-              : undefined;
-          })(),
-        },
+        filters: shelterFilters,
         pagination: {
           offset: (page - 1) * PAGE_SIZE,
           limit: PAGE_SIZE,
         },
-        ordering: [
-          {
-            // Keep shelters with no value last in both directions.
-            [SORT_FIELD_MAP[sort.column]]:
-              sort.direction === Ordering.Desc
-                ? Ordering.DescNullsLast
-                : Ordering.AscNullsLast,
-          },
-          // Ties need a stable order or rows repeat across pages.
-          { id: Ordering.Asc },
-        ],
+        ordering: shelterOrdering,
       },
       skip: !selectedOrganizationId,
       fetchPolicy: 'cache-and-network',
@@ -272,6 +296,7 @@ export function Dashboard() {
 
   // Use previous results while loading to prevent flicker
   const activeData = data ?? previousData;
+  const hasCurrentData = Boolean(data);
 
   const shelters: Shelter[] = useMemo(() => {
     type ShelterResult = NonNullable<
@@ -306,6 +331,64 @@ export function Dashboard() {
 
   const totalCount = activeData?.operatorShelters?.totalCount ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+
+  // Warm a small window around the current page into Apollo's cache after the
+  // current page settles. Cache-first makes already-loaded pages free; clicks
+  // beyond the prefetched window fall back to the normal loading state.
+  useEffect(() => {
+    if (
+      !selectedOrganizationId ||
+      error ||
+      !hasCurrentData ||
+      totalPages <= 1
+    ) {
+      return;
+    }
+
+    const pagesToPrefetch = PREFETCH_PAGE_OFFSETS.map(
+      (offset) => page + offset,
+    ).filter((neighborPage) => neighborPage >= 1 && neighborPage <= totalPages);
+
+    for (const neighborPage of pagesToPrefetch) {
+      const key = `${shelterQueryKey}:${neighborPage}`;
+      if (prefetchedPagesInFlightRef.current.has(key)) continue;
+
+      prefetchedPagesInFlightRef.current.add(key);
+      void apolloClient
+        .query({
+          query: OperatorSheltersDocument,
+          variables: {
+            filters: shelterFilters,
+            pagination: {
+              offset: (neighborPage - 1) * PAGE_SIZE,
+              limit: PAGE_SIZE,
+            },
+            ordering: shelterOrdering,
+          },
+          fetchPolicy: 'cache-first',
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          prefetchedPagesInFlightRef.current.delete(key);
+        });
+    }
+  }, [
+    apolloClient,
+    error,
+    hasCurrentData,
+    page,
+    selectedOrganizationId,
+    shelterFilters,
+    shelterOrdering,
+    shelterQueryKey,
+    totalPages,
+  ]);
+
+  // Keep previous rows visible while a page/filter request is in flight so the
+  // table does not collapse into the loading message on every pagination click.
+  const awaitingCurrentData = loading && !hasCurrentData;
+  const showTableLoading = awaitingCurrentData && shelters.length === 0;
+  const isRefreshing = awaitingCurrentData && shelters.length > 0;
 
   const handleRowClick = useCallback(
     (shelter: Shelter) => {
@@ -357,9 +440,16 @@ export function Dashboard() {
               className="h-full w-full rounded-full bg-transparent pr-3 text-base text-[#4A4F57] outline-none transition-colors placeholder:text-[#7A818A]"
             />
           </label>
-          <span className="pl-2 text-base text-[#4A4F57]">
-            {totalCount} results
-          </span>
+          <div className="flex items-center gap-2 pl-2">
+            <span className="text-base text-[#4A4F57]">
+              {totalCount} results
+            </span>
+            {isRefreshing && (
+              <span role="status" className="sr-only">
+                Updating shelters…
+              </span>
+            )}
+          </div>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <ShelterColumnsMenu
@@ -377,9 +467,14 @@ export function Dashboard() {
       <ShelterTable
         rows={shelters}
         columns={visibleColumns}
+        className={mergeCss([
+          'transition-opacity duration-200',
+          isRefreshing && 'opacity-50',
+        ])}
         onMoveColumn={moveColumn}
         onRowClick={handleRowClick}
-        loading={loading}
+        loading={showTableLoading}
+        busy={loading}
         loadingState={loadingState}
         emptyState={emptyState}
         sortColumn={sort.column}
@@ -393,6 +488,7 @@ export function Dashboard() {
           page={page}
           totalPages={totalPages}
           onPageChange={setPage}
+          disabled={awaitingCurrentData}
         />
       )}
 

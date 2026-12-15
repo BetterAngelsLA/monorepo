@@ -1,11 +1,11 @@
 import { mergeCss } from '@monorepo/react/shared';
-import { Filter } from 'lucide-react';
-import type { Dispatch, SetStateAction } from 'react';
+import { Filter, GripVertical } from 'lucide-react';
+import type { Dispatch, Ref, SetStateAction } from 'react';
 import type { SortDirection, TableColumn } from '../types';
 import { ColumnFilter, type ColumnFilterOption } from './ColumnFilter';
 import { SortIcon } from './SortIcon';
 
-type ColumnHeaderProps<TItem> = {
+export type ColumnHeaderProps<TItem> = {
   column: TableColumn<TItem>;
   activeSortColumn: string | null;
   activeSortDirection: SortDirection | null;
@@ -18,6 +18,11 @@ type ColumnHeaderProps<TItem> = {
   labelClassName?: string;
   /** Resolved filter options (auto-derived from data or explicit override). */
   filterOptions?: ColumnFilterOption[];
+  /** Ref to the header element, used by a custom drag integration. */
+  headerRef?: Ref<HTMLDivElement>;
+  /** Ref to the drag handle, used by a custom drag integration. */
+  dragHandleRef?: Ref<HTMLButtonElement>;
+  dragHandleLabel?: string;
 };
 
 export function ColumnHeader<TItem>({
@@ -32,6 +37,9 @@ export function ColumnHeader<TItem>({
   setOpenFilterColumn,
   filterOptions,
   labelClassName,
+  headerRef,
+  dragHandleRef,
+  dragHandleLabel,
 }: ColumnHeaderProps<TItem>) {
   const isFilterOpen = openFilterColumn === column.key;
 
@@ -43,6 +51,7 @@ export function ColumnHeader<TItem>({
   return (
     <div
       role="columnheader"
+      ref={headerRef}
       aria-sort={
         activeSortColumn === column.key
           ? activeSortDirection === 'asc'
@@ -70,6 +79,18 @@ export function ColumnHeader<TItem>({
       )}
 
       <div className="flex items-center gap-1">
+        {dragHandleRef && (
+          <button
+            ref={dragHandleRef}
+            type="button"
+            aria-label={dragHandleLabel ?? `Reorder ${column.key}`}
+            title="Drag to reorder"
+            onClick={(event) => event.stopPropagation()}
+            className="-ml-1.5 flex touch-none cursor-grab items-center p-0.5 text-neutral-70 hover:text-neutral-20 active:cursor-grabbing"
+          >
+            <GripVertical size={14} aria-hidden="true" />
+          </button>
+        )}
         <LabelTag
           type={isSortable ? 'button' : undefined}
           className={mergeCss([

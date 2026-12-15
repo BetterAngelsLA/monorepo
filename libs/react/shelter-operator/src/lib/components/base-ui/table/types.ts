@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import type { ColumnHeaderProps } from './header/ColumnHeader';
 import type { TableRowClickHandler } from './TableRow';
 import type { ColumnFilterOption } from './header/ColumnFilter';
 
@@ -12,6 +13,8 @@ export type TableColumn<TItem> = {
   labelClassName?: string;
   cellClassName?: string;
   render: (item: TItem) => ReactNode;
+  /** Optional custom header renderer, e.g. to attach dnd-kit sortable refs. */
+  renderHeader?: (props: ColumnHeaderProps<TItem>) => ReactNode;
   /**
    * Marks the column sortable when the caller owns row order (controlled
    * sorting). For client-side sorting, also provide {@link sortValue}.
@@ -53,6 +56,8 @@ export type TableProps<TItem, TRowObject = TItem> = {
   onRowClick?: TableRowClickHandler<TRowObject>;
   onDelete?: (rowObject: TRowObject, rowIndex: number) => void;
   loading?: boolean;
+  /** Whether a request is in flight, even when existing rows are kept visible. */
+  busy?: boolean;
   loadingState?: ReactNode;
   emptyState?: ReactNode;
   wrapperClassName?: string;

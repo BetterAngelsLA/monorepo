@@ -1,5 +1,5 @@
 import { mergeCss } from '@monorepo/react/shared';
-import { useCallback, useState } from 'react';
+import { Fragment, useCallback, useState } from 'react';
 import { ColumnHeader } from './header/ColumnHeader';
 import { useTableSortFilter } from './header/useTableSortFilter';
 import { TableRow, type TableRowCell } from './TableRow';
@@ -16,6 +16,7 @@ const TableBase = <TItem, TRowObject = TItem>({
   onRowClick,
   onDelete,
   loading = false,
+  busy = false,
   loadingState,
   emptyState,
   wrapperClassName = '',
@@ -73,6 +74,7 @@ const TableBase = <TItem, TRowObject = TItem>({
   return (
     <div
       role="table"
+      aria-busy={busy || undefined}
       className={mergeCss(['bg-white rounded-2xl w-full', wrapperClassName])}
       style={tableStyle}
     >
@@ -85,22 +87,29 @@ const TableBase = <TItem, TRowObject = TItem>({
         ])}
         style={{ gridTemplateColumns: templateColumns, ...headerStyle }}
       >
-        {columns.map((column) => (
-          <ColumnHeader
-            key={column.key}
-            column={column}
-            activeSortColumn={activeSortColumn}
-            activeSortDirection={activeSortDirection}
-            onSortToggle={handleSortToggle}
-            filters={filters}
-            onFilterChange={handleFilterChange}
-            onClearFilter={handleClearFilter}
-            openFilterColumn={openFilterColumn}
-            setOpenFilterColumn={setOpenFilterColumn}
-            filterOptions={resolvedFilterOptions[column.key]}
-            labelClassName={labelClassName}
-          />
-        ))}
+        {columns.map((column) => {
+          const headerProps = {
+            column,
+            activeSortColumn,
+            activeSortDirection,
+            onSortToggle: handleSortToggle,
+            filters,
+            onFilterChange: handleFilterChange,
+            onClearFilter: handleClearFilter,
+            openFilterColumn,
+            setOpenFilterColumn,
+            filterOptions: resolvedFilterOptions[column.key],
+            labelClassName,
+          };
+
+          return column.renderHeader ? (
+            <Fragment key={column.key}>
+              {column.renderHeader(headerProps)}
+            </Fragment>
+          ) : (
+            <ColumnHeader key={column.key} {...headerProps} />
+          );
+        })}
         {hasTrailingColumn && (
           <div aria-hidden="true" className="justify-self-end">
             {trailingHeader || null}
