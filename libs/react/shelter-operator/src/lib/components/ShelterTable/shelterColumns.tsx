@@ -25,22 +25,8 @@ const STATUS_VARIANTS: Partial<Record<StatusChoices, StatusBadgeVariant>> = {
   INACTIVE: 'out-of-service',
 };
 
-export type ShelterColumnKey =
-  | 'name'
-  | 'id'
-  | 'status'
-  | 'address'
-  | 'organization'
-  | 'program'
-  | 'serves'
-  | 'spa'
-  | 'cityCouncilDistrict'
-  | 'referral'
-  | 'updatedAt'
-  | 'totalBeds';
-
-export type ShelterColumn = {
-  key: ShelterColumnKey;
+type ColumnDefinition = {
+  key: string;
   label: string;
   /** Minimum width in px; columns grow in proportion when there is room. */
   minWidth: number;
@@ -72,8 +58,7 @@ function renderAddress(address: string | null) {
   );
 }
 
-/** Every available column, in default order. */
-export const SHELTER_COLUMNS: ShelterColumn[] = [
+const COLUMN_DEFINITIONS = [
   {
     key: 'name',
     label: 'Shelter',
@@ -176,4 +161,11 @@ export const SHELTER_COLUMNS: ShelterColumn[] = [
     sortable: true,
     render: (shelter) => shelter.totalBeds ?? EMPTY,
   },
-];
+] as const satisfies readonly ColumnDefinition[];
+
+export type ShelterColumnKey = (typeof COLUMN_DEFINITIONS)[number]['key'];
+
+export type ShelterColumn = ColumnDefinition & { key: ShelterColumnKey };
+
+/** Every available column, in default order. */
+export const SHELTER_COLUMNS: readonly ShelterColumn[] = COLUMN_DEFINITIONS;

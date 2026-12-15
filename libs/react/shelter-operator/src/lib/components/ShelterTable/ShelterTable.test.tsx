@@ -227,8 +227,10 @@ describe('ShelterTable', () => {
     expect(headers().slice(0, 3)).toEqual(['Shelter', 'Total beds', 'ID']);
 
     // Over the frozen column: nothing can go before it.
+    const savedOrder = localStorage.getItem(STORAGE_KEY);
     movePointerTo(10);
-    expect(headers()[0]).toBe('Shelter');
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(savedOrder);
+    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Total beds', 'ID']);
 
     fireEvent(window, new MouseEvent('pointerup'));
     movePointerTo(300);
