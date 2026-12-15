@@ -318,7 +318,8 @@ class OperatorShelterFilter(PublicShelterFilter):
             # ``location`` is stored as "<address>, <lat>, <lng>". Require the
             # coordinates after the term so digits never match the lat/lng.
             term_query |= Q(**{f"{prefix}location__iregex": rf"{re.escape(term)}.*,\s*-?[\d.]+,\s*-?[\d.]+$"})
-            if term.isdecimal():
+            # IDs have at most 19 digits; Python refuses to parse very long ones.
+            if term.isdecimal() and len(term) <= 19:
                 term_query |= Q(**{f"{prefix}pk": int(term)})
             term_queries.append(term_query)
 

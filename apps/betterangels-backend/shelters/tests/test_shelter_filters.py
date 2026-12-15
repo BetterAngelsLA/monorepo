@@ -1528,8 +1528,11 @@ class OperatorShelterFilterQueryTestCase(GraphQLBaseTestCase):
         shelter_recipe.make(id=9876541, organization=self.org_1, name="Other", description="")
 
         self.assertEqual(self._result_ids({"search": "987654"}), {str(shelter.id)})
-        # Larger than the column's integer range: no match, not an error.
+        # Larger than the column's integer range, or than Python will parse:
+        # no match, not an error.
+        self.assertEqual(self._result_ids({"search": "9" * 19}), set())
         self.assertEqual(self._result_ids({"search": "9" * 30}), set())
+        self.assertEqual(self._result_ids({"search": "9" * 5000}), set())
 
     def test_status_filter(self) -> None:
         approved = shelter_recipe.make(organization=self.org_1, status=StatusChoices.APPROVED)
