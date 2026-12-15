@@ -17,6 +17,13 @@
         "cwd": "libs/ba-platform",
         "command": "graphql-codegen --config codegen.ts"
       }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "libs/ba-platform",
+        "command": "tsc --noEmit --composite false --declaration false -p tsconfig.lib.json"
+      }
     }
   }
 }

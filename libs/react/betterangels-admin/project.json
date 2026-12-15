@@ -23,6 +23,13 @@
     },
     "lint": {
       "inputs": ["{projectRoot}/**/*"]
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "libs/react/betterangels-admin",
+        "command": "tsc --noEmit --composite false --declaration false -p tsconfig.lib.json"
+      }
     }
   }
 }

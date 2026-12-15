@@ -497,7 +497,7 @@ From the [NX docs on project size](https://nx.dev/docs/concepts/decisions/projec
 }
 ```
 
-> The ESLint and TypeScript typecheck plugins currently use `include` lists in `nx.json`. Add a new project's path there if its `lint` or `typecheck` target should be inferred. Vitest targets are inferred for projects with a Vitest config.
+> The ESLint plugin currently uses an `include` list in `nx.json`; add a new project's path there if its `lint` target should be inferred. TypeScript typecheck and Vitest targets are inferred by default. Composite libraries whose code reaches other libraries through path aliases keep `composite` for the editor and provide an explicit `typecheck` target with `--composite false --declaration false` (see `libs/react/shelter-operator/project.json`).
 
 ---
 

@@ -14,17 +14,6 @@
           "coverage": true
         }
       }
-    },
-    "typecheck": {
-      "executor": "nx:run-commands",
-      "options": {
-        "cwd": "libs/expo/shared/ui-components",
-        "commands": [
-          {
-            "command": "tsc --noEmit -p tsconfig.lib.json"
-          }
-        ]
-      }
     }
   }
 }
