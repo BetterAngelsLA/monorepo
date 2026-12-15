@@ -37,7 +37,8 @@
       {% for change in preview.field_changes %}
         {% if change.resolution != "target_wins" or change.target_value != None %}
           <tr style="border-bottom: 1px solid #eee;
-                     {% if change.differs_from_target %}background: #fff3cd;
+                     {% if change.resolution == 'conflict' %}background: #fff3cd;
+                     {% elif change.differs_from_target %}background: #fff9e6;
                      {% endif %}">
             <td><code>{{ change.field_name }}</code></td>
             <td>{{ change.target_value|default:"—" }}</td>
