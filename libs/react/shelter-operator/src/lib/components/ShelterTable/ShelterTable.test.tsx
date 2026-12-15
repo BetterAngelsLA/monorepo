@@ -198,6 +198,29 @@ describe('ShelterTable', () => {
     expect(localStorage.length).toBe(0);
   });
 
+  it('saves nothing until the user is known', () => {
+    function UnknownUser({ userId }: { userId?: string }) {
+      const { columns, toggleColumn, visibleColumns } =
+        useShelterColumns(userId);
+      return (
+        <button onClick={() => toggleColumn(columns[1].key)}>
+          {visibleColumns.length}
+        </button>
+      );
+    }
+    const { rerender } = render(<UnknownUser />);
+
+    fireEvent.click(screen.getByRole('button', { name: '12' }));
+    expect(localStorage.length).toBe(0);
+
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ order: [], hidden: ['spa', 'status'] }),
+    );
+    rerender(<UnknownUser userId="user-1" />);
+    expect(screen.getByRole('button', { name: '10' })).toBeTruthy();
+  });
+
   it('reorders columns with the arrow keys and remembers the order', () => {
     const moved = ['Shelter', 'ID', 'Address', 'Status'];
     const { unmount } = render(<Harness />);
@@ -226,7 +249,8 @@ describe('ShelterTable', () => {
     movePointerTo(50);
     expect(headers().slice(0, 3)).toEqual(['Shelter', 'Total beds', 'ID']);
 
-    // Over the frozen column: nothing can go before it.
+    // Over the frozen column: the saved order must not change. The headers
+    // alone cannot show this, because the frozen column always renders first.
     const savedOrder = localStorage.getItem(STORAGE_KEY);
     movePointerTo(10);
     expect(localStorage.getItem(STORAGE_KEY)).toBe(savedOrder);

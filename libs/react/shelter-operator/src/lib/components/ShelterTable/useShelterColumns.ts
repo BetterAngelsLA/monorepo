@@ -24,7 +24,9 @@ function toStrings(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === 'string');
 }
 
-function readLayout(userId: string): Layout {
+function readLayout(userId: string | undefined): Layout {
+  if (!userId) return DEFAULT_LAYOUT;
+
   try {
     const saved: unknown = JSON.parse(
       localStorage.getItem(storageKey(userId)) ?? 'null',
@@ -41,7 +43,9 @@ function readLayout(userId: string): Layout {
   }
 }
 
-function writeLayout(userId: string, layout: Layout) {
+function writeLayout(userId: string | undefined, layout: Layout) {
+  if (!userId) return;
+
   try {
     if (layout === DEFAULT_LAYOUT) {
       localStorage.removeItem(storageKey(userId));
@@ -49,7 +53,9 @@ function writeLayout(userId: string, layout: Layout) {
     }
     localStorage.setItem(storageKey(userId), JSON.stringify(layout));
   } catch (err) {
-    console.error(err);
+    console.error('save_shelter_columns_failed', {
+      name: err instanceof Error ? err.name : 'unknown',
+    });
   }
 }
 
@@ -76,9 +82,9 @@ function orderColumns(order: string[]): ShelterColumn[] {
 
 /**
  * Order and visibility of the shelter table columns, remembered per user in
- * this browser.
+ * this browser. Nothing is read or saved until the user is known.
  */
-export function useShelterColumns(userId: string) {
+export function useShelterColumns(userId: string | undefined) {
   const [state, setState] = useState(() => ({
     userId,
     layout: readLayout(userId),

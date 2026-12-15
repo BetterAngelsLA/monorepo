@@ -34,7 +34,9 @@ export function CopyableId(props: TProps) {
       await navigator.clipboard.writeText(id);
       setCopied(true);
     } catch (err) {
-      console.error(err);
+      console.error('copy_shelter_id_failed', {
+        name: err instanceof Error ? err.name : 'unknown',
+      });
       showToast({
         status: 'error',
         title: 'Copy failed',

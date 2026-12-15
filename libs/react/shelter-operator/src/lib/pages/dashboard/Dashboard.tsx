@@ -99,7 +99,7 @@ export function Dashboard() {
 
   const { user } = useUser();
   const { columns, visibleColumns, toggleColumn, moveColumn, resetColumns } =
-    useShelterColumns(user?.id ?? '');
+    useShelterColumns(user?.id);
 
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebounce(searchInput, SEARCH_DEBOUNCE_MS);
