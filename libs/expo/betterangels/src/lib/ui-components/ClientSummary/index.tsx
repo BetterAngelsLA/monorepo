@@ -5,7 +5,6 @@ import { useCallback } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InteractionCreationSource } from '../../analytics';
-import { useUserTeamPreference } from '../../state';
 import { ClientProfilesQuery } from '../ClientProfileList/__generated__/ClientProfiles.generated';
 import MainScrollContainer from '../MainScrollContainer';
 import { openInteractionForm } from '../CreateClientInteraction/openInteractionForm';
@@ -23,7 +22,6 @@ interface IClientSummaryProps {
 
 export function ClientSummary(props: IClientSummaryProps) {
   const { client, arrivedFrom } = props;
-  const [teamPreference] = useUserTeamPreference();
   const { bottom: bottomInset } = useSafeAreaInsets();
 
   const handleClientPress = useCallback(
@@ -40,11 +38,10 @@ export function ClientSummary(props: IClientSummaryProps) {
     openInteractionForm({
       clientProfileId: client.id,
       source: InteractionCreationSource.ClientSummary,
-      teamId: teamPreference,
       arrivedFrom,
       replace: true,
     });
-  }, [client.id, teamPreference, arrivedFrom]);
+  }, [client.id, arrivedFrom]);
 
   return (
     <View style={{ flex: 1, backgroundColor: Colors.WHITE }}>

@@ -29,8 +29,14 @@ const mocks = vi.hoisted(() => ({
   setOptions: vi.fn(),
   submit: undefined as (() => void) | undefined,
   formSetValue: undefined as
-    ((name: string, value: unknown, options?: unknown) => void) | undefined,
+    | ((name: string, value: unknown, options?: unknown) => void)
+    | undefined,
   noteData: undefined as { note: unknown } | undefined,
+  activeOrgId: 'org-1' as string | null,
+  validatedTeamPreference: {
+    teamId: null as string | null,
+    isResolved: true,
+  },
 }));
 
 vi.mock('expo-router', () => ({
@@ -57,11 +63,13 @@ vi.mock('../../analytics', async () => {
 });
 
 vi.mock('../../hooks', () => ({
-  useActiveOrgId: () => 'org-1',
+  useActiveOrgId: () => mocks.activeOrgId,
   useSnackbar: () => ({ showSnackbar: mocks.showSnackbar }),
 }));
 
-vi.mock('../../state', () => ({ useUserTeamPreference: () => [undefined] }));
+vi.mock('../../state', () => ({
+  useValidatedTeamPreference: () => mocks.validatedTeamPreference,
+}));
 
 vi.mock('../../navigation', () => ({
   HeaderSlot: ({ children }: { children?: unknown }) => <>{children}</>,
@@ -154,15 +162,19 @@ const noteWithTask = {
   tasks: [persistedTask],
 };
 
-function renderScreen(props: { interactionFlowId?: string } = {}) {
-  return render(
+function screenElement(props: { interactionFlowId?: string } = {}) {
+  return (
     <NoteEditorScreen
       mode="create"
       clientProfileId="client-1"
       interactionFlowId={props.interactionFlowId ?? FLOW_ID}
       interactionSource={InteractionCreationSource.BluePlus}
-    />,
+    />
   );
+}
+
+function renderScreen(props: { interactionFlowId?: string } = {}) {
+  return render(screenElement(props));
 }
 
 async function seedTasks(tasks: unknown[]) {
@@ -179,6 +191,11 @@ beforeEach(() => {
   mocks.setOptions.mockReset();
   mocks.noteData = undefined;
   mocks.formSetValue = undefined;
+  mocks.activeOrgId = 'org-1';
+  mocks.validatedTeamPreference = {
+    teamId: null,
+    isResolved: true,
+  };
   mocks.createNote.mockResolvedValue(created);
 });
 
@@ -224,6 +241,185 @@ it('does not report a refused create', async () => {
   expect(mocks.showSnackbar).toHaveBeenCalled();
 });
 
+it("seeds the form with the active organization's validated team", async () => {
+  mocks.validatedTeamPreference = { teamId: 'team-1', isResolved: true };
+
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.createNote).toHaveBeenCalledWith({
+    variables: {
+      data: expect.objectContaining({ teamId: 'team-1' }),
+    },
+  });
+});
+
+it('does not seed the default team before the team list resolves', async () => {
+  mocks.validatedTeamPreference = { teamId: 'team-1', isResolved: false };
+
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('submit'));
+
+  const data = mocks.createNote.mock.calls[0]?.[0]?.variables?.data;
+
+  expect(data.teamId).toBeUndefined();
+});
+
+it('seeds the default team when the team list resolves later', async () => {
+  mocks.validatedTeamPreference = { teamId: null, isResolved: false };
+
+  const view = await renderScreen();
+
+  mocks.validatedTeamPreference = { teamId: 'team-1', isResolved: true };
+  await view.rerender(screenElement());
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.createNote).toHaveBeenCalledWith({
+    variables: {
+      data: expect.objectContaining({ teamId: 'team-1' }),
+    },
+  });
+});
+
+it('does not send a team when the active organization has no validated default', async () => {
+  mocks.validatedTeamPreference = { teamId: null, isResolved: true };
+
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('submit'));
+
+  const data = mocks.createNote.mock.calls[0]?.[0]?.variables?.data;
+
+  expect(data.teamId).toBeUndefined();
+});
+
+it('clears team references when the active organization changes', async () => {
+  mocks.validatedTeamPreference = { teamId: 'team-a', isResolved: true };
+
+  const view = await renderScreen();
+
+  await seedTasks([{ ...draftTask('Call the client'), teamId: 'team-a' }]);
+
+  mocks.activeOrgId = 'org-2';
+  mocks.validatedTeamPreference = { teamId: null, isResolved: true };
+  await view.rerender(screenElement());
+
+  await fireEvent.press(view.getByText('submit'));
+
+  const data = mocks.createNote.mock.calls[0]?.[0]?.variables?.data;
+
+  expect(data.organizationId).toBe('org-2');
+  expect(data.teamId).toBeNull();
+  expect(data.tasks[0].teamId).toBeNull();
+});
+
+it("seeds the new organization's default team after an organization change", async () => {
+  mocks.validatedTeamPreference = { teamId: 'team-a', isResolved: true };
+
+  const view = await renderScreen();
+
+  mocks.activeOrgId = 'org-2';
+  mocks.validatedTeamPreference = { teamId: 'team-b', isResolved: true };
+  await view.rerender(screenElement());
+
+  await fireEvent.press(view.getByText('submit'));
+
+  const data = mocks.createNote.mock.calls[0]?.[0]?.variables?.data;
+
+  expect(data.organizationId).toBe('org-2');
+  expect(data.teamId).toBe('team-b');
+});
+
+it("re-seeds the new organization's default after a manual team selection", async () => {
+  mocks.validatedTeamPreference = { teamId: 'team-a', isResolved: true };
+
+  const view = await renderScreen();
+
+  await act(async () => {
+    mocks.formSetValue?.('teamId', 'team-manual', { shouldDirty: true });
+  });
+
+  mocks.activeOrgId = 'org-2';
+  mocks.validatedTeamPreference = { teamId: 'team-b', isResolved: true };
+  await view.rerender(screenElement());
+
+  await fireEvent.press(view.getByText('submit'));
+
+  const data = mocks.createNote.mock.calls[0]?.[0]?.variables?.data;
+
+  expect(data.organizationId).toBe('org-2');
+  expect(data.teamId).toBe('team-b');
+});
+
+it('does not clear the team when the active organization resolves for the first time', async () => {
+  mocks.activeOrgId = null;
+  mocks.validatedTeamPreference = { teamId: null, isResolved: true };
+
+  const view = await renderScreen();
+
+  await act(async () => {
+    mocks.formSetValue?.('teamId', 'team-1', { shouldDirty: true });
+  });
+
+  mocks.activeOrgId = 'org-1';
+  await view.rerender(screenElement());
+
+  await fireEvent.press(view.getByText('submit'));
+
+  const data = mocks.createNote.mock.calls[0]?.[0]?.variables?.data;
+
+  expect(data.teamId).toBe('team-1');
+});
+
+it('handles an organization change when tasks are not populated', async () => {
+  mocks.validatedTeamPreference = { teamId: 'team-a', isResolved: true };
+
+  const view = await renderScreen();
+
+  await act(async () => {
+    mocks.formSetValue?.('tasks', undefined, { shouldDirty: false });
+  });
+
+  mocks.activeOrgId = 'org-2';
+  mocks.validatedTeamPreference = { teamId: null, isResolved: true };
+  await view.rerender(screenElement());
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.createNote).toHaveBeenCalled();
+});
+
+it('shows the server reason when a create is refused', async () => {
+  mocks.createNote.mockResolvedValue({
+    data: {
+      createNote: {
+        __typename: 'OperationInfo',
+        messages: [
+          {
+            __typename: 'OperationMessage',
+            kind: 'VALIDATION',
+            field: 'team',
+            message: 'The selected team does not belong to this organization.',
+          },
+        ],
+      },
+    },
+  });
+
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.showSnackbar).toHaveBeenCalledWith({
+    message:
+      'Failed to submit interaction: The selected team does not belong to this organization.',
+    type: 'error',
+  });
+});
+
 it('stays quiet when the entry point supplied no flow id', async () => {
   // A deep link into the form has no journey to join; the record still exists,
   // but there is nothing to attribute it to.
@@ -247,7 +443,8 @@ it('stays quiet when the entry point supplied no flow id', async () => {
  */
 async function renderDiscard() {
   const options = mocks.setOptions.mock.calls.at(-1)?.[0] as
-    { headerLeft?: () => ReactElement } | undefined;
+    | { headerLeft?: () => ReactElement }
+    | undefined;
   const headerLeft = options?.headerLeft;
 
   expect(headerLeft).toBeDefined();
