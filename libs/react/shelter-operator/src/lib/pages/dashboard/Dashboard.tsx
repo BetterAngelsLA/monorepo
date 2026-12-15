@@ -297,6 +297,10 @@ export function Dashboard() {
   const totalCount = activeData?.operatorShelters?.totalCount ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
+  // Keep previous rows visible while a page/filter request is in flight so the
+  // table does not collapse into the loading message on every pagination click.
+  const showTableLoading = loading && shelters.length === 0;
+
   const handleRowClick = useCallback(
     (shelter: Shelter) => {
       navigate(
@@ -369,7 +373,7 @@ export function Dashboard() {
         columns={visibleColumns}
         onMoveColumn={moveColumn}
         onRowClick={handleRowClick}
-        loading={loading}
+        loading={showTableLoading}
         loadingState={loadingState}
         emptyState={emptyState}
         sortColumn={sort.column}
