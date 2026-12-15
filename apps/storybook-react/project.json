@@ -25,14 +25,9 @@
         },
         {
           "env": "VITE_APP_BASE_PATH"
-        }
-      ],
-      "outputs": [
-        "{workspaceRoot}/dist/apps/storybook-react",
-        "{projectRoot}/storybook-static",
-        "{projectRoot}/{options.output-dir}",
-        "{projectRoot}/{options.outputDir}",
-        "{projectRoot}/{options.o}"
+        },
+        "{workspaceRoot}/{projectRoot}/**/*.stories.@(js|jsx|ts|tsx|mdx)",
+        "^{projectRoot}/**/*.stories.@(js|jsx|ts|tsx|mdx)"
       ],
       "options": {
         "config-dir": ".storybook",

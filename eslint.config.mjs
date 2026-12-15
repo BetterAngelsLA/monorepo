@@ -11,6 +11,16 @@
  *   eslint-plugin-react-native-a11y 3.5.1 — fixable: string instead of RuleFixType
  *
  * Once plugins update, wrap the exported array with `defineConfig([...])`.
+ *
+ * ## ESLint 10 peer-range gaps
+ * These plugins pass our lint runs under ESLint 10, but their published peer
+ * ranges still stop before v10:
+ *
+ *   eslint-plugin-jsx-a11y 6.10.2          — peer range ends at ^9
+ *   eslint-plugin-react-native-a11y 3.5.1  — peer range ends at ^8
+ *
+ * Until upstream releases or v10-compatible forks are adopted, this workspace
+ * is intentionally accepting these peer-range warnings.
  */
 
 // @ts-check

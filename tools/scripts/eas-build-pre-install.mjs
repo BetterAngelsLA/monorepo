@@ -10,6 +10,11 @@
  * leaving another yarn.lock in apps/betterangels makes Expo prebuild treat the
  * app as workspace `.` and fail with a workspace/lockfile mismatch.
  *
+ * Nx 24's `@nx/expo` migration generates its own `eas-build-pre-install.mjs` for
+ * workspaces without package-manager workspaces. This repo keeps this
+ * workspace-based script (also used by `copy-lockfile`) so its EAS build and
+ * fingerprint workflow stays consistent.
+ *
  * No-op outside CI — `sync-deps` handles local resolution.
  */
 import { readFileSync, writeFileSync } from 'fs';

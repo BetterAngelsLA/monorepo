@@ -91,16 +91,6 @@
   "plugins": [
     "@nxlv/python",
     {
-      "plugin": "@nx/react/router-plugin",
-      "options": {
-        "buildTargetName": "build",
-        "devTargetName": "dev",
-        "startTargetName": "start",
-        "watchDepsTargetName": "watch-deps",
-        "buildDepsTargetName": "build-deps"
-      }
-    },
-    {
       "plugin": "@nx/playwright/plugin",
       "options": {
         "targetName": "e2e"
@@ -125,15 +115,16 @@
         "apps/shelter-web/**/*",
         "apps/wildfires/**/*",
         "libs/apollo/**/*",
-        "libs/ba-platform/permissions/**/*",
         "libs/ba-platform/**/*",
         "libs/expo/betterangels/**/*",
+        "libs/expo/shared/clients/**/*",
         "libs/expo/shared/icons/**/*",
         "libs/expo/shared/images/**/*",
         "libs/expo/shared/static/**/*",
         "libs/expo/shared/ui-components/**/*",
         "libs/expo/shared/utils/**/*",
         "libs/fetch/**/*",
+        "libs/monitoring/**/*",
         "libs/react/betterangels-admin/**/*",
         "libs/react/components/**/*",
         "libs/react/icons/**/*",
@@ -141,6 +132,7 @@
         "libs/react/shelter/**/*",
         "libs/react/shelter-operator/**/*",
         "libs/shared/places/**/*",
+        "libs/shared/shelter-handoff/**/*",
         "libs/shared/units/**/*",
         "libs/tailwind/**/*"
       ]
