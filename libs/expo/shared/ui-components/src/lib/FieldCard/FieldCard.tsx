@@ -1,36 +1,48 @@
-import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
+import {
+  Colors,
+  Radiuses,
+  Spacings,
+  TMarginProps,
+} from '@monorepo/expo/shared/static';
 import { ReactNode, RefObject, useCallback, useEffect, useState } from 'react';
 import {
-  DimensionValue,
+  LayoutChangeEvent,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
+import Loading from '../Loading';
 import TextMedium from '../TextMedium';
 import TextRegular from '../TextRegular';
 
-type TSpacing = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-
-interface IFieldCardProps {
-  children: ReactNode;
+interface IFieldCardProps extends TMarginProps {
   title: string;
-  actionName: ReactNode;
+  actionName?: ReactNode;
   testId?: string;
   required?: boolean;
-  mb?: TSpacing;
-  mt?: TSpacing;
-  my?: TSpacing;
-  mx?: TSpacing;
-  ml?: TSpacing;
-  mr?: TSpacing;
   error?: string | undefined;
-  expanded?: string | null;
-  setExpanded: () => void;
+  /** Presentation state for the card. Slot visibility is controlled by the caller. */
+  expanded?: boolean;
+  /** Makes the header and summary act as triggers. Omit for a static card. */
+  onToggle?: () => void;
+  /**
+   * Display-only content for the collapsed state. When `onToggle` is provided,
+   * this content is rendered inside a trigger alongside the header, so it must
+   * not contain interactive controls. Visibility is controlled by the caller.
+   */
+  summary?: ReactNode;
+  /**
+   * The card body. It is never wrapped in a Pressable, so inputs and buttons
+   * remain independent of the card trigger.
+   */
+  children?: ReactNode;
   info?: ReactNode;
-  childHeight?: DimensionValue | undefined;
   scrollRef?: RefObject<ScrollView | null>;
-  overflow?: 'hidden' | 'visible' | 'scroll' | undefined;
+  loading?: boolean;
+  disabled?: boolean;
+  /** Exposes the header trigger as an accessible button. */
+  accessible?: boolean;
 }
 
 /**
@@ -51,26 +63,44 @@ export function renderActionName(actionName: ReactNode): ReactNode {
 
 export function FieldCard(props: IFieldCardProps) {
   const {
-    children,
     title,
+    actionName,
     testId,
+    required,
     mb,
     mt,
     mr,
     ml,
     my,
     mx,
-    actionName,
-    required,
     error,
-    expanded,
-    setExpanded,
+    expanded = false,
+    onToggle,
+    summary,
+    children,
     info,
-    childHeight,
     scrollRef,
-    overflow = 'hidden',
+    loading,
+    disabled,
+    accessible,
   } = props;
   const [place, setPlace] = useState<null | number>(null);
+  const [pressed, setPressed] = useState(false);
+
+  const isExpanded = expanded;
+  const isTrigger = !!onToggle;
+
+  const handleLayout = (event: LayoutChangeEvent) => {
+    const layout = event.nativeEvent.layout;
+
+    if (isExpanded && scrollRef) {
+      setTimeout(() => {
+        setPlace(layout.y);
+      }, 300);
+    } else {
+      setPlace(null);
+    }
+  };
 
   const scrollToElement = useCallback(() => {
     if (!place || !scrollRef) return;
@@ -87,26 +117,63 @@ export function FieldCard(props: IFieldCardProps) {
     scrollToElement();
   }, [place, scrollToElement]);
 
+  const pressHandlers = {
+    onPress: () => {
+      setPressed(false);
+      onToggle?.();
+    },
+    onPressIn: () => setPressed(true),
+    onPressOut: () => setPressed(false),
+    disabled,
+  };
+
+  const headerPressHandlers = accessible
+    ? {
+        ...pressHandlers,
+        accessible: true,
+        accessibilityRole: 'button' as const,
+        accessibilityHint: isExpanded
+          ? `collapses ${title} field`
+          : `expands ${title} field`,
+      }
+    : { ...pressHandlers, accessible: false };
+
+  const headerContent = (
+    <View style={styles.header}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {isExpanded ? (
+          <TextMedium size="lg">{title}</TextMedium>
+        ) : (
+          <TextRegular size="sm">{title}</TextRegular>
+        )}
+        {required && <TextRegular color={Colors.ERROR}>*</TextRegular>}
+        {info && info}
+      </View>
+      {renderActionName(actionName)}
+    </View>
+  );
+
+  const header = isTrigger ? (
+    <Pressable {...headerPressHandlers}>{headerContent}</Pressable>
+  ) : (
+    headerContent
+  );
+
+  const summaryContent = summary ? (
+    isTrigger ? (
+      <Pressable {...pressHandlers} accessible={false}>
+        {summary}
+      </Pressable>
+    ) : (
+      summary
+    )
+  ) : null;
+
   return (
-    <Pressable
-      onPress={() => {
-        setExpanded();
-      }}
+    <View
       testID={testId}
-      onLayout={(event) => {
-        const layout = event.nativeEvent.layout;
-        expanded === title && scrollRef
-          ? setTimeout(() => {
-              setPlace(layout.y);
-            }, 300)
-          : setPlace(null);
-      }}
-      // accessible - these a11y fields are commented out and
-      // accessible is set to FALSE pending: DEV-2513: Make FieldCard a11y compliant
-      // accessibilityRole="button"
-      // accessibilityHint={`expands ${title} field`}
-      accessible={false}
-      style={({ pressed }) => [
+      onLayout={handleLayout}
+      style={[
         styles.container,
         {
           marginBottom: mb && Spacings[mb],
@@ -116,23 +183,20 @@ export function FieldCard(props: IFieldCardProps) {
           marginHorizontal: mx && Spacings[mx],
           marginVertical: my && Spacings[my],
           backgroundColor: pressed ? Colors.GRAY_PRESSED : Colors.WHITE,
-          borderColor:
-            !!error && expanded !== title ? Colors.ERROR : Colors.NEUTRAL_LIGHT,
+          borderColor: error ? Colors.ERROR : Colors.NEUTRAL_LIGHT,
+          opacity: disabled ? 0.5 : 1,
         },
       ]}
     >
-      <View style={[styles.header]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          {expanded === title ? (
-            <TextMedium size="lg">{title}</TextMedium>
-          ) : (
-            <TextRegular size="sm">{title}</TextRegular>
-          )}
-          {required && <TextRegular color={Colors.ERROR}>*</TextRegular>}
-          {info && info}
+      {loading && (
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, styles.loading]}
+        >
+          <Loading />
         </View>
-        {renderActionName(actionName)}
-      </View>
+      )}
+      {header}
       {!!error && (
         <TextRegular mt="xs" color={Colors.ERROR}>
           {error}
@@ -140,15 +204,14 @@ export function FieldCard(props: IFieldCardProps) {
       )}
       <View
         style={{
-          height: childHeight,
-          overflow,
-          marginTop: expanded === title ? Spacings.sm : Spacings.md,
-          marginBottom: expanded === title ? Spacings.md : 0,
+          marginTop: isExpanded ? Spacings.sm : Spacings.md,
+          marginBottom: isExpanded ? Spacings.md : 0,
         }}
       >
+        {summaryContent}
         {children}
       </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -166,5 +229,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     flexWrap: 'wrap',
     gap: Spacings.xs,
+  },
+  loading: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.02)',
   },
 });

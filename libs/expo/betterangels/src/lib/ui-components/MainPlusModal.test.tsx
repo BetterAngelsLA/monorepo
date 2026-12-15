@@ -21,6 +21,8 @@ const mocks = vi.hoisted(() => ({
     params?: Record<string, string>;
   }>,
   captureAnalytics: vi.fn(),
+  shelterUrl: null as string | null,
+  findShelterEnabled: false,
 }));
 
 vi.mock('expo-router', () => ({ useSegments: () => mocks.segments }));
@@ -48,7 +50,12 @@ vi.mock('../hooks', () => ({
 }));
 
 vi.mock('../shelter/useOpenShelterSearch', () => ({
-  useShelterHomeUrl: () => null,
+  useShelterHomeUrl: () => mocks.shelterUrl,
+}));
+
+vi.mock('@monorepo/react/shared', () => ({
+  useFeatureFlagActive: (name: string) =>
+    name === 'ffClientFindShelterButton' ? mocks.findShelterEnabled : false,
 }));
 
 vi.mock('../analytics', async () => {
@@ -66,6 +73,8 @@ beforeEach(() => {
   mocks.actions = [];
   mocks.segments = ['(tabs)'];
   mocks.captureAnalytics.mockReset();
+  mocks.shelterUrl = null;
+  mocks.findShelterEnabled = false;
 });
 
 it('starts the blue-plus journey with a flow id and its origin tab', async () => {
@@ -95,4 +104,26 @@ it('starts the blue-plus journey with a flow id and its origin tab', async () =>
     interactionFlowId: '018f4c0e-0000-7000-8000-000000000010',
     interactionOriginScreen: InteractionOriginScreen.Interactions,
   });
+});
+
+it('hides the Find shelter entry while the shelter rollout flag is off', async () => {
+  mocks.shelterUrl = 'https://shelter.betterangels.la';
+  mocks.findShelterEnabled = false;
+
+  await render(<MainPlusModal closeModal={() => undefined} isModalVisible />);
+
+  expect(
+    mocks.actions.find((candidate) => candidate.testId === 'find-shelter-btn'),
+  ).toBeUndefined();
+});
+
+it('shows the Find shelter entry when the flag is on and a handoff url exists', async () => {
+  mocks.shelterUrl = 'https://shelter.betterangels.la';
+  mocks.findShelterEnabled = true;
+
+  await render(<MainPlusModal closeModal={() => undefined} isModalVisible />);
+
+  expect(
+    mocks.actions.find((candidate) => candidate.testId === 'find-shelter-btn'),
+  ).toBeDefined();
 });
