@@ -1,7 +1,7 @@
 /**
  * Prepare the workspace for EAS Build — resolves star (*) deps and marks the app
- * as the root Yarn workspace. When run by the `copy-lockfile` target before
- * `eas build`, it also copies the root lockfile next to the app.
+ * as the root Yarn workspace. When run by the `copy-lockfile` target outside
+ * EAS, it also copies the root lockfile next to the app.
  *
  * EAS also runs this as the `eas-build-pre-install` package.json hook, so builds
  * started directly from a commit (for example GitHub App production builds) get
@@ -29,7 +29,7 @@ if (!process.env.CI) {
 
 const [workspaceRoot, projectRoot] = process.argv.slice(2);
 const appDir = resolve(workspaceRoot, projectRoot);
-// Same list `restore-workspace.mjs` undoes.
+// Same tracked-file list `restore-workspace.mjs` undoes.
 const [rootPkgPath, appPkgPath] = workspaceMutations(
   projectRoot.replace(/^apps\//, ''),
 ).map((path) => join(workspaceRoot, path));
