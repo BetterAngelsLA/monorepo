@@ -32,6 +32,8 @@ type ColumnDefinition = {
   minWidth: number;
   sortable?: boolean;
   cellClassName?: string;
+  /** Hidden until the user turns it on in the Columns menu. */
+  hiddenByDefault?: boolean;
   /** Always first and shown, and frozen while the other columns scroll. */
   frozen?: boolean;
   render: (shelter: Shelter) => ReactNode;
@@ -181,6 +183,8 @@ const COLUMN_DEFINITIONS = [
     label: 'Capacity',
     minWidth: 300,
     sortable: true,
+    // No shelter has bed records yet, so this would be empty on every row.
+    hiddenByDefault: true,
     render: (shelter) => renderCapacity(shelter.bedCounts),
   },
 ] as const satisfies readonly ColumnDefinition[];

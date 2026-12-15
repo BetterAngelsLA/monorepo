@@ -52,7 +52,6 @@ const DEFAULT_HEADERS = [
   'Council district',
   'Referral',
   'Last updated',
-  'Capacity',
 ];
 
 const onRowClick = vi.fn();
@@ -148,7 +147,7 @@ describe('ShelterTable', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows every column in the default order', () => {
+  it('shows the default columns in order, without capacity', () => {
     render(<Harness />);
 
     expect(headers()).toEqual(DEFAULT_HEADERS);
@@ -159,14 +158,23 @@ describe('ShelterTable', () => {
     ).toBeTruthy();
   });
 
-  it('shows capacity from the bed records', () => {
+  it('shows capacity from the bed records once turned on', () => {
     render(
       <Harness
-        rows={[{ ...SHELTER, bedCounts: { available: 12, total: 42 } }]}
+        rows={[
+          SHELTER,
+          { ...SHELTER, id: '67890', bedCounts: { available: 0, total: 0 } },
+        ]}
       />,
     );
 
+    expect(headers()).not.toContain('Capacity');
+
+    openMenu();
+    fireEvent.click(screen.getByLabelText('Capacity'));
+    expect(headers().at(-1)).toBe('Capacity');
     expect(screen.getByText('30 / 42 beds')).toBeTruthy();
+    expect(screen.getByText('No availability data')).toBeTruthy();
   });
 
   it('handles a shelter with nothing filled in', () => {
@@ -189,7 +197,6 @@ describe('ShelterTable', () => {
     );
 
     expect(screen.getByText('No address listed')).toBeTruthy();
-    expect(screen.getByText('No availability data')).toBeTruthy();
     expect(screen.getAllByText('—')).toHaveLength(6);
   });
 
@@ -225,7 +232,7 @@ describe('ShelterTable', () => {
     }
     const { rerender } = render(<UnknownUser />);
 
-    fireEvent.click(screen.getByRole('button', { name: '12' }));
+    fireEvent.click(screen.getByRole('button', { name: '11' }));
     expect(localStorage.length).toBe(0);
 
     localStorage.setItem(
@@ -260,20 +267,20 @@ describe('ShelterTable', () => {
     mockMenuLayout();
 
     // Anywhere on the row starts a drag, not just the handle.
-    pressPointer(screen.getByText('Capacity', { selector: 'label' }), 460);
+    pressPointer(screen.getByText('Last updated', { selector: 'label' }), 460);
     movePointerTo(50);
-    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Capacity', 'ID']);
+    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Last updated', 'ID']);
 
     // Over the frozen column: the saved order must not change. The headers
     // alone cannot show this, because the frozen column always renders first.
     const savedOrder = localStorage.getItem(STORAGE_KEY);
     movePointerTo(10);
     expect(localStorage.getItem(STORAGE_KEY)).toBe(savedOrder);
-    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Capacity', 'ID']);
+    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Last updated', 'ID']);
 
     fireEvent(window, new MouseEvent('pointerup'));
     movePointerTo(300);
-    expect(headers()[1]).toBe('Capacity');
+    expect(headers()[1]).toBe('Last updated');
   });
 
   it('reorders columns by dragging a table header, without sorting', () => {
@@ -285,14 +292,14 @@ describe('ShelterTable', () => {
         'getBoundingClientRect',
       ).mockReturnValue(new DOMRect(index * 100, 0, 100, 40));
     });
-    const total = screen.getByRole('button', { name: 'Capacity' });
+    const total = screen.getByRole('button', { name: 'Last updated' });
 
     pressPointer(total, 0, 1150);
     movePointerTo(0, 120);
     fireEvent(window, new MouseEvent('pointerup'));
     fireEvent.click(total);
 
-    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Capacity', 'ID']);
+    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Last updated', 'ID']);
     expect(onSortChange).not.toHaveBeenCalled();
   });
 
@@ -301,8 +308,8 @@ describe('ShelterTable', () => {
     openMenu();
     mockMenuLayout();
 
-    pressPointer(screen.getByText('Capacity', { selector: 'label' }), 460);
-    movePointerTo(410);
+    pressPointer(screen.getByText('Last updated', { selector: 'label' }), 460);
+    movePointerTo(370);
     const order = headers();
 
     // Back in the window with no button held, then pressed somewhere else.
@@ -313,7 +320,7 @@ describe('ShelterTable', () => {
 
   it('swallows a late click after a drag, but not the next real one', async () => {
     render(<Harness />);
-    const total = screen.getByRole('button', { name: 'Capacity' });
+    const total = screen.getByRole('button', { name: 'Last updated' });
     const drag = () => {
       pressPointer(total, 0, 1150);
       movePointerTo(0, 1100);
@@ -330,7 +337,7 @@ describe('ShelterTable', () => {
     pressPointer(total, 0, 1150);
     fireEvent(window, new MouseEvent('pointerup'));
     fireEvent.click(total);
-    expect(onSortChange).toHaveBeenCalledWith('capacity', 'asc');
+    expect(onSortChange).toHaveBeenCalledWith('updatedAt', 'asc');
   });
 
   it('drops a header in the right place when columns between are hidden', () => {
@@ -364,15 +371,15 @@ describe('ShelterTable', () => {
 
   it('still sorts when a header is clicked without dragging', () => {
     render(<Harness />);
-    const total = screen.getByRole('button', { name: 'Capacity' });
+    const total = screen.getByRole('button', { name: 'Last updated' });
 
     pressPointer(total, 0, 1150);
     movePointerTo(0, 1152);
     fireEvent(window, new MouseEvent('pointerup'));
     fireEvent.click(total);
 
-    expect(onSortChange).toHaveBeenCalledWith('capacity', 'asc');
-    expect(headers().at(-1)).toBe('Capacity');
+    expect(onSortChange).toHaveBeenCalledWith('updatedAt', 'asc');
+    expect(headers().at(-1)).toBe('Last updated');
   });
 
   it('slots columns missing from a saved order beside their neighbors', () => {
@@ -460,8 +467,8 @@ describe('ShelterTable', () => {
 
   it('only offers sorting the backend supports', () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Capacity' }));
-    expect(onSortChange).toHaveBeenCalledWith('capacity', 'asc');
+    fireEvent.click(screen.getByRole('button', { name: 'Last updated' }));
+    expect(onSortChange).toHaveBeenCalledWith('updatedAt', 'asc');
 
     expect(screen.queryByRole('button', { name: 'Address' })).toBeNull();
   });

@@ -13,15 +13,32 @@ type Layout = {
   hidden: string[];
 };
 
-const DEFAULT_LAYOUT: Layout = { order: [], hidden: [] };
+const DEFAULT_LAYOUT: Layout = {
+  order: [],
+  hidden: SHELTER_COLUMNS.filter((column) => column.hiddenByDefault).map(
+    (column) => column.key,
+  ),
+};
 
 function storageKey(userId: string) {
   return `${STORAGE_KEY_PREFIX}:${userId}`;
 }
 
-function toStrings(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === 'string');
+function isStringArray(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === 'string')
+  );
+}
+
+function isLayout(value: unknown): value is Layout {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'order' in value &&
+    isStringArray(value.order) &&
+    'hidden' in value &&
+    isStringArray(value.hidden)
+  );
 }
 
 function readLayout(userId: string | undefined): Layout {
@@ -31,12 +48,7 @@ function readLayout(userId: string | undefined): Layout {
     const saved: unknown = JSON.parse(
       localStorage.getItem(storageKey(userId)) ?? 'null',
     );
-    if (typeof saved !== 'object' || saved === null) return DEFAULT_LAYOUT;
-
-    return {
-      order: 'order' in saved ? toStrings(saved.order) : [],
-      hidden: 'hidden' in saved ? toStrings(saved.hidden) : [],
-    };
+    return isLayout(saved) ? saved : DEFAULT_LAYOUT;
   } catch {
     // Unreadable or blocked storage: fall back to the defaults.
     return DEFAULT_LAYOUT;
