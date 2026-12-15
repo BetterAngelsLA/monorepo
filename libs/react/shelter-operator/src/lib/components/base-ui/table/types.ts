@@ -1,8 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react';
+import type { ColumnHeaderProps } from './header/ColumnHeader';
 import type { TableRowClickHandler } from './TableRow';
 import type { ColumnFilterOption } from './header/ColumnFilter';
 
 export type SortDirection = 'asc' | 'desc';
+
+export type TableHeaderRenderProps<TItem> = ColumnHeaderProps<TItem> & {
+  columnIndex: number;
+};
 
 export type TableColumn<TItem> = {
   key: string;
@@ -12,6 +17,8 @@ export type TableColumn<TItem> = {
   labelClassName?: string;
   cellClassName?: string;
   render: (item: TItem) => ReactNode;
+  /** Optional custom header renderer, e.g. to attach dnd-kit sortable refs. */
+  renderHeader?: (props: TableHeaderRenderProps<TItem>) => ReactNode;
   /**
    * Marks the column sortable when the caller owns row order (controlled
    * sorting). For client-side sorting, also provide {@link sortValue}.

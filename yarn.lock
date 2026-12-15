@@ -2481,6 +2481,86 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@dnd-kit/abstract@npm:^0.5.4":
+  version: 0.5.4
+  resolution: "@dnd-kit/abstract@npm:0.5.4"
+  dependencies:
+    "@dnd-kit/geometry": "npm:^0.5.4"
+    "@dnd-kit/state": "npm:^0.5.4"
+    tslib: "npm:^2.6.2"
+  checksum: 10/e5d469b4c6bb1ec49536bcf8439d9c00506207919518f24084a290e449f0479083c7f7070d196e88da3dc56702b24e1ed4967e5175b2b9bbccb2a7acbb7b0240
+  languageName: node
+  linkType: hard
+
+"@dnd-kit/collision@npm:^0.5.4":
+  version: 0.5.4
+  resolution: "@dnd-kit/collision@npm:0.5.4"
+  dependencies:
+    "@dnd-kit/abstract": "npm:^0.5.4"
+    "@dnd-kit/geometry": "npm:^0.5.4"
+    tslib: "npm:^2.6.2"
+  checksum: 10/7c029389d6a4dbeb7ee759e09e3435c0fe99416f924f277e88cad41d805da94499c2a0d7e0bd388b46f94d3354e549b687a7b2b872e80e9f6bb8aa2be01dd750
+  languageName: node
+  linkType: hard
+
+"@dnd-kit/dom@npm:^0.5.4":
+  version: 0.5.4
+  resolution: "@dnd-kit/dom@npm:0.5.4"
+  dependencies:
+    "@dnd-kit/abstract": "npm:^0.5.4"
+    "@dnd-kit/collision": "npm:^0.5.4"
+    "@dnd-kit/geometry": "npm:^0.5.4"
+    "@dnd-kit/state": "npm:^0.5.4"
+    tslib: "npm:^2.6.2"
+  checksum: 10/d8b4a53bbceb2900a561ec995fa9fd921d61160a130b6d5a63a715bee9dd1c5a1b60767fb180dc812fa043453128322a5a75bb2fbb30a7584e12375596a80840
+  languageName: node
+  linkType: hard
+
+"@dnd-kit/geometry@npm:^0.5.4":
+  version: 0.5.4
+  resolution: "@dnd-kit/geometry@npm:0.5.4"
+  dependencies:
+    "@dnd-kit/state": "npm:^0.5.4"
+    tslib: "npm:^2.6.2"
+  checksum: 10/0079eb8957d9f450d2d1691befc1f04865770fc75a652e2c3660b4228d0ad9243fcd9badb043baced34fcf25846c76664a06caaf42598ba2691a64376e2fb8ae
+  languageName: node
+  linkType: hard
+
+"@dnd-kit/helpers@npm:^0.5.4":
+  version: 0.5.4
+  resolution: "@dnd-kit/helpers@npm:0.5.4"
+  dependencies:
+    "@dnd-kit/abstract": "npm:^0.5.4"
+    tslib: "npm:^2.6.2"
+  checksum: 10/abe0c8693ee624a88abf90818df395b938007c5e03385ed098a60ef9472fb2f451e60250a9dae6da33c58dd4c452cf79a960eeec9d2570e364631bd0b47c41d7
+  languageName: node
+  linkType: hard
+
+"@dnd-kit/react@npm:^0.5.4":
+  version: 0.5.4
+  resolution: "@dnd-kit/react@npm:0.5.4"
+  dependencies:
+    "@dnd-kit/abstract": "npm:^0.5.4"
+    "@dnd-kit/dom": "npm:^0.5.4"
+    "@dnd-kit/state": "npm:^0.5.4"
+    tslib: "npm:^2.6.2"
+  peerDependencies:
+    react: ^18.0.0 || ^19.0.0
+    react-dom: ^18.0.0 || ^19.0.0
+  checksum: 10/36ba4aea525449197ee60fcf38d9f797941e630c991dd2292b8e65fc7f468b3ea10445a47c35a3a39283fa4ba766ecbfac281442c41dd10c5adba30f613096bc
+  languageName: node
+  linkType: hard
+
+"@dnd-kit/state@npm:^0.5.4":
+  version: 0.5.4
+  resolution: "@dnd-kit/state@npm:0.5.4"
+  dependencies:
+    "@preact/signals-core": "npm:^1.10.0"
+    tslib: "npm:^2.6.2"
+  checksum: 10/3191a643b18561e0d9b53f05c74874730805b0a271f4dc04642edcf32fdc5d1c53fd4c5dcd2e16068c696e2963b106eb334f0f9fd913ac305830798b79fe28ea
+  languageName: node
+  linkType: hard
+
 "@egjs/hammerjs@npm:^2.0.17":
   version: 2.0.17
   resolution: "@egjs/hammerjs@npm:2.0.17"
@@ -6269,6 +6349,8 @@ __metadata:
     "@deck.gl/google-maps": "npm:9.4.0"
     "@deck.gl/layers": "npm:9.4.0"
     "@deck.gl/mesh-layers": "npm:9.4.0"
+    "@dnd-kit/helpers": "npm:^0.5.4"
+    "@dnd-kit/react": "npm:^0.5.4"
     "@eslint-react/eslint-plugin": "npm:^5.18.0"
     "@eslint/eslintrc": "npm:^3.3.7"
     "@eslint/js": "npm:^10.0.1"
@@ -8079,6 +8161,13 @@ __metadata:
   version: 1.423.0
   resolution: "@posthog/types@npm:1.423.0"
   checksum: 10/3c966ff8f4e864d187c560a98ce1bc0287129d0e2a40e22e207fa796a2f39871b0968fd29cf1c7a763c50560a181276a334153e93bf2bc33dc598038eaa4e8a2
+  languageName: node
+  linkType: hard
+
+"@preact/signals-core@npm:^1.10.0":
+  version: 1.15.0
+  resolution: "@preact/signals-core@npm:1.15.0"
+  checksum: 10/4efcef8969bf9a1011575c110f41c2d18ad278dee17d8a0872a77edbaaea86053fca09ec9d4809f7c86bbfcc426d1e905ab3e9fe30c2082f3dde8ca4bcab5355
   languageName: node
   linkType: hard
 
