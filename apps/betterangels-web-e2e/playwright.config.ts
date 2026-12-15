@@ -18,9 +18,9 @@ const baseURL = previewBaseURL ?? LOCAL_DEV_SERVER_URL;
 /**
  * `serve` is the inferred Expo web dev server (`expo start --web`), not `start`
  * (`expo start`, the native dev server). `nx run <project>:<target>` is the form
- * @nx/playwright recognises: it supplies the `e2e--wait-for-webserver` gate, and
- * Nx starts the server in the same environment as the browser, so `localhost`
- * holds either way.
+ * @nx/playwright recognises: it makes the e2e target depend on that target and
+ * wait for it to be ready, and Nx starts the server in the same environment as
+ * the browser, so `localhost` holds either way.
  *
  * The timeout is well above Playwright's 60s default: Metro compiles the web
  * bundle on first request, and `serve` passes `--clear`, so the cache starts cold.

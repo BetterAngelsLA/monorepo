@@ -34,6 +34,11 @@
         "output-dir": "../../dist/apps/storybook-react"
       }
     },
+    "static-storybook": {
+      "options": {
+        "staticFilePath": "dist/apps/storybook-react"
+      }
+    },
     "deploy": {
       "executor": "nx:run-commands",
       "dependsOn": ["build"],
