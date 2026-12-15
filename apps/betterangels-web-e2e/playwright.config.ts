@@ -58,21 +58,22 @@ export default defineConfig({
    * @nx/playwright infers, so the CI artifact carries them.
    */
   reporter: [
+    /*
+     * First, so it redacts results before the list, HTML and JSON reporters
+     * serialize them. Failure output includes the account's credentials:
+     * `error-context.md`'s ARIA snapshot captures input values, and call logs
+     * record `fill("<value>")`. The whole `dist/.playwright/apps` directory is
+     * uploaded as a public-repo artifact; the reporter also sweeps it onEnd.
+     */
+    [
+      resolve(__dirname, 'redact-reporter.ts'),
+      { artifactDir: resolve(__dirname, preset.outputDir, '..') },
+    ],
     ['list'],
     ...preset.reporter,
     [
       'json',
       { outputFile: resolve(__dirname, preset.outputDir, 'e2e-report.json') },
-    ],
-    /*
-     * Last, so it runs after the HTML and JSON reports are written. Failure
-     * output includes the account's credentials: `error-context.md`'s ARIA
-     * snapshot captures input values, and call logs record `fill("<value>")`.
-     * The whole `dist/.playwright/apps` directory is uploaded as the artifact.
-     */
-    [
-      resolve(__dirname, 'redact-reporter.ts'),
-      { artifactDir: resolve(__dirname, preset.outputDir, '..') },
     ],
   ],
   /* Only `*.spec.ts` in `tests/` runs; the default also collects `*.test.ts`. */
