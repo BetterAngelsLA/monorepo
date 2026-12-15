@@ -76,3 +76,7 @@ services:
       - VITE_BETTERANGELS_ADMIN_GOOGLE_MAPS_API_KEY
       - MAESTRO_BA_USER_EMAIL
       - MAESTRO_BA_USER_PASSWORD
+      # TODO: recreate users in env based on roles, not e2e apps.
+      # Currently the E2E_USER_CASEWORKER_* creds reuse the maestro creds.
+      - E2E_USER_CASEWORKER_EMAIL
+      - E2E_USER_CASEWORKER_PASSWORD

@@ -413,6 +413,10 @@ jobs:
       - name: 🧪 E2E (Playwright)
         # After the deploy, which only returns once the edge serves this revision.
         if: matrix.environment == 'preview' && github.event_name != 'pull_request'
+        env:
+          # Temporary: the Maestro user creds are already in the environment.
+          E2E_USER_CASEWORKER_EMAIL: ${{ secrets.MAESTRO_BA_USER_EMAIL }}
+          E2E_USER_CASEWORKER_PASSWORD: ${{ secrets.MAESTRO_BA_USER_PASSWORD }}
         run: |
           # Which apps this run deployed, from Nx: each suite's config uses it to
           # pick its branch preview over its own dev server, so no app or project

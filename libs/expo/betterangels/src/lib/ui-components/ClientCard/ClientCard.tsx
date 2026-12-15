@@ -48,6 +48,8 @@ function ClientCardRaw(props: IClientCardProps) {
     <CardMenuBtn onPress={() => onMenuPress(client)} />
   ) : null;
 
+  // Tests target client cards by `firstName`; a client with no first name
+  // renders the bare `client-card` ID (toTestId drops empty segments).
   if (onPress || type === 'modal') {
     return (
       <View style={wrapperStyle}>

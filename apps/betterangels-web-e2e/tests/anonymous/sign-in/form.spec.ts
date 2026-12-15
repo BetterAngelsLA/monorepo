@@ -1,20 +1,13 @@
 import { expect, test, type Route } from '@playwright/test';
 
 /**
- * Anonymous and client-side only: nothing is submitted, so no credentials are
- * used and nothing is written to the API. Tests ony UI.
+ * The sign-in form's client-side behaviour: nothing is submitted, so no
+ * credentials are used and nothing is written to the API.
  *
- * Root redirects an unauthenticated session to `/auth` (the tabs layout's
- * `Redirect`), so specs navigate to the base URL rather than a deep link.
+ * `anonymous/`: no session. The one real sign-in lives in
+ * `tests/session/session.spec.ts`; `authorized/` specs start from the session
+ * the `setup` project saves.
  */
-test('an unauthenticated visitor lands on the auth screen', async ({
-  page,
-}) => {
-  await page.goto('');
-
-  await expect(page.getByTestId('landing-screen')).toBeVisible();
-});
-
 test('Better Angels login opens the sign-in form', async ({ page }) => {
   await page.goto('');
 
