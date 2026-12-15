@@ -281,6 +281,28 @@ describe('ShelterTable', () => {
     expect(onSortChange).not.toHaveBeenCalled();
   });
 
+  it('swallows a late click after a drag, but not the next real one', async () => {
+    render(<Harness />);
+    const total = screen.getByRole('button', { name: 'Total beds' });
+    const drag = () => {
+      pressPointer(total, 0, 1150);
+      movePointerTo(0, 1100);
+      fireEvent(window, new MouseEvent('pointerup'));
+    };
+
+    drag();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    fireEvent.click(total);
+    expect(onSortChange).not.toHaveBeenCalled();
+
+    // This release fires no click, so the next press must still work.
+    drag();
+    pressPointer(total, 0, 1150);
+    fireEvent(window, new MouseEvent('pointerup'));
+    fireEvent.click(total);
+    expect(onSortChange).toHaveBeenCalledWith('totalBeds', 'asc');
+  });
+
   it('still sorts when a header is clicked without dragging', () => {
     render(<Harness />);
     const total = screen.getByRole('button', { name: 'Total beds' });

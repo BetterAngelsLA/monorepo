@@ -21,14 +21,27 @@ type TParams = {
   onMove: (key: ShelterColumnKey, targetKey: ShelterColumnKey) => void;
 };
 
-/** Swallow the click the browser fires on release, so a drag never sorts or toggles. */
+/**
+ * Swallow the click the browser fires on release, so a drag never sorts or
+ * toggles. Some releases fire no click, so the next press or key also ends the
+ * wait; otherwise it would swallow a real click later.
+ */
 function suppressNextClick() {
-  const swallow = (event: MouseEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-  };
-  window.addEventListener('click', swallow, { capture: true, once: true });
-  setTimeout(() => window.removeEventListener('click', swallow, true));
+  const controller = new AbortController();
+  const options = { capture: true, signal: controller.signal };
+  const stop = () => controller.abort();
+
+  window.addEventListener(
+    'click',
+    (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      stop();
+    },
+    options,
+  );
+  window.addEventListener('pointerdown', stop, options);
+  window.addEventListener('keydown', stop, options);
 }
 
 /**
