@@ -1,7 +1,6 @@
 """Filter and ordering types for shelter queries."""
 
 import datetime
-import re
 from functools import reduce
 from operator import and_, or_
 from typing import List, Optional, Tuple
@@ -295,7 +294,7 @@ class OperatorShelterFilter(PublicShelterFilter):
     def search(self, info: Info, value: str, prefix: str) -> Q:
         """
         Free-text search across name, organization name, description, subjective
-        review, address, and (exact match) shelter ID.
+        review, and (exact match) shelter ID.
 
         Each search term must match at least one searched field; terms are combined
         with AND so a single term matching one field cannot bypass the other terms'
@@ -315,9 +314,6 @@ class OperatorShelterFilter(PublicShelterFilter):
                 or_,
                 [Q(**{f"{prefix}{field}__icontains": term}) for field in searchable_fields],
             )
-            # ``location`` is stored as "<address>, <lat>, <lng>". Require the
-            # coordinates after the term so digits never match the lat/lng.
-            term_query |= Q(**{f"{prefix}location__iregex": rf"{re.escape(term)}.*,\s*-?[\d.]+,\s*-?[\d.]+$"})
             # IDs have at most 19 digits; Python refuses to parse very long ones.
             if term.isdecimal() and len(term) <= 19:
                 term_query |= Q(**{f"{prefix}pk": int(term)})
