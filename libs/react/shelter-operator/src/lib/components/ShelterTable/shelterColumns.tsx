@@ -28,6 +28,8 @@ const STATUS_VARIANTS: Partial<Record<StatusChoices, StatusBadgeVariant>> = {
 type ColumnDefinition = {
   key: string;
   label: string;
+  /** Explains the column in its header tooltip. */
+  description?: string;
   /** Minimum width in px; columns grow in proportion when there is room. */
   minWidth: number;
   sortable?: boolean;
@@ -157,6 +159,8 @@ const COLUMN_DEFINITIONS = [
   {
     key: 'totalBeds',
     label: 'Total beds',
+    description:
+      "Entered on the shelter's profile. Not a count of its bed records.",
     minWidth: 130,
     sortable: true,
     render: (shelter) => shelter.totalBeds ?? EMPTY,

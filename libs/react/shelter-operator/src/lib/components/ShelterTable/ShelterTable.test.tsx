@@ -158,6 +158,14 @@ describe('ShelterTable', () => {
     expect(screen.getByText('42')).toBeTruthy();
   });
 
+  it('explains where the bed total comes from', () => {
+    render(<Harness />);
+
+    expect(screen.getByTitle(/Entered on the shelter's profile/)).toBe(
+      screen.getByText('Total beds'),
+    );
+  });
+
   it('handles a shelter with nothing filled in', () => {
     render(
       <Harness

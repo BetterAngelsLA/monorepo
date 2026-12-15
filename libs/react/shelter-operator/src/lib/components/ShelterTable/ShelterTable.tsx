@@ -38,10 +38,16 @@ const FROZEN_CSS =
  * Header text with a drag icon. Pointer only: the Columns menu offers the same
  * reordering with keyboard support.
  */
-function DraggableLabel({ children }: { children: ReactNode }) {
+function DraggableLabel({
+  description,
+  children,
+}: {
+  description?: string;
+  children: ReactNode;
+}) {
   return (
     <span
-      title="Drag to reorder"
+      title={[description, 'Drag to reorder'].filter(Boolean).join('\n')}
       className="-ml-1.5 inline-flex items-center gap-0.5"
     >
       <GripVertical
@@ -58,12 +64,24 @@ function toTableColumn(
   column: ShelterColumn,
   isDragging: boolean,
 ): TableColumn<Shelter> {
-  const { key, label, minWidth, sortable, frozen, cellClassName, render } =
-    column;
+  const {
+    key,
+    label,
+    description,
+    minWidth,
+    sortable,
+    frozen,
+    cellClassName,
+    render,
+  } = column;
 
   return {
     key,
-    label: frozen ? label : <DraggableLabel>{label}</DraggableLabel>,
+    label: frozen ? (
+      label
+    ) : (
+      <DraggableLabel description={description}>{label}</DraggableLabel>
+    ),
     width: frozen ? FROZEN_WIDTH : `minmax(${minWidth}px, ${minWidth}fr)`,
     headerClassName: mergeCss([
       'justify-self-stretch px-3 py-2.5',
