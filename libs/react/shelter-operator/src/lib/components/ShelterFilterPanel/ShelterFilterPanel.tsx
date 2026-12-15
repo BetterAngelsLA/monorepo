@@ -38,8 +38,12 @@ const SORT_OPTIONS: DropdownOption<string>[] = [
   { label: 'Status: Descending', value: 'status-desc' },
   { label: 'Organization: A to Z', value: 'organization-asc' },
   { label: 'Organization: Z to A', value: 'organization-desc' },
-  { label: 'Capacity: Low to High', value: 'capacity-asc' },
-  { label: 'Capacity: High to Low', value: 'capacity-desc' },
+  { label: 'ID: Low to High', value: 'id-asc' },
+  { label: 'ID: High to Low', value: 'id-desc' },
+  { label: 'Last updated: Newest first', value: 'updatedAt-desc' },
+  { label: 'Last updated: Oldest first', value: 'updatedAt-asc' },
+  { label: 'Total beds: Low to High', value: 'totalBeds-asc' },
+  { label: 'Total beds: High to Low', value: 'totalBeds-desc' },
 ];
 
 function hasActiveFilter(value: string[] | string): boolean {

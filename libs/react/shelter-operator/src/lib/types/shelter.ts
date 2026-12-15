@@ -1,19 +1,22 @@
-export type BedCounts = {
-  available: number;
-  inTurnaround: number;
-  occupied: number;
-  outOfService: number;
-  reserved: number;
-  total: number;
-};
+import type {
+  DemographicChoices,
+  ReferralRequirementChoices,
+  ShelterProgramChoices,
+  StatusChoices,
+} from '@monorepo/ba-platform/types';
 
 export type Shelter = {
   id: string;
   address: string | null;
-  bedCounts: BedCounts;
+  cityCouncilDistrict: number | null;
+  demographics: DemographicChoices[];
   name: string | null;
   organization: { id: string; name: string } | null;
-  status: string;
-  tags: string[] | null;
+  programs: ShelterProgramChoices[];
+  referralRequirements: ReferralRequirementChoices[];
+  spa: string | null;
+  status: StatusChoices;
+  /** Total entered on the shelter's profile, not a count of bed records. */
   totalBeds: number | null;
+  updatedAt: string;
 };

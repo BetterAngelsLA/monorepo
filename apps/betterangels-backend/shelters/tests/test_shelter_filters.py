@@ -1505,6 +1505,32 @@ class OperatorShelterFilterQueryTestCase(GraphQLBaseTestCase):
         self.assertEqual(self._result_ids({"search": "   "}), all_ids)
         self.assertEqual(self._result_ids({"search": None}), all_ids)
 
+    def test_search_filter_matches_address(self) -> None:
+        """Address text is searchable; the stored coordinates are not."""
+        shelter = shelter_recipe.make(
+            organization=self.org_1,
+            name="Safe Haven",
+            description="",
+            location=Places("5278 Main St (Rear), Los Angeles, CA 90037", "34.0193", "-118.3601"),
+        )
+        shelter_recipe.make(organization=self.org_1, name="No Address", description="", location=None)
+        expected = {str(shelter.id)}
+
+        self.assertEqual(self._result_ids({"search": "main st"}), expected)
+        self.assertEqual(self._result_ids({"search": "90037"}), expected)
+        self.assertEqual(self._result_ids({"search": "haven angeles"}), expected)
+        self.assertEqual(self._result_ids({"search": "(rear)"}), expected)
+        self.assertEqual(self._result_ids({"search": "34.0193"}), set())
+        self.assertEqual(self._result_ids({"search": "118.36"}), set())
+
+    def test_search_filter_matches_exact_id(self) -> None:
+        shelter = shelter_recipe.make(id=987654, organization=self.org_1, name="Safe Haven", description="")
+        shelter_recipe.make(id=9876541, organization=self.org_1, name="Other", description="")
+
+        self.assertEqual(self._result_ids({"search": "987654"}), {str(shelter.id)})
+        # Larger than the column's integer range: no match, not an error.
+        self.assertEqual(self._result_ids({"search": "9" * 30}), set())
+
     def test_status_filter(self) -> None:
         approved = shelter_recipe.make(organization=self.org_1, status=StatusChoices.APPROVED)
         draft = shelter_recipe.make(organization=self.org_1, status=StatusChoices.DRAFT)

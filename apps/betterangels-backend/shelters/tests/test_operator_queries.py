@@ -2,6 +2,7 @@ import datetime
 from typing import Any, Optional, cast
 
 from django.contrib.auth.models import Permission
+from django.utils import timezone
 from model_bakery import baker
 from unittest_parametrize import ParametrizedTestCase, parametrize
 
@@ -393,6 +394,41 @@ class OperatorShelterQueryTestCase(GraphQLBaseTestCase):
             [r["status"] for r in desc_response["data"]["operatorShelters"]["results"]],
             list(reversed(workflow_order)),
         )
+
+    def test_operator_shelters_order_by_table_columns(self) -> None:
+        """operatorShelters orders by id, totalBeds and updatedAt."""
+        self.graphql_client.force_login(self.org_1_case_manager_1)
+        small = shelter_recipe.make(organization=self.org_1, total_beds=5)
+        large = shelter_recipe.make(organization=self.org_1, total_beds=80)
+        Shelter.objects.filter(pk=self.shelter.pk).update(total_beds=None)
+        now = timezone.now()
+        for days_ago, shelter in enumerate([small, self.shelter, large]):
+            Shelter.objects.filter(pk=shelter.pk).update(updated_at=now - datetime.timedelta(days=days_ago))
+
+        query = """
+            query OperatorShelters($orgIds: [ID!], $ordering: [ShelterOrder!]! = []) {
+                operatorShelters(filters: { organizations: $orgIds }, ordering: $ordering) {
+                    results { id }
+                }
+            }
+        """
+        expectations: list[tuple[dict[str, str], list[Shelter]]] = [
+            ({"id": "DESC"}, [large, small, self.shelter]),
+            # Shelters without a bed total stay last in both directions.
+            ({"totalBeds": "ASC_NULLS_LAST"}, [small, large, self.shelter]),
+            ({"totalBeds": "DESC_NULLS_LAST"}, [large, small, self.shelter]),
+            ({"updatedAt": "DESC"}, [small, self.shelter, large]),
+        ]
+        for ordering, expected in expectations:
+            with self.subTest(ordering=ordering):
+                response = self.execute_graphql(
+                    query,
+                    variables={"orgIds": [str(self.org_1.id)], "ordering": [ordering]},
+                )
+                self.assertEqual(
+                    [r["id"] for r in response["data"]["operatorShelters"]["results"]],
+                    [str(s.id) for s in expected],
+                )
 
     def test_operator_shelters_order_by_bed_count(self) -> None:
         """operatorShelters orders by bed count matching ``bedCounts.total``.

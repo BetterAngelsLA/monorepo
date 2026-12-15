@@ -16,13 +16,21 @@ query OperatorShelters(
         place
       }
       status
-      bedCounts {
-        available
-        inTurnaround
-        occupied
-        outOfService
-        reserved
-        total
+      totalBeds
+      updatedAt
+      cityCouncilDistrict
+      spa {
+        id
+        name
+      }
+      demographics {
+        name
+      }
+      referralRequirement {
+        name
+      }
+      shelterPrograms {
+        name
       }
       organization {
         id

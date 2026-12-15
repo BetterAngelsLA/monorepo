@@ -1,0 +1,179 @@
+import type { StatusChoices } from '@monorepo/ba-platform/types';
+import {
+  enumDisplayDemographics,
+  enumDisplayReferralRequirementChoices,
+  enumDisplayShelterProgramChoices,
+  enumStatusChoices,
+  formatCityCouncilDistrict,
+} from '@monorepo/react/shelter';
+import { format, parseISO } from 'date-fns';
+import type { ReactNode } from 'react';
+import type { Shelter } from '../../types/shelter';
+import {
+  StatusBadge,
+  type StatusBadgeVariant,
+} from '../base-ui/status-badge/StatusBadge';
+import { CopyableId } from './CopyableId';
+import { splitAddress } from './splitAddress';
+
+const EMPTY = '—';
+
+const STATUS_VARIANTS: Partial<Record<StatusChoices, StatusBadgeVariant>> = {
+  APPROVED: 'available',
+  PENDING: 'reserved',
+  DRAFT: 'unknown',
+  INACTIVE: 'out-of-service',
+};
+
+export type ShelterColumnKey =
+  | 'name'
+  | 'id'
+  | 'status'
+  | 'address'
+  | 'organization'
+  | 'program'
+  | 'serves'
+  | 'spa'
+  | 'cityCouncilDistrict'
+  | 'referral'
+  | 'updatedAt'
+  | 'totalBeds';
+
+export type ShelterColumn = {
+  key: ShelterColumnKey;
+  label: string;
+  /** Minimum width in px; columns grow in proportion when there is room. */
+  minWidth: number;
+  sortable?: boolean;
+  cellClassName?: string;
+  /** Always first and shown, and frozen while the other columns scroll. */
+  frozen?: boolean;
+  render: (shelter: Shelter) => ReactNode;
+};
+
+function renderList(items: string[]) {
+  return items.join(', ') || EMPTY;
+}
+
+function renderAddress(address: string | null) {
+  if (!address) {
+    return <span className="text-neutral-40">No address listed</span>;
+  }
+
+  const { primary, secondary } = splitAddress(address);
+
+  return (
+    <>
+      <div>{primary}</div>
+      {secondary && (
+        <div className="text-[13px] text-neutral-40">{secondary}</div>
+      )}
+    </>
+  );
+}
+
+/** Every available column, in default order. */
+export const SHELTER_COLUMNS: ShelterColumn[] = [
+  {
+    key: 'name',
+    label: 'Shelter',
+    minWidth: 290,
+    sortable: true,
+    frozen: true,
+    render: (shelter) => shelter.name ?? 'N/A',
+  },
+  {
+    key: 'id',
+    label: 'ID',
+    minWidth: 96,
+    sortable: true,
+    // Positions the copy button's cell-sized click target.
+    cellClassName: 'relative isolate',
+    render: (shelter) => <CopyableId id={shelter.id} />,
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    minWidth: 120,
+    sortable: true,
+    render: (shelter) => (
+      <StatusBadge
+        label={enumStatusChoices[shelter.status]}
+        variant={STATUS_VARIANTS[shelter.status]}
+      />
+    ),
+  },
+  {
+    key: 'address',
+    label: 'Address',
+    minWidth: 220,
+    render: (shelter) => renderAddress(shelter.address),
+  },
+  {
+    key: 'organization',
+    label: 'Organization',
+    minWidth: 200,
+    sortable: true,
+    render: (shelter) => shelter.organization?.name ?? EMPTY,
+  },
+  {
+    key: 'program',
+    label: 'Program',
+    minWidth: 200,
+    render: (shelter) =>
+      renderList(
+        shelter.programs.map(
+          (program) => enumDisplayShelterProgramChoices[program],
+        ),
+      ),
+  },
+  {
+    key: 'serves',
+    label: 'Serves',
+    minWidth: 240,
+    render: (shelter) =>
+      renderList(
+        shelter.demographics.map(
+          (demographic) => enumDisplayDemographics[demographic],
+        ),
+      ),
+  },
+  {
+    key: 'spa',
+    label: 'SPA',
+    minWidth: 180,
+    render: (shelter) => shelter.spa ?? EMPTY,
+  },
+  {
+    key: 'cityCouncilDistrict',
+    label: 'Council district',
+    minWidth: 165,
+    render: (shelter) =>
+      formatCityCouncilDistrict(shelter.cityCouncilDistrict) || EMPTY,
+  },
+  {
+    key: 'referral',
+    label: 'Referral',
+    minWidth: 230,
+    render: (shelter) =>
+      renderList(
+        shelter.referralRequirements.map(
+          (referral) => enumDisplayReferralRequirementChoices[referral],
+        ),
+      ),
+  },
+  {
+    key: 'updatedAt',
+    label: 'Last updated',
+    minWidth: 150,
+    sortable: true,
+    render: (shelter) => format(parseISO(shelter.updatedAt), 'MMM d, yyyy'),
+  },
+  {
+    key: 'totalBeds',
+    label: 'Total beds',
+    minWidth: 130,
+    sortable: true,
+    render: (shelter) => shelter.totalBeds ?? EMPTY,
+  },
+];

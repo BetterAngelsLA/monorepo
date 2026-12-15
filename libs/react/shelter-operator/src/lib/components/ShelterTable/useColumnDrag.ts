@@ -1,0 +1,107 @@
+import { useCallback, useEffect, useState, type PointerEvent } from 'react';
+import type { ShelterColumn, ShelterColumnKey } from './shelterColumns';
+
+/** Movement before a press counts as a drag, so clicks still click. */
+const DRAG_THRESHOLD_PX = 4;
+
+type Drag = {
+  key: ShelterColumnKey;
+  startX: number;
+  startY: number;
+  active: boolean;
+};
+
+type TParams = {
+  axis: 'x' | 'y';
+  /** Columns in their on-screen order. */
+  columns: ShelterColumn[];
+  /** On-screen element for a column, by its position in `columns`. */
+  getElement: (index: number) => Element | null | undefined;
+  /** Move a column to another column's position. */
+  onMove: (key: ShelterColumnKey, targetKey: ShelterColumnKey) => void;
+};
+
+/** Swallow the click the browser fires on release, so a drag never sorts or toggles. */
+function suppressNextClick() {
+  const swallow = (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  window.addEventListener('click', swallow, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener('click', swallow, true));
+}
+
+/**
+ * Drag a column to a new position, along either axis.
+ *
+ * Uses pointer events rather than HTML drag-and-drop, which ignores touch. They
+ * are tracked on the window because the dragged element moves in the DOM.
+ */
+export function useColumnDrag(params: TParams) {
+  const { axis, columns, getElement, onMove } = params;
+
+  const [drag, setDrag] = useState<Drag | null>(null);
+
+  useEffect(() => {
+    if (!drag) return;
+
+    const handleMove = (event: globalThis.PointerEvent) => {
+      if (!drag.active) {
+        const distance = Math.hypot(
+          event.clientX - drag.startX,
+          event.clientY - drag.startY,
+        );
+        if (distance < DRAG_THRESHOLD_PX) return;
+        setDrag({ ...drag, active: true });
+      }
+
+      const isX = axis === 'x';
+      const pointer = isX ? event.clientX : event.clientY;
+
+      const from = columns.findIndex((column) => column.key === drag.key);
+      for (const [to, column] of columns.entries()) {
+        const rect = getElement(to)?.getBoundingClientRect();
+        if (!rect) continue;
+
+        const start = isX ? rect.left : rect.top;
+        const size = isX ? rect.width : rect.height;
+        if (pointer < start || pointer >= start + size) continue;
+
+        // Wait for the midpoint, or unequal sizes would swap back and forth.
+        const middle = start + size / 2;
+        const passed = to > from ? pointer > middle : pointer < middle;
+        if (to !== from && passed) onMove(drag.key, column.key);
+        return;
+      }
+    };
+
+    const handleEnd = () => {
+      if (drag.active) suppressNextClick();
+      setDrag(null);
+    };
+
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleEnd);
+    window.addEventListener('pointercancel', handleEnd);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleEnd);
+      window.removeEventListener('pointercancel', handleEnd);
+    };
+  }, [drag, axis, columns, getElement, onMove]);
+
+  const startDrag = useCallback(
+    (event: PointerEvent, column: ShelterColumn | undefined) => {
+      if (event.button !== 0 || !column || column.frozen) return;
+      setDrag({
+        key: column.key,
+        startX: event.clientX,
+        startY: event.clientY,
+        active: false,
+      });
+    },
+    [],
+  );
+
+  return { draggingKey: drag?.active ? drag.key : null, startDrag };
+}

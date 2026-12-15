@@ -1,0 +1,361 @@
+import {
+  DemographicChoices,
+  ReferralRequirementChoices,
+  ShelterProgramChoices,
+  StatusChoices,
+} from '@monorepo/ba-platform/types';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Shelter } from '../../types/shelter';
+import { ToastContainer } from '../base-ui/toast';
+import { ShelterColumnsMenu } from './ShelterColumnsMenu';
+import { ShelterTable } from './ShelterTable';
+import { useShelterColumns } from './useShelterColumns';
+
+const STORAGE_KEY = 'shelter-operator:shelter-columns:user-1';
+
+const SHELTER: Shelter = {
+  id: '12345',
+  name: 'A Very Long Shelter Name That Used To Be Cut Off',
+  address: '100 Example Street, Los Angeles, CA, USA 90000',
+  cityCouncilDistrict: 9,
+  demographics: [
+    DemographicChoices.SingleMen,
+    DemographicChoices.SingleWomen,
+    DemographicChoices.Seniors,
+    DemographicChoices.Couples,
+  ],
+  organization: { id: '1', name: 'Org One' },
+  programs: [ShelterProgramChoices.InterimHousing],
+  referralRequirements: [ReferralRequirementChoices.ReferralMatched],
+  spa: '6 - South',
+  status: StatusChoices.Approved,
+  totalBeds: 42,
+  updatedAt: '2026-01-15T12:00:00+00:00',
+};
+
+const onRowClick = vi.fn();
+const onSortChange = vi.fn();
+
+function Harness({
+  userId = 'user-1',
+  rows = [SHELTER],
+}: {
+  userId?: string;
+  rows?: Shelter[];
+}) {
+  const { columns, visibleColumns, toggleColumn, moveColumn, resetColumns } =
+    useShelterColumns(userId);
+
+  return (
+    <>
+      <ShelterColumnsMenu
+        columns={columns}
+        visibleColumns={visibleColumns}
+        onToggle={toggleColumn}
+        onMove={moveColumn}
+        onReset={resetColumns}
+      />
+      <ShelterTable
+        rows={rows}
+        columns={visibleColumns}
+        onMoveColumn={moveColumn}
+        onRowClick={onRowClick}
+        onSortChange={onSortChange}
+      />
+    </>
+  );
+}
+
+function headers() {
+  return screen.getAllByRole('columnheader').map((h) => h.textContent);
+}
+
+function openMenu() {
+  fireEvent.click(screen.getByRole('button', { name: /^Columns/ }));
+}
+
+/** jsdom has no layout, so give each menu row a 40px slot. */
+function mockMenuLayout() {
+  within(screen.getByRole('dialog'))
+    .getAllByRole('checkbox')
+    .forEach((checkbox) => {
+      const row = checkbox.closest('div');
+      if (!row) return;
+      vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() => {
+        const index = [...(row.parentElement?.children ?? [])].indexOf(row);
+        return new DOMRect(0, index * 40, 200, 40);
+      });
+    });
+}
+
+function movePointerTo(clientY: number, clientX = 0) {
+  fireEvent(window, new MouseEvent('pointermove', { clientX, clientY }));
+}
+
+/** jsdom's synthetic pointer events carry no `button`. */
+function pressPointer(element: Element, clientY: number, clientX = 0) {
+  fireEvent(
+    element,
+    new MouseEvent('pointerdown', {
+      bubbles: true,
+      button: 0,
+      clientX,
+      clientY,
+    }),
+  );
+}
+
+describe('ShelterTable', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('shows every column in the default order', () => {
+    render(<Harness />);
+
+    expect(headers()).toEqual([
+      'Shelter',
+      'ID',
+      'Status',
+      'Address',
+      'Organization',
+      'Program',
+      'Serves',
+      'SPA',
+      'Council district',
+      'Referral',
+      'Last updated',
+      'Total beds',
+    ]);
+    expect(screen.getByText('100 Example Street')).toBeTruthy();
+    expect(screen.getByText('Los Angeles, CA 90000')).toBeTruthy();
+    expect(
+      screen.getByText('Single Men, Single Women, Seniors, Couples'),
+    ).toBeTruthy();
+    expect(screen.getByText('42')).toBeTruthy();
+  });
+
+  it('handles a shelter with nothing filled in', () => {
+    render(
+      <Harness
+        rows={[
+          {
+            ...SHELTER,
+            address: null,
+            cityCouncilDistrict: null,
+            demographics: [],
+            organization: null,
+            programs: [],
+            referralRequirements: [],
+            spa: null,
+            totalBeds: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('No address listed')).toBeTruthy();
+    expect(screen.getAllByText('—')).toHaveLength(7);
+  });
+
+  it('remembers hidden columns per user and can reset them', () => {
+    const { unmount } = render(<Harness />);
+    openMenu();
+    fireEvent.click(screen.getByLabelText('SPA'));
+    expect(headers()).not.toContain('SPA');
+    unmount();
+
+    const other = render(<Harness userId="user-2" />);
+    expect(headers()).toContain('SPA');
+    other.unmount();
+
+    render(<Harness />);
+    expect(headers()).not.toContain('SPA');
+
+    openMenu();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+    expect(headers()).toContain('SPA');
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('reorders columns with the arrow keys and remembers the order', () => {
+    const moved = ['Shelter', 'ID', 'Address', 'Status'];
+    const { unmount } = render(<Harness />);
+    openMenu();
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Status' }), {
+      key: 'ArrowDown',
+    });
+    expect(headers().slice(0, 4)).toEqual(moved);
+    expect(screen.getByRole('status').textContent).toBe(
+      'Status moved to position 3 of 11',
+    );
+    unmount();
+
+    render(<Harness />);
+    expect(headers().slice(0, 4)).toEqual(moved);
+  });
+
+  it('reorders columns by dragging, keeping the shelter name first', () => {
+    render(<Harness />);
+    openMenu();
+    mockMenuLayout();
+
+    // Anywhere on the row starts a drag, not just the handle.
+    pressPointer(screen.getByText('Total beds', { selector: 'label' }), 460);
+    movePointerTo(50);
+    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Total beds', 'ID']);
+
+    // Over the frozen column: nothing can go before it.
+    movePointerTo(10);
+    expect(headers()[0]).toBe('Shelter');
+
+    fireEvent(window, new MouseEvent('pointerup'));
+    movePointerTo(300);
+    expect(headers()[1]).toBe('Total beds');
+  });
+
+  it('reorders columns by dragging a table header, without sorting', () => {
+    render(<Harness />);
+    screen.getAllByRole('columnheader').forEach((_, index) => {
+      // Headers are re-rendered in place, so position follows the index.
+      vi.spyOn(
+        screen.getAllByRole('columnheader')[index],
+        'getBoundingClientRect',
+      ).mockReturnValue(new DOMRect(index * 100, 0, 100, 40));
+    });
+    const total = screen.getByRole('button', { name: 'Total beds' });
+
+    pressPointer(total, 0, 1150);
+    movePointerTo(0, 120);
+    fireEvent(window, new MouseEvent('pointerup'));
+    fireEvent.click(total);
+
+    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Total beds', 'ID']);
+    expect(onSortChange).not.toHaveBeenCalled();
+  });
+
+  it('still sorts when a header is clicked without dragging', () => {
+    render(<Harness />);
+    const total = screen.getByRole('button', { name: 'Total beds' });
+
+    pressPointer(total, 0, 1150);
+    movePointerTo(0, 1152);
+    fireEvent(window, new MouseEvent('pointerup'));
+    fireEvent.click(total);
+
+    expect(onSortChange).toHaveBeenCalledWith('totalBeds', 'asc');
+    expect(headers().at(-1)).toBe('Total beds');
+  });
+
+  it('slots columns missing from a saved order beside their neighbors', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ order: ['totalBeds', 'id', 'removed'], hidden: [] }),
+    );
+    render(<Harness />);
+
+    expect(headers().slice(0, 4)).toEqual([
+      'Shelter',
+      'Total beds',
+      'ID',
+      'Status',
+    ]);
+    expect(headers()).toHaveLength(12);
+  });
+
+  it.each(['{oops', '"text"', '{"order":5,"hidden":[1]}'])(
+    'falls back to the defaults when saved choices are %s',
+    (saved) => {
+      localStorage.setItem(STORAGE_KEY, saved);
+      render(<Harness />);
+
+      expect(headers()).toHaveLength(12);
+    },
+  );
+
+  it('does not allow hiding or moving the shelter name', () => {
+    render(<Harness />);
+    openMenu();
+
+    const checkbox = screen.getByLabelText<HTMLInputElement>(
+      'Shelter (always first)',
+    );
+    expect(checkbox.disabled).toBe(true);
+    expect(
+      screen.queryByRole('button', { name: 'Reorder Shelter' }),
+    ).toBeNull();
+  });
+
+  it('copies the ID without opening the shelter', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    render(<Harness />);
+
+    const button = screen.getByRole('button', { name: 'Copy ID 12345' });
+    fireEvent.keyDown(button, { key: 'Enter' });
+    fireEvent.click(button);
+
+    expect(writeText).toHaveBeenCalledWith('12345');
+    expect(onRowClick).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Copied ID 12345' }),
+      ).toBeTruthy(),
+    );
+  });
+
+  it('says so when the browser blocks copying', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    render(
+      <>
+        <Harness />
+        <ToastContainer />
+      </>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy ID 12345' }));
+
+    expect(await screen.findByText('Copy failed')).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: 'Copied ID 12345' }),
+    ).toBeNull();
+  });
+
+  it('opens the shelter when the row is clicked', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByText(SHELTER.name ?? ''));
+
+    expect(onRowClick).toHaveBeenCalledWith(SHELTER, 0);
+  });
+
+  it('only offers sorting the backend supports', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Total beds' }));
+    expect(onSortChange).toHaveBeenCalledWith('totalBeds', 'asc');
+
+    expect(screen.queryByRole('button', { name: 'Address' })).toBeNull();
+  });
+});

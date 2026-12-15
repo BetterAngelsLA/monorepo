@@ -18,6 +18,7 @@ import {
   type StorageChoices,
 } from '@monorepo/ba-platform/types';
 import { useDebounce } from '@monorepo/react/shared';
+import { useUser } from '@monorepo/react/shelter';
 import { useAtom, useAtomValue } from 'jotai';
 import { useResetAtom } from 'jotai/utils';
 import { Search } from 'lucide-react';
@@ -33,8 +34,9 @@ import { Pagination } from '../../components/base-ui/pagination';
 import type { SortDirection } from '../../components/base-ui/table';
 import { ShelterFilterPanel } from '../../components/ShelterFilterPanel/ShelterFilterPanel';
 import {
+  ShelterColumnsMenu,
   ShelterTable,
-  type ShelterRowObject,
+  useShelterColumns,
 } from '../../components/ShelterTable';
 import {
   OperatorSheltersDocument,
@@ -50,12 +52,17 @@ const PAGE_SIZE = 20;
 /** Maps table column keys to backend `ShelterOrder` fields. */
 const SORT_FIELD_MAP: Record<SortableColumn, keyof ShelterOrder> = {
   name: 'name',
-  capacity: 'bedCount',
+  id: 'id',
   status: 'status',
   organization: 'organization',
+  updatedAt: 'updatedAt',
+  totalBeds: 'totalBeds',
 };
 
-const poppinsStyle = { fontFamily: 'Poppins, sans-serif' } as const;
+/** Drop nullable enum names from a lookup list. */
+function toNames<T>(items: { name?: T | null }[]): T[] {
+  return items.flatMap(({ name }) => name ?? []);
+}
 
 const loadingState = (
   <div className="px-6 py-8 text-center text-sm text-gray-500">
@@ -89,6 +96,10 @@ export function Dashboard() {
   const resetFilters = useResetAtom(operatorShelterFiltersAtom);
   const [sort, setSort] = useAtom(operatorShelterSortAtom);
   const resetSort = useResetAtom(operatorShelterSortAtom);
+
+  const { user } = useUser();
+  const { columns, visibleColumns, toggleColumn, moveColumn, resetColumns } =
+    useShelterColumns(user?.id ?? '');
 
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebounce(searchInput, SEARCH_DEBOUNCE_MS);
@@ -235,7 +246,17 @@ export function Dashboard() {
           offset: (page - 1) * PAGE_SIZE,
           limit: PAGE_SIZE,
         },
-        ordering: [{ [SORT_FIELD_MAP[sort.column]]: sort.direction }],
+        ordering: [
+          {
+            // Keep shelters with no value last in both directions.
+            [SORT_FIELD_MAP[sort.column]]:
+              sort.direction === Ordering.Desc
+                ? Ordering.DescNullsLast
+                : Ordering.AscNullsLast,
+          },
+          // Ties need a stable order or rows repeat across pages.
+          { id: Ordering.Asc },
+        ],
       },
       skip: !selectedOrganizationId,
       fetchPolicy: 'cache-and-network',
@@ -256,16 +277,13 @@ export function Dashboard() {
           id: String(s.id),
           name: s.name ?? null,
           address: s.location?.place ?? null,
-          totalBeds: s.bedCounts.total ?? null,
-          bedCounts: {
-            available: s.bedCounts.available ?? 0,
-            inTurnaround: s.bedCounts.inTurnaround ?? 0,
-            occupied: s.bedCounts.occupied ?? 0,
-            outOfService: s.bedCounts.outOfService ?? 0,
-            reserved: s.bedCounts.reserved ?? 0,
-            total: s.bedCounts.total ?? 0,
-          },
-          tags: null,
+          totalBeds: s.totalBeds ?? null,
+          updatedAt: s.updatedAt,
+          cityCouncilDistrict: s.cityCouncilDistrict ?? null,
+          spa: s.spa?.name ?? null,
+          demographics: toNames(s.demographics),
+          programs: toNames(s.shelterPrograms),
+          referralRequirements: toNames(s.referralRequirement),
           status: s.status,
           organization: s.organization
             ? { id: String(s.organization.id), name: s.organization.name }
@@ -278,8 +296,10 @@ export function Dashboard() {
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   const handleRowClick = useCallback(
-    (row: ShelterRowObject) => {
-      navigate(shelterProfileRoute(row.id, profileRouteConfig.children.basic));
+    (shelter: Shelter) => {
+      navigate(
+        shelterProfileRoute(shelter.id, profileRouteConfig.children.basic),
+      );
     },
     [navigate],
   );
@@ -309,7 +329,7 @@ export function Dashboard() {
       {/* Search, filter, sort, and view controls */}
       <form
         onSubmit={(e) => e.preventDefault()}
-        className="my-1 flex w-full flex-wrap items-center gap-3 bg-white px-3"
+        className="mt-1 mb-3 flex w-full flex-wrap items-center gap-3 bg-white px-3"
         style={{ fontFamily: 'Poppins, sans-serif' }}
       >
         <div className="flex w-full max-w-[380px] flex-col gap-1">
@@ -330,6 +350,13 @@ export function Dashboard() {
           </span>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          <ShelterColumnsMenu
+            columns={columns}
+            visibleColumns={visibleColumns}
+            onToggle={toggleColumn}
+            onMove={moveColumn}
+            onReset={resetColumns}
+          />
           <ShelterFilterPanel />
         </div>
       </form>
@@ -337,7 +364,8 @@ export function Dashboard() {
       {/* TABLE */}
       <ShelterTable
         rows={shelters}
-        getRowKey={(shelter) => shelter.id}
+        columns={visibleColumns}
+        onMoveColumn={moveColumn}
         onRowClick={handleRowClick}
         loading={loading}
         loadingState={loadingState}
@@ -345,8 +373,6 @@ export function Dashboard() {
         sortColumn={sort.column}
         sortDirection={sort.direction === Ordering.Asc ? 'asc' : 'desc'}
         onSortChange={handleSortChange}
-        headerStyle={poppinsStyle}
-        rowStyle={poppinsStyle}
       />
 
       {/* PAGINATION */}
