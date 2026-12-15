@@ -108,7 +108,8 @@
     "http-proxy-middleware": "*",
     "react-router": "*",
     "posthog-js": "*",
-    "react-native-enriched-html": "*"
+    "react-native-enriched-html": "*",
+    "@nx/vite": "*"
   },
   "devDependencies": {}
 }
