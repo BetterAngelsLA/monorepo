@@ -67,32 +67,30 @@ export default function TasksHmis(props: TasksHmisProps) {
       ),
     });
   };
+
+  const visibleTasks = tasks.filter((item) => !item.markedForDeletion);
+
   return (
     <FieldCard
       mb="xs"
       actionName={null}
       title="Follow-Up Tasks"
-      setExpanded={() => {
-        // If the list is empty, clicking the header/card opens the Add Modal
-        if (!tasks.filter((item) => !item.markedForDeletion).length) {
-          return openModal();
-        }
-      }}
+      // With no tasks the header opens the Add modal; the list itself is
+      // interactive content, so it is not a card trigger.
+      onToggle={visibleTasks.length === 0 ? openModal : undefined}
     >
       <View style={{ gap: Spacings.xs }}>
-        {tasks
-          .filter((item) => !item.markedForDeletion)
-          .map((item, index) => (
-            <CTAButton
-              key={item.id || index}
-              onPress={() => openModal(item)}
-              label={item.summary || 'Untitled Task'}
-            />
-          ))}
+        {visibleTasks.map((item, index) => (
+          <CTAButton
+            key={item.id || index}
+            onPress={() => openModal(item)}
+            label={item.summary || 'Untitled Task'}
+          />
+        ))}
       </View>
 
       {/* 3. Bottom Button: ONLY show if we have at least 1 task */}
-      {tasks.filter((item) => !item.markedForDeletion).length > 0 && (
+      {visibleTasks.length > 0 && (
         <View style={{ paddingVertical: Spacings.md }}>
           <TextButton
             title="Add Another Task"

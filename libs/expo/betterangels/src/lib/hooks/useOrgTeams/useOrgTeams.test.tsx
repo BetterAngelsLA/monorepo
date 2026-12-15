@@ -245,6 +245,16 @@ describe('useOrgTeams', () => {
     expect(result.current.loading).toBe(false);
   });
 
+  it('defers the request when asked to skip it', async () => {
+    const { operations, client } = createClient();
+    const { result } = await renderHook(() => useOrgTeams({ skip: true }), {
+      wrapper: wrap(client, [ORG]),
+    });
+
+    expect(operations).toHaveLength(0);
+    expect(result.current.teams).toHaveLength(0);
+  });
+
   it('queries once when the org list arrives after mount', async () => {
     const { operations, client } = createClient();
     const view = await render(

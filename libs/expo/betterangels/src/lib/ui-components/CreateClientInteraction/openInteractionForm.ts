@@ -16,7 +16,6 @@ export type TOpenInteractionForm = {
   flowId?: string;
   /** Only for the blue-plus journey. */
   originScreen?: InteractionOriginScreen;
-  teamId?: string | null;
   arrivedFrom?: string;
   /** The summary sheet replaces itself; every other entry point pushes. */
   replace?: boolean;
@@ -48,10 +47,6 @@ export function openInteractionForm(target: TOpenInteractionForm): void {
     interactionFlowId: flowId,
     interactionSource: target.source,
   };
-
-  if (target.teamId) {
-    params.teamId = target.teamId;
-  }
 
   if (target.arrivedFrom) {
     params.arrivedFrom = target.arrivedFrom;

@@ -20,7 +20,7 @@ import {
 } from '../../../analytics';
 import { useActiveOrgId, useSnackbar } from '../../../hooks';
 import { useModalScreen } from '../../../providers';
-import { useUserTeamPreference } from '../../../state';
+import { useValidatedTeamPreference } from '../../../state';
 import { enumDisplayTaskStatus, pagePaddingHorizontal } from '../../../static';
 import {
   ModelFilters,
@@ -59,7 +59,7 @@ export function TasksTab(props: TProps) {
   const [createTask] = useMutation(CreateTaskDocument);
   const { showSnackbar } = useSnackbar();
   const { showModalScreen } = useModalScreen();
-  const [teamPreference] = useUserTeamPreference();
+  const { teamId: defaultTeamId } = useValidatedTeamPreference();
   const activeOrgId = useActiveOrgId();
 
   const [filtersKey, setFiltersKey] = useState(0); // used to trigger remount
@@ -203,7 +203,7 @@ export function TasksTab(props: TProps) {
         <TaskForm
           onCancel={close}
           onSubmit={(task) => onSubmit(task, close, flowId)}
-          initialValues={{ teamId: teamPreference }}
+          initialValues={{ teamId: defaultTeamId }}
         />
       ),
       title: 'Follow-Up Task',
