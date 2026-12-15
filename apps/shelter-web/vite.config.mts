@@ -2,12 +2,9 @@
 import tailwindcss from '@tailwindcss/postcss';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { svgTestResolver } from '../../libs/vite-utils/src/index';
 import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
 import { ProxyOptions, defineConfig, loadEnv } from 'vite';
-import {
-  monorepoTsconfigAliases,
-  svgTestResolver,
-} from '../../libs/vite-utils/src/index';
 import {
   baseHrefPlugin,
   getBuildBasePath,
@@ -98,9 +95,7 @@ export default defineConfig(({ command, mode }) => {
       ...(process.env.VITEST ? [svgTestResolver()] : []),
     ],
 
-    resolve: {
-      alias: monorepoTsconfigAliases(WORKSPACE_ROOT),
-    },
+    resolve: { tsconfigPaths: true },
 
     css: {
       postcss: {

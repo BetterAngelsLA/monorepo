@@ -8,5 +8,4 @@ export const baseVitestConfig = defineConfig({
     passWithNoTests: true,
   },
 });
-export { monorepoTsconfigAliases } from './monorepo-aliases';
 export { svgTestResolver } from './svg-test-resolver';

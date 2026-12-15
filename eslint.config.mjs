@@ -1,12 +1,12 @@
 /**
  * ESLint 10 flat config — monorepo root.
  *
- * ## Known ESLint 10 type gaps (as of 2026-07)
+ * ## Known ESLint 10 type gaps (as of 2026-12)
  * `defineConfig()` and `// @ts-check` are not usable yet — these plugins
  * export types incompatible with ESLint 10's tightened type system. All run
  * correctly at runtime; the gaps only prevent type-checking the config itself.
  *
- *   @nx/eslint-plugin 23.1.0           — languageOptions type mismatch
+ *   @nx/eslint-plugin 24.1.1           — languageOptions type mismatch
  *   eslint-plugin-react-hooks 7.1.1    — configs.flat incompatible with Plugin
  *   eslint-plugin-react-native-a11y 3.5.1 — fixable: string instead of RuleFixType
  *

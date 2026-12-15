@@ -186,7 +186,7 @@ jobs:
         id: nx-cache
         uses: actions/cache/restore@v6
         with:
-          # Nx 23 indexes cache outputs in SQLite under workspace-data.
+          # Nx indexes cache outputs in SQLite under workspace-data.
           # Cache the directory and its index together: a cache index without
           # its outputs can produce a phantom hit.
           path: |
