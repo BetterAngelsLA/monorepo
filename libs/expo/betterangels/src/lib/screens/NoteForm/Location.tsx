@@ -2,6 +2,10 @@ import { LocationPinIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import {
   FieldCard,
+  MapView,
+  Marker,
+  PROVIDER_GOOGLE,
+  ReplayMask,
   TextMedium,
   getUserLocation,
   useGooglePlaces,
@@ -9,17 +13,9 @@ import {
 import { RefObject, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { LocationInput } from '../../apollo';
-import {
-  MapView,
-  Marker,
-  PROVIDER_GOOGLE,
-  ReplayMask,
-} from '@monorepo/expo/shared/ui-components';
 import { useModalScreen } from '../../providers';
 import { useUserDefaultNoteLocation } from '../../state';
 import { LocationMapModal, TLocationData } from '../../ui-components';
-
-const FIELD_KEY = 'Location';
 
 const INITIAL_LOCATION = {
   longitude: -118.258815,
@@ -28,7 +24,7 @@ const INITIAL_LOCATION = {
 
 interface ILocationProps {
   scrollRef: RefObject<ScrollView | null>;
-  expanded: string | undefined | null;
+  expanded: boolean;
   errors: {
     location: boolean;
     purpose: boolean;
@@ -41,7 +37,7 @@ interface ILocationProps {
     date: boolean;
     time: boolean;
   }) => void;
-  setExpanded: (expanded: string | undefined | null) => void;
+  onToggle: () => void;
   point?: number[] | null;
   address?:
     | {
@@ -68,7 +64,7 @@ type TLocation =
 export default function LocationComponent(props: ILocationProps) {
   const {
     expanded,
-    setExpanded,
+    onToggle,
     address,
     point,
     scrollRef,
@@ -112,7 +108,7 @@ export default function LocationComponent(props: ILocationProps) {
     locationRef.current = location;
   }, [location]);
 
-  const isLocation = expanded === FIELD_KEY;
+  const isLocation = expanded;
 
   const { showModalScreen } = useModalScreen();
 
@@ -228,8 +224,8 @@ export default function LocationComponent(props: ILocationProps) {
       expanded={expanded}
       mb="xs"
       error={errors.location ? 'Please enter a location' : undefined}
-      setExpanded={() => {
-        setExpanded(isLocation ? undefined : FIELD_KEY);
+      onToggle={() => {
+        onToggle();
 
         showModalScreen({
           presentation: 'modal',
@@ -272,34 +268,35 @@ export default function LocationComponent(props: ILocationProps) {
           </TextMedium>
         )
       }
-    >
-      {!!(location && location.longitude && location.latitude) && (
-        <ReplayMask style={{ paddingBottom: Spacings.md }}>
-          <MapView
-            zoomEnabled={false}
-            scrollEnabled={false}
-            provider={PROVIDER_GOOGLE}
-            region={{
-              longitudeDelta: 0.005,
-              latitudeDelta: 0.005,
-              latitude: location.latitude,
-              longitude: location.longitude,
-            }}
-            userInterfaceStyle="light"
-            style={styles.map}
-          >
-            <Marker
-              coordinate={{
+      summary={
+        location && location.longitude && location.latitude ? (
+          <ReplayMask style={{ paddingBottom: Spacings.md }}>
+            <MapView
+              zoomEnabled={false}
+              scrollEnabled={false}
+              provider={PROVIDER_GOOGLE}
+              region={{
+                longitudeDelta: 0.005,
+                latitudeDelta: 0.005,
                 latitude: location.latitude,
                 longitude: location.longitude,
               }}
+              userInterfaceStyle="light"
+              style={styles.map}
             >
-              <LocationPinIcon size="2xl" />
-            </Marker>
-          </MapView>
-        </ReplayMask>
-      )}
-    </FieldCard>
+              <Marker
+                coordinate={{
+                  latitude: location.latitude,
+                  longitude: location.longitude,
+                }}
+              >
+                <LocationPinIcon size="2xl" />
+              </Marker>
+            </MapView>
+          </ReplayMask>
+        ) : null
+      }
+    />
   );
 }
 

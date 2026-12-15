@@ -1,6 +1,6 @@
-import { render } from '@testing-library/react-native';
+import { render, userEvent } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
+import { Text, TextInput } from 'react-native';
 import { FieldCard, renderActionName } from './FieldCard';
 
 /**
@@ -17,10 +17,8 @@ const fieldCard = (actionName: ReactNode) =>
     <FieldCard
       title="Follow-Up Tasks"
       actionName={actionName}
-      setExpanded={noop}
-    >
-      <></>
-    </FieldCard>,
+      onToggle={noop}
+    />,
   );
 
 describe('FieldCard actionName', () => {
@@ -36,6 +34,66 @@ describe('FieldCard actionName', () => {
     const { getByText } = await fieldCard(<Text>Add Program</Text>);
 
     expect(getByText('Add Program')).toBeTruthy();
+  });
+});
+
+describe('FieldCard triggers', () => {
+  const input = (
+    <TextInput
+      accessibilityLabel="Purpose"
+      accessibilityHint="Enters a purpose"
+      testID="purpose-input"
+    />
+  );
+
+  it('toggles from the header', async () => {
+    const onToggle = vi.fn();
+    const view = await render(
+      <FieldCard title="Purpose" onToggle={onToggle} expanded>
+        {input}
+      </FieldCard>,
+    );
+
+    await userEvent.press(view.getByText('Purpose'));
+
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('toggles from the collapsed summary', async () => {
+    const onToggle = vi.fn();
+    const view = await render(
+      <FieldCard
+        title="Purpose"
+        onToggle={onToggle}
+        summary={<Text>Add Purpose</Text>}
+      />,
+    );
+
+    await userEvent.press(view.getByText('Add Purpose'));
+
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('never puts body content inside the trigger', async () => {
+    const onToggle = vi.fn();
+    const view = await render(
+      <FieldCard title="Purpose" onToggle={onToggle} expanded>
+        {input}
+      </FieldCard>,
+    );
+
+    await userEvent.press(view.getByTestId('purpose-input'));
+
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it('renders a non-interactive card when no toggle is provided', async () => {
+    const view = await render(
+      <FieldCard title="Purpose" summary={<Text>Add Purpose</Text>} />,
+    );
+
+    expect(view.getByText('Purpose')).toBeTruthy();
+    expect(view.getByText('Add Purpose')).toBeTruthy();
   });
 });
 

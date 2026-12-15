@@ -42,7 +42,6 @@ it('records the form opening and the route contract in one place', () => {
   openInteractionForm({
     clientProfileId: 'client-1',
     source: InteractionCreationSource.ClientSummary,
-    teamId: 'team-1',
     arrivedFrom: '/client/client-1',
   });
 
@@ -60,7 +59,6 @@ it('records the form opening and the route contract in one place', () => {
       clientProfileId: 'client-1',
       interactionFlowId: FLOW_ID,
       interactionSource: InteractionCreationSource.ClientSummary,
-      teamId: 'team-1',
       arrivedFrom: '/client/client-1',
     },
   });

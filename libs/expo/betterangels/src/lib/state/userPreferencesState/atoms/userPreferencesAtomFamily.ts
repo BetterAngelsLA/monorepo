@@ -26,5 +26,9 @@ export const userPreferencesAtomFamily = atomFamily((userId: string) => {
     userPreferencesStorageKey,
     userPreferencesDefaultState,
     jotaiStorage,
+    // Storage is synchronous, so read it on the first render. Consumers that
+    // initialize state from a preference (for example the task filters) would
+    // otherwise see null before the on-mount read runs.
+    { getOnInit: true },
   );
 });
