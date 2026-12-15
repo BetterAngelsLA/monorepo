@@ -40,6 +40,21 @@ const SHELTER: Shelter = {
   updatedAt: '2026-01-15T12:00:00+00:00',
 };
 
+const DEFAULT_HEADERS = [
+  'Shelter',
+  'ID',
+  'Status',
+  'Address',
+  'Organization',
+  'Program',
+  'Serves',
+  'SPA',
+  'Council district',
+  'Referral',
+  'Last updated',
+  'Total beds',
+];
+
 const onRowClick = vi.fn();
 const onSortChange = vi.fn();
 
@@ -136,20 +151,7 @@ describe('ShelterTable', () => {
   it('shows every column in the default order', () => {
     render(<Harness />);
 
-    expect(headers()).toEqual([
-      'Shelter',
-      'ID',
-      'Status',
-      'Address',
-      'Organization',
-      'Program',
-      'Serves',
-      'SPA',
-      'Council district',
-      'Referral',
-      'Last updated',
-      'Total beds',
-    ]);
+    expect(headers()).toEqual(DEFAULT_HEADERS);
     expect(screen.getByText('100 Example Street')).toBeTruthy();
     expect(screen.getByText('Los Angeles, CA 90000')).toBeTruthy();
     expect(
@@ -205,7 +207,7 @@ describe('ShelterTable', () => {
 
     openMenu();
     fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
-    expect(headers()).toContain('SPA');
+    expect(headers()).toEqual(DEFAULT_HEADERS);
     expect(localStorage.length).toBe(0);
   });
 
@@ -364,7 +366,7 @@ describe('ShelterTable', () => {
       localStorage.setItem(STORAGE_KEY, saved);
       render(<Harness />);
 
-      expect(headers()).toHaveLength(12);
+      expect(headers()).toEqual(DEFAULT_HEADERS);
     },
   );
 
