@@ -2,6 +2,8 @@ import datetime
 from typing import Any, Optional, cast
 
 from django.contrib.auth.models import Permission
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from model_bakery import baker
 from unittest_parametrize import ParametrizedTestCase, parametrize
@@ -429,6 +431,39 @@ class OperatorShelterQueryTestCase(GraphQLBaseTestCase):
                     [r["id"] for r in response["data"]["operatorShelters"]["results"]],
                     [str(s.id) for s in expected],
                 )
+
+    def test_operator_shelters_table_query_count_is_constant(self) -> None:
+        """The dashboard table's relations are batched, not fetched per shelter."""
+        self.graphql_client.force_login(self.org_1_case_manager_1)
+        query = """
+            query OperatorShelters {
+                operatorShelters(ordering: [{ name: ASC }, { id: ASC }], pagination: { offset: 0, limit: 20 }) {
+                    totalCount
+                    results {
+                        id
+                        location { place }
+                        spa { id name }
+                        demographics { name }
+                        referralRequirement { name }
+                        shelterPrograms { name }
+                        organization { id name }
+                    }
+                }
+            }
+        """
+
+        def count_queries() -> int:
+            with CaptureQueriesContext(connection) as captured:
+                response = self.execute_graphql(query)
+            self.assertIsNone(response.get("errors"))
+            return len(captured)
+
+        shelter_recipe.make(organization=self.org_1)
+        count_queries()  # Warm up per-process caches.
+        with_few = count_queries()
+        shelter_recipe.make(organization=self.org_1, _quantity=8)
+
+        self.assertEqual(count_queries(), with_few)
 
     def test_operator_shelters_order_by_bed_count(self) -> None:
         """operatorShelters orders by bed count matching ``bedCounts.total``.

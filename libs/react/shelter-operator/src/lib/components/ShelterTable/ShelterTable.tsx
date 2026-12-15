@@ -105,15 +105,17 @@ export function ShelterTable(props: ShelterTableProps) {
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const getHeader = useCallback(
-    (index: number) =>
-      containerRef.current?.querySelectorAll('[role="columnheader"]')[index],
+  const getHeaders = useCallback(
+    () =>
+      Array.from(
+        containerRef.current?.querySelectorAll('[role="columnheader"]') ?? [],
+      ),
     [],
   );
   const { draggingKey, startDrag } = useColumnDrag({
     axis: 'x',
     columns,
-    getElement: getHeader,
+    getElements: getHeaders,
     onMove: onMoveColumn,
   });
 
@@ -123,10 +125,7 @@ export function ShelterTable(props: ShelterTableProps) {
 
     const header = target.closest('[role="columnheader"]');
     if (!header) return;
-    startDrag(
-      event,
-      columns.find((_, index) => getHeader(index) === header),
-    );
+    startDrag(event, columns[getHeaders().indexOf(header)]);
   }
 
   const tableColumns = useMemo(

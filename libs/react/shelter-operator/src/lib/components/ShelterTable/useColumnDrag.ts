@@ -15,8 +15,8 @@ type TParams = {
   axis: 'x' | 'y';
   /** Columns in their on-screen order. */
   columns: ShelterColumn[];
-  /** On-screen element for a column, by its position in `columns`. */
-  getElement: (index: number) => Element | null | undefined;
+  /** On-screen elements for `columns`, in the same order. */
+  getElements: () => ArrayLike<Element>;
   /** Move a column to another column's position. */
   onMove: (key: ShelterColumnKey, targetKey: ShelterColumnKey) => void;
 };
@@ -38,7 +38,7 @@ function suppressNextClick() {
  * are tracked on the window because the dragged element moves in the DOM.
  */
 export function useColumnDrag(params: TParams) {
-  const { axis, columns, getElement, onMove } = params;
+  const { axis, columns, getElements, onMove } = params;
 
   const [drag, setDrag] = useState<Drag | null>(null);
 
@@ -58,9 +58,10 @@ export function useColumnDrag(params: TParams) {
       const isX = axis === 'x';
       const pointer = isX ? event.clientX : event.clientY;
 
+      const elements = getElements();
       const from = columns.findIndex((column) => column.key === drag.key);
       for (const [to, column] of columns.entries()) {
-        const rect = getElement(to)?.getBoundingClientRect();
+        const rect = elements[to]?.getBoundingClientRect();
         if (!rect) continue;
 
         const start = isX ? rect.left : rect.top;
@@ -88,7 +89,7 @@ export function useColumnDrag(params: TParams) {
       window.removeEventListener('pointerup', handleEnd);
       window.removeEventListener('pointercancel', handleEnd);
     };
-  }, [drag, axis, columns, getElement, onMove]);
+  }, [drag, axis, columns, getElements, onMove]);
 
   const startDrag = useCallback(
     (event: PointerEvent, column: ShelterColumn | undefined) => {

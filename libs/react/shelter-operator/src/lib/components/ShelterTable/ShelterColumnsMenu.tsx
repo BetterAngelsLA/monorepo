@@ -41,14 +41,11 @@ export function ShelterColumnsMenu(props: TProps) {
   }, []);
   const menuPos = usePortalPosition(anchorRef, isOpen, close, menuRef);
 
-  const getRow = useCallback(
-    (index: number) => listRef.current?.children[index],
-    [],
-  );
+  const getRows = useCallback(() => listRef.current?.children ?? [], []);
   const { draggingKey, startDrag } = useColumnDrag({
     axis: 'y',
     columns,
-    getElement: getRow,
+    getElements: getRows,
     onMove,
   });
 
