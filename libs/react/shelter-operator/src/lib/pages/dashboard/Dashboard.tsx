@@ -415,14 +415,8 @@ export function Dashboard() {
               {totalCount} results
             </span>
             {isRefreshing && (
-              <span
-                role="status"
-                className="inline-flex items-center gap-1 text-sm text-neutral-40"
-              >
-                <span aria-hidden="true">
-                  <LoadingSpinner size="small" />
-                </span>
-                Updating…
+              <span role="status" className="sr-only">
+                Updating shelters…
               </span>
             )}
           </div>
