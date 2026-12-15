@@ -2,8 +2,6 @@ import datetime
 from typing import Any, Optional, cast
 
 from django.contrib.auth.models import Permission
-from django.db import connection
-from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from model_bakery import baker
 from unittest_parametrize import ParametrizedTestCase, parametrize
@@ -449,18 +447,16 @@ class OperatorShelterQueryTestCase(GraphQLBaseTestCase):
             }
         """
 
-        def count_queries() -> int:
-            with CaptureQueriesContext(connection) as captured:
-                response = self.execute_graphql(query)
-            self.assertIsNone(response.get("errors"))
-            return len(captured)
-
         shelter_recipe.make(organization=self.org_1)
-        count_queries()  # Warm up per-process caches.
-        with_few = count_queries()
-        shelter_recipe.make(organization=self.org_1, _quantity=8)
+        self.execute_graphql(query)  # Warm up per-process caches.
+        with self.assertNumQueriesWithoutCache(9):
+            response = self.execute_graphql(query)
+        self.assertIsNone(response.get("errors"))
 
-        self.assertEqual(count_queries(), with_few)
+        shelter_recipe.make(organization=self.org_1, _quantity=8)
+        with self.assertNumQueriesWithoutCache(9):
+            response = self.execute_graphql(query)
+        self.assertIsNone(response.get("errors"))
 
     def test_operator_shelters_order_by_bed_count(self) -> None:
         """operatorShelters orders by bed count matching ``bedCounts.total``.
