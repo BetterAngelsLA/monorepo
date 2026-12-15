@@ -12,12 +12,15 @@ describe('shelterSortConfig', () => {
       status: 'status',
       organization: 'organization',
       capacity: 'bedCount',
+      id: 'id',
+      updatedAt: 'updatedAt',
     });
   });
 
   it('recognizes only sortable columns', () => {
     expect(isSortableColumn('capacity')).toBe(true);
-    expect(isSortableColumn('id')).toBe(false);
+    expect(isSortableColumn('id')).toBe(true);
+    expect(isSortableColumn('spa')).toBe(false);
     expect(isSortableColumn('address')).toBe(false);
   });
 

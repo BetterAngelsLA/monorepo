@@ -28,6 +28,16 @@ export const SHELTER_SORT_FIELDS = {
     ascendingLabel: 'Capacity: Low to High',
     descendingLabel: 'Capacity: High to Low',
   },
+  id: {
+    field: 'id',
+    ascendingLabel: 'ID: Low to High',
+    descendingLabel: 'ID: High to Low',
+  },
+  updatedAt: {
+    field: 'updatedAt',
+    ascendingLabel: 'Last updated: Oldest first',
+    descendingLabel: 'Last updated: Newest first',
+  },
 } as const satisfies Record<string, SortFieldConfig>;
 
 export type SortableColumn = keyof typeof SHELTER_SORT_FIELDS;
@@ -37,6 +47,8 @@ export const SORT_FIELD_MAP: Record<SortableColumn, keyof ShelterOrder> = {
   status: SHELTER_SORT_FIELDS.status.field,
   organization: SHELTER_SORT_FIELDS.organization.field,
   capacity: SHELTER_SORT_FIELDS.capacity.field,
+  id: SHELTER_SORT_FIELDS.id.field,
+  updatedAt: SHELTER_SORT_FIELDS.updatedAt.field,
 };
 
 export function isSortableColumn(key: string): key is SortableColumn {

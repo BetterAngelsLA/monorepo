@@ -256,7 +256,17 @@ export function Dashboard() {
   );
 
   const shelterOrdering = useMemo(
-    () => [{ [SORT_FIELD_MAP[sort.column]]: sort.direction }],
+    () => [
+      {
+        // Keep shelters with no value last in both directions.
+        [SORT_FIELD_MAP[sort.column]]:
+          sort.direction === Ordering.Desc
+            ? Ordering.DescNullsLast
+            : Ordering.AscNullsLast,
+      },
+      // Ties need a stable order or rows repeat across pages.
+      { id: Ordering.Asc },
+    ],
     [sort.column, sort.direction],
   );
 
