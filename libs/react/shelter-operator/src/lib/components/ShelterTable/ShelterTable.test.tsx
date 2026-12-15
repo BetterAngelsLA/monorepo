@@ -292,14 +292,14 @@ describe('ShelterTable', () => {
         'getBoundingClientRect',
       ).mockReturnValue(new DOMRect(index * 100, 0, 100, 40));
     });
-    const total = screen.getByRole('button', { name: 'Last updated' });
+    const header = screen.getByRole('button', { name: 'Organization' });
 
-    pressPointer(total, 0, 1150);
+    pressPointer(header, 0, 450);
     movePointerTo(0, 120);
     fireEvent(window, new MouseEvent('pointerup'));
-    fireEvent.click(total);
+    fireEvent.click(header);
 
-    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Last updated', 'ID']);
+    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Organization', 'ID']);
     expect(onSortChange).not.toHaveBeenCalled();
   });
 
@@ -320,24 +320,24 @@ describe('ShelterTable', () => {
 
   it('swallows a late click after a drag, but not the next real one', async () => {
     render(<Harness />);
-    const total = screen.getByRole('button', { name: 'Last updated' });
+    const header = screen.getByRole('button', { name: 'Organization' });
     const drag = () => {
-      pressPointer(total, 0, 1150);
-      movePointerTo(0, 1100);
+      pressPointer(header, 0, 450);
+      movePointerTo(0, 400);
       fireEvent(window, new MouseEvent('pointerup'));
     };
 
     drag();
     await new Promise((resolve) => setTimeout(resolve, 20));
-    fireEvent.click(total);
+    fireEvent.click(header);
     expect(onSortChange).not.toHaveBeenCalled();
 
     // This release fires no click, so the next press must still work.
     drag();
-    pressPointer(total, 0, 1150);
+    pressPointer(header, 0, 450);
     fireEvent(window, new MouseEvent('pointerup'));
-    fireEvent.click(total);
-    expect(onSortChange).toHaveBeenCalledWith('updatedAt', 'asc');
+    fireEvent.click(header);
+    expect(onSortChange).toHaveBeenCalledWith('organization', 'asc');
   });
 
   it('drops a header in the right place when columns between are hidden', () => {
@@ -371,15 +371,15 @@ describe('ShelterTable', () => {
 
   it('still sorts when a header is clicked without dragging', () => {
     render(<Harness />);
-    const total = screen.getByRole('button', { name: 'Last updated' });
+    const header = screen.getByRole('button', { name: 'Organization' });
 
-    pressPointer(total, 0, 1150);
-    movePointerTo(0, 1152);
+    pressPointer(header, 0, 450);
+    movePointerTo(0, 452);
     fireEvent(window, new MouseEvent('pointerup'));
-    fireEvent.click(total);
+    fireEvent.click(header);
 
-    expect(onSortChange).toHaveBeenCalledWith('updatedAt', 'asc');
-    expect(headers().at(-1)).toBe('Last updated');
+    expect(onSortChange).toHaveBeenCalledWith('organization', 'asc');
+    expect(headers()).toEqual(DEFAULT_HEADERS);
   });
 
   it('slots columns missing from a saved order beside their neighbors', () => {
@@ -467,8 +467,8 @@ describe('ShelterTable', () => {
 
   it('only offers sorting the backend supports', () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Last updated' }));
-    expect(onSortChange).toHaveBeenCalledWith('updatedAt', 'asc');
+    fireEvent.click(screen.getByRole('button', { name: 'Organization' }));
+    expect(onSortChange).toHaveBeenCalledWith('organization', 'asc');
 
     expect(screen.queryByRole('button', { name: 'Address' })).toBeNull();
   });

@@ -95,7 +95,6 @@ const COLUMN_DEFINITIONS = [
     key: 'id',
     label: 'ID',
     minWidth: 96,
-    sortable: true,
     // Positions the copy button's cell-sized click target.
     cellClassName: 'relative isolate',
     render: (shelter) => <CopyableId id={shelter.id} />,
@@ -175,7 +174,6 @@ const COLUMN_DEFINITIONS = [
     key: 'updatedAt',
     label: 'Last updated',
     minWidth: 150,
-    sortable: true,
     render: (shelter) => format(parseISO(shelter.updatedAt), 'MMM d, yyyy'),
   },
   {

@@ -52,11 +52,9 @@ const PAGE_SIZE = 20;
 /** Maps table column keys to backend `ShelterOrder` fields. */
 const SORT_FIELD_MAP: Record<SortableColumn, keyof ShelterOrder> = {
   name: 'name',
-  id: 'id',
+  capacity: 'bedCount',
   status: 'status',
   organization: 'organization',
-  updatedAt: 'updatedAt',
-  capacity: 'bedCount',
 };
 
 /** Drop nullable enum names from a lookup list. */
@@ -246,17 +244,7 @@ export function Dashboard() {
           offset: (page - 1) * PAGE_SIZE,
           limit: PAGE_SIZE,
         },
-        ordering: [
-          {
-            // Keep shelters with no value last in both directions.
-            [SORT_FIELD_MAP[sort.column]]:
-              sort.direction === Ordering.Desc
-                ? Ordering.DescNullsLast
-                : Ordering.AscNullsLast,
-          },
-          // Ties need a stable order or rows repeat across pages.
-          { id: Ordering.Asc },
-        ],
+        ordering: [{ [SORT_FIELD_MAP[sort.column]]: sort.direction }],
       },
       skip: !selectedOrganizationId,
       fetchPolicy: 'cache-and-network',

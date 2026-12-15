@@ -3325,11 +3325,9 @@ export type ShelterOccupancyMetricsType = {
 export type ShelterOrder = {
   bedCount?: InputMaybe<Ordering>;
   createdAt?: InputMaybe<Ordering>;
-  id?: InputMaybe<Ordering>;
   name?: InputMaybe<Ordering>;
   organization?: InputMaybe<Ordering>;
   status?: InputMaybe<Ordering>;
-  updatedAt?: InputMaybe<Ordering>;
 };
 
 export type ShelterPhotoFromUploadInput = {

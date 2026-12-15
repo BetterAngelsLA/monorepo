@@ -40,10 +40,6 @@ const SORT_OPTIONS: DropdownOption<string>[] = [
   { label: 'Organization: Z to A', value: 'organization-desc' },
   { label: 'Capacity: Low to High', value: 'capacity-asc' },
   { label: 'Capacity: High to Low', value: 'capacity-desc' },
-  { label: 'ID: Low to High', value: 'id-asc' },
-  { label: 'ID: High to Low', value: 'id-desc' },
-  { label: 'Last updated: Newest first', value: 'updatedAt-desc' },
-  { label: 'Last updated: Oldest first', value: 'updatedAt-asc' },
 ];
 
 function hasActiveFilter(value: string[] | string): boolean {

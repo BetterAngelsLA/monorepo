@@ -2582,10 +2582,8 @@ type ShelterOccupancyMetricsType {
 }
 
 input ShelterOrder {
-  id: Ordering
   name: Ordering
   createdAt: Ordering
-  updatedAt: Ordering
   status: Ordering
   organization: Ordering
   bedCount: Ordering
