@@ -1,12 +1,14 @@
 /**
- * EAS pre-install hook — resolves star (*) deps for EAS Build.
+ * Prepare the workspace for EAS Build — resolves star (*) deps and marks the app
+ * as the root Yarn workspace. When run by the `copy-lockfile` target before
+ * `eas build`, it also copies the root lockfile next to the app.
  *
- * EAS Build runs `yarn install` from the app directory and doesn't
- * understand Yarn workspaces, so `*` placeholders must be resolved to
- * real versions. Uses the same canonical star-resolution logic as
- * expo-doctor (fill-star-deps.mjs), plus copies EAS-required fields
- * (packageManager, resolutions/overrides) and configures the root
- * package.json as a single-package workspace.
+ * EAS also runs this as the `eas-build-pre-install` package.json hook, so builds
+ * started directly from a commit (for example GitHub App production builds) get
+ * the same workspace configuration. Inside EAS (`EAS_BUILD=true`), the
+ * app-level lockfile copy is skipped: the root lockfile is already uploaded, and
+ * leaving another yarn.lock in apps/betterangels makes Expo prebuild treat the
+ * app as workspace `.` and fail with a workspace/lockfile mismatch.
  *
  * No-op outside CI — `sync-deps` handles local resolution.
  */
@@ -28,8 +30,12 @@ const [rootPkgPath, appPkgPath] = workspaceMutations(
 ).map((path) => join(workspaceRoot, path));
 const rootPkg = JSON.parse(readFileSync(rootPkgPath, 'utf-8'));
 
-// Resolve * deps using the canonical implementation (shared with expo-doctor)
-const { unresolved } = resolveStarDeps(workspaceRoot, appDir);
+// Resolve * deps using the canonical implementation (shared with expo-doctor).
+// EAS Build already uploads the workspace lockfile at the root; copying it into
+// the app directory makes Expo prebuild treat the app as workspace `.`.
+const { unresolved } = resolveStarDeps(workspaceRoot, appDir, {
+  copyLockfile: process.env.EAS_BUILD !== 'true',
+});
 
 if (unresolved.length > 0) {
   console.error(
