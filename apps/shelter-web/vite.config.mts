@@ -2,6 +2,7 @@
 import tailwindcss from '@tailwindcss/postcss';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
 import { ProxyOptions, defineConfig, loadEnv } from 'vite';
 import {
   monorepoTsconfigAliases,
@@ -83,6 +84,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       react(),
       baseHrefPlugin(basePath),
+      nxReadySignal(),
       ...(command === 'build'
         ? [
             monitoringEnvPlugin(

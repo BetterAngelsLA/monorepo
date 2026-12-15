@@ -2,6 +2,7 @@
 import tailwindcss from '@tailwindcss/postcss';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
 import { ProxyOptions, defineConfig } from 'vite';
 import {
   monorepoTsconfigAliases,
@@ -57,6 +58,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       baseHrefPlugin(basePath),
+      nxReadySignal(),
       // Vite handles ?raw SVG imports natively.
       // Only stub SVGs during Vitest runs (avoids cross-package Denied ID).
       ...(process.env.VITEST ? [svgTestResolver()] : []),
