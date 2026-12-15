@@ -16,11 +16,12 @@ import {
   type StatusChoices,
   type StorageChoices,
 } from '@monorepo/ba-platform/types';
+import { LoadingSpinner } from '@monorepo/react/components';
 import { useDebounce } from '@monorepo/react/shared';
 import { useUser } from '@monorepo/react/shelter';
 import { useAtom, useAtomValue } from 'jotai';
 import { useResetAtom } from 'jotai/utils';
-import { LoaderCircle, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { operatorShelterFiltersAtom } from '../../atoms/shelterFiltersAtom';
@@ -58,7 +59,13 @@ function toNames<T>(items: { name?: T | null }[]): T[] {
 }
 
 const loadingState = (
-  <div className="px-6 py-8 text-center text-sm text-gray-500">
+  <div
+    role="status"
+    className="flex items-center justify-center gap-2 px-6 py-8 text-sm text-gray-500"
+  >
+    <span aria-hidden="true">
+      <LoadingSpinner size="small" />
+    </span>
     Loading shelters…
   </div>
 );
@@ -361,11 +368,9 @@ export function Dashboard() {
                 role="status"
                 className="inline-flex items-center gap-1 text-sm text-neutral-40"
               >
-                <LoaderCircle
-                  size={14}
-                  className="animate-spin"
-                  aria-hidden="true"
-                />
+                <span aria-hidden="true">
+                  <LoadingSpinner size="small" />
+                </span>
                 Updating…
               </span>
             )}
