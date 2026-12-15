@@ -201,8 +201,5 @@
       "e2eTestRunner": "playwright"
     }
   },
-  "analytics": false,
-  "affected": {
-    "legacy": true
-  }
+  "analytics": false
 }
