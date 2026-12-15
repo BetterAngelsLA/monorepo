@@ -6,8 +6,10 @@ import { useMemo } from 'react';
 import { isSortableColumn } from '../../atoms/shelterSortConfig';
 import type { Shelter } from '../../types/shelter';
 import { Table, type SortDirection, type TableColumn } from '../base-ui/table';
-import type { TableHeaderRenderProps } from '../base-ui/table/types';
-import { ColumnHeader } from '../base-ui/table/header/ColumnHeader';
+import {
+  ColumnHeader,
+  type ColumnHeaderProps,
+} from '../base-ui/table/header/ColumnHeader';
 import { getColumnMove } from './columnMove';
 import type { ShelterColumn, ShelterColumnKey } from './shelterColumns';
 
@@ -73,7 +75,7 @@ function toTableColumn(
 function SortableShelterHeader({
   index,
   ...headerProps
-}: TableHeaderRenderProps<Shelter> & { index: number }) {
+}: ColumnHeaderProps<Shelter> & { index: number }) {
   const { ref, handleRef } = useSortable({
     id: String(headerProps.column.key),
     index,

@@ -85,7 +85,7 @@ const TableBase = <TItem, TRowObject = TItem>({
         ])}
         style={{ gridTemplateColumns: templateColumns, ...headerStyle }}
       >
-        {columns.map((column, columnIndex) => {
+        {columns.map((column) => {
           const headerProps = {
             column,
             activeSortColumn,
@@ -102,7 +102,7 @@ const TableBase = <TItem, TRowObject = TItem>({
 
           return column.renderHeader ? (
             <Fragment key={column.key}>
-              {column.renderHeader({ ...headerProps, columnIndex })}
+              {column.renderHeader(headerProps)}
             </Fragment>
           ) : (
             <ColumnHeader key={column.key} {...headerProps} />
