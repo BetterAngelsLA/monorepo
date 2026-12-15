@@ -25,12 +25,14 @@ query OperatorShelters(
       demographics {
         name
       }
+      demographicsOther
       referralRequirement {
         name
       }
       shelterPrograms {
         name
       }
+      shelterProgramsOther
       bedCounts {
         available
         total

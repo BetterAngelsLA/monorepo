@@ -11,7 +11,6 @@ import {
   type ReferralRequirementChoices,
   type RoomStyleChoices,
   type ShelterChoices,
-  type ShelterOrder,
   type ShelterProgramChoices,
   type SpecialSituationRestrictionChoices,
   type StatusChoices,
@@ -30,6 +29,10 @@ import {
   operatorShelterSortAtom,
   type SortableColumn,
 } from '../../atoms/shelterSortAtom';
+import {
+  isSortableColumn,
+  SORT_FIELD_MAP,
+} from '../../atoms/shelterSortConfig';
 import { Pagination } from '../../components/base-ui/pagination';
 import type { SortDirection } from '../../components/base-ui/table';
 import { ShelterFilterPanel } from '../../components/ShelterFilterPanel/ShelterFilterPanel';
@@ -48,14 +51,6 @@ import type { Shelter } from '../../types/shelter';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const PAGE_SIZE = 20;
-
-/** Maps table column keys to backend `ShelterOrder` fields. */
-const SORT_FIELD_MAP: Record<SortableColumn, keyof ShelterOrder> = {
-  name: 'name',
-  capacity: 'bedCount',
-  status: 'status',
-  organization: 'organization',
-};
 
 /** Drop nullable enum names from a lookup list. */
 function toNames<T>(items: { name?: T | null }[]): T[] {
@@ -98,6 +93,13 @@ export function Dashboard() {
   const { user } = useUser();
   const { columns, visibleColumns, toggleColumn, moveColumn, resetColumns } =
     useShelterColumns(user?.id);
+  const visibleSortColumns = useMemo(
+    () =>
+      visibleColumns.flatMap((column) =>
+        isSortableColumn(column.key) ? [column.key] : [],
+      ),
+    [visibleColumns],
+  );
 
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebounce(searchInput, SEARCH_DEBOUNCE_MS);
@@ -107,6 +109,13 @@ export function Dashboard() {
   useEffect(() => {
     setPage(1);
   }, [selectedFilters, debouncedSearch, sort]);
+
+  // A sort by a hidden column is invisible. Fall back to the default instead.
+  useEffect(() => {
+    if (!visibleSortColumns.includes(sort.column)) {
+      setSort(DEFAULT_SHELTER_SORT);
+    }
+  }, [visibleSortColumns, sort.column, setSort]);
 
   // Reset filters/sort/search/page when the active org changes (skip initial mount)
   const previousOrgIdRef = useRef(selectedOrganizationId);
@@ -273,7 +282,9 @@ export function Dashboard() {
           cityCouncilDistrict: s.cityCouncilDistrict ?? null,
           spa: s.spa?.name ?? null,
           demographics: toNames(s.demographics),
+          demographicsOther: s.demographicsOther ?? null,
           programs: toNames(s.shelterPrograms),
+          programsOther: s.shelterProgramsOther ?? null,
           referralRequirements: toNames(s.referralRequirement),
           status: s.status,
           organization: s.organization
@@ -348,7 +359,7 @@ export function Dashboard() {
             onMove={moveColumn}
             onReset={resetColumns}
           />
-          <ShelterFilterPanel />
+          <ShelterFilterPanel visibleSortColumns={visibleSortColumns} />
         </div>
       </form>
 

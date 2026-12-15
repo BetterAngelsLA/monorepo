@@ -12,9 +12,11 @@ export type Shelter = {
   bedCounts: { available: number; total: number };
   cityCouncilDistrict: number | null;
   demographics: DemographicChoices[];
+  demographicsOther: string | null;
   name: string | null;
   organization: { id: string; name: string } | null;
   programs: ShelterProgramChoices[];
+  programsOther: string | null;
   referralRequirements: ReferralRequirementChoices[];
   spa: string | null;
   status: StatusChoices;

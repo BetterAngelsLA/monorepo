@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildSortOptions,
+  isSortableColumn,
+  SORT_FIELD_MAP,
+} from './shelterSortConfig';
+
+describe('shelterSortConfig', () => {
+  it('maps each sortable column to its backend order field', () => {
+    expect(SORT_FIELD_MAP).toEqual({
+      name: 'name',
+      status: 'status',
+      organization: 'organization',
+      capacity: 'bedCount',
+    });
+  });
+
+  it('recognizes only sortable columns', () => {
+    expect(isSortableColumn('capacity')).toBe(true);
+    expect(isSortableColumn('id')).toBe(false);
+    expect(isSortableColumn('address')).toBe(false);
+  });
+
+  it('builds options only for the visible sortable columns', () => {
+    expect(buildSortOptions(['name', 'capacity'])).toEqual([
+      { label: 'Name: Ascending', value: 'name-asc' },
+      { label: 'Name: Descending', value: 'name-desc' },
+      { label: 'Capacity: Low to High', value: 'capacity-asc' },
+      { label: 'Capacity: High to Low', value: 'capacity-desc' },
+    ]);
+  });
+});

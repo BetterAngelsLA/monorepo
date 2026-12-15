@@ -2,6 +2,7 @@ import { mergeCss } from '@monorepo/react/shared';
 import { GripVertical } from 'lucide-react';
 import type { PointerEvent, ReactNode } from 'react';
 import { useCallback, useMemo, useRef } from 'react';
+import { isSortableColumn } from '../../atoms/shelterSortConfig';
 import type { Shelter } from '../../types/shelter';
 import { Table, type SortDirection, type TableColumn } from '../base-ui/table';
 import type { ShelterColumn, ShelterColumnKey } from './shelterColumns';
@@ -35,8 +36,8 @@ const FROZEN_CSS =
   'sticky left-0 z-10 border-r border-neutral-90 bg-white shadow-[6px_0_10px_-8px_rgba(30,51,66,0.35)]';
 
 /**
- * Header text with a drag icon. Pointer only: the Columns menu offers the same
- * reordering with keyboard support.
+ * Header text with a drag icon. Drag is pointer-only; the Columns menu offers
+ * the same reordering with keyboard support.
  */
 function DraggableLabel({ children }: { children: ReactNode }) {
   return (
@@ -58,8 +59,8 @@ function toTableColumn(
   column: ShelterColumn,
   isDragging: boolean,
 ): TableColumn<Shelter> {
-  const { key, label, minWidth, sortable, frozen, cellClassName, render } =
-    column;
+  const { key, label, minWidth, frozen, cellClassName, render } = column;
+  const sortable = isSortableColumn(key);
 
   return {
     key,
@@ -68,7 +69,7 @@ function toTableColumn(
     headerClassName: mergeCss([
       'justify-self-stretch px-3 py-2.5',
       frozen && FROZEN_CSS,
-      !frozen && 'cursor-grab select-none hover:bg-neutral-99',
+      !frozen && 'cursor-grab select-none touch-none hover:bg-neutral-99',
       isDragging && 'cursor-grabbing bg-primary-95 hover:bg-primary-95',
     ]),
     cellClassName: mergeCss([
@@ -78,8 +79,7 @@ function toTableColumn(
       isDragging && 'bg-neutral-99',
     ]),
     render,
-    // The server owns row order; this only marks the header as sortable.
-    sortValue: sortable ? () => '' : undefined,
+    sortable,
   };
 }
 

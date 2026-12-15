@@ -12,7 +12,12 @@ export type TableColumn<TItem> = {
   labelClassName?: string;
   cellClassName?: string;
   render: (item: TItem) => ReactNode;
-  /** When provided, the column becomes sortable. Extracts a string or number from an item for comparison. */
+  /**
+   * Marks the column sortable when the caller owns row order (controlled
+   * sorting). For client-side sorting, also provide {@link sortValue}.
+   */
+  sortable?: boolean;
+  /** Extracts a string or number from an item for client-side comparison. */
   sortValue?: (item: TItem) => string | number;
   /** When provided, the column becomes filterable with a text input below its header. */
   filterValue?: (item: TItem) => string;

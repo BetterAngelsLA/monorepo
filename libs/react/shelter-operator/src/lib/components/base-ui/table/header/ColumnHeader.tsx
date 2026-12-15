@@ -35,7 +35,7 @@ export function ColumnHeader<TItem>({
 }: ColumnHeaderProps<TItem>) {
   const isFilterOpen = openFilterColumn === column.key;
 
-  const isSortable = !!column.sortValue;
+  const isSortable = !!(column.sortValue || column.sortable);
   const isFilterable = !!column.filterValue;
 
   const LabelTag = isSortable ? 'button' : 'span';
@@ -50,11 +50,13 @@ export function ColumnHeader<TItem>({
             : ('descending' as const)
           : undefined
       }
+      onClick={isSortable ? () => onSortToggle(column.key) : undefined}
       className={mergeCss([
         'text-left',
         'justify-self-start',
         isFilterable && 'relative',
         (isSortable || isFilterable) && 'flex items-center gap-1',
+        isSortable && 'cursor-pointer',
         column.headerClassName,
       ])}
     >
@@ -70,7 +72,6 @@ export function ColumnHeader<TItem>({
       <div className="flex items-center gap-1">
         <LabelTag
           type={isSortable ? 'button' : undefined}
-          onClick={isSortable ? () => onSortToggle(column.key) : undefined}
           className={mergeCss([
             'flex items-center gap-1 bg-transparent border-none p-0 font-inherit text-inherit text-[22px]',
             isSortable && 'cursor-pointer select-none',

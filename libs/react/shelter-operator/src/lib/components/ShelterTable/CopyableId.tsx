@@ -48,24 +48,29 @@ export function CopyableId(props: TProps) {
   const Icon = copied ? Check : Copy;
 
   return (
-    <button
-      type="button"
-      aria-label={copied ? `Copied ID ${id}` : `Copy ID ${id}`}
-      title={copied ? 'Copied' : 'Copy ID'}
-      onClick={(e) => {
-        e.stopPropagation();
-        void handleCopy();
-      }}
-      // The row opens the shelter on Enter/Space.
-      onKeyDown={(e) => e.stopPropagation()}
-      className={mergeCss([
-        'inline-flex cursor-copy items-center gap-1.5 text-neutral-40 hover:text-neutral-20',
-        'before:absolute before:inset-0 before:-z-10 hover:before:bg-neutral-98',
-        className,
-      ])}
-    >
-      {id}
-      <Icon size={14} aria-hidden="true" />
-    </button>
+    <>
+      <button
+        type="button"
+        aria-label={copied ? `Copied ID ${id}` : `Copy ID ${id}`}
+        title={copied ? 'Copied' : 'Copy ID'}
+        onClick={(e) => {
+          e.stopPropagation();
+          void handleCopy();
+        }}
+        // The row opens the shelter on Enter/Space.
+        onKeyDown={(e) => e.stopPropagation()}
+        className={mergeCss([
+          'inline-flex cursor-copy items-center gap-1.5 text-neutral-40 hover:text-neutral-20',
+          'before:absolute before:inset-0 before:-z-10 hover:before:bg-neutral-98',
+          className,
+        ])}
+      >
+        {id}
+        <Icon size={14} aria-hidden="true" />
+      </button>
+      <span role="status" className="sr-only">
+        {copied ? `Shelter ID ${id} copied` : ''}
+      </span>
+    </>
   );
 }
