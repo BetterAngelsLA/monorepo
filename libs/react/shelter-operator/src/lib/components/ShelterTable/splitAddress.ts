@@ -11,9 +11,8 @@ export type SplitAddress = {
 /**
  * Split a stored one-line address into a street line and a city line.
  *
- * Addresses are free text in several shapes: the ZIP may follow the state, the
- * country, or be missing, and many are only a city. Anything that does not end
- * in a recognizable state is returned whole rather than guessed at.
+ * The operator table is LA-only, so only California state shapes are split;
+ * other state/country shapes are returned whole rather than guessed at.
  */
 export function splitAddress(address: string): SplitAddress {
   const parts = address

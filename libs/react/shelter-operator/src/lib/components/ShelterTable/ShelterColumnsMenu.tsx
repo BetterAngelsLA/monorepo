@@ -14,6 +14,15 @@ import { usePortalPosition } from '../base-ui/dropdown/usePortalPosition';
 import type { ShelterColumn, ShelterColumnKey } from './shelterColumns';
 import { useColumnDrag } from './useColumnDrag';
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function getFocusableElements(container: HTMLElement) {
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+  );
+}
+
 type TProps = {
   /** Every column, in the user's order. */
   columns: ShelterColumn[];
@@ -108,9 +117,28 @@ export function ShelterColumnsMenu(props: TProps) {
           >
             <div
               role="dialog"
+              aria-modal="true"
               aria-label="Choose and reorder columns"
               onKeyDown={(e) => {
-                if (e.key === 'Escape') closeAndRefocus();
+                if (e.key === 'Escape') {
+                  closeAndRefocus();
+                  return;
+                }
+
+                if (e.key !== 'Tab') return;
+
+                const focusable = getFocusableElements(e.currentTarget);
+                if (focusable.length === 0) return;
+
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                  e.preventDefault();
+                  last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                  e.preventDefault();
+                  first.focus();
+                }
               }}
               className="flex max-h-[70vh] w-64 flex-col overflow-y-auto p-2"
             >

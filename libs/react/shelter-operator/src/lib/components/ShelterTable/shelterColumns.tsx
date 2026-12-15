@@ -30,7 +30,6 @@ type ColumnDefinition = {
   label: string;
   /** Minimum width in px; columns grow in proportion when there is room. */
   minWidth: number;
-  sortable?: boolean;
   cellClassName?: string;
   /** Hidden until the user turns it on in the Columns menu. */
   hiddenByDefault?: boolean;
@@ -39,8 +38,17 @@ type ColumnDefinition = {
   render: (shelter: Shelter) => ReactNode;
 };
 
-function renderList(items: string[]) {
-  return items.join(', ') || EMPTY;
+function renderList(items: string[], other?: string | null) {
+  const text = items.join(', ');
+
+  if (!text && !other) return EMPTY;
+
+  return (
+    <>
+      {text && <div>{text}</div>}
+      {other && <div className="text-[13px] text-neutral-40">{other}</div>}
+    </>
+  );
 }
 
 function renderAddress(address: string | null) {
@@ -87,7 +95,6 @@ const COLUMN_DEFINITIONS = [
     key: 'name',
     label: 'Shelter',
     minWidth: 290,
-    sortable: true,
     frozen: true,
     render: (shelter) => shelter.name ?? 'N/A',
   },
@@ -95,7 +102,6 @@ const COLUMN_DEFINITIONS = [
     key: 'id',
     label: 'ID',
     minWidth: 96,
-    sortable: true,
     // Positions the copy button's cell-sized click target.
     cellClassName: 'relative isolate',
     render: (shelter) => <CopyableId id={shelter.id} />,
@@ -104,7 +110,6 @@ const COLUMN_DEFINITIONS = [
     key: 'status',
     label: 'Status',
     minWidth: 120,
-    sortable: true,
     render: (shelter) => (
       <StatusBadge
         label={enumStatusChoices[shelter.status]}
@@ -122,7 +127,6 @@ const COLUMN_DEFINITIONS = [
     key: 'organization',
     label: 'Organization',
     minWidth: 200,
-    sortable: true,
     render: (shelter) => shelter.organization?.name ?? EMPTY,
   },
   {
@@ -134,6 +138,7 @@ const COLUMN_DEFINITIONS = [
         shelter.programs.map(
           (program) => enumDisplayShelterProgramChoices[program],
         ),
+        shelter.programsOther,
       ),
   },
   {
@@ -145,6 +150,7 @@ const COLUMN_DEFINITIONS = [
         shelter.demographics.map(
           (demographic) => enumDisplayDemographics[demographic],
         ),
+        shelter.demographicsOther,
       ),
   },
   {
@@ -175,14 +181,12 @@ const COLUMN_DEFINITIONS = [
     key: 'updatedAt',
     label: 'Last updated',
     minWidth: 150,
-    sortable: true,
     render: (shelter) => format(parseISO(shelter.updatedAt), 'MMM d, yyyy'),
   },
   {
     key: 'capacity',
     label: 'Capacity',
     minWidth: 300,
-    sortable: true,
     // No shelter has bed records yet, so this would be empty on every row.
     hiddenByDefault: true,
     render: (shelter) => renderCapacity(shelter.bedCounts),

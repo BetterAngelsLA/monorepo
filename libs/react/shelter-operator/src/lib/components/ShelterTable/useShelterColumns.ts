@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   SHELTER_COLUMNS,
   type ShelterColumn,
@@ -108,6 +108,18 @@ export function useShelterColumns(userId: string | undefined) {
     setState({ userId, layout });
   }
 
+  useEffect(() => {
+    if (!userId) return;
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== storageKey(userId)) return;
+      setState({ userId, layout: readLayout(userId) });
+    };
+
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [userId]);
+
   const update = useCallback(
     (next: Layout) => {
       writeLayout(userId, next);
@@ -142,7 +154,8 @@ export function useShelterColumns(userId: string | undefined) {
       const order = columns.map((column) => column.key);
       const from = order.indexOf(key);
       const to = order.indexOf(targetKey);
-      if (from === to || columns[from].frozen || columns[to].frozen) return;
+      if (from < 0 || to < 0 || from === to) return;
+      if (columns[from].frozen || columns[to].frozen) return;
 
       order.splice(from, 1);
       order.splice(to, 0, key);

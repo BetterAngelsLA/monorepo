@@ -11,10 +11,51 @@ const DRAG_THRESHOLD_PX = 4;
 
 type Drag = {
   key: ShelterColumnKey;
+  pointerId: number;
   startX: number;
   startY: number;
   active: boolean;
 };
+
+const SCROLL_EDGE_PX = 32;
+const SCROLL_STEP_PX = 12;
+
+function getScrollParent(element: Element | undefined): HTMLElement | null {
+  let node = element?.parentElement ?? null;
+
+  while (node && node !== document.body) {
+    const style = getComputedStyle(node);
+    if (/(auto|scroll)/.test(`${style.overflowX} ${style.overflowY}`)) {
+      return node;
+    }
+    node = node.parentElement;
+  }
+
+  return null;
+}
+
+function autoScrollElement(
+  element: Element | undefined,
+  axis: 'x' | 'y',
+  event: globalThis.PointerEvent,
+) {
+  const scrollParent = getScrollParent(element);
+  if (!scrollParent) return;
+
+  const rect = scrollParent.getBoundingClientRect();
+  const isX = axis === 'x';
+  const position = isX ? event.clientX : event.clientY;
+  const start = isX ? rect.left : rect.top;
+  const end = isX ? rect.right : rect.bottom;
+
+  if (position > end - SCROLL_EDGE_PX) {
+    if (isX) scrollParent.scrollLeft += SCROLL_STEP_PX;
+    else scrollParent.scrollTop += SCROLL_STEP_PX;
+  } else if (position < start + SCROLL_EDGE_PX) {
+    if (isX) scrollParent.scrollLeft -= SCROLL_STEP_PX;
+    else scrollParent.scrollTop -= SCROLL_STEP_PX;
+  }
+}
 
 type TParams = {
   axis: 'x' | 'y';
@@ -66,6 +107,8 @@ export function useColumnDrag(params: TParams) {
     if (!drag) return;
 
     const handleMove = (event: globalThis.PointerEvent) => {
+      if (event.pointerId !== drag.pointerId) return;
+
       // The release can be missed, such as outside the window. Pointer capture
       // would not help, as moving the captured element in the DOM drops it.
       if (event.buttons === 0) {
@@ -87,6 +130,8 @@ export function useColumnDrag(params: TParams) {
 
       const elements = getElements();
       const from = columns.findIndex((column) => column.key === drag.key);
+      autoScrollElement(elements[from], axis, event);
+
       for (const [to, column] of columns.entries()) {
         const rect = elements[to]?.getBoundingClientRect();
         if (!rect) continue;
@@ -103,7 +148,8 @@ export function useColumnDrag(params: TParams) {
       }
     };
 
-    const handleEnd = () => {
+    const handleEnd = (event: globalThis.PointerEvent) => {
+      if (event.pointerId !== drag.pointerId) return;
       if (drag.active) suppressNextClick();
       setDrag(null);
     };
@@ -123,6 +169,7 @@ export function useColumnDrag(params: TParams) {
       if (event.button !== 0 || !column || column.frozen) return;
       setDrag({
         key: column.key,
+        pointerId: event.pointerId,
         startX: event.clientX,
         startY: event.clientY,
         active: false,

@@ -31,8 +31,10 @@ const SHELTER: Shelter = {
     DemographicChoices.Seniors,
     DemographicChoices.Couples,
   ],
+  demographicsOther: null,
   organization: { id: '1', name: 'Org One' },
   programs: [ShelterProgramChoices.InterimHousing],
+  programsOther: null,
   referralRequirements: [ReferralRequirementChoices.ReferralMatched],
   spa: '6 - South',
   status: StatusChoices.Approved,
@@ -158,6 +160,61 @@ describe('ShelterTable', () => {
     ).toBeTruthy();
   });
 
+  it('shows the free-text Other values', () => {
+    render(
+      <Harness
+        rows={[
+          {
+            ...SHELTER,
+            programs: [ShelterProgramChoices.Other],
+            programsOther: 'Hotel voucher program',
+            demographics: [DemographicChoices.Other],
+            demographicsOther: 'Transition-age youth',
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Hotel voucher program')).toBeTruthy();
+    expect(screen.getByText('Transition-age youth')).toBeTruthy();
+  });
+
+  it('sorts when a sortable header is clicked outside its label', () => {
+    render(<Harness />);
+
+    fireEvent.click(screen.getAllByRole('columnheader')[2]);
+
+    expect(onSortChange).toHaveBeenCalledWith('status', 'asc');
+  });
+
+  it('keeps keyboard focus inside the columns dialog', () => {
+    render(<Harness />);
+    openMenu();
+
+    const dialog = screen.getByRole('dialog');
+    const reset = screen.getByRole('button', { name: 'Reset to default' });
+    const firstEnabled = within(dialog)
+      .getAllByRole('checkbox')
+      .find((checkbox) => !checkbox.hasAttribute('disabled'));
+
+    reset.focus();
+    fireEvent.keyDown(reset, { key: 'Tab' });
+
+    expect(document.activeElement).toBe(firstEnabled);
+  });
+
+  it('picks up column layout changes from another tab', () => {
+    render(<Harness />);
+
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ order: [], hidden: ['spa'] }),
+    );
+    fireEvent(window, new StorageEvent('storage', { key: STORAGE_KEY }));
+
+    expect(headers()).not.toContain('SPA');
+  });
+
   it('shows capacity from the bed records once turned on', () => {
     render(
       <Harness
@@ -252,9 +309,9 @@ describe('ShelterTable', () => {
       key: 'ArrowDown',
     });
     expect(headers().slice(0, 4)).toEqual(moved);
-    expect(screen.getByRole('status').textContent).toBe(
-      'Status moved to position 3 of 11',
-    );
+    expect(
+      within(screen.getByRole('dialog')).getByRole('status').textContent,
+    ).toBe('Status moved to position 3 of 11');
     unmount();
 
     render(<Harness />);
@@ -441,6 +498,9 @@ describe('ShelterTable', () => {
       expect(
         screen.getByRole('button', { name: 'Copied ID 12345' }),
       ).toBeTruthy(),
+    );
+    expect(screen.getByRole('status').textContent).toBe(
+      'Shelter ID 12345 copied',
     );
   });
 

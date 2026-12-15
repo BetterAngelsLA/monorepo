@@ -8,7 +8,7 @@ import {
 import { ShelterServiceCategoriesDocument } from '@monorepo/react/shelter';
 import { useAtom, useAtomValue } from 'jotai';
 import { Filter, Search } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   nullOperatorShelterFilters,
   operatorShelterFiltersAtom,
@@ -17,6 +17,10 @@ import {
   DEFAULT_SHELTER_SORT,
   operatorShelterSortAtom,
 } from '../../atoms/shelterSortAtom';
+import {
+  buildSortOptions,
+  type SortableColumn,
+} from '../../atoms/shelterSortConfig';
 import {
   useShelterCities,
   useShelterOrganizations,
@@ -31,27 +35,20 @@ import { filterGroups } from './filterConfig';
 import { getVisibleOptions, headerMatches } from './filterSearch';
 import { MultiSelectFilterSection } from './MultiSelectFilterSection';
 
-const SORT_OPTIONS: DropdownOption<string>[] = [
-  { label: 'Name: Ascending', value: 'name-asc' },
-  { label: 'Name: Descending', value: 'name-desc' },
-  { label: 'Status: Ascending', value: 'status-asc' },
-  { label: 'Status: Descending', value: 'status-desc' },
-  { label: 'Organization: A to Z', value: 'organization-asc' },
-  { label: 'Organization: Z to A', value: 'organization-desc' },
-  { label: 'Capacity: Low to High', value: 'capacity-asc' },
-  { label: 'Capacity: High to Low', value: 'capacity-desc' },
-  { label: 'ID: Low to High', value: 'id-asc' },
-  { label: 'ID: High to Low', value: 'id-desc' },
-  { label: 'Last updated: Newest first', value: 'updatedAt-desc' },
-  { label: 'Last updated: Oldest first', value: 'updatedAt-asc' },
-];
-
 function hasActiveFilter(value: string[] | string): boolean {
   return Array.isArray(value) ? value.length > 0 : value !== '';
 }
 
-function SortFilterDrawerContent() {
+function SortFilterDrawerContent({
+  visibleSortColumns,
+}: {
+  visibleSortColumns: readonly SortableColumn[];
+}) {
   const [sort, setSort] = useAtom(operatorShelterSortAtom);
+  const sortOptions = useMemo(
+    () => buildSortOptions(visibleSortColumns),
+    [visibleSortColumns],
+  );
   const [filters, setFilters] = useAtom(operatorShelterFiltersAtom);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -66,7 +63,7 @@ function SortFilterDrawerContent() {
     serviceCategoriesData?.shelterServiceCategories?.results ?? [];
 
   const sortValue =
-    SORT_OPTIONS.find(
+    sortOptions.find(
       (o) =>
         o.value ===
         `${sort.column}-${sort.direction === Ordering.Asc ? 'asc' : 'desc'}`,
@@ -113,7 +110,7 @@ function SortFilterDrawerContent() {
       <div className="flex flex-col gap-2 mb-2">
         <span className="text-sm font-semibold text-gray-700">Sort</span>
         <Dropdown
-          options={SORT_OPTIONS}
+          options={sortOptions}
           value={sortValue}
           onChange={handleSortChange}
           placeholder="Select sort order"
@@ -292,7 +289,11 @@ function SortFilterDrawerContent() {
   );
 }
 
-export function ShelterFilterPanel() {
+export function ShelterFilterPanel({
+  visibleSortColumns,
+}: {
+  visibleSortColumns: readonly SortableColumn[];
+}) {
   const { showDrawer } = useAppDrawer();
   const filters = useAtomValue(operatorShelterFiltersAtom);
   const activeFilterCount = Object.values(filters).reduce(
@@ -310,7 +311,9 @@ export function ShelterFilterPanel() {
     showDrawer({
       placement: 'right',
       header: 'Sort & Filter',
-      content: <SortFilterDrawerContent />,
+      content: (
+        <SortFilterDrawerContent visibleSortColumns={visibleSortColumns} />
+      ),
     });
   }
 
