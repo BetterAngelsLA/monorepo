@@ -20,15 +20,10 @@ import { CreateClientInteractionBtn } from './CreateClientInteractionBtn';
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   captureAnalytics: vi.fn(),
-  teamPreference: undefined as string | undefined,
 }));
 
 vi.mock('expo-router', () => ({
   router: { navigate: mocks.navigate },
-}));
-
-vi.mock('../../state', () => ({
-  useUserTeamPreference: () => [mocks.teamPreference],
 }));
 
 vi.mock('@monorepo/expo/shared/icons', () => ({ PlusIcon: () => null }));
@@ -59,7 +54,6 @@ vi.mock('../../analytics', async () => {
 beforeEach(() => {
   mocks.navigate.mockReset();
   mocks.captureAnalytics.mockReset();
-  mocks.teamPreference = undefined;
 });
 
 it('records the creation start and carries the flow to the form', async () => {

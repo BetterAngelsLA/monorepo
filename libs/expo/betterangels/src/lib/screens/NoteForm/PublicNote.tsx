@@ -61,12 +61,11 @@ export default function PublicNote(props: IPublicNoteProps) {
     <FieldCard
       scrollRef={scrollRef}
       mb="xs"
-      setExpanded={openModal}
+      onToggle={openModal}
       title="Note"
       actionName={null}
-    >
-      {note ? <TextRegular mb="md">{note}</TextRegular> : null}
-    </FieldCard>
+      summary={note ? <TextRegular mb="md">{note}</TextRegular> : null}
+    />
   );
 }
 
