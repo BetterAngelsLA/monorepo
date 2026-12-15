@@ -114,7 +114,7 @@ export default function RequestedProvidedServices(
       }
       mb="xs"
       title={`${enumDisplayServiceType[type]} Services`}
-      setExpanded={() =>
+      onToggle={() =>
         showModalScreen({
           presentation: 'modal',
           title: `${enumDisplayServiceType[type]} Services`,
@@ -135,10 +135,7 @@ export default function RequestedProvidedServices(
           ),
         })
       }
-    >
-      {/* FieldCard requires children */}
-      <></>
-    </FieldCard>
+    />
   );
 }
 
