@@ -1,4 +1,4 @@
-import { useQuery } from '@apollo/client/react';
+import { useApolloClient, useQuery } from '@apollo/client/react';
 import { useActiveOrg } from '@monorepo/ba-platform';
 import {
   Ordering,
@@ -17,7 +17,7 @@ import {
   type StorageChoices,
 } from '@monorepo/ba-platform/types';
 import { LoadingSpinner } from '@monorepo/react/components';
-import { useDebounce } from '@monorepo/react/shared';
+import { mergeCss, useDebounce } from '@monorepo/react/shared';
 import { useUser } from '@monorepo/react/shelter';
 import { useAtom, useAtomValue } from 'jotai';
 import { useResetAtom } from 'jotai/utils';
@@ -52,6 +52,7 @@ import type { Shelter } from '../../types/shelter';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const PAGE_SIZE = 20;
+const PREFETCH_PAGE_OFFSETS = [-1, 1, 2] as const;
 
 /** Drop nullable enum names from a lookup list. */
 function toNames<T>(items: { name?: T | null }[]): T[] {
@@ -192,75 +193,85 @@ export function Dashboard() {
     };
   }, [selectedFilters]);
 
+  const shelterFilters = useMemo(
+    () => ({
+      search: debouncedSearch || undefined,
+      properties: propertyFilters,
+      accessibility: selectedFilters.accessibility.length
+        ? (selectedFilters.accessibility as AccessibilityChoices[])
+        : undefined,
+      storage: selectedFilters.storage.length
+        ? (selectedFilters.storage as StorageChoices[])
+        : undefined,
+      shelterPrograms: selectedFilters.shelterPrograms.length
+        ? (selectedFilters.shelterPrograms as ShelterProgramChoices[])
+        : undefined,
+      // No default org scope: the backend bounds `operatorShelters` to the
+      // viewer's shelter reach, and `filters.organizations` only narrows it.
+      // Pass orgs only when the user selects them in the filter panel.
+      organizations: selectedFilters.organizations.length
+        ? selectedFilters.organizations
+        : undefined,
+      spa: selectedFilters.spa.length ? selectedFilters.spa : undefined,
+      spasServed: selectedFilters.spasServed.length
+        ? selectedFilters.spasServed
+        : undefined,
+      city: selectedFilters.city.length ? selectedFilters.city : undefined,
+      citiesServed: selectedFilters.citiesServed.length
+        ? selectedFilters.citiesServed
+        : undefined,
+      services: selectedFilters.services.length
+        ? selectedFilters.services
+        : undefined,
+      onSiteSecurity: selectedFilters.onSiteSecurity.includes('true')
+        ? true
+        : selectedFilters.onSiteSecurity.includes('false')
+          ? false
+          : undefined,
+      isPrivate: selectedFilters.isPrivate.includes('true')
+        ? true
+        : selectedFilters.isPrivate.includes('false')
+          ? false
+          : undefined,
+      status: selectedFilters.status.length
+        ? (selectedFilters.status as StatusChoices[])
+        : undefined,
+      overallRating: selectedFilters.overallRating.length
+        ? selectedFilters.overallRating.map(Number)
+        : undefined,
+      cityCouncilDistrict: selectedFilters.cityCouncilDistrict.length
+        ? selectedFilters.cityCouncilDistrict.map(Number)
+        : undefined,
+      supervisorialDistrict: selectedFilters.supervisorialDistrict.length
+        ? selectedFilters.supervisorialDistrict.map(Number)
+        : undefined,
+      maxStay: (() => {
+        const days = Number(selectedFilters.maxStayDays);
+        return selectedFilters.maxStayDays && Number.isFinite(days) && days >= 1
+          ? { days }
+          : undefined;
+      })(),
+    }),
+    [debouncedSearch, propertyFilters, selectedFilters],
+  );
+
+  const shelterOrdering = useMemo(
+    () => [{ [SORT_FIELD_MAP[sort.column]]: sort.direction }],
+    [sort.column, sort.direction],
+  );
+
+  const apolloClient = useApolloClient();
+
   const { data, loading, error, previousData } = useQuery(
     OperatorSheltersDocument,
     {
       variables: {
-        filters: {
-          search: debouncedSearch || undefined,
-          properties: propertyFilters,
-          accessibility: selectedFilters.accessibility.length
-            ? (selectedFilters.accessibility as AccessibilityChoices[])
-            : undefined,
-          storage: selectedFilters.storage.length
-            ? (selectedFilters.storage as StorageChoices[])
-            : undefined,
-          shelterPrograms: selectedFilters.shelterPrograms.length
-            ? (selectedFilters.shelterPrograms as ShelterProgramChoices[])
-            : undefined,
-          // No default org scope: the backend bounds `operatorShelters` to the
-          // viewer's shelter reach, and `filters.organizations` only narrows it.
-          // Pass orgs only when the user selects them in the filter panel.
-          organizations: selectedFilters.organizations.length
-            ? selectedFilters.organizations
-            : undefined,
-          spa: selectedFilters.spa.length ? selectedFilters.spa : undefined,
-          spasServed: selectedFilters.spasServed.length
-            ? selectedFilters.spasServed
-            : undefined,
-          city: selectedFilters.city.length ? selectedFilters.city : undefined,
-          citiesServed: selectedFilters.citiesServed.length
-            ? selectedFilters.citiesServed
-            : undefined,
-          services: selectedFilters.services.length
-            ? selectedFilters.services
-            : undefined,
-          onSiteSecurity: selectedFilters.onSiteSecurity.includes('true')
-            ? true
-            : selectedFilters.onSiteSecurity.includes('false')
-              ? false
-              : undefined,
-          isPrivate: selectedFilters.isPrivate.includes('true')
-            ? true
-            : selectedFilters.isPrivate.includes('false')
-              ? false
-              : undefined,
-          status: selectedFilters.status.length
-            ? (selectedFilters.status as StatusChoices[])
-            : undefined,
-          overallRating: selectedFilters.overallRating.length
-            ? selectedFilters.overallRating.map(Number)
-            : undefined,
-          cityCouncilDistrict: selectedFilters.cityCouncilDistrict.length
-            ? selectedFilters.cityCouncilDistrict.map(Number)
-            : undefined,
-          supervisorialDistrict: selectedFilters.supervisorialDistrict.length
-            ? selectedFilters.supervisorialDistrict.map(Number)
-            : undefined,
-          maxStay: (() => {
-            const days = Number(selectedFilters.maxStayDays);
-            return selectedFilters.maxStayDays &&
-              Number.isFinite(days) &&
-              days >= 1
-              ? { days }
-              : undefined;
-          })(),
-        },
+        filters: shelterFilters,
         pagination: {
           offset: (page - 1) * PAGE_SIZE,
           limit: PAGE_SIZE,
         },
-        ordering: [{ [SORT_FIELD_MAP[sort.column]]: sort.direction }],
+        ordering: shelterOrdering,
       },
       skip: !selectedOrganizationId,
       fetchPolicy: 'cache-and-network',
@@ -304,10 +315,50 @@ export function Dashboard() {
   const totalCount = activeData?.operatorShelters?.totalCount ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
+  // Warm a small window around the current page into Apollo's cache after the
+  // current page settles. Cache-first makes already-loaded pages free; clicks
+  // beyond the prefetched window fall back to the normal loading state.
+  useEffect(() => {
+    if (!selectedOrganizationId || error || !data || totalPages <= 1) {
+      return;
+    }
+
+    const pagesToPrefetch = PREFETCH_PAGE_OFFSETS.map(
+      (offset) => page + offset,
+    ).filter((neighborPage) => neighborPage >= 1 && neighborPage <= totalPages);
+
+    for (const neighborPage of pagesToPrefetch) {
+      void apolloClient
+        .query({
+          query: OperatorSheltersDocument,
+          variables: {
+            filters: shelterFilters,
+            pagination: {
+              offset: (neighborPage - 1) * PAGE_SIZE,
+              limit: PAGE_SIZE,
+            },
+            ordering: shelterOrdering,
+          },
+          fetchPolicy: 'cache-first',
+        })
+        .catch(() => undefined);
+    }
+  }, [
+    apolloClient,
+    data,
+    error,
+    page,
+    selectedOrganizationId,
+    shelterFilters,
+    shelterOrdering,
+    totalPages,
+  ]);
+
   // Keep previous rows visible while a page/filter request is in flight so the
   // table does not collapse into the loading message on every pagination click.
-  const showTableLoading = loading && shelters.length === 0;
-  const isRefreshing = loading && shelters.length > 0;
+  const awaitingCurrentData = loading && !data;
+  const showTableLoading = awaitingCurrentData && shelters.length === 0;
+  const isRefreshing = awaitingCurrentData && shelters.length > 0;
 
   const handleRowClick = useCallback(
     (shelter: Shelter) => {
@@ -392,6 +443,10 @@ export function Dashboard() {
       <ShelterTable
         rows={shelters}
         columns={visibleColumns}
+        className={mergeCss([
+          'transition-opacity duration-200',
+          isRefreshing && 'opacity-50',
+        ])}
         onMoveColumn={moveColumn}
         onRowClick={handleRowClick}
         loading={showTableLoading}
@@ -409,7 +464,7 @@ export function Dashboard() {
           page={page}
           totalPages={totalPages}
           onPageChange={setPage}
-          disabled={loading}
+          disabled={awaitingCurrentData}
         />
       )}
 
