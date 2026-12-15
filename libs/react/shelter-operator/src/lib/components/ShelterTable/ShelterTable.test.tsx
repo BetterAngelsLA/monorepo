@@ -465,6 +465,16 @@ describe('ShelterTable', () => {
     expect(onRowClick).toHaveBeenCalledWith(SHELTER, 0);
   });
 
+  it.each([
+    ['ID', 'id'],
+    ['Last updated', 'updatedAt'],
+  ])('sorts by %s', (label, column) => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: label }));
+
+    expect(onSortChange).toHaveBeenCalledWith(column, 'asc');
+  });
+
   it('only offers sorting the backend supports', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Organization' }));
