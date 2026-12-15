@@ -19,6 +19,7 @@ type ShelterTableProps = {
   onMoveColumn: (key: ShelterColumnKey, targetKey: ShelterColumnKey) => void;
   onRowClick?: (shelter: Shelter) => void;
   loading?: boolean;
+  busy?: boolean;
   loadingState?: ReactNode;
   emptyState?: ReactNode;
   className?: string;
@@ -106,6 +107,7 @@ export function ShelterTable(props: ShelterTableProps) {
     onMoveColumn,
     onRowClick,
     loading,
+    busy,
     loadingState,
     emptyState,
     className,
@@ -151,6 +153,7 @@ export function ShelterTable(props: ShelterTableProps) {
           getRowKey={(shelter) => shelter.id}
           onRowClick={onRowClick}
           loading={loading}
+          busy={busy}
           loadingState={<StickyState>{loadingState}</StickyState>}
           emptyState={<StickyState>{emptyState}</StickyState>}
           sortColumn={sortColumn}

@@ -16,6 +16,7 @@ const TableBase = <TItem, TRowObject = TItem>({
   onRowClick,
   onDelete,
   loading = false,
+  busy = false,
   loadingState,
   emptyState,
   wrapperClassName = '',
@@ -73,6 +74,7 @@ const TableBase = <TItem, TRowObject = TItem>({
   return (
     <div
       role="table"
+      aria-busy={busy || undefined}
       className={mergeCss(['bg-white rounded-2xl w-full', wrapperClassName])}
       style={tableStyle}
     >

@@ -56,6 +56,8 @@ export type TableProps<TItem, TRowObject = TItem> = {
   onRowClick?: TableRowClickHandler<TRowObject>;
   onDelete?: (rowObject: TRowObject, rowIndex: number) => void;
   loading?: boolean;
+  /** Whether a request is in flight, even when existing rows are kept visible. */
+  busy?: boolean;
   loadingState?: ReactNode;
   emptyState?: ReactNode;
   wrapperClassName?: string;

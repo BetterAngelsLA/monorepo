@@ -20,7 +20,7 @@ import { useDebounce } from '@monorepo/react/shared';
 import { useUser } from '@monorepo/react/shelter';
 import { useAtom, useAtomValue } from 'jotai';
 import { useResetAtom } from 'jotai/utils';
-import { Search } from 'lucide-react';
+import { LoaderCircle, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { operatorShelterFiltersAtom } from '../../atoms/shelterFiltersAtom';
@@ -300,6 +300,7 @@ export function Dashboard() {
   // Keep previous rows visible while a page/filter request is in flight so the
   // table does not collapse into the loading message on every pagination click.
   const showTableLoading = loading && shelters.length === 0;
+  const isRefreshing = loading && shelters.length > 0;
 
   const handleRowClick = useCallback(
     (shelter: Shelter) => {
@@ -351,9 +352,24 @@ export function Dashboard() {
               className="h-full w-full rounded-full bg-transparent pr-3 text-base text-[#4A4F57] outline-none transition-colors placeholder:text-[#7A818A]"
             />
           </label>
-          <span className="pl-2 text-base text-[#4A4F57]">
-            {totalCount} results
-          </span>
+          <div className="flex items-center gap-2 pl-2">
+            <span className="text-base text-[#4A4F57]">
+              {totalCount} results
+            </span>
+            {isRefreshing && (
+              <span
+                role="status"
+                className="inline-flex items-center gap-1 text-sm text-neutral-40"
+              >
+                <LoaderCircle
+                  size={14}
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
+                Updating…
+              </span>
+            )}
+          </div>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <ShelterColumnsMenu
@@ -374,6 +390,7 @@ export function Dashboard() {
         onMoveColumn={moveColumn}
         onRowClick={handleRowClick}
         loading={showTableLoading}
+        busy={loading}
         loadingState={loadingState}
         emptyState={emptyState}
         sortColumn={sort.column}
@@ -387,6 +404,7 @@ export function Dashboard() {
           page={page}
           totalPages={totalPages}
           onPageChange={setPage}
+          disabled={loading}
         />
       )}
 
