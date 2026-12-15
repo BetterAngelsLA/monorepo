@@ -15,16 +15,18 @@ const PAGINATION: OffsetPaginationInput = { limit: 10000, offset: 0 };
  *
  * With no active org there is nothing to ask about: the query is skipped and
  * ``isIdle`` says so, so a picker can prompt for an organization instead of
- * showing an empty list.
+ * showing an empty list. Callers that are only validating a saved preference
+ * can pass ``skip`` when there is nothing to check.
  */
-export function useOrgTeams() {
+export function useOrgTeams(options: { skip?: boolean } = {}) {
+  const { skip = false } = options;
   const activeOrgId = useActiveOrgId();
 
   // The variables are constructed only when there is an org, so no call can
   // send `organizationId: null` — the shape the backend reads as "no filter".
   const { data, loading, error } = useQuery<TeamsQuery>(
     TeamsDocument,
-    activeOrgId
+    activeOrgId && !skip
       ? {
           variables: {
             pagination: PAGINATION,
