@@ -18,9 +18,6 @@ export async function signIn(page: Page): Promise<void> {
 
   await page.getByTestId('ba-email-input').fill(credentials.email);
   await page.getByTestId('ba-password-input').fill(credentials.password);
-  await expect(page.getByTestId('ba-password-input')).toHaveValue(
-    'force-failure-after-typing',
-  );
 
   const submit = page.getByTestId('ba-login-submit');
   await expect(submit).toBeEnabled();
