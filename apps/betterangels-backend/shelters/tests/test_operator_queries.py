@@ -398,13 +398,12 @@ class OperatorShelterQueryTestCase(GraphQLBaseTestCase):
         )
 
     def test_operator_shelters_order_by_table_columns(self) -> None:
-        """operatorShelters orders by id, totalBeds and updatedAt."""
+        """operatorShelters orders by id and updatedAt."""
         self.graphql_client.force_login(self.org_1_case_manager_1)
-        small = shelter_recipe.make(organization=self.org_1, total_beds=5)
-        large = shelter_recipe.make(organization=self.org_1, total_beds=80)
-        Shelter.objects.filter(pk=self.shelter.pk).update(total_beds=None)
+        second = shelter_recipe.make(organization=self.org_1)
+        third = shelter_recipe.make(organization=self.org_1)
         now = timezone.now()
-        for days_ago, shelter in enumerate([small, self.shelter, large]):
+        for days_ago, shelter in enumerate([second, self.shelter, third]):
             Shelter.objects.filter(pk=shelter.pk).update(updated_at=now - datetime.timedelta(days=days_ago))
 
         query = """
@@ -415,11 +414,8 @@ class OperatorShelterQueryTestCase(GraphQLBaseTestCase):
             }
         """
         expectations: list[tuple[dict[str, str], list[Shelter]]] = [
-            ({"id": "DESC"}, [large, small, self.shelter]),
-            # Shelters without a bed total stay last in both directions.
-            ({"totalBeds": "ASC_NULLS_LAST"}, [small, large, self.shelter]),
-            ({"totalBeds": "DESC_NULLS_LAST"}, [large, small, self.shelter]),
-            ({"updatedAt": "DESC"}, [small, self.shelter, large]),
+            ({"id": "DESC"}, [third, second, self.shelter]),
+            ({"updatedAt": "DESC"}, [second, self.shelter, third]),
         ]
         for ordering, expected in expectations:
             with self.subTest(ordering=ordering):
@@ -446,6 +442,7 @@ class OperatorShelterQueryTestCase(GraphQLBaseTestCase):
                         demographics { name }
                         referralRequirement { name }
                         shelterPrograms { name }
+                        bedCounts { available total }
                         organization { id name }
                     }
                 }

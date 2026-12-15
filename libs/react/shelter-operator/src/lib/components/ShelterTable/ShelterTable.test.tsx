@@ -36,7 +36,7 @@ const SHELTER: Shelter = {
   referralRequirements: [ReferralRequirementChoices.ReferralMatched],
   spa: '6 - South',
   status: StatusChoices.Approved,
-  totalBeds: 42,
+  bedCounts: { available: 12, total: 42 },
   updatedAt: '2026-01-15T12:00:00+00:00',
 };
 
@@ -52,7 +52,7 @@ const DEFAULT_HEADERS = [
   'Council district',
   'Referral',
   'Last updated',
-  'Total beds',
+  'Capacity',
 ];
 
 const onRowClick = vi.fn();
@@ -157,15 +157,16 @@ describe('ShelterTable', () => {
     expect(
       screen.getByText('Single Men, Single Women, Seniors, Couples'),
     ).toBeTruthy();
-    expect(screen.getByText('42')).toBeTruthy();
   });
 
-  it('explains where the bed total comes from', () => {
-    render(<Harness />);
-
-    expect(screen.getByTitle(/Entered on the shelter's profile/)).toBe(
-      screen.getByText('Total beds'),
+  it('shows capacity from the bed records', () => {
+    render(
+      <Harness
+        rows={[{ ...SHELTER, bedCounts: { available: 12, total: 42 } }]}
+      />,
     );
+
+    expect(screen.getByText('30 / 42 beds')).toBeTruthy();
   });
 
   it('handles a shelter with nothing filled in', () => {
@@ -181,14 +182,15 @@ describe('ShelterTable', () => {
             programs: [],
             referralRequirements: [],
             spa: null,
-            totalBeds: null,
+            bedCounts: { available: 0, total: 0 },
           },
         ]}
       />,
     );
 
     expect(screen.getByText('No address listed')).toBeTruthy();
-    expect(screen.getAllByText('—')).toHaveLength(7);
+    expect(screen.getByText('No availability data')).toBeTruthy();
+    expect(screen.getAllByText('—')).toHaveLength(6);
   });
 
   it('remembers hidden columns per user and can reset them', () => {
@@ -258,20 +260,20 @@ describe('ShelterTable', () => {
     mockMenuLayout();
 
     // Anywhere on the row starts a drag, not just the handle.
-    pressPointer(screen.getByText('Total beds', { selector: 'label' }), 460);
+    pressPointer(screen.getByText('Capacity', { selector: 'label' }), 460);
     movePointerTo(50);
-    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Total beds', 'ID']);
+    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Capacity', 'ID']);
 
     // Over the frozen column: the saved order must not change. The headers
     // alone cannot show this, because the frozen column always renders first.
     const savedOrder = localStorage.getItem(STORAGE_KEY);
     movePointerTo(10);
     expect(localStorage.getItem(STORAGE_KEY)).toBe(savedOrder);
-    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Total beds', 'ID']);
+    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Capacity', 'ID']);
 
     fireEvent(window, new MouseEvent('pointerup'));
     movePointerTo(300);
-    expect(headers()[1]).toBe('Total beds');
+    expect(headers()[1]).toBe('Capacity');
   });
 
   it('reorders columns by dragging a table header, without sorting', () => {
@@ -283,14 +285,14 @@ describe('ShelterTable', () => {
         'getBoundingClientRect',
       ).mockReturnValue(new DOMRect(index * 100, 0, 100, 40));
     });
-    const total = screen.getByRole('button', { name: 'Total beds' });
+    const total = screen.getByRole('button', { name: 'Capacity' });
 
     pressPointer(total, 0, 1150);
     movePointerTo(0, 120);
     fireEvent(window, new MouseEvent('pointerup'));
     fireEvent.click(total);
 
-    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Total beds', 'ID']);
+    expect(headers().slice(0, 3)).toEqual(['Shelter', 'Capacity', 'ID']);
     expect(onSortChange).not.toHaveBeenCalled();
   });
 
@@ -299,7 +301,7 @@ describe('ShelterTable', () => {
     openMenu();
     mockMenuLayout();
 
-    pressPointer(screen.getByText('Total beds', { selector: 'label' }), 460);
+    pressPointer(screen.getByText('Capacity', { selector: 'label' }), 460);
     movePointerTo(410);
     const order = headers();
 
@@ -311,7 +313,7 @@ describe('ShelterTable', () => {
 
   it('swallows a late click after a drag, but not the next real one', async () => {
     render(<Harness />);
-    const total = screen.getByRole('button', { name: 'Total beds' });
+    const total = screen.getByRole('button', { name: 'Capacity' });
     const drag = () => {
       pressPointer(total, 0, 1150);
       movePointerTo(0, 1100);
@@ -328,7 +330,7 @@ describe('ShelterTable', () => {
     pressPointer(total, 0, 1150);
     fireEvent(window, new MouseEvent('pointerup'));
     fireEvent.click(total);
-    expect(onSortChange).toHaveBeenCalledWith('totalBeds', 'asc');
+    expect(onSortChange).toHaveBeenCalledWith('capacity', 'asc');
   });
 
   it('drops a header in the right place when columns between are hidden', () => {
@@ -362,27 +364,27 @@ describe('ShelterTable', () => {
 
   it('still sorts when a header is clicked without dragging', () => {
     render(<Harness />);
-    const total = screen.getByRole('button', { name: 'Total beds' });
+    const total = screen.getByRole('button', { name: 'Capacity' });
 
     pressPointer(total, 0, 1150);
     movePointerTo(0, 1152);
     fireEvent(window, new MouseEvent('pointerup'));
     fireEvent.click(total);
 
-    expect(onSortChange).toHaveBeenCalledWith('totalBeds', 'asc');
-    expect(headers().at(-1)).toBe('Total beds');
+    expect(onSortChange).toHaveBeenCalledWith('capacity', 'asc');
+    expect(headers().at(-1)).toBe('Capacity');
   });
 
   it('slots columns missing from a saved order beside their neighbors', () => {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ order: ['totalBeds', 'id', 'removed'], hidden: [] }),
+      JSON.stringify({ order: ['capacity', 'id', 'removed'], hidden: [] }),
     );
     render(<Harness />);
 
     expect(headers().slice(0, 4)).toEqual([
       'Shelter',
-      'Total beds',
+      'Capacity',
       'ID',
       'Status',
     ]);
@@ -458,8 +460,8 @@ describe('ShelterTable', () => {
 
   it('only offers sorting the backend supports', () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Total beds' }));
-    expect(onSortChange).toHaveBeenCalledWith('totalBeds', 'asc');
+    fireEvent.click(screen.getByRole('button', { name: 'Capacity' }));
+    expect(onSortChange).toHaveBeenCalledWith('capacity', 'asc');
 
     expect(screen.queryByRole('button', { name: 'Address' })).toBeNull();
   });

@@ -16,7 +16,6 @@ query OperatorShelters(
         place
       }
       status
-      totalBeds
       updatedAt
       cityCouncilDistrict
       spa {
@@ -31,6 +30,10 @@ query OperatorShelters(
       }
       shelterPrograms {
         name
+      }
+      bedCounts {
+        available
+        total
       }
       organization {
         id

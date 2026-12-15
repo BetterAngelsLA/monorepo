@@ -2585,7 +2585,6 @@ input ShelterOrder {
   id: Ordering
   name: Ordering
   createdAt: Ordering
-  totalBeds: Ordering
   updatedAt: Ordering
   status: Ordering
   organization: Ordering

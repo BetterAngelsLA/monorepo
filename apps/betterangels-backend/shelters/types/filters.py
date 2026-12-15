@@ -362,7 +362,6 @@ class ShelterOrder:
     id: auto
     name: auto
     created_at: auto
-    total_beds: auto
     updated_at: auto
 
     @strawberry_django.order_field

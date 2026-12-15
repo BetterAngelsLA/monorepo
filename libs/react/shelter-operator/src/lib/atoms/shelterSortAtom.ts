@@ -2,7 +2,7 @@ import { Ordering } from '@monorepo/ba-platform/types';
 import { atomWithReset } from 'jotai/utils';
 
 export type SortableColumn =
-  'name' | 'id' | 'status' | 'organization' | 'updatedAt' | 'totalBeds';
+  'name' | 'id' | 'status' | 'organization' | 'updatedAt' | 'capacity';
 
 export type TOperatorShelterSort = {
   column: SortableColumn;

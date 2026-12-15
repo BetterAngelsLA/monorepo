@@ -3329,7 +3329,6 @@ export type ShelterOrder = {
   name?: InputMaybe<Ordering>;
   organization?: InputMaybe<Ordering>;
   status?: InputMaybe<Ordering>;
-  totalBeds?: InputMaybe<Ordering>;
   updatedAt?: InputMaybe<Ordering>;
 };
 

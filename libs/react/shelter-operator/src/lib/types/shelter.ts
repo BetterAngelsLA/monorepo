@@ -8,6 +8,8 @@ import type {
 export type Shelter = {
   id: string;
   address: string | null;
+  /** Counted from the shelter's bed records. */
+  bedCounts: { available: number; total: number };
   cityCouncilDistrict: number | null;
   demographics: DemographicChoices[];
   name: string | null;
@@ -16,7 +18,5 @@ export type Shelter = {
   referralRequirements: ReferralRequirementChoices[];
   spa: string | null;
   status: StatusChoices;
-  /** Total entered on the shelter's profile, not a count of bed records. */
-  totalBeds: number | null;
   updatedAt: string;
 };

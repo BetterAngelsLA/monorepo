@@ -56,7 +56,7 @@ const SORT_FIELD_MAP: Record<SortableColumn, keyof ShelterOrder> = {
   status: 'status',
   organization: 'organization',
   updatedAt: 'updatedAt',
-  totalBeds: 'totalBeds',
+  capacity: 'bedCount',
 };
 
 /** Drop nullable enum names from a lookup list. */
@@ -277,7 +277,10 @@ export function Dashboard() {
           id: String(s.id),
           name: s.name ?? null,
           address: s.location?.place ?? null,
-          totalBeds: s.totalBeds ?? null,
+          bedCounts: {
+            available: s.bedCounts.available,
+            total: s.bedCounts.total,
+          },
           updatedAt: s.updatedAt,
           cityCouncilDistrict: s.cityCouncilDistrict ?? null,
           spa: s.spa?.name ?? null,

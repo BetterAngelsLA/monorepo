@@ -28,8 +28,6 @@ const STATUS_VARIANTS: Partial<Record<StatusChoices, StatusBadgeVariant>> = {
 type ColumnDefinition = {
   key: string;
   label: string;
-  /** Explains the column in its header tooltip. */
-  description?: string;
   /** Minimum width in px; columns grow in proportion when there is room. */
   minWidth: number;
   sortable?: boolean;
@@ -57,6 +55,28 @@ function renderAddress(address: string | null) {
         <div className="text-[13px] text-neutral-40">{secondary}</div>
       )}
     </>
+  );
+}
+
+function renderCapacity({ available, total }: Shelter['bedCounts']) {
+  if (total === 0) {
+    return <div className="whitespace-nowrap">No availability data</div>;
+  }
+
+  const unavailable = total - available;
+
+  return (
+    <div className="flex items-center gap-3">
+      <div className="h-4 w-[150px] overflow-hidden rounded-full border border-slate-300 bg-slate-200">
+        <div
+          className="h-full rounded-full bg-[#FFC5BF] transition-[width] duration-300"
+          style={{ width: `${(unavailable / total) * 100}%` }}
+        />
+      </div>
+      <span className="whitespace-nowrap leading-5 text-slate-700">
+        {unavailable} / {total} beds
+      </span>
+    </div>
   );
 }
 
@@ -157,13 +177,11 @@ const COLUMN_DEFINITIONS = [
     render: (shelter) => format(parseISO(shelter.updatedAt), 'MMM d, yyyy'),
   },
   {
-    key: 'totalBeds',
-    label: 'Total beds',
-    description:
-      "Entered on the shelter's profile. Not a count of its bed records.",
-    minWidth: 130,
+    key: 'capacity',
+    label: 'Capacity',
+    minWidth: 300,
     sortable: true,
-    render: (shelter) => shelter.totalBeds ?? EMPTY,
+    render: (shelter) => renderCapacity(shelter.bedCounts),
   },
 ] as const satisfies readonly ColumnDefinition[];
 
