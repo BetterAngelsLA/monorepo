@@ -385,15 +385,20 @@ describe('ShelterTable', () => {
   it('slots columns missing from a saved order beside their neighbors', () => {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ order: ['capacity', 'id', 'removed'], hidden: [] }),
+      JSON.stringify({
+        order: ['capacity', 'id', 'organization', 'removed'],
+        hidden: [],
+      }),
     );
     render(<Harness />);
 
-    expect(headers().slice(0, 4)).toEqual([
+    expect(headers().slice(0, 6)).toEqual([
       'Shelter',
       'Capacity',
       'ID',
       'Status',
+      'Address',
+      'Organization',
     ]);
     expect(headers()).toHaveLength(12);
   });
