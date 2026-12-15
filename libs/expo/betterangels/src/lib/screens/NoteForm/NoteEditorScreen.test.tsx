@@ -32,7 +32,7 @@ const mocks = vi.hoisted(() => ({
     | ((name: string, value: unknown, options?: unknown) => void)
     | undefined,
   noteData: undefined as { note: unknown } | undefined,
-  activeOrgId: 'org-1',
+  activeOrgId: 'org-1' as string | null,
   validatedTeamPreference: {
     teamId: null as string | null,
     isResolved: true,
@@ -331,6 +331,65 @@ it("seeds the new organization's default team after an organization change", asy
 
   expect(data.organizationId).toBe('org-2');
   expect(data.teamId).toBe('team-b');
+});
+
+it("re-seeds the new organization's default after a manual team selection", async () => {
+  mocks.validatedTeamPreference = { teamId: 'team-a', isResolved: true };
+
+  const view = await renderScreen();
+
+  await act(async () => {
+    mocks.formSetValue?.('teamId', 'team-manual', { shouldDirty: true });
+  });
+
+  mocks.activeOrgId = 'org-2';
+  mocks.validatedTeamPreference = { teamId: 'team-b', isResolved: true };
+  await view.rerender(screenElement());
+
+  await fireEvent.press(view.getByText('submit'));
+
+  const data = mocks.createNote.mock.calls[0]?.[0]?.variables?.data;
+
+  expect(data.organizationId).toBe('org-2');
+  expect(data.teamId).toBe('team-b');
+});
+
+it('does not clear the team when the active organization resolves for the first time', async () => {
+  mocks.activeOrgId = null;
+  mocks.validatedTeamPreference = { teamId: null, isResolved: true };
+
+  const view = await renderScreen();
+
+  await act(async () => {
+    mocks.formSetValue?.('teamId', 'team-1', { shouldDirty: true });
+  });
+
+  mocks.activeOrgId = 'org-1';
+  await view.rerender(screenElement());
+
+  await fireEvent.press(view.getByText('submit'));
+
+  const data = mocks.createNote.mock.calls[0]?.[0]?.variables?.data;
+
+  expect(data.teamId).toBe('team-1');
+});
+
+it('handles an organization change when tasks are not populated', async () => {
+  mocks.validatedTeamPreference = { teamId: 'team-a', isResolved: true };
+
+  const view = await renderScreen();
+
+  await act(async () => {
+    mocks.formSetValue?.('tasks', undefined, { shouldDirty: false });
+  });
+
+  mocks.activeOrgId = 'org-2';
+  mocks.validatedTeamPreference = { teamId: null, isResolved: true };
+  await view.rerender(screenElement());
+
+  await fireEvent.press(view.getByText('submit'));
+
+  expect(mocks.createNote).toHaveBeenCalled();
 });
 
 it('shows the server reason when a create is refused', async () => {

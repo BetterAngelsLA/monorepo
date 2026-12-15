@@ -122,29 +122,47 @@ export default function NoteEditorScreen(props: NoteEditorScreenProps) {
    * A team belongs to the organization it was chosen in. If the active
    * organization changes while a create form is open, drop team references
    * chosen under the old one; the validated-default effect below can then seed
-   * the new organization's default.
+   * the new organization's default. Resetting the form also clears the team's
+   * dirty flag, so a previous manual selection does not block that seed.
    */
   useEffect(() => {
     if (previousOrgId.current === activeOrgId) {
       return;
     }
+
+    const previousOrganizationId = previousOrgId.current;
     previousOrgId.current = activeOrgId;
 
-    if (!isCreateMode) {
+    if (
+      !isCreateMode ||
+      previousOrganizationId === null ||
+      activeOrgId === null
+    ) {
       return;
     }
 
-    setValue('teamId', null, { shouldDirty: false });
+    const values = getValues();
+    const tasks = values.tasks ?? [];
 
-    const tasks = getValues('tasks');
-    if (tasks.some((task) => task.teamId)) {
-      setValue(
-        'tasks',
-        tasks.map((task) => (task.teamId ? { ...task, teamId: null } : task)),
-        { shouldDirty: false },
-      );
-    }
-  }, [activeOrgId, getValues, isCreateMode, setValue]);
+    reset(
+      {
+        ...values,
+        teamId: null,
+        tasks: tasks.map((task) =>
+          task.teamId ? { ...task, teamId: null } : task,
+        ),
+      },
+      {
+        keepErrors: true,
+        keepIsSubmitted: true,
+        keepIsSubmitSuccessful: true,
+        keepIsValid: true,
+        keepIsValidating: true,
+        keepSubmitCount: true,
+        keepTouched: true,
+      },
+    );
+  }, [activeOrgId, getValues, isCreateMode, reset]);
 
   /**
    * Seed the default team only once the active organization's team list has
