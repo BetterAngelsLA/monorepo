@@ -1,4 +1,9 @@
-import { useCallback, useEffect, useState, type PointerEvent } from 'react';
+import {
+  useCallback,
+  useLayoutEffect,
+  useState,
+  type PointerEvent,
+} from 'react';
 import type { ShelterColumn, ShelterColumnKey } from './shelterColumns';
 
 /** Movement before a press counts as a drag, so clicks still click. */
@@ -55,7 +60,9 @@ export function useColumnDrag(params: TParams) {
 
   const [drag, setDrag] = useState<Drag | null>(null);
 
-  useEffect(() => {
+  // A layout effect, so the listeners never see a new DOM order with the old
+  // `columns`.
+  useLayoutEffect(() => {
     if (!drag) return;
 
     const handleMove = (event: globalThis.PointerEvent) => {
