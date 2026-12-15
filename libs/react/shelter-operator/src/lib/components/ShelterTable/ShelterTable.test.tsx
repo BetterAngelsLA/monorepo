@@ -331,6 +331,35 @@ describe('ShelterTable', () => {
     expect(onSortChange).toHaveBeenCalledWith('totalBeds', 'asc');
   });
 
+  it('drops a header in the right place when columns between are hidden', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ order: [], hidden: ['status', 'address'] }),
+    );
+    render(<Harness />);
+    screen.getAllByRole('columnheader').forEach((header) => {
+      // Headers move in the DOM, so read the position each time.
+      vi.spyOn(header, 'getBoundingClientRect').mockImplementation(() => {
+        const index = screen.getAllByRole('columnheader').indexOf(header);
+        return new DOMRect(index * 100, 0, 100, 40);
+      });
+    });
+    const visible = () => headers().slice(0, 4);
+    expect(visible()).toEqual(['Shelter', 'ID', 'Organization', 'Program']);
+
+    // Right, past the two hidden columns, onto Organization.
+    pressPointer(screen.getByText('ID'), 0, 150);
+    movePointerTo(0, 280);
+    fireEvent(window, new MouseEvent('pointerup'));
+    expect(visible()).toEqual(['Shelter', 'Organization', 'ID', 'Program']);
+
+    // And back to the left.
+    pressPointer(screen.getByText('ID'), 0, 250);
+    movePointerTo(0, 120);
+    fireEvent(window, new MouseEvent('pointerup'));
+    expect(visible()).toEqual(['Shelter', 'ID', 'Organization', 'Program']);
+  });
+
   it('still sorts when a header is clicked without dragging', () => {
     render(<Harness />);
     const total = screen.getByRole('button', { name: 'Total beds' });
