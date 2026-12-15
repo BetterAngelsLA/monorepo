@@ -4,49 +4,18 @@ import {
   ErrorHmisDirect,
   HMIS_QUERY_KEY_ROOT,
   type HmisDirectClientNoteItem,
-  type HmisDirectPaginationMeta,
   type HmisDirectRequestDebugInfo,
-  type HmisDirectRequestResult,
-  type GetClientNotesResponseHmisDirect,
   HMIS_QUERY_STALE_TIME_MS,
 } from '../api';
+import {
+  loadMoreHmis,
+  mergeHmisPagesHmis,
+  nextPageHmis,
+} from './paginationHmis';
 import { useHmisApiClient } from './useHmisApiClient';
 
-export const getClientNotesHmisQueryKey = (
-  baseUrl: string,
-  id: string,
-) => [HMIS_QUERY_KEY_ROOT, 'clientNotes', baseUrl, id] as const;
-
-type TPage = HmisDirectRequestResult<GetClientNotesResponseHmisDirect>;
-
-/**
- * The page after `page`, or `undefined` when Clarity says this is the last one.
- *
- * Clarity reports the total alongside each page (`_meta.total_count` and
- * `_meta.page_count`), so the client never guesses a page count by asking for
- * a page that turns out to be empty. A response without `_meta` is treated as
- * the only page rather than paged speculatively.
- */
-export function nextPageHmis(page: TPage, lastPage: number): number | undefined {
-  const meta: HmisDirectPaginationMeta = page.data?._meta ?? {};
-  const currentPage = Number(meta.current_page ?? lastPage);
-  const pageCount = meta.page_count === undefined ? undefined : Number(meta.page_count);
-
-  if (pageCount !== undefined) {
-    return currentPage < pageCount ? currentPage + 1 : undefined;
-  }
-
-  if (meta.total_count === undefined) {
-    return undefined;
-  }
-
-  const perPage = Number(meta.per_page ?? page.data.items?.length ?? 0);
-  if (!perPage) {
-    return undefined;
-  }
-
-  return currentPage * perPage < Number(meta.total_count) ? currentPage + 1 : undefined;
-}
+export const getClientNotesHmisQueryKey = (baseUrl: string, id: string) =>
+  [HMIS_QUERY_KEY_ROOT, 'clientNotes', baseUrl, id] as const;
 
 /**
  * A client's notes, read from Clarity a page at a time.
@@ -60,11 +29,12 @@ export function nextPageHmis(page: TPage, lastPage: number): number | undefined 
  * exposed for the debug row.
  */
 export function useClientNotesHmis(id: string) {
-  const { apiClient: apiClient, baseUrl } = useHmisApiClient();
+  const { apiClient, baseUrl } = useHmisApiClient();
 
   const query = useInfiniteQuery({
     queryKey: getClientNotesHmisQueryKey(baseUrl, id),
-    queryFn: ({ pageParam }) => apiClient.getClientNotes(id, { page: pageParam }),
+    queryFn: ({ pageParam }) =>
+      apiClient.getClientNotes(id, { page: pageParam }),
     initialPageParam: 1,
     getNextPageParam: (lastPage, _pages, lastPageParam) =>
       nextPageHmis(lastPage, lastPageParam),
@@ -73,20 +43,10 @@ export function useClientNotesHmis(id: string) {
     staleTime: HMIS_QUERY_STALE_TIME_MS,
   });
 
-  const notes = useMemo<HmisDirectClientNoteItem[]>(() => {
-    const seen = new Set<string>();
-
-    return (query.data?.pages ?? []).flatMap((page) =>
-      (page.data.items ?? []).filter((note) => {
-        const noteId = String(note.id);
-        if (seen.has(noteId)) {
-          return false;
-        }
-        seen.add(noteId);
-        return true;
-      }),
-    );
-  }, [query.data]);
+  const notes = useMemo<HmisDirectClientNoteItem[]>(
+    () => mergeHmisPagesHmis(query.data?.pages, (note) => String(note.id)),
+    [query.data],
+  );
 
   const errorDebugInfo =
     query.error instanceof ErrorHmisDirect ? query.error.debugInfo : null;
@@ -97,13 +57,11 @@ export function useClientNotesHmis(id: string) {
   return {
     ...query,
     notes,
-    total: Number(query.data?.pages[0]?.data._meta?.total_count ?? notes.length),
+    total: Number(
+      query.data?.pages[0]?.data._meta?.total_count ?? notes.length,
+    ),
     hasMore: query.hasNextPage,
-    loadMore: () => {
-      if (query.hasNextPage && !query.isFetchingNextPage) {
-        void query.fetchNextPage();
-      }
-    },
+    loadMore: () => loadMoreHmis(query),
     debugInfo,
   };
 }

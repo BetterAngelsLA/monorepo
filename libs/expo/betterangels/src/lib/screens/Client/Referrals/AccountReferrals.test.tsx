@@ -554,43 +554,6 @@ it('protects unreadable data from create/edit/reuse and keeps the warning until 
   expect(screen.getByTestId('referral-card-saved-1')).toBeOnTheScreen();
 });
 
-it.each(['none', 'write', 'legacy-remove'])(
-  'recovers an older draft explicitly and safely handles %s failure',
-  async (failure) => {
-    const value = seedDraft();
-    backing.delete('referral-drafts-v2');
-    backing.set('referral-draft', new Map([['draft', JSON.stringify(value)]]));
-    await setup();
-    await fireEvent.press(await screen.findByText('Recover older local draft'));
-    await modalButton('Cancel');
-    expect(backing.get('referral-drafts-v2')?.size).toBe(0);
-    if (failure === 'write') fault.operation = 'write';
-    if (failure === 'legacy-remove') {
-      fault.operation = 'remove';
-      fault.storage = 'referral-draft';
-    }
-    await fireEvent.press(screen.getByText('Recover older local draft'));
-    await modalButton('Recover');
-    if (failure !== 'none') {
-      expect(showSnackbar).toHaveBeenLastCalledWith(
-        expect.objectContaining({ type: 'error' }),
-      );
-      expect(backing.get('referral-draft')?.has('draft')).toBe(true);
-    }
-    if (failure === 'write') {
-      expect(screen.queryByTestId('resume-referral-btn')).toBeNull();
-      fault.operation = '';
-      await fireEvent.press(screen.getByText('Recover older local draft'));
-      await modalButton('Recover');
-    }
-    expect(screen.queryByText('Recover older local draft')).toBeNull();
-    await fireEvent.press(screen.getByTestId('resume-referral-btn'));
-    expect(
-      screen.getByLabelText('Staff Observations / Notes'),
-    ).toHaveDisplayValue('Retained local notes');
-  },
-);
-
 it('reports failed draft creation and retries without opening an unsaved form', async () => {
   await setup();
   await screen.findByTestId('create-referral-btn');
@@ -785,18 +748,3 @@ it.each(['lost response', 'rejection'])(
     expect(app.requests).toHaveLength(1);
   },
 );
-
-it('ignores an older recovery confirmation after the account has changed', async () => {
-  const value = seedDraft();
-  backing.delete('referral-drafts-v2');
-  backing.set('referral-draft', new Map([['draft', JSON.stringify(value)]]));
-  const app = await setup();
-  await fireEvent.press(await screen.findByText('Recover older local draft'));
-  await act(() => app.account().setUser({ ...user, id: 'user-2' }));
-  // A confirmation opened for one account is closed by the identity change,
-  // so it cannot recover the legacy draft into the new account.
-  expect(screen.queryByTestId('action-modal-primary')).toBeNull();
-  expect(backing.get('referral-drafts-v2')?.size).toBe(0);
-  expect(backing.get('referral-draft')?.has('draft')).toBe(true);
-  expect(screen.queryByTestId('resume-referral-btn')).toBeNull();
-});

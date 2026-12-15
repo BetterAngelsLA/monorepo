@@ -4,6 +4,8 @@ export type HmisDirectBaseUrlKey = keyof typeof HMIS_DIRECT_BASE_URLS;
 
 export interface SearchClientsPayloadHmisDirect {
   search: string;
+  /** Clarity's landing list: recently searched clients, no search term. */
+  recentlySearched?: boolean;
   expand?: string;
   page?: number;
   per_page?: number | string;
@@ -56,6 +58,7 @@ export interface HmisDirectClientSearchItem {
   last_name?: string | null;
   fullName?: string | null;
   alias?: string | null;
+  image?: number | null;
   birth_date?: string | null;
   /** Clarity's older name for the same column; their app checks both. */
   dob?: string | null;
@@ -126,6 +129,10 @@ export interface HmisDirectClientProgramCategory {
 /** `program` block of a client program entry. */
 export interface HmisDirectClientProgramInfo {
   name?: string | null;
+  template?: {
+    enroll_screen?: number | null;
+    exit_screen?: number | null;
+  } | null;
   /** 1 when the program accepts notes; 0 or absent when it does not. */
   enable_notes?: number | boolean | null;
   agency?: HmisDirectNameRef | null;
@@ -175,6 +182,11 @@ export interface HmisDirectClientProgramItem {
   type?: number | null;
   private?: number | null;
   program?: HmisDirectClientProgramInfo | null;
+  enrollment?: {
+    id?: number | string | null;
+    screenId?: number | null;
+    screenValues?: Record<string, unknown> | null;
+  } | null;
   user?: HmisDirectClientProgramUser | null;
   agency?: HmisDirectNameRef | null;
   homeAgency?: HmisDirectNameRef | null;
@@ -220,6 +232,7 @@ export interface HmisDirectClientScreenValues {
  */
 export interface HmisDirectClientDetail {
   id: number | string;
+  image?: number | null;
   personal_id?: string | null;
   unique_identifier?: string | null;
   alias?: string | null;
@@ -288,6 +301,22 @@ export interface HmisDirectClientNoteItem {
   date?: string | null;
   note?: string | null;
   ref_user?: number | string | null;
+  /** Present when the read expands `user` (see CLIENT_NOTES_DEFAULT_QUERY). */
+  user?: {
+    id?: number | string;
+    first_name?: string | null;
+    last_name?: string | null;
+  } | null;
+  agency?: {
+    id?: number | string;
+    name?: string | null;
+  } | null;
+  client?: {
+    id?: number | string;
+    first_name?: string | null;
+    last_name?: string | null;
+    unique_identifier?: string | null;
+  } | null;
   ref_client_program?: number | string | null;
   added_date?: string | null;
   last_updated?: string | null;
@@ -320,6 +349,72 @@ export interface HmisDirectListResponse<T> {
   _meta?: HmisDirectPaginationMeta;
 }
 
+/** A program the client can be enrolled in (Clarity `available-programs`). */
+export interface HmisDirectAvailableProgram {
+  id: number;
+  name: string;
+  alias?: string | null;
+  description?: string | null;
+  template?: {
+    enroll_screen?: number | null;
+    exit_screen?: number | null;
+    livingScreen?: { id?: number | null } | null;
+  } | null;
+}
+
+export interface GetAvailableProgramsResponseHmisDirect {
+  items: HmisDirectAvailableProgram[];
+  _meta?: HmisDirectPaginationMeta;
+  _links?: Record<string, unknown>;
+}
+
+/** One option on a Clarity screen picklist. */
+export interface HmisDirectScreenOption {
+  id: number;
+  field_name?: string | null;
+  value_name: string;
+  code: string;
+  sort?: number | null;
+  hidden?: number | null;
+  status?: number | null;
+}
+
+/** One field (or section/message) on a Clarity screen. */
+export interface HmisDirectScreenField {
+  id: number;
+  type: number;
+  display_name: string;
+  check?: number | null;
+  hidden?: number | null;
+  sort?: number | null;
+  protected?: number | null;
+  readonly?: number | null;
+  default_value?: string | null;
+  constraintConditions?: string | null;
+  field?: {
+    name?: string | null;
+    ref_field_type?: number | null;
+    ref_picklist_type?: number | null;
+    tooltip?: string | null;
+  } | null;
+  options?: HmisDirectScreenOption[] | null;
+}
+
+/** The screen that defines a program's enrollment form. */
+export interface HmisDirectScreen {
+  id: number;
+  name: string;
+  type?: number | null;
+  status?: number | null;
+  screenFields: HmisDirectScreenField[];
+}
+
+/** The empty enrollment record Clarity seeds a form with. */
+export interface HmisDirectEmptyEnrolment {
+  screenValues: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
 /** The `{ client, screenValues }` envelope Clarity's write endpoints take. */
 export type TClientWritePayloadHmisDirect = {
   client: Record<string, unknown>;
@@ -335,6 +430,10 @@ export type TUpdateClientPayloadHmisDirect = TClientWritePayloadHmisDirect;
 
 export type TClientProgramEnrolmentHmisDirect = {
   programId: number;
-  sex: number;
+  bed_assignment_id?: string | null;
+  familyMembersBeds?: Record<string, unknown>;
   screenValues: Record<string, unknown>;
+  InitialOccupancyForm?: { startDate?: string | null };
+  /** Retained for older callers; current forms carry sex in `screenValues`. */
+  sex?: number;
 };

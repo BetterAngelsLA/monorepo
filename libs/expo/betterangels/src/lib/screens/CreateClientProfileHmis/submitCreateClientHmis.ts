@@ -4,28 +4,28 @@ import {
   FALLBACK_NAME_SUFFIX,
 } from '../ClientEditHmis/constants';
 import { createClientPayload } from '../../hmisDirect/adapters/createClientPayloadHmis';
-import { createDefaultProgramEnrolmentHmis } from '../../hmisDirect/adapters/createDefaultProgramEnrolmentHmis';
 import type { createApiClientHmis } from '../../hmisDirect/api';
 
 type THmisCreateApi = Pick<
   ReturnType<typeof createApiClientHmis>,
-  'createClient' | 'createClientProgram'
+  'createClient'
 >;
 
 export type TSubmitCreateClientHmisResult =
   /** The client exists in Clarity; the caller can open it. */
   | { status: 'created'; clientId: string }
-  /** The client exists; the default-program enrolment failed and was logged. */
-  | { status: 'createdWithEnrolmentFailure'; clientId: string }
   /** The client was never created. */
   | { status: 'failed'; error: unknown };
 
 /**
- * Creates the client in Clarity and enrols it in the default program.
+ * Creates the client in Clarity.
  *
- * Extracted from the screen so the create/enrol/recovery rules have tests: the
- * client id is what the caller navigates to, an enrolment failure must not
- * discard a client that already exists, and a failed create must not navigate
+ * Programs are enrolled from the client's Programs tab, where the available
+ * programs and their screens come from Clarity; a new client is not silently
+ * pushed into one program id.
+ *
+ * Extracted from the screen so the create/recovery rules have tests: the client
+ * id is what the caller navigates to, and a failed create must not navigate
  * anywhere. Logs carry the error name only — these errors can echo the request
  * body, which holds the client's details.
  */
@@ -57,19 +57,6 @@ export async function submitCreateClientHmis(args: {
   }
 
   const clientId = String(created.data.id);
-
-  try {
-    await apiClient.createClientProgram(
-      clientId,
-      createDefaultProgramEnrolmentHmis(),
-    );
-  } catch (enrolError) {
-    console.error('[createClientProgram] enrolment failed', {
-      name: enrolError instanceof Error ? enrolError.name : 'unknown',
-    });
-
-    return { status: 'createdWithEnrolmentFailure', clientId };
-  }
 
   return { status: 'created', clientId };
 }

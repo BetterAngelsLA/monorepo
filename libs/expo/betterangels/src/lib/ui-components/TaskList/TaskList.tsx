@@ -5,7 +5,7 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { FocusedInfiniteList } from '../InfiniteList/FocusedInfiniteList';
-import { ReactElement, ReactNode, useCallback } from 'react';
+import { ReactElement, ReactNode, useCallback, useEffect } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { InputMaybe, TaskFilter, TaskOrder, TaskType } from '../../apollo';
 import {
@@ -29,6 +29,8 @@ type TProps = {
   headerStyle?: ViewStyle;
   renderHeader?: TRenderListResultsHeader;
   actionItem?: ReactNode;
+  /** Lets a list-level hook resolve per-task clients without a read per card. */
+  onItemsChange?: (items: TaskType[]) => void;
 };
 
 export function TaskList(props: TProps) {
@@ -40,6 +42,7 @@ export function TaskList(props: TProps) {
     renderItem,
     renderHeader,
     style,
+    onItemsChange,
   } = props;
 
   const {
@@ -61,6 +64,10 @@ export function TaskList(props: TProps) {
     },
     pageSize: paginationLimit,
   });
+
+  useEffect(() => {
+    onItemsChange?.(items);
+  }, [items, onItemsChange]);
 
   const renderItemFn = useCallback(
     (item: TaskType) => renderItem(item),

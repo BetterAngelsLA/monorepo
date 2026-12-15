@@ -1,81 +1,75 @@
-import { act, render } from '@testing-library/react-native';
+import { act, cleanup, render } from '@testing-library/react-native';
 import { ReactNode } from 'react';
 import { View } from 'react-native';
 import { THmisClientProfile } from '../../../../apollo';
 import UploadModalHmis from './UploadModalHmis';
 
 const mocks = vi.hoisted(() => {
-  class MockErrorHmis extends Error {
+  class MockInvalidFileTypeErrorHmis extends Error {
     status: number;
     data?: unknown;
 
     constructor(message: string, status: number, data?: unknown) {
       super(message);
-      this.name = 'ErrorHmis';
+      this.name = 'InvalidFileTypeErrorHmis';
       this.status = status;
       this.data = data;
     }
   }
 
-  class MockInvalidFileTypeErrorHmis extends MockErrorHmis {
-    constructor(message: string, status: number, data?: unknown) {
-      super(message, status, data);
-      this.name = 'InvalidFileTypeErrorHmis';
-    }
-  }
-
   return {
-    uploadClientFile: vi.fn(),
-    invalidateQueries: vi.fn(),
+    startUpload: vi.fn(),
     showSnackbar: vi.fn(),
-    readFileAsBase64: vi.fn(),
-    ErrorHmis: MockErrorHmis,
-    ErrorHmisDirect: MockErrorHmis,
-    InvalidFileTypeErrorHmis: MockInvalidFileTypeErrorHmis,
     selectorProps: [] as Array<{ onSelect: (selection: unknown) => void }>,
     mediaPickerProps: [] as Array<{
       isOpen: boolean;
       onFilesSelected?: (files: unknown[]) => void;
-      onCameraCapture?: (file: unknown) => void;
     }>,
     formPageProps: [] as Array<{
       actionProps?: {
-        onSubmit: () => Promise<void>;
+        onSubmit: () => void;
         onLeftBtnClick: () => void;
-        disabled?: boolean;
       };
     }>,
+    InvalidFileTypeErrorHmis: MockInvalidFileTypeErrorHmis,
   };
 });
 
-vi.mock('expo-crypto', () => ({ randomUUID: () => 'session-hmis' }));
-
-// The clients barrel pulls in expo-modules-core, which vitest-native cannot
-// strip; provide the error classes used by toErrorMessage directly.
 vi.mock('@monorepo/expo/shared/clients', () => ({
   ALLOWED_FILE_TYPES: ['application/pdf'],
   InvalidFileTypeErrorHmis: mocks.InvalidFileTypeErrorHmis,
+  ErrorHmis: class ErrorHmis extends Error {
+    status: number;
+
+    constructor(message: string, status: number) {
+      super(message);
+      this.status = status;
+    }
+  },
 }));
 
-vi.mock('../../../../hmisDirect/api', () => ({
-  ErrorHmisDirect: mocks.ErrorHmisDirect,
-  HMIS_QUERY_KEY_ROOT: 'hmis',
-}));
-
-vi.mock('../../../../hmisDirect/hooks', () => ({
-  useHmisApiClient: () => ({
-    apiClient: { uploadClientFile: mocks.uploadClientFile },
-    baseUrl: 'https://clarity.test',
+vi.mock('../../../../hooks', () => ({
+  useFileCategoryAndNamesHmis: () => ({
+    categories: [{ id: '1', name: 'Category A' }],
+    fileNames: { '1': [{ id: '2', name: 'Predefined' }] },
+    error: null,
+    loading: false,
   }),
+  useSnackbar: () => ({ showSnackbar: mocks.showSnackbar }),
+}));
+
+vi.mock('./useHmisDocumentUpload', () => ({
+  useHmisDocumentUpload: () => ({ startUpload: mocks.startUpload }),
+  getHmisUploadErrorMessage: (err: unknown) =>
+    err instanceof Error ? err.message : 'upload failed',
 }));
 
 vi.mock('@monorepo/expo/shared/ui-components', () => ({
   Form: {
     Page: (props: {
       actionProps?: {
-        onSubmit: () => Promise<void>;
+        onSubmit: () => void;
         onLeftBtnClick: () => void;
-        disabled?: boolean;
       };
       children: ReactNode;
     }) => {
@@ -88,31 +82,11 @@ vi.mock('@monorepo/expo/shared/ui-components', () => ({
   MediaPicker: (props: {
     isOpen: boolean;
     onFilesSelected?: (files: unknown[]) => void;
-    onCameraCapture?: (file: unknown) => void;
   }) => {
     mocks.mediaPickerProps.push(props);
 
     return null;
   },
-}));
-
-vi.mock('@monorepo/expo/shared/utils', () => ({
-  readFileAsBase64: mocks.readFileAsBase64,
-}));
-
-vi.mock('@tanstack/react-query', () => ({
-  useQueryClient: () => ({ invalidateQueries: mocks.invalidateQueries }),
-}));
-
-vi.mock('../../../../hooks', () => ({
-  CLIENT_FILES_QUERY_KEY: ['hmis', 'clientFiles'],
-  useSnackbar: () => ({ showSnackbar: mocks.showSnackbar }),
-  useFileCategoryAndNamesHmis: () => ({
-    categories: [{ id: '1', name: 'Category A' }],
-    fileNames: { '1': [{ id: '2', name: 'Predefined' }] },
-    error: null,
-    loading: false,
-  }),
 }));
 
 vi.mock('../../../../ui-components', () => ({
@@ -140,9 +114,13 @@ const sampleFile = {
 };
 
 async function renderModal(closeModal = vi.fn()) {
-  return await render(
+  const view = await render(
     <UploadModalHmis client={client} closeModal={closeModal} />,
   );
+
+  await vi.waitFor(() => expect(mocks.selectorProps.length).toBeGreaterThan(0));
+
+  return view;
 }
 
 async function selectCategory(selection: unknown) {
@@ -161,121 +139,44 @@ async function selectFile(file: unknown) {
   });
 }
 
-async function submit() {
+function submit() {
   const latest = mocks.formPageProps[mocks.formPageProps.length - 1];
 
-  await act(async () => {
-    await latest.actionProps?.onSubmit();
+  act(() => {
+    latest.actionProps?.onSubmit();
   });
 }
 
 describe('UploadModalHmis', () => {
+  afterEach(cleanup);
+
   beforeEach(() => {
-    mocks.uploadClientFile.mockReset();
-    mocks.readFileAsBase64.mockResolvedValue('base64data');
-    mocks.invalidateQueries.mockClear();
+    mocks.startUpload.mockReset();
     mocks.showSnackbar.mockClear();
     mocks.selectorProps.length = 0;
     mocks.mediaPickerProps.length = 0;
     mocks.formPageProps.length = 0;
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('uploads the file and closes on success', async () => {
-    mocks.uploadClientFile.mockResolvedValue({ id: 'file-1' });
+  it('starts a tracked upload and closes the picker', async () => {
     const closeModal = vi.fn();
-
-    await renderModal(closeModal);
-    await selectCategory({
+    const selection = {
       type: 'predefined',
       categoryId: '1',
       subCategoryId: '2',
       categoryName: 'Category A',
-    });
-    await selectFile(sampleFile);
-    await submit();
+    };
 
-    expect(mocks.readFileAsBase64).toHaveBeenCalledWith('file://doc.pdf');
-    expect(mocks.uploadClientFile).toHaveBeenCalledWith('U-123', {
-      clientFile: {
-        ref_category: 1,
-        ref_file_name: 2,
-        private: false,
-      },
-      base64_file_content: 'data:application/pdf;base64,base64data',
-      file_name: 'doc.pdf',
-    });
-    expect(mocks.invalidateQueries).toHaveBeenCalledWith({
-      queryKey: ['hmis', 'clientFiles'],
+    await renderModal(closeModal);
+    await selectCategory(selection);
+    await selectFile(sampleFile);
+    submit();
+
+    expect(mocks.startUpload).toHaveBeenCalledWith(sampleFile, {
+      categoryId: '1',
+      subCategoryId: '2',
+      categoryName: 'Category A',
     });
     expect(closeModal).toHaveBeenCalled();
-  });
-
-  it('shows the specific file-type message on error', async () => {
-    mocks.uploadClientFile.mockRejectedValue(
-      new mocks.InvalidFileTypeErrorHmis('Invalid file type', 400, {
-        received: 'text/plain',
-      }),
-    );
-    const closeModal = vi.fn();
-
-    await renderModal(closeModal);
-    await selectCategory({
-      type: 'predefined',
-      categoryId: '1',
-      subCategoryId: '2',
-      categoryName: 'Category A',
-    });
-    await selectFile(sampleFile);
-    await submit();
-
-    expect(mocks.showSnackbar).toHaveBeenCalledWith({
-      message: 'Sorry, file type "text/plain" is not supported.',
-      type: 'error',
-    });
-    expect(closeModal).not.toHaveBeenCalled();
-  });
-
-  it('maps a 401 to the session-expired message', async () => {
-    mocks.uploadClientFile.mockRejectedValue(
-      new mocks.ErrorHmisDirect('expired', 401),
-    );
-    const closeModal = vi.fn();
-
-    await renderModal(closeModal);
-    await selectCategory({
-      type: 'predefined',
-      categoryId: '1',
-      subCategoryId: '2',
-      categoryName: 'Category A',
-    });
-    await selectFile(sampleFile);
-    await submit();
-
-    expect(mocks.showSnackbar).toHaveBeenCalledWith({
-      message: 'Your HMIS session has expired. Please log in again.',
-      type: 'error',
-    });
-  });
-
-  it('does not start a session when validation fails before upload', async () => {
-    const closeModal = vi.fn();
-
-    await renderModal(closeModal);
-    await selectCategory({
-      type: 'custom',
-      categoryId: '1',
-      categoryName: 'Category A',
-      fileName: '',
-    });
-    await selectFile(sampleFile);
-    await submit();
-
-    // Missing custom filename for subcategory 0 throws before startUpload.
-    expect(closeModal).not.toHaveBeenCalled();
   });
 });

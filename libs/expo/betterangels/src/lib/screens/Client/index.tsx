@@ -98,6 +98,11 @@ export default function Client({
   const router = useRouter();
   const { newTab } = useLocalSearchParams<{ newTab?: ClientViewTabEnum }>();
   const referralsEnabled = useFeatureFlagActive(FeatureFlags.REFERRALS);
+  // Off by default: the shelter pill is hidden on the profile until the handoff
+  // is enabled for the account.
+  const shelterActionEnabled = useFeatureFlagActive(
+    FeatureFlags.CLIENT_FIND_SHELTER_BUTTON,
+  );
   const { hasPermission } = useActiveOrg();
   const canViewReferrals =
     referralsEnabled && hasPermission(ReferralPermissions.View);
@@ -210,10 +215,11 @@ export default function Client({
         <Activity mode={showHeader ? 'visible' : 'hidden'}>
           <ClientHeader
             client={data?.clientProfile}
-            // Profile only: with the referrals flag on this header also shows
-            // on Interactions, Tasks and Docs, where a shelter action is noise.
+            // Profile only, and only while `ffClientFindShelterButton` is on:
+            // with the referrals flag this header also shows on Interactions,
+            // Tasks and Docs, where a shelter action is noise.
             action={
-              shouldShowShelterAction(activeTab) ? (
+              shouldShowShelterAction(activeTab, shelterActionEnabled) ? (
                 <FindShelterButton />
               ) : undefined
             }

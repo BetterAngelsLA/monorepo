@@ -18,8 +18,6 @@ import {
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
-  useReducer,
   useRef,
   useState,
   type ReactNode,
@@ -46,11 +44,7 @@ import {
 } from './ReferralPermissions';
 import { ReferralsHelp } from './ReferralsHelp';
 import type { ReferralDraftStore } from '../../../draft/referralDraft';
-import {
-  getPersistentReferralDraft,
-  hasLegacyReferralDraft,
-  recoverLegacyReferralDraft,
-} from '../../../draft/referralDraftStorage';
+import { getPersistentReferralDraft } from '../../../draft/referralDraftStorage';
 import {
   ClientReferralsDocument,
   ClientReferralsQuery,
@@ -102,26 +96,10 @@ function ReferralGate({ children }: { children: ReactNode }) {
 }
 
 function PersistentReferralsTab({ client }: Pick<TProps, 'client'>) {
-  const { showSnackbar } = useSnackbar();
   const { user } = useUser();
   const { activeOrg } = useActiveOrg();
   const { apiUrl } = useApiConfig();
-  const [, refresh] = useReducer((value: number) => value + 1, 0);
-  const [recoverScope, setRecoverScope] = useState<string | null>(null);
   const clientId = client?.clientProfile.id;
-  const currentScope = useRef('');
-  const scopeIdentity = JSON.stringify([
-    apiUrl,
-    user?.id,
-    activeOrg?.id,
-    clientId,
-  ]);
-  useLayoutEffect(() => {
-    currentScope.current = scopeIdentity;
-    return () => {
-      currentScope.current = '';
-    };
-  }, [scopeIdentity]);
   if (!user?.id || !activeOrg?.id || !clientId) return <ActivityIndicator />;
   const scope = {
     apiUrl,
@@ -135,41 +113,6 @@ function PersistentReferralsTab({ client }: Pick<TProps, 'client'>) {
   return (
     <ReferralGate>
       <ReferralDraftProvider key={JSON.stringify(scope)} store={store}>
-        {!store.getSnapshot() &&
-          !store.getRecoveryState() &&
-          hasLegacyReferralDraft(clientId) && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setRecoverScope(scopeIdentity)}
-            >
-              <TextRegular>Recover older local draft</TextRegular>
-            </Pressable>
-          )}
-        <ActionModal
-          key={scopeIdentity}
-          visible={recoverScope === scopeIdentity}
-          setVisible={(visible) => {
-            if (!visible) setRecoverScope(null);
-          }}
-          title="Recover an older draft?"
-          body="An older app version saved a draft for this client without recording its account or environment. Recover it only if it belongs to your current work."
-          primaryButtonTitle="Recover"
-          secondaryButtonTitle="Cancel"
-          onPrimaryPress={() => {
-            setRecoverScope(null);
-            if (currentScope.current !== scopeIdentity) return;
-            try {
-              recoverLegacyReferralDraft(scope);
-            } catch {
-              showSnackbar({
-                message:
-                  'Could not finish recovering the older draft. Its saved answers have been kept. Check the draft shown here before trying again.',
-                type: 'error',
-              });
-            }
-            refresh();
-          }}
-        />
         <ReferralsContent client={client} clientId={clientId} />
       </ReferralDraftProvider>
     </ReferralGate>

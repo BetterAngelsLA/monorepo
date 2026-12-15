@@ -47,6 +47,7 @@ export * from './SortButton';
 export * from './AssigneeSelect';
 export * from './TaskPersonRow';
 export { default as TaskCard } from './TaskCard';
+export { TaskCardHmis } from './TaskCard/TaskCardHmis';
 export * from './TaskCountIndicator';
 export * from './TaskForm';
 export * from './TaskList';

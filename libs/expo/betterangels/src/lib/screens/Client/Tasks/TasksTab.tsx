@@ -10,9 +10,17 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { TaskStatusEnum, TaskType, toTaskFilter } from '../../../apollo';
+import {
+  AnalyticsEvent,
+  FormMode,
+  TaskAccessSource,
+  TaskCreationSource,
+  captureAnalytics,
+  createFlowId,
+} from '../../../analytics';
 import { useActiveOrgId, useSnackbar } from '../../../hooks';
 import { useModalScreen } from '../../../providers';
-import { useUserTeamPreference } from '../../../state';
+import { useValidatedTeamPreference } from '../../../state';
 import { enumDisplayTaskStatus, pagePaddingHorizontal } from '../../../static';
 import {
   ModelFilters,
@@ -51,7 +59,7 @@ export function TasksTab(props: TProps) {
   const [createTask] = useMutation(CreateTaskDocument);
   const { showSnackbar } = useSnackbar();
   const { showModalScreen } = useModalScreen();
-  const [teamPreference] = useUserTeamPreference();
+  const { teamId: defaultTeamId } = useValidatedTeamPreference();
   const activeOrgId = useActiveOrgId();
 
   const [filtersKey, setFiltersKey] = useState(0); // used to trigger remount
@@ -71,7 +79,11 @@ export function TasksTab(props: TProps) {
     setFiltersKey((k) => k + 1); // inc key to trigger remount
   }
 
-  const onSubmit = async (task: TaskFormData, closeForm: () => void) => {
+  const onSubmit = async (
+    task: TaskFormData,
+    closeForm: () => void,
+    flowId: string,
+  ) => {
     if (!client?.clientProfile.id || !activeOrgId) return;
     try {
       const result = await createTask({
@@ -89,8 +101,32 @@ export function TasksTab(props: TProps) {
         awaitRefetchQueries: true,
       });
 
-      if (result.data?.createTask.__typename === 'OperationInfo') {
-        console.log(result.data.createTask.messages);
+      const createdTask = result.data?.createTask;
+
+      if (createdTask?.__typename === 'OperationInfo') {
+        /**
+         * A refusal is not a created task, and it is not the worker's fault:
+         * keep the form open with what they typed, and surface the only reason
+         * the server gave. Closing it here used to discard the task silently.
+         */
+        const reason = createdTask.messages
+          ?.map((message) => message.message)
+          .join('; ');
+
+        showSnackbar({
+          message: reason || 'Could not create the task. Please try again.',
+          type: 'error',
+        });
+
+        return;
+      }
+
+      // The positive check: an absent payload is not a created task.
+      if (createdTask?.__typename === 'TaskType') {
+        captureAnalytics(AnalyticsEvent.TaskCreated, {
+          source: TaskCreationSource.ClientProfileTasksTab,
+          flow_id: flowId,
+        });
       }
 
       closeForm();
@@ -109,6 +145,10 @@ export function TasksTab(props: TProps) {
 
   const handleTaskPress = useCallback(
     (task: TaskType) => {
+      captureAnalytics(AnalyticsEvent.TaskViewed, {
+        source: TaskAccessSource.ClientProfileTasksTab,
+      });
+
       router.navigate({
         pathname: `/task/${task.id}`,
         params: { arrivedFrom: currentPath },
@@ -149,13 +189,21 @@ export function TasksTab(props: TProps) {
   }
 
   function openTaskForm() {
+    const flowId = createFlowId();
+
+    captureAnalytics(AnalyticsEvent.TaskFormOpened, {
+      source: TaskCreationSource.ClientProfileTasksTab,
+      mode: FormMode.Create,
+      flow_id: flowId,
+    });
+
     showModalScreen({
       presentation: 'fullScreenModal',
       renderContent: ({ close }) => (
         <TaskForm
           onCancel={close}
-          onSubmit={(task) => onSubmit(task, close)}
-          initialValues={{ teamId: teamPreference }}
+          onSubmit={(task) => onSubmit(task, close, flowId)}
+          initialValues={{ teamId: defaultTeamId }}
         />
       ),
       title: 'Follow-Up Task',

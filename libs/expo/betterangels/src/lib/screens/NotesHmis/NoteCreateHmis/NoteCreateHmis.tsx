@@ -7,8 +7,7 @@ import {
 } from '@monorepo/expo/shared/ui-components';
 import { useNavigation, useRouter } from 'expo-router';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
-import { useEffect, useRef } from 'react';
-import { Alert } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
 import { HMIS_QUERY_KEY_ROOT } from '../../../hmisDirect/api';
 import { useSnackbar } from '../../../hooks';
 import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
@@ -53,6 +52,10 @@ export function NoteCreateHmis(props: TProps) {
   const navigation = useNavigation();
   const savedRef = useRef(false);
   const discardConfirmedRef = useRef(false);
+  const pendingNavigationRef = useRef<
+    Parameters<typeof navigation.dispatch>[0] | null
+  >(null);
+  const [discardVisible, setDiscardVisible] = useState(false);
   const { apiClient, baseUrl } = useHmisApiClient();
   const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
@@ -215,7 +218,15 @@ export function NoteCreateHmis(props: TProps) {
 
   useEffect(() => {
     return navigation.addListener('beforeRemove', (event) => {
-      if (savedRef.current || discardConfirmedRef.current) {
+      if (savedRef.current) {
+        return;
+      }
+
+      if (discardConfirmedRef.current) {
+        // Consume the confirmation once. If the captured action did not
+        // actually leave the screen, the next back must prompt again instead
+        // of silently dropping the dirty form.
+        discardConfirmedRef.current = false;
         return;
       }
 
@@ -231,21 +242,8 @@ export function NoteCreateHmis(props: TProps) {
       }
 
       event.preventDefault();
-      Alert.alert(
-        'Discard interaction?',
-        'All data in this interaction will be lost.',
-        [
-          { text: 'Keep Editing', style: 'cancel' },
-          {
-            text: 'Discard',
-            style: 'destructive',
-            onPress: () => {
-              discardConfirmedRef.current = true;
-              navigation.dispatch(event.data.action);
-            },
-          },
-        ],
-      );
+      pendingNavigationRef.current = event.data.action;
+      setDiscardVisible(true);
     });
   }, [navigation, isDirty, isSubmitting]);
 
@@ -292,6 +290,36 @@ export function NoteCreateHmis(props: TProps) {
       >
         <NoteFormHmis clientHmisId={clientHmisId} />
       </Form.Page>
+      <DiscardModal
+        title="Discard interaction?"
+        body="All data in this interaction will be lost."
+        visible={discardVisible}
+        disabled={isSubmitting}
+        onClose={() => {
+          pendingNavigationRef.current = null;
+          setDiscardVisible(false);
+        }}
+        onDiscard={() => {
+          if (isSubmitting) return;
+
+          const action = pendingNavigationRef.current;
+          pendingNavigationRef.current = null;
+          discardConfirmedRef.current = true;
+          setDiscardVisible(false);
+
+          if (action) {
+            navigation.dispatch(action);
+          } else {
+            router.back();
+          }
+
+          // If the action was stale and the screen stayed mounted, clear the
+          // guard on the next turn so a later back still prompts.
+          setTimeout(() => {
+            discardConfirmedRef.current = false;
+          }, 0);
+        }}
+      />
     </FormProvider>
   );
 }

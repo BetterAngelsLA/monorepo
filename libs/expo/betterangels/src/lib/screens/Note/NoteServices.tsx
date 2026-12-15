@@ -1,13 +1,16 @@
 import { Spacings } from '@monorepo/expo/shared/static';
 import { PillContainer, TextBold } from '@monorepo/expo/shared/ui-components';
 import { View } from 'react-native';
-import { NoteSummaryQuery } from './__generated__/NoteSummary.generated';
+type TNoteService = {
+  service?: { label?: string | null } | null;
+};
 
-export default function NoteServices({
-  note,
-}: {
-  note: NoteSummaryQuery['note'];
-}) {
+type TNoteServices = {
+  requestedServices: TNoteService[];
+  providedServices: TNoteService[];
+};
+
+export default function NoteServices({ note }: { note: TNoteServices }) {
   return (
     <View>
       {!!note.requestedServices.length && (

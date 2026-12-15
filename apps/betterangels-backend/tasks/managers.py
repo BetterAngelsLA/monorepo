@@ -15,6 +15,8 @@ class TaskManager(Manager["Task"]):
             "created_by",
             "note",
             "organization",
+            "assignee",
+            "team",
         )
 
         if is_hmis_user:

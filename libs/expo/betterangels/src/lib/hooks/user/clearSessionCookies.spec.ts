@@ -29,7 +29,7 @@ describe('clearSessionCookies', () => {
     expect(vi.mocked(CookieManager.set)).not.toHaveBeenCalled();
   });
 
-  it('wipes both stores, then puts the identity provider cookies back', async () => {
+  it('keeps only device-trust cookies on explicit device-trust sign-out', async () => {
     // The identity provider's cookies live in the WebKit store.
     vi.mocked(CookieManager.getAllAsArray).mockImplementation((useWebKit) =>
       Promise.resolve(
@@ -37,12 +37,13 @@ describe('clearSessionCookies', () => {
           ? [
               cookie('did'),
               cookie('did_compat'),
+              cookie('auth0-mfa-v2', '.auth.clarityhs.com'),
               cookie('auth0_session_0'),
               cookie('clarity_session', 'betterangels-sandbox.clarityhs.com'),
               cookie('sessionid', 'localhost'),
             ]
-          : []
-      )
+          : [],
+      ),
     );
 
     await clearSessionCookies({ keepDeviceTrust: true });
@@ -53,14 +54,17 @@ describe('clearSessionCookies', () => {
 
     const restored = vi
       .mocked(CookieManager.set)
-      .mock.calls.map(([url, restored]) => `${restored.name}@${url}`);
+      .mock.calls.map(
+        ([url, restored]) =>
+          `${restored.name}@${url}@${restored.domain ?? ''}@${restored.value}`,
+      );
 
-    // Everything on the identity provider's host survives; the Clarity session
+    // Only device trust survives; the Auth0 SSO session, the Clarity session,
     // and the app's own cookies do not.
     expect(restored).toEqual([
-      'did@https://auth.clarityhs.com',
-      'did_compat@https://auth.clarityhs.com',
-      'auth0_session_0@https://auth.clarityhs.com',
+      'did@https://auth.clarityhs.com@auth.clarityhs.com@v',
+      'did_compat@https://auth.clarityhs.com@auth.clarityhs.com@v',
+      'auth0-mfa-v2@https://auth.clarityhs.com@auth.clarityhs.com@v',
     ]);
   });
 
@@ -78,7 +82,7 @@ describe('clearSessionCookies', () => {
 
   it('never throws: the session is already gone when this runs', async () => {
     vi.mocked(CookieManager.clearAllStores).mockRejectedValueOnce(
-      new Error('store unavailable')
+      new Error('store unavailable'),
     );
 
     await expect(clearSessionCookies()).resolves.toBeUndefined();

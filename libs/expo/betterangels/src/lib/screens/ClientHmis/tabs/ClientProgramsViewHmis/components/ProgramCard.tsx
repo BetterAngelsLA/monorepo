@@ -1,7 +1,7 @@
 import { CircleSolidIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { TextBold, TextRegular } from '@monorepo/expo/shared/ui-components';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { HmisDirectClientProgramItem } from '../../../../../hmisDirect/api';
 import {
   formatDateWithRelativeHmis,
@@ -10,22 +10,30 @@ import {
 
 type TProps = {
   item: HmisDirectClientProgramItem;
+  onPress: (item: HmisDirectClientProgramItem) => void;
 };
 
 export function ProgramCard(props: TProps) {
-  const { item } = props;
-  const { agency, end_date, program, start_date } = item;
+  const { item, onPress } = props;
+  const { end_date, program, start_date } = item;
 
-  const categoryName = program?.category?.value_name;
   const isActive = !end_date && hasStartedHmis(start_date);
-  const startLabel = start_date
-    ? formatDateWithRelativeHmis(start_date)
-    : '—';
-  const endLabel = end_date ? formatDateWithRelativeHmis(end_date) : null;
-  const endDateText = endLabel ?? (isActive ? 'active' : '—');
+  const startLabel = start_date ? formatDateWithRelativeHmis(start_date) : '—';
+  const endDateText = end_date
+    ? formatDateWithRelativeHmis(end_date)
+    : isActive
+      ? 'Active'
+      : '—';
 
   return (
-    <View style={styles.container}>
+    <Pressable
+      onPress={() => onPress(item)}
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${program?.name ?? 'program'} details`}
+      accessibilityHint="opens program details and actions"
+      testID={`hmis-program-${item.id}`}
+      style={({ pressed }) => [styles.container, pressed && styles.pressed]}
+    >
       <View style={styles.nameBlock}>
         <TextBold size="sm" style={styles.name}>
           {program?.name ?? '—'}
@@ -42,23 +50,10 @@ export function ProgramCard(props: TProps) {
         )}
       </View>
 
-      {!!categoryName && (
-        <TextRegular size="xs" color={Colors.PRIMARY}>
-          {categoryName}
-        </TextRegular>
-      )}
-
-      {!!agency?.name && (
-        <TextRegular size="xs" color={Colors.NEUTRAL_DARK}>
-          {`Agency: ${agency.name}`}
-        </TextRegular>
-      )}
-
       <View style={styles.dates}>
         <TextRegular size="xs" color={Colors.NEUTRAL_DARK}>
           {`Entry: ${startLabel}`}
         </TextRegular>
-
         <TextRegular size="xs" color={Colors.NEUTRAL_DARK}>
           {'Exit: '}
           <TextRegular
@@ -69,7 +64,7 @@ export function ProgramCard(props: TProps) {
           </TextRegular>
         </TextRegular>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -81,6 +76,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacings.xs,
     gap: Spacings.xs,
   },
+  pressed: { opacity: 0.7 },
   nameBlock: {
     flexDirection: 'row',
     alignItems: 'center',

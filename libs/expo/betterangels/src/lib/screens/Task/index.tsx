@@ -4,6 +4,7 @@ import { formatScalarDate } from '@monorepo/shared/scalars';
 import { router, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { TaskStatusUpdateSource } from '../../analytics';
 import { MainScrollContainer, TaskStatusBtn } from '../../ui-components';
 import { useUser } from '../../hooks';
 
@@ -113,7 +114,11 @@ export default function Task({
           </TextRegular>
         </View>
       </View>
-      <TaskStatusBtn id={task.id} status={task.status} />
+      <TaskStatusBtn
+        id={task.id}
+        status={task.status}
+        source={TaskStatusUpdateSource.TaskDetail}
+      />
     </MainScrollContainer>
   );
 }

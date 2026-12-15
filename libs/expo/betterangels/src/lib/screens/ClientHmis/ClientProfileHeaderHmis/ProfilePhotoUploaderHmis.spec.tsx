@@ -42,8 +42,10 @@ vi.mock('@monorepo/expo/shared/ui-components', () => ({
   },
 }));
 
-vi.mock('../../../hooks/useClientHmis', () => ({
-  useClientHmis: () => ({ uploadClientPhoto: mocks.uploadClientPhoto }),
+vi.mock('../../../hmisDirect/hooks', () => ({
+  useHmisApiClient: () => ({
+    apiClient: { uploadClientPhoto: mocks.uploadClientPhoto },
+  }),
 }));
 
 vi.mock('../../../hooks', () => ({

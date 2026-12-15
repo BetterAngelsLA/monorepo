@@ -36,6 +36,7 @@ from accounts.services import (
 from common.org_types import REGISTRY, OrgTypeConfig
 from common.permissions.config import TemplateConfig
 from hmis.models import HmisUserLink
+from notes.seed import seed_organization_services_for
 
 logger = logging.getLogger(__name__)
 
@@ -146,13 +147,29 @@ def ensure_agency_membership(
 
     if organization is None:
         try:
-            return _create_organization_for_agency(user=user, agency_id=agency_id, agency_name=agency_name)
+            organization = _create_organization_for_agency(
+                user=user,
+                agency_id=agency_id,
+                agency_name=agency_name,
+            )
         except IntegrityError:
             # Another login created the mapping between our lookup and our
             # insert; join theirs.
             organization = organization_for_agency(agency_id)
             if organization is None:
                 raise
+
+    # HMIS agencies are not the default BetterAngels org, so the post-migrate
+    # seed never touched them. Give both new and pre-existing agencies the
+    # standard catalog. A catalog failure must not turn a valid Clarity login
+    # into a failed one; the next login or seed run retries.
+    try:
+        seed_organization_services_for(organization)
+    except Exception:
+        logger.exception(
+            "Failed to seed services for organization_id=%s",
+            organization.pk,
+        )
 
     if organization.users.filter(pk=user.pk).exists():
         return organization

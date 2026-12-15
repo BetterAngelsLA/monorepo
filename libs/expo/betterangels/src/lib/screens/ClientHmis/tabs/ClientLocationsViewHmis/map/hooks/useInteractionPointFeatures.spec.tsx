@@ -91,7 +91,7 @@ describe('useInteractionPointFeatures', () => {
     const { result } = await renderFeatures('client-1');
 
     expect(result.current.pointFeatures[0].properties.interactedAt).toEqual(
-      new Date('2026-12-02'),
+      new Date(2026, 11, 2),
     );
   });
 

@@ -90,6 +90,25 @@ describe('DiscardModal', () => {
     expect(view.queryByText('Keep Editing')).toBeNull();
   });
 
+  it('can be driven by an external visibility owner', async () => {
+    const onDiscard = vi.fn();
+    const onClose = vi.fn();
+    const view = await render(
+      <DiscardModal
+        title="Discard interaction?"
+        body="All data in this interaction will be lost."
+        visible
+        onClose={onClose}
+        onDiscard={onDiscard}
+      />,
+    );
+
+    fireEvent.press(view.getByText('Discard'));
+
+    expect(onDiscard).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
   it('still runs a trigger handler on the immediate-discard path', async () => {
     const onDiscard = vi.fn();
     const onPress = vi.fn();

@@ -1,5 +1,5 @@
 from typing import Optional
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from django.test import TestCase
 from model_bakery import baker
@@ -20,7 +20,13 @@ from hmis.services import (
     organization_for_agency,
 )
 from notes.groups import CASEWORKER, HMIS_MEMBER
-from notes.models import Note
+from notes.models import Note, OrganizationService, OrganizationServiceCategory
+from notes.seed import (
+    DEFAULT_ORG_NAME,
+    STANDARD_SERVICE_LABELS,
+    STANDARD_SERVICE_SPECS,
+    seed_organization_services,
+)
 from tasks.models import Task
 
 AGENCY_ID = 7
@@ -58,6 +64,103 @@ class EnsureHmisUserTestCase(TestCase):
         self.assertEqual(profile.organization.name, AGENCY_NAME)
         self.assertTrue(profile.organization.users.filter(pk=link.user.pk).exists())
 
+    def test_a_service_seed_failure_does_not_fail_the_login(self) -> None:
+        with patch(
+            "hmis.services.seed_organization_services_for",
+            side_effect=RuntimeError("seed unavailable"),
+        ) as seed_mock:
+            link = self._login(101, "first@example.com")
+
+        seed_mock.assert_called_once()
+        self.assertEqual(link.user.email, "first@example.com")
+        self.assertTrue(link.user.organizations_organization.exists())
+
+    def test_a_new_hmis_organization_gets_the_standard_services(self) -> None:
+        link = self._login(101, "first@example.com")
+
+        organization = OrganizationProfile.objects.get(hmis_agency_id=AGENCY_ID).organization
+
+        self.assertEqual(
+            OrganizationService.objects.filter(organization=organization).count(),
+            len(STANDARD_SERVICE_LABELS),
+        )
+        self.assertTrue(link.user.organizations_organization.filter(pk=organization.pk).exists())
+
+    def test_seed_hook_repairs_a_standard_service_with_the_wrong_category(self) -> None:
+        owner, _ = get_or_create_user_by_email("owner@example.com")
+        mapped = create_organization_with_presets(
+            name="Stale Catalog Org",
+            preset_names=["outreach"],
+            owner=owner,
+        )
+        OrganizationProfile.objects.filter(organization=mapped).update(hmis_agency_id=AGENCY_ID)
+        wrong_category = OrganizationServiceCategory.objects.create(
+            name="Wrong category",
+            organization=mapped,
+        )
+        label, (expected_category_name, _expected_priority) = next(iter(STANDARD_SERVICE_SPECS.items()))
+        service = OrganizationService.objects.create(
+            label=label,
+            organization=mapped,
+            category=wrong_category,
+            priority=999,
+        )
+
+        seed_organization_services()
+
+        service.refresh_from_db()
+        expected_category = OrganizationServiceCategory.objects.get(
+            name=expected_category_name,
+            organization=mapped,
+        )
+        self.assertEqual(service.category_id, expected_category.pk)
+        # The repair owns category, not the agency's custom ordering.
+        self.assertEqual(service.priority, 999)
+
+    def test_seed_hook_backfills_an_existing_hmis_org_without_a_login(self) -> None:
+        owner, _ = get_or_create_user_by_email("owner@example.com")
+        mapped = create_organization_with_presets(
+            name="Existing HMIS Org",
+            preset_names=["outreach"],
+            owner=owner,
+        )
+        OrganizationProfile.objects.filter(organization=mapped).update(hmis_agency_id=AGENCY_ID)
+
+        seed_organization_services()
+
+        self.assertEqual(
+            OrganizationService.objects.filter(organization=mapped).count(),
+            len(STANDARD_SERVICE_LABELS),
+        )
+
+    def test_default_org_seeding_is_not_skipped_by_hmis_org_services(self) -> None:
+        default_org = Organization.objects.get(name=DEFAULT_ORG_NAME)
+        OrganizationService.objects.filter(organization=default_org).delete()
+
+        self._login(101, "first@example.com")
+        seed_organization_services()
+
+        self.assertEqual(
+            OrganizationService.objects.filter(organization=default_org).count(),
+            len(STANDARD_SERVICE_LABELS),
+        )
+
+    def test_a_partial_catalog_is_backfilled_without_losing_custom_services(self) -> None:
+        owner, _ = get_or_create_user_by_email("owner@example.com")
+        mapped = create_organization_with_presets(
+            name="Partial Org",
+            preset_names=["outreach"],
+            owner=owner,
+        )
+        OrganizationProfile.objects.filter(organization=mapped).update(hmis_agency_id=AGENCY_ID)
+        OrganizationService.objects.create(label="Custom service", organization=mapped)
+
+        self._login(101, "first@example.com")
+
+        services = OrganizationService.objects.filter(organization=mapped)
+        self.assertEqual(services.count(), len(STANDARD_SERVICE_LABELS) + 1)
+        self.assertTrue(services.filter(label="Custom service").exists())
+
     def test_a_second_user_from_the_same_agency_joins_the_existing_organization(self) -> None:
         first = self._login(101, "first@example.com")
         second = self._login(102, "second@example.com")
@@ -84,6 +187,10 @@ class EnsureHmisUserTestCase(TestCase):
 
         self.assertEqual(OrganizationProfile.objects.filter(hmis_agency_id=AGENCY_ID).count(), 1)
         self.assertTrue(mapped.users.filter(pk=link.user.pk).exists())
+        self.assertEqual(
+            OrganizationService.objects.filter(organization=mapped).count(),
+            len(STANDARD_SERVICE_LABELS),
+        )
 
     def test_a_returning_user_without_an_organization_gains_one(self) -> None:
         # A link that predates organization provisioning: user, no org.

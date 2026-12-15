@@ -39,6 +39,8 @@ vi.mock('@preeternal/react-native-cookie-manager', () => ({
   default: {
     clearAll: vi.fn(() => Promise.resolve()),
     clearAllStores: vi.fn(() => Promise.resolve()),
+    getAllAsArray: vi.fn(() => Promise.resolve([])),
+    set: vi.fn(() => Promise.resolve()),
   },
 }));
 
@@ -86,6 +88,45 @@ describe('useSignOut', () => {
     expect(mocks.clearActiveOrgId).toHaveBeenCalledTimes(1);
     expect(mocks.setUser).toHaveBeenCalledWith(undefined);
     expect(mocks.clearReferralDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the Auth0 device-trust cookie on explicit sign-out', async () => {
+    const cookies = [
+      {
+        name: 'did',
+        value: 'device-credential',
+        domain: '.auth.clarityhs.com',
+      },
+      {
+        name: 'auth0_session_0',
+        value: 'sso-session',
+        domain: '.auth.clarityhs.com',
+      },
+    ];
+    vi.mocked(CookieManager.getAllAsArray).mockImplementation((useWebKit) =>
+      Promise.resolve(useWebKit ? cookies : []),
+    );
+
+    const { result } = await renderHook(() => useSignOut());
+
+    await act(async () => {
+      await result.current.signOut();
+    });
+
+    expect(vi.mocked(CookieManager.set)).toHaveBeenCalledWith(
+      'https://auth.clarityhs.com',
+      expect.objectContaining({
+        name: 'did',
+        value: 'device-credential',
+        domain: 'auth.clarityhs.com',
+      }),
+      true,
+    );
+    expect(vi.mocked(CookieManager.set)).not.toHaveBeenCalledWith(
+      'https://auth.clarityhs.com',
+      expect.objectContaining({ name: 'auth0_session_0' }),
+      true,
+    );
   });
 
   it('still signs the user out locally when HMIS storage removal fails', async () => {

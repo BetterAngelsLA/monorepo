@@ -2,6 +2,7 @@ import 'expo-dev-client';
 import { FontLoader } from '@monorepo/expo/shared/ui-components';
 
 import { type ErrorBoundaryProps } from 'expo-router';
+import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Platform } from 'react-native';
 
@@ -12,6 +13,7 @@ import {
   AppUpdatePrompt,
   ErrorCrashView,
   HmisRelink,
+  discardLegacyReferralDraft,
   useAnalyticsInit,
   useNewRelic,
 } from '@monorepo/expo/betterangels';
@@ -61,6 +63,12 @@ const ENVIRONMENTS = buildApiEnvironments({
 export default function RootLayout() {
   useNewRelic();
   useAnalyticsInit();
+
+  useEffect(() => {
+    // Pre-v2 referral drafts were saved without an account or environment.
+    // They cannot be attributed safely, so remove the unowned record.
+    discardLegacyReferralDraft();
+  }, []);
 
   return (
     <FontLoader>

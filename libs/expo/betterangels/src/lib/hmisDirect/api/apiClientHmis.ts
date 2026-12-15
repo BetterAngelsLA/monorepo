@@ -21,6 +21,7 @@ import type {
 } from '@monorepo/expo/shared/clients';
 import { ErrorHmisDirect } from './errors';
 import { HmisTransport } from './transportHmis';
+import type { THmisUploadOptions } from './transportHmis';
 import type {
   GetClientHistoryPayloadHmisDirect,
   GetClientHistoryResponseHmisDirect,
@@ -30,6 +31,9 @@ import type {
   GetClientNotesResponseHmisDirect,
   HmisDirectClientNoteItem,
   GetClientProgramsResponseHmisDirect,
+  GetAvailableProgramsResponseHmisDirect,
+  HmisDirectEmptyEnrolment,
+  HmisDirectScreen,
   HmisDirectClientDetail,
   HmisDirectRequestResult,
   HmisDirectFileListParams,
@@ -67,6 +71,54 @@ const FILE_LIST_DEFAULTS: HmisDirectFileListParams = {
   sort: 'name',
 };
 
+/** Exit-form fields plus the client program values the screen needs. */
+const EXIT_FIELDS = [
+  'disablingCondition',
+  'id',
+  'program_date',
+  'name',
+  'added_date',
+  'agency.name',
+  'dateCreated',
+  'dataCollectionStage',
+  'screen_type',
+  'screenValues.*',
+] as const;
+
+/** Programs a client can be enrolled in; `expand=template` carries the screen. */
+const AVAILABLE_PROGRAMS_FIELDS = [
+  'id',
+  'name',
+  'alias',
+  'description',
+  'template.enroll_screen',
+  'template.livingScreen.id',
+] as const;
+
+/** The screen metadata the enrollment form renderer needs. */
+const SCREEN_FIELDS = [
+  'id',
+  'name',
+  'type',
+  'status',
+  'screenFields.id',
+  'screenFields.type',
+  'screenFields.display_name',
+  'screenFields.default_value',
+  'screenFields.readonly',
+  'screenFields.maxlength',
+  'screenFields.protected',
+  'screenFields.check',
+  'screenFields.hidden',
+  'screenFields.sort',
+  'screenFields.field.name',
+  'screenFields.field.ref_field_type',
+  'screenFields.field.ref_picklist_type',
+  'screenFields.field.tooltip',
+  'screenFields.constraintConditions',
+  'screenFields.options.*',
+] as const;
+
 class ApiClient {
   private readonly transport: HmisTransport;
 
@@ -85,13 +137,29 @@ class ApiClient {
   searchClients(
     payload: SearchClientsPayloadHmisDirect,
   ): Promise<HmisDirectRequestResult<SearchClientsResponseHmisDirect>> {
-    const { fields = CLIENT_SEARCH_FIELDS_DEFAULT, ...rest } = payload;
+    const {
+      fields = CLIENT_SEARCH_FIELDS_DEFAULT,
+      recentlySearched = false,
+      search,
+      ...rest
+    } = payload;
+    const basePayload = recentlySearched
+      ? {
+          page: 1,
+          per_page: DEFAULT_SEARCH_PAYLOAD.per_page,
+          recently_searched: 1,
+          total_count_limit: 1000,
+        }
+      : DEFAULT_SEARCH_PAYLOAD;
 
     return this.transport.mutate<SearchClientsResponseHmisDirect>(
-      HMIS_DIRECT_CLIENTS_LONG_PATH,
+      recentlySearched
+        ? `${HMIS_DIRECT_CLIENTS_LONG_PATH}?with_links=0`
+        : HMIS_DIRECT_CLIENTS_LONG_PATH,
       {
-        ...DEFAULT_SEARCH_PAYLOAD,
+        ...basePayload,
         ...rest,
+        ...(recentlySearched ? {} : { search }),
         fields: fields.join(','),
         as_array: '1',
       },
@@ -215,6 +283,138 @@ class ApiClient {
   }
 
   /**
+   * The programs this client can be enrolled in.
+   *
+   * GET /api1/clients/{id}/available-programs?expand=template
+   *
+   * Clarity filters this list to the caller's agency and the program's
+   * availability window, so the app does not have to know program ids.
+   */
+  getAvailablePrograms(
+    clientId: string,
+    page = 1,
+  ): Promise<HmisDirectRequestResult<GetAvailableProgramsResponseHmisDirect>> {
+    return this.transport.get<GetAvailableProgramsResponseHmisDirect>(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/available-programs`,
+      {
+        expand: 'template',
+        page: String(page),
+        per_page: '50',
+        fields: AVAILABLE_PROGRAMS_FIELDS.join(','),
+      },
+    );
+  }
+
+  /**
+   * The saved enrollment screen values for a client program.
+   *
+   * GET /api1/clients/{id}/client-programs/{clientProgramId}/{screenName}/{screenId}
+   */
+  getClientProgramScreen(
+    clientId: string,
+    clientProgramId: number | string,
+    screenName: string,
+    screenId: number | string,
+  ): Promise<
+    HmisDirectRequestResult<{
+      id: number | string;
+      screenValues?: Record<string, unknown> | null;
+    }>
+  > {
+    return this.transport.get(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-programs/${encodeURIComponent(
+        String(clientProgramId),
+      )}/${encodeURIComponent(screenName)}/${encodeURIComponent(
+        String(screenId),
+      )}?fields=id,screenValues.*`,
+      {},
+    );
+  }
+
+  /**
+   * One Clarity screen, including its fields, options and constraints.
+   *
+   * GET /api1/screens/{screenId}
+   */
+  getScreen(
+    screenId: number,
+  ): Promise<HmisDirectRequestResult<HmisDirectScreen>> {
+    return this.transport.get<HmisDirectScreen>(
+      `/api1/screens/${encodeURIComponent(String(screenId))}`,
+      {
+        expand: 'screenFields',
+        fields: SCREEN_FIELDS.join(','),
+      },
+    );
+  }
+
+  /**
+   * The empty enrollment record Clarity seeds a program's form with.
+   *
+   * GET /api1/clients/{id}/programs/{programId}/enroll/empty
+   *
+   * It carries the computed markers (`program_type_marker`,
+   * `program_hh_marker`, hidden defaults) the POST expects and the started
+   * `program_date`.
+   */
+  getEmptyEnrolment(
+    clientId: string,
+    programId: number,
+  ): Promise<HmisDirectRequestResult<HmisDirectEmptyEnrolment>> {
+    return this.transport.get<HmisDirectEmptyEnrolment>(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/programs/${encodeURIComponent(String(programId))}/enroll/empty`,
+      {
+        fields: '*,screenValues.*',
+      },
+    );
+  }
+
+  /**
+   * The empty exit screen Clarity seeds for one enrollment.
+   *
+   * GET /api1/clients/{id}/client-programs/{clientProgramId}/end/empty
+   */
+  getEmptyExit(
+    clientId: string,
+    clientProgramId: number | string,
+  ): Promise<HmisDirectRequestResult<HmisDirectEmptyEnrolment>> {
+    return this.transport.get<HmisDirectEmptyEnrolment>(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-programs/${encodeURIComponent(
+        String(clientProgramId),
+      )}/end/empty?fields=${EXIT_FIELDS.join(',')}&onlyPrint=1`,
+      {},
+    );
+  }
+
+  /**
+   * End a client program enrollment.
+   *
+   * POST /api1/clients/{id}/client-programs/{clientProgramId}/end
+   */
+  endClientProgram(
+    clientId: string,
+    clientProgramId: number | string,
+    screenValues: Record<string, unknown>,
+  ): Promise<HmisDirectRequestResult<unknown>> {
+    return this.transport.mutate(
+      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+        clientId,
+      )}/client-programs/${encodeURIComponent(
+        String(clientProgramId),
+      )}/end?fields=clientProgram.end_date,clientProgram.exit.id,enrollment.clientOccupancies.futureDatesOccupanciesDeleted&with_links=0`,
+      { screenValues },
+    );
+  }
+
+  /**
    * Create a client.
    *
    * POST /api1/clients
@@ -315,7 +515,11 @@ class ApiClient {
       `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
         clientId,
       )}/client-notes/${encodeURIComponent(noteId)}`,
-      {},
+      {
+        expand: 'user,agency,client',
+        fields:
+          '*,user.id,user.first_name,user.last_name,agency.id,agency.name,client.id,client.first_name,client.last_name,client.unique_identifier',
+      },
     );
   }
 
@@ -416,17 +620,32 @@ class ApiClient {
     );
   }
 
+  /** POST /api1/clients/{id}/photo/upload — multipart profile photo. */
+  uploadClientPhoto(
+    clientId: string,
+    formData: FormData,
+    options?: THmisUploadOptions,
+  ): Promise<HmisDirectRequestResult<unknown>> {
+    const path = `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+      clientId,
+    )}/photo/upload`;
+
+    return this.transport.upload(path, formData, options);
+  }
+
   /** POST /api1/clients/{id}/client-files — the base64 upload body. */
   uploadClientFile(
     clientId: string,
     payload: ClientFileUploadRequest,
+    options?: THmisUploadOptions,
   ): Promise<HmisDirectRequestResult<ClientFileUploadResponse>> {
-    return this.transport.mutate(
-      `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
-        clientId,
-      )}/client-files`,
-      payload,
-    );
+    const path = `${HMIS_DIRECT_CLIENTS_PATH}/${encodeURIComponent(
+      clientId,
+    )}/client-files`;
+
+    return options
+      ? this.transport.upload(path, payload, options)
+      : this.transport.mutate(path, payload);
   }
 }
 

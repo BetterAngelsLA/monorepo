@@ -93,9 +93,7 @@ export function ClientDocsViewHmis({
           </TextRegular>
         ) : showEmpty ? (
           <HmisEmptyState
-            icon={
-              <FileSearchIcon size="2xl" color={Colors.PRIMARY} />
-            }
+            icon={<FileSearchIcon size="2xl" color={Colors.PRIMARY} />}
             title={hmisEmptyDocumentsCopy.title}
             body={hmisEmptyDocumentsCopy.body}
           />

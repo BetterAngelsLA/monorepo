@@ -1,11 +1,13 @@
 import { useDebounce } from '@monorepo/react/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import {
   ErrorHmisDirect,
   HMIS_QUERY_KEY_ROOT,
   type HmisDirectRequestDebugInfo,
   HMIS_QUERY_STALE_TIME_MS,
 } from '../api';
+import { clientSearchTermHmis } from './clientSearchTermHmis';
+import { nextPageHmis } from './paginationHmis';
 import { useHmisApiClient } from './useHmisApiClient';
 
 const SEARCH_DEBOUNCE_MS = 200;
@@ -19,7 +21,8 @@ export const getSearchClientsHmisDirectQueryKey = (
  * Search clients directly against HMIS (Clarity `/api1/clients/long`).
  *
  * - Debounces the search term (200 ms).
- * - Disabled until the term is at least 2 characters.
+ * - Loads Clarity's recently-searched client list when the term is empty or
+ *   one character, matching the Clarity clients landing page.
  * - Picks the HMIS host from the BA backend the app is actually talking to
  *   (`useApiConfig().apiUrl`) — local and dev backends authenticate against
  *   the sandbox HMIS, only the prod backend uses LA Clarity. This matches the
@@ -34,14 +37,20 @@ export const getSearchClientsHmisDirectQueryKey = (
 export function useSearchClientsHmis(search: string) {
   const { apiClient: apiClientHmis, baseUrl } = useHmisApiClient();
   const debouncedSearch = useDebounce(search.trim(), SEARCH_DEBOUNCE_MS);
+  const effectiveSearch = clientSearchTermHmis(debouncedSearch);
 
-  const query = useQuery({
-    queryKey: getSearchClientsHmisDirectQueryKey(baseUrl, debouncedSearch),
-    queryFn: () =>
+  const query = useInfiniteQuery({
+    queryKey: getSearchClientsHmisDirectQueryKey(baseUrl, effectiveSearch),
+    queryFn: ({ pageParam }) =>
       apiClientHmis.searchClients({
-        search: debouncedSearch,
+        search: effectiveSearch,
+        recentlySearched: effectiveSearch === '',
+        page: pageParam,
       }),
-    enabled: debouncedSearch.length > 1,
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _pages, lastPageParam) =>
+      nextPageHmis(lastPage, lastPageParam),
+    enabled: true,
     // Default retry (3x, ~7s backoff) only delays what are deterministic
     // failures here — a missing/expired HMIS session or Clarity's CSRF guard —
     // and sends repeat failed POSTs to Clarity. To retry, pull-to-refresh or
@@ -56,11 +65,10 @@ export function useSearchClientsHmis(search: string) {
     query.error instanceof ErrorHmisDirect ? query.error.debugInfo : null;
 
   const debugInfo: HmisDirectRequestDebugInfo | null =
-    errorDebugInfo ?? query.data?.debugInfo ?? null;
+    errorDebugInfo ?? query.data?.pages.at(-1)?.debugInfo ?? null;
 
   return {
     ...query,
-    data: query.data?.data,
     debugInfo,
   };
 }

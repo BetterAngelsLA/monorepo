@@ -50,10 +50,10 @@ type TBeginOptions = {
  * an AbortController so the per-item cancel button actually aborts the
  * in-flight upload.
  *
- * Only background, multi-file, cancellable work belongs here. Modal flows
- * that block on their own overlay (HMIS documents, profile photos) manage
- * their own state — putting them in this store only produced phantom rows in
- * the global progress bar for uploads the user was already watching.
+ * Background work belongs here so the global bar and UploadStage can show it
+ * after the originating screen closes. A modal that blocks on its own overlay
+ * (e.g. profile photos) manages its own state instead; putting that in this
+ * store only produced phantom rows for an upload already on screen.
  *
  * The abort controllers and the retry callback go into the runner registry
  * rather than onto the session, so session state stays plain serializable

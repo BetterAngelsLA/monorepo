@@ -27,13 +27,19 @@ const legacyStorage = () =>
 const scopedStorage = () =>
   createPersistentSynchronousStorage({ scopeId: 'referral-drafts-v2' });
 
-/** Remove the pre-v2 record, which carries no account or environment owner. */
-function clearLegacyReferralDraft(): void {
+/**
+ * Delete the pre-v2 record, which carries no account or environment owner.
+ *
+ * TODO(referral-draft-legacy-cleanup): remove this helper, its root-layout
+ * call, and the legacy `referral-draft` storage scope after one release. Older
+ * app builds can still recreate the key until users have updated.
+ */
+export function discardLegacyReferralDraft(): void {
   try {
     legacyStorage().remove('draft');
   } catch (error) {
     console.error(
-      '[referralDraftStorage] failed to clear the legacy draft',
+      '[referralDraftStorage] failed to discard the legacy draft',
       error,
     );
   }
@@ -57,7 +63,7 @@ function releaseReferralDraftSessions(): void {
  * retention controls.
  */
 export function endReferralDraftSession(): void {
-  clearLegacyReferralDraft();
+  discardLegacyReferralDraft();
   releaseReferralDraftSessions();
 }
 function scopeKey(scope: ReferralDraftScope) {
@@ -109,38 +115,6 @@ export function getPersistentReferralDraft(
   );
   stores.set(key, store);
   return store;
-}
-
-function readLegacyDraft(clientId: string) {
-  const draft = createReferralDraftStore(
-    {
-      load: () => legacyStorage().get<unknown>('draft'),
-      save: () => undefined,
-      remove: () => undefined,
-    },
-    randomUUID,
-  ).getSnapshot();
-  return draft?.clientId === clientId ? draft : null;
-}
-
-export function hasLegacyReferralDraft(clientId: string): boolean {
-  return readLegacyDraft(clientId) !== null;
-}
-
-/** Explicit recovery: the old record has no account/environment ownership. */
-export function recoverLegacyReferralDraft(scope: ReferralDraftScope): boolean {
-  const key = scopeKey(scope);
-  const current = getPersistentReferralDraft(scope);
-  if (current.getSnapshot() || current.getRecoveryState()) return false;
-  const draft = readLegacyDraft(scope.clientId);
-  if (!draft) return false;
-  const { storedValues: _values, answers: _answers, ...persisted } = draft;
-  scopedStorage().set(key, persisted);
-  // Publish the scoped copy even if removing the older copy fails. Otherwise a
-  // cached empty store could overwrite the successfully recovered answers.
-  stores.delete(key);
-  legacyStorage().remove('draft');
-  return true;
 }
 
 function belongsTo(

@@ -32,6 +32,7 @@ vi.mock('../../ui-components', () => ({
   MainContainer: ({ children }: { children: React.ReactNode }) => (
     <Text>{children}</Text>
   ),
+  UploadProgressBar: () => null,
 }));
 
 vi.mock('../../hmisDirect/api', () => ({
@@ -92,7 +93,12 @@ describe('ClientHmis', () => {
 
   it('renders the client, its header and every tab', async () => {
     mocks.useClientProfileHmis.mockReturnValue({
-      client: { id: '1', hmisId: '544878F70', firstName: 'Robert', lastName: 'Smith' },
+      client: {
+        id: '1',
+        hmisId: '544878F70',
+        firstName: 'Robert',
+        lastName: 'Smith',
+      },
       isLoading: false,
       error: null,
     });
@@ -101,7 +107,7 @@ describe('ClientHmis', () => {
 
     expect(view.getByText('client header')).toBeTruthy();
     expect(
-      view.getByText('Profile,Files,Notes,Locations,Tasks,History,Programs'),
+      view.getByText('Profile,Files,Notes,Locations,Tasks,Programs,History'),
     ).toBeTruthy();
     expect(view.getByText('tab content')).toBeTruthy();
   });
@@ -109,7 +115,12 @@ describe('ClientHmis', () => {
   it('resolves a deep-linked tab before the first render', async () => {
     mocks.activeTab = 'History';
     mocks.useClientProfileHmis.mockReturnValue({
-      client: { id: '1', hmisId: '544878F70', firstName: 'Robert', lastName: 'Smith' },
+      client: {
+        id: '1',
+        hmisId: '544878F70',
+        firstName: 'Robert',
+        lastName: 'Smith',
+      },
       isLoading: false,
       error: null,
     });
@@ -122,7 +133,12 @@ describe('ClientHmis', () => {
   it('falls back to the first tab for a tab this screen does not render', async () => {
     mocks.activeTab = 'Referrals';
     mocks.useClientProfileHmis.mockReturnValue({
-      client: { id: '1', hmisId: '544878F70', firstName: 'Robert', lastName: 'Smith' },
+      client: {
+        id: '1',
+        hmisId: '544878F70',
+        firstName: 'Robert',
+        lastName: 'Smith',
+      },
       isLoading: false,
       error: null,
     });

@@ -6,6 +6,7 @@ import {
 import {
   NoteIcon,
   PlusIcon,
+  TaskListIcon,
   UsersLineIcon,
   UsersSolidIcon,
 } from '@monorepo/expo/shared/icons';
@@ -127,6 +128,27 @@ export default function TabLayout() {
                 Icon={UsersSolidIcon}
                 InactiveIcon={UsersLineIcon}
                 label={isHmisUser ? 'HMIS Clients' : 'Clients'}
+              />
+            ),
+          }}
+        />
+
+        <Tabs.Screen
+          name="hmis-tasks"
+          options={{
+            // HMIS users get a second global destination so the two tabs sit
+            // either side of the centered add button. BetterAngels uses its
+            // existing Tasks stack instead.
+            href: isHmisUser ? undefined : null,
+            title: '',
+            tabBarAccessibilityLabel: 'Tasks',
+            tabBarIcon: ({ color, focused }) => (
+              <TabIcon
+                focused={focused}
+                color={color}
+                Icon={TaskListIcon}
+                InactiveIcon={TaskListIcon}
+                label="Tasks"
               />
             ),
           }}

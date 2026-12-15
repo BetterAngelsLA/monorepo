@@ -4,7 +4,13 @@ import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { TaskType, toTaskFilter } from '../../apollo';
+import {
+  AnalyticsEvent,
+  TaskAccessSource,
+  captureAnalytics,
+} from '../../analytics';
 import { useUser } from '../../hooks';
+import { useHmisClients } from '../../hmisDirect/hooks';
 import { useUserTeamPreference } from '../../state';
 import { pagePaddingHorizontal } from '../../static';
 import {
@@ -13,6 +19,7 @@ import {
   TModelFilters,
   TSortDirection,
   TaskCard,
+  TaskCardHmis,
   TaskList,
   TaskListHeader,
   toModelFilterValues,
@@ -20,7 +27,12 @@ import {
 import { getInitialTaskFilters } from './getInitialTaskFilters';
 import { getTaskOrder } from './getTaskOrder';
 
-export default function Tasks() {
+type TProps = {
+  /** Route the task screen returns to after delete. */
+  arrivedFrom?: string;
+};
+
+export default function Tasks({ arrivedFrom = '/tasks' }: TProps) {
   const { user } = useUser();
   const [teamPreference] = useUserTeamPreference();
   const [search, setSearch] = useState('');
@@ -30,6 +42,13 @@ export default function Tasks() {
   const [filtersKey, setFiltersKey] = useState(0); // used to trigger remount
   const [sortDirection, setSortDirection] =
     useState<TSortDirection>('newestFirst');
+  const [tasks, setTasks] = useState<TaskType[]>([]);
+  const hmisClientIds = useMemo(
+    () =>
+      tasks.map((task) => task.clientHmisId).filter((id): id is string => !!id),
+    [tasks],
+  );
+  const hmisClientsById = useHmisClients(hmisClientIds);
 
   const taskOrder = useMemo(() => getTaskOrder(sortDirection), [sortDirection]);
 
@@ -39,31 +58,53 @@ export default function Tasks() {
     );
   }, []);
 
-  const handleTaskPress = useCallback((task: TaskType) => {
-    router.navigate({
-      pathname: `/task/${task.id}`,
-      params: { arrivedFrom: '/tasks' },
-    });
-  }, []);
+  const handleTaskPress = useCallback(
+    (task: TaskType) => {
+      captureAnalytics(AnalyticsEvent.TaskViewed, {
+        source: TaskAccessSource.TasksScreen,
+      });
+
+      router.navigate({
+        pathname: `/task/${task.id}`,
+        params: { arrivedFrom },
+      });
+    },
+    [arrivedFrom],
+  );
 
   // Only a BetterAngels task carries a client row to open. A task about an
   // HMIS client names it by Clarity id and shows no client here.
-  const handleClientPress = useCallback((clientProfileId: string) => {
-    router.navigate({
-      pathname: `/client/${clientProfileId}`,
-      params: { arrivedFrom: '/tasks' },
-    });
-  }, []);
+  const handleClientPress = useCallback(
+    (clientProfileId: string) => {
+      router.navigate({
+        pathname: `/client/${clientProfileId}`,
+        params: { arrivedFrom },
+      });
+    },
+    [arrivedFrom],
+  );
 
   const renderTaskItem = useCallback(
-    (task: TaskType) => (
-      <TaskCard
-        task={task}
-        onPress={handleTaskPress}
-        onClientPress={handleClientPress}
-      />
-    ),
-    [handleTaskPress, handleClientPress],
+    (task: TaskType) =>
+      task.clientHmisId ? (
+        <TaskCardHmis
+          task={task}
+          client={
+            task.clientHmisId
+              ? hmisClientsById.get(task.clientHmisId)
+              : undefined
+          }
+          onPress={handleTaskPress}
+          onClientPress={handleClientPress}
+        />
+      ) : (
+        <TaskCard
+          task={task}
+          onPress={handleTaskPress}
+          onClientPress={handleClientPress}
+        />
+      ),
+    [handleTaskPress, handleClientPress, hmisClientsById],
   );
 
   function onFilterChange(selectedFilters: TModelFilters) {
@@ -115,6 +156,7 @@ export default function Tasks() {
 
       <TaskList
         filters={serverFilters}
+        onItemsChange={setTasks}
         order={taskOrder}
         renderItem={renderTaskItem}
         renderHeader={(visible, total) => (

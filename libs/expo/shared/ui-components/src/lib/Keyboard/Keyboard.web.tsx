@@ -44,6 +44,10 @@ function KeyboardToolbarDone() {
   return null;
 }
 
+function KeyboardToolbarContent() {
+  return null;
+}
+
 function KeyboardToolbarRoot({
   children: _children,
   insets: _insets,
@@ -56,6 +60,7 @@ function KeyboardToolbarRoot({
 }
 
 export const KeyboardToolbar = Object.assign(KeyboardToolbarRoot, {
+  Content: KeyboardToolbarContent,
   Done: KeyboardToolbarDone,
 });
 

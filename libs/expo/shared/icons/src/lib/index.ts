@@ -53,6 +53,15 @@ export { default as FilePlusIcon } from './components/FilePlusIcon';
 export { default as FileSearchIcon } from './components/FileSearchIcon';
 export { default as FolderIcon } from './components/FolderIcon';
 export { default as FolderOpenIcon } from './components/FolderOpenIcon';
+export {
+  FormatBoldIcon,
+  FormatBulletListIcon,
+  FormatCheckboxListIcon,
+  FormatItalicIcon,
+  FormatNumberedListIcon,
+  FormatQuoteIcon,
+  FormatUnderlineIcon,
+} from './components/FormatIcons';
 export { default as GenderIcon } from './components/GenderIcon';
 export { default as GlobeIcon } from './components/GlobeIcon';
 export { default as GoogleIcon } from './components/GoogleIcon';
