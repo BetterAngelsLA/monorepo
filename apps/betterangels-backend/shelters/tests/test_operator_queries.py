@@ -448,7 +448,6 @@ class OperatorShelterQueryTestCase(GraphQLBaseTestCase):
         """
 
         shelter_recipe.make(organization=self.org_1)
-        self.execute_graphql(query)  # Warm up per-process caches.
         with self.assertNumQueriesWithoutCache(9):
             response = self.execute_graphql(query)
         self.assertIsNone(response.get("errors"))
