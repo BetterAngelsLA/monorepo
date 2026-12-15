@@ -1,7 +1,8 @@
 import type { StorybookConfig } from '@storybook/react-native-web-vite';
 import tailwindcss from '@tailwindcss/postcss';
-import { resolve } from 'path';
-import { mergeConfig, searchForWorkspaceRoot } from 'vite';
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { mergeConfig } from 'vite';
 import svgr from 'vite-plugin-svgr';
 import { monorepoTsconfigAliases } from '../../../libs/vite-utils/src/index';
 import { getBuildBasePath } from '../../../tools/shared/get-base-path.mjs';
@@ -13,6 +14,20 @@ import {
 } from '../config/index.ts';
 import { appendReactQueryForRnSvg } from './plugins/appendReactQueryForRnSvg.ts';
 import { rawSvgPlugin } from './plugins/rawSvgPlugin.ts';
+
+function findWorkspaceRoot(start: string) {
+  let dir = resolve(start);
+  for (;;) {
+    if (existsSync(resolve(dir, 'nx.json'))) return dir;
+    const parent = dirname(dir);
+    if (parent === dir) {
+      throw new Error(
+        `Could not find the workspace root (nx.json) walking up from ${start}.`,
+      );
+    }
+    dir = parent;
+  }
+}
 
 function getBaseHref() {
   const p = getBuildBasePath();
@@ -61,7 +76,7 @@ const config: StorybookConfig = {
 
   viteFinal: async (base) => {
     const basePath = getBuildBasePath();
-    const workspaceRoot = searchForWorkspaceRoot(process.cwd());
+    const workspaceRoot = findWorkspaceRoot(process.cwd());
     const isDev = process.env.NODE_ENV === 'development';
 
     return mergeConfig(base, {
@@ -95,7 +110,7 @@ const config: StorybookConfig = {
         rawSvgPlugin(), // TODO: switch to SVGR globally for react libs
       ],
       resolve: { alias: monorepoTsconfigAliases(workspaceRoot) },
-      server: { fs: { allow: [searchForWorkspaceRoot(process.cwd())] } },
+      server: { fs: { allow: [workspaceRoot] } },
     });
   },
 };

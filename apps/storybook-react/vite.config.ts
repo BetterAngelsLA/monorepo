@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
 
 // export default defineConfig(() => ({
 export default defineConfig(({ mode }) => {
@@ -6,7 +7,7 @@ export default defineConfig(({ mode }) => {
     root: __dirname,
     cacheDir: '../../node_modules/.vite/apps/storybook-react',
 
-    plugins: [],
+    plugins: [nxReadySignal()],
     // Uncomment this if you are using workers.
     // worker: {
     //  plugins: [],

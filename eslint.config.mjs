@@ -17,7 +17,6 @@
 import reactPlugin from '@eslint-react/eslint-plugin';
 import graphqlPlugin from '@graphql-eslint/eslint-plugin';
 import nxPlugin from '@nx/eslint-plugin';
-import importPlugin from 'eslint-plugin-import';
 import webA11yPlugin from 'eslint-plugin-jsx-a11y';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import rnA11yPlugin from 'eslint-plugin-react-native-a11y';
@@ -148,7 +147,7 @@ export default [
   ...nxPlugin.configs['flat/javascript'],
 
   // React / React Native base rules (core JS quality rules: no-throw-literal, eqeqeq, etc.)
-  // Previously provided by plugin:@nx/react. Uses only eslint-plugin-import + core ESLint — no
+  // Previously provided by plugin:@nx/react. Uses only eslint-plugin-import-x + core ESLint — no
   // incompatible plugins.
   ...nxPlugin.configs['flat/react-base'],
   // TS-aware React overrides (no-unused-expressions with shortCircuit/ternary support)
@@ -175,16 +174,15 @@ export default [
   // Module boundaries + import validation (all JS/TS)
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
-    plugins: { import: importPlugin },
     rules: {
       // Reports conflicting named/default exports from the same module
       // good: export const foo = 1; export default bar;
       // bad:  export { foo }; export default foo;
-      'import/export': 'error',
+      'import-x/export': 'error',
       // Reports duplicate imports from the same module
       // good: import { a, b } from './foo';
       // bad:  import { a } from './foo'; import { b } from './foo';
-      'import/no-duplicates': 'warn',
+      'import-x/no-duplicates': 'warn',
       // Prevents projects from importing libs with incompatible tags
       // good: type:feature importing from type:ui (allowed per depConstraints)
       // bad:  type:util importing from type:feature (util → feature is blocked)
