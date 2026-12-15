@@ -96,7 +96,10 @@ function mockMenuLayout() {
 }
 
 function movePointerTo(clientY: number, clientX = 0) {
-  fireEvent(window, new MouseEvent('pointermove', { clientX, clientY }));
+  fireEvent(
+    window,
+    new MouseEvent('pointermove', { buttons: 1, clientX, clientY }),
+  );
 }
 
 /** jsdom's synthetic pointer events carry no `button`. */
@@ -279,6 +282,21 @@ describe('ShelterTable', () => {
 
     expect(headers().slice(0, 3)).toEqual(['Shelter', 'Total beds', 'ID']);
     expect(onSortChange).not.toHaveBeenCalled();
+  });
+
+  it('ends a drag whose release was missed', () => {
+    render(<Harness />);
+    openMenu();
+    mockMenuLayout();
+
+    pressPointer(screen.getByText('Total beds', { selector: 'label' }), 460);
+    movePointerTo(410);
+    const order = headers();
+
+    // Back in the window with no button held, then pressed somewhere else.
+    fireEvent(window, new MouseEvent('pointermove', { clientY: 50 }));
+    movePointerTo(50);
+    expect(headers()).toEqual(order);
   });
 
   it('swallows a late click after a drag, but not the next real one', async () => {

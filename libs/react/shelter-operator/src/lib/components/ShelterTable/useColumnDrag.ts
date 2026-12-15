@@ -59,6 +59,13 @@ export function useColumnDrag(params: TParams) {
     if (!drag) return;
 
     const handleMove = (event: globalThis.PointerEvent) => {
+      // The release can be missed, such as outside the window. Pointer capture
+      // would not help, as moving the captured element in the DOM drops it.
+      if (event.buttons === 0) {
+        setDrag(null);
+        return;
+      }
+
       if (!drag.active) {
         const distance = Math.hypot(
           event.clientX - drag.startX,
