@@ -261,6 +261,12 @@ export function Dashboard() {
   );
 
   const apolloClient = useApolloClient();
+  const shelterQueryKey = useMemo(
+    () =>
+      JSON.stringify({ filters: shelterFilters, ordering: shelterOrdering }),
+    [shelterFilters, shelterOrdering],
+  );
+  const prefetchedPagesInFlightRef = useRef(new Set<string>());
 
   const { data, loading, error, previousData } = useQuery(
     OperatorSheltersDocument,
@@ -280,6 +286,7 @@ export function Dashboard() {
 
   // Use previous results while loading to prevent flicker
   const activeData = data ?? previousData;
+  const hasCurrentData = Boolean(data);
 
   const shelters: Shelter[] = useMemo(() => {
     type ShelterResult = NonNullable<
@@ -319,7 +326,12 @@ export function Dashboard() {
   // current page settles. Cache-first makes already-loaded pages free; clicks
   // beyond the prefetched window fall back to the normal loading state.
   useEffect(() => {
-    if (!selectedOrganizationId || error || !data || totalPages <= 1) {
+    if (
+      !selectedOrganizationId ||
+      error ||
+      !hasCurrentData ||
+      totalPages <= 1
+    ) {
       return;
     }
 
@@ -328,6 +340,10 @@ export function Dashboard() {
     ).filter((neighborPage) => neighborPage >= 1 && neighborPage <= totalPages);
 
     for (const neighborPage of pagesToPrefetch) {
+      const key = `${shelterQueryKey}:${neighborPage}`;
+      if (prefetchedPagesInFlightRef.current.has(key)) continue;
+
+      prefetchedPagesInFlightRef.current.add(key);
       void apolloClient
         .query({
           query: OperatorSheltersDocument,
@@ -341,22 +357,26 @@ export function Dashboard() {
           },
           fetchPolicy: 'cache-first',
         })
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => {
+          prefetchedPagesInFlightRef.current.delete(key);
+        });
     }
   }, [
     apolloClient,
-    data,
     error,
+    hasCurrentData,
     page,
     selectedOrganizationId,
     shelterFilters,
     shelterOrdering,
+    shelterQueryKey,
     totalPages,
   ]);
 
   // Keep previous rows visible while a page/filter request is in flight so the
   // table does not collapse into the loading message on every pagination click.
-  const awaitingCurrentData = loading && !data;
+  const awaitingCurrentData = loading && !hasCurrentData;
   const showTableLoading = awaitingCurrentData && shelters.length === 0;
   const isRefreshing = awaitingCurrentData && shelters.length > 0;
 
