@@ -21,7 +21,7 @@ describe('shelterSortConfig', () => {
     expect(isSortableColumn('address')).toBe(false);
   });
 
-  it('builds options only for the visible sortable columns', () => {
+  it('builds both directions for exactly the columns it is given', () => {
     expect(buildSortOptions(['name', 'capacity'])).toEqual([
       { label: 'Name: Ascending', value: 'name-asc' },
       { label: 'Name: Descending', value: 'name-desc' },
