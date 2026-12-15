@@ -7,7 +7,6 @@ import {
   InteractionCreationSource,
   InteractionOriginScreen,
 } from '../../analytics';
-import { useUserTeamPreference } from '../../state';
 import { openInteractionForm } from './openInteractionForm';
 
 type TProps = {
@@ -55,25 +54,15 @@ export function CreateClientInteractionBtn(props: TProps) {
     beforeAction,
   } = props;
 
-  const [teamPreference] = useUserTeamPreference();
-
   const handleNavigateToNewNote = useCallback(() => {
     openInteractionForm({
       clientProfileId,
       source,
       flowId,
       originScreen,
-      teamId: teamPreference,
       beforeAction,
     });
-  }, [
-    clientProfileId,
-    source,
-    flowId,
-    originScreen,
-    teamPreference,
-    beforeAction,
-  ]);
+  }, [clientProfileId, source, flowId, originScreen, beforeAction]);
 
   const isDisabled = !!disabled;
 

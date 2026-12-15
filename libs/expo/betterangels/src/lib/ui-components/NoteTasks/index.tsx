@@ -315,10 +315,9 @@ export default function NoteTasks(props: INoteTasksProps) {
       mb="xs"
       actionName={null}
       title="Follow-Up Tasks"
-      setExpanded={() => {
-        // If the list is empty, clicking the header/card opens the Add Modal
-        if (!tasks.length) openModal();
-      }}
+      // With no tasks the header opens the Add modal; the list itself is
+      // interactive content, so it is not a card trigger.
+      onToggle={tasks.length === 0 ? openModal : undefined}
     >
       <View style={{ gap: Spacings.xs }}>
         {tasks.map((item, index) => (
