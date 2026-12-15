@@ -64,6 +64,16 @@ export default defineConfig({
       'json',
       { outputFile: resolve(__dirname, preset.outputDir, 'e2e-report.json') },
     ],
+    /*
+     * Last, so it runs after the HTML and JSON reports are written. Failure
+     * output includes the account's credentials: `error-context.md`'s ARIA
+     * snapshot captures input values, and call logs record `fill("<value>")`.
+     * The whole `dist/.playwright/apps` directory is uploaded as the artifact.
+     */
+    [
+      resolve(__dirname, 'redact-reporter.ts'),
+      { artifactDir: resolve(__dirname, preset.outputDir, '..') },
+    ],
   ],
   /* Only `*.spec.ts` in `tests/` runs; the default also collects `*.test.ts`. */
   testMatch: '**/*.spec.ts',
