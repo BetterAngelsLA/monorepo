@@ -1,5 +1,3 @@
-import { move } from '@dnd-kit/helpers';
-import type { DragEndEvent } from '@dnd-kit/react';
 import type { ShelterColumnKey } from './shelterColumns';
 
 export type ColumnMove = {
@@ -7,24 +5,25 @@ export type ColumnMove = {
   to: ShelterColumnKey;
 };
 
+type SortablePosition = {
+  index: number;
+  initialIndex: number;
+};
+
 /**
- * Turn a dnd-kit drag end into a key-to-key move against the original order.
- * `move` accounts for dnd-kit's projected sortable index, which is the only
- * reliable destination when the drop lands on the dragged item itself.
+ * Map dnd-kit's sortable positions back onto our column keys. The sortable
+ * list excludes the frozen column, so these indexes align with `keys`.
  */
 export function getColumnMove(
   keys: readonly ShelterColumnKey[],
-  event: DragEndEvent,
+  source: SortablePosition,
 ): ColumnMove | null {
-  if (event.canceled || !event.operation.source) return null;
+  const { initialIndex, index } = source;
+  if (initialIndex === index) return null;
 
-  const from = String(event.operation.source.id) as ShelterColumnKey;
-  const fromIndex = keys.indexOf(from);
-  if (fromIndex < 0) return null;
+  const from = keys[initialIndex];
+  const to = keys[index];
+  if (from == null || to == null) return null;
 
-  const moved = move([...keys], event);
-  const toIndex = moved.indexOf(from);
-  if (toIndex < 0 || toIndex === fromIndex) return null;
-
-  return { from, to: keys[toIndex] };
+  return { from, to };
 }

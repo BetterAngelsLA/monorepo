@@ -2526,16 +2526,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@dnd-kit/helpers@npm:^0.5.4":
-  version: 0.5.4
-  resolution: "@dnd-kit/helpers@npm:0.5.4"
-  dependencies:
-    "@dnd-kit/abstract": "npm:^0.5.4"
-    tslib: "npm:^2.6.2"
-  checksum: 10/abe0c8693ee624a88abf90818df395b938007c5e03385ed098a60ef9472fb2f451e60250a9dae6da33c58dd4c452cf79a960eeec9d2570e364631bd0b47c41d7
-  languageName: node
-  linkType: hard
-
 "@dnd-kit/react@npm:^0.5.4":
   version: 0.5.4
   resolution: "@dnd-kit/react@npm:0.5.4"
@@ -6349,7 +6339,6 @@ __metadata:
     "@deck.gl/google-maps": "npm:9.4.0"
     "@deck.gl/layers": "npm:9.4.0"
     "@deck.gl/mesh-layers": "npm:9.4.0"
-    "@dnd-kit/helpers": "npm:^0.5.4"
     "@dnd-kit/react": "npm:^0.5.4"
     "@eslint-react/eslint-plugin": "npm:^5.18.0"
     "@eslint/eslintrc": "npm:^3.3.7"

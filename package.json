@@ -33,7 +33,6 @@
     "@deck.gl/google-maps": "9.4.0",
     "@deck.gl/layers": "9.4.0",
     "@deck.gl/mesh-layers": "9.4.0",
-    "@dnd-kit/helpers": "^0.5.4",
     "@dnd-kit/react": "^0.5.4",
     "@expo/metro": "~56.0.0",
     "@expo/metro-runtime": "~57.0.16",

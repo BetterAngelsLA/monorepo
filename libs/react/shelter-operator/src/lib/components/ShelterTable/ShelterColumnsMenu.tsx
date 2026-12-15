@@ -1,13 +1,19 @@
-import { DragDropProvider } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
 import { mergeCss } from '@monorepo/react/shared';
 import { Columns3, GripVertical } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type Ref } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Ref,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../base-ui/buttons';
 import { MenuPanel } from '../base-ui/dropdown/MenuPanel';
 import { usePortalPosition } from '../base-ui/dropdown/usePortalPosition';
-import { getColumnMove } from './columnMove';
+import { ColumnDragProvider } from './ColumnDragProvider';
 import type { ShelterColumn, ShelterColumnKey } from './shelterColumns';
 
 const FOCUSABLE_SELECTOR =
@@ -123,7 +129,14 @@ export function ShelterColumnsMenu(props: TProps) {
     props;
 
   const [isOpen, setIsOpen] = useState(false);
-  const sortableColumns = columns.filter((column) => !column.frozen);
+  const sortableColumns = useMemo(
+    () => columns.filter((column) => !column.frozen),
+    [columns],
+  );
+  const sortableKeys = useMemo(
+    () => sortableColumns.map((column) => column.key),
+    [sortableColumns],
+  );
   const anchorRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -146,15 +159,7 @@ export function ShelterColumnsMenu(props: TProps) {
   }
 
   return (
-    <DragDropProvider
-      onDragEnd={(event) => {
-        const move = getColumnMove(
-          sortableColumns.map((column) => column.key),
-          event,
-        );
-        if (move) onMove(move.from, move.to);
-      }}
-    >
+    <ColumnDragProvider keys={sortableKeys} onMove={onMove}>
       <div ref={anchorRef} className={mergeCss(['relative w-fit', className])}>
         <Button
           variant="primary"
@@ -233,6 +238,6 @@ export function ShelterColumnsMenu(props: TProps) {
             document.body,
           )}
       </div>
-    </DragDropProvider>
+    </ColumnDragProvider>
   );
 }

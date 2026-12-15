@@ -1,4 +1,3 @@
-import { DragDropProvider } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
 import { mergeCss } from '@monorepo/react/shared';
 import type { ReactNode } from 'react';
@@ -10,7 +9,7 @@ import {
   ColumnHeader,
   type ColumnHeaderProps,
 } from '../base-ui/table/header/ColumnHeader';
-import { getColumnMove } from './columnMove';
+import { ColumnDragProvider } from './ColumnDragProvider';
 import type { ShelterColumn, ShelterColumnKey } from './shelterColumns';
 
 type ShelterTableProps = {
@@ -135,12 +134,7 @@ export function ShelterTable(props: ShelterTableProps) {
     .reduce((total, column) => total + column.minWidth, 0);
 
   return (
-    <DragDropProvider
-      onDragEnd={(event) => {
-        const move = getColumnMove(sortableKeys, event);
-        if (move) onMoveColumn(move.from, move.to);
-      }}
-    >
+    <ColumnDragProvider keys={sortableKeys} onMove={onMoveColumn}>
       <div
         className={mergeCss([
           // Keep keyboard focus out from under the frozen header and column.
@@ -171,6 +165,6 @@ export function ShelterTable(props: ShelterTableProps) {
           rowClassName="group items-stretch px-0 py-0"
         />
       </div>
-    </DragDropProvider>
+    </ColumnDragProvider>
   );
 }
