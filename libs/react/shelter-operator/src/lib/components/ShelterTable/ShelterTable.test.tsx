@@ -298,6 +298,33 @@ describe('ShelterTable', () => {
     expect(headers().slice(0, 3)).toEqual(['Shelter', 'Status', 'ID']);
   });
 
+  it('shows the edge shadow until the last column is in view', () => {
+    // jsdom has no layout, so give the scroll area a size.
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(2000);
+    render(<Harness />);
+    const shadow = screen.getByTestId('scroll-edge-shadow');
+    const scroller = shadow.previousElementSibling as HTMLElement;
+
+    expect(shadow.className).toContain('opacity-100');
+
+    scroller.scrollLeft = 1200;
+    fireEvent.scroll(scroller);
+    expect(shadow.className).toContain('opacity-0');
+
+    scroller.scrollLeft = 600;
+    fireEvent.scroll(scroller);
+    expect(shadow.className).toContain('opacity-100');
+  });
+
+  it('has no edge shadow when every column fits', () => {
+    render(<Harness />);
+
+    expect(screen.getByTestId('scroll-edge-shadow').className).toContain(
+      'opacity-0',
+    );
+  });
+
   it('renders drag handles only for non-frozen visible columns', () => {
     render(<Harness />);
 
@@ -389,33 +416,6 @@ describe('ShelterTable', () => {
     expect(
       screen.queryByRole('button', { name: 'Copied ID 12345' }),
     ).toBeNull();
-  });
-
-  it('shows the edge shadow until the last column is in view', () => {
-    // jsdom has no layout, so give the scroll area a size.
-    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
-    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(2000);
-    render(<Harness />);
-    const shadow = screen.getByTestId('scroll-edge-shadow');
-    const scroller = shadow.previousElementSibling as HTMLElement;
-
-    expect(shadow.className).toContain('opacity-100');
-
-    scroller.scrollLeft = 1200;
-    fireEvent.scroll(scroller);
-    expect(shadow.className).toContain('opacity-0');
-
-    scroller.scrollLeft = 600;
-    fireEvent.scroll(scroller);
-    expect(shadow.className).toContain('opacity-100');
-  });
-
-  it('has no edge shadow when every column fits', () => {
-    render(<Harness />);
-
-    expect(screen.getByTestId('scroll-edge-shadow').className).toContain(
-      'opacity-0',
-    );
   });
 
   it('opens the shelter when the row is clicked', () => {
