@@ -1,0 +1,73 @@
+import { mergeCss } from '@monorepo/react/shared';
+import type { RefObject } from 'react';
+import { useLayoutEffect, useState } from 'react';
+
+type TProps = {
+  /** The sideways scrolling element. Render the shadow after it. */
+  scrollRef: RefObject<HTMLElement | null>;
+  className?: string;
+};
+
+/**
+ * Shadow on the right edge while more content is off-screen to the right.
+ *
+ * Keeps its own state so scrolling doesn't re-render the scrolled content.
+ */
+export function ScrollEdgeShadow(props: TProps) {
+  const { scrollRef, className } = props;
+
+  const [visible, setVisible] = useState(false);
+  // Classic (non-overlay) scrollbars take up room at the edges.
+  const [scrollbarWidth, setScrollbarWidth] = useState(0);
+  const [scrollbarHeight, setScrollbarHeight] = useState(0);
+
+  useLayoutEffect(() => {
+    const scrollEl = scrollRef.current;
+    if (!scrollEl) return;
+
+    const checkScroll = () => {
+      const { scrollLeft, scrollWidth, clientWidth, clientHeight } = scrollEl;
+      const { borderLeftWidth, borderTopWidth } = getComputedStyle(scrollEl);
+
+      setVisible(scrollLeft + clientWidth < scrollWidth - 1);
+      setScrollbarWidth(
+        scrollEl.offsetWidth - clientWidth - 2 * parseFloat(borderLeftWidth),
+      );
+      setScrollbarHeight(
+        scrollEl.offsetHeight - clientHeight - 2 * parseFloat(borderTopWidth),
+      );
+    };
+
+    checkScroll();
+    scrollEl.addEventListener('scroll', checkScroll, { passive: true });
+
+    // The content's width changes when columns are shown or hidden.
+    const observer = new ResizeObserver(checkScroll);
+    observer.observe(scrollEl);
+    if (scrollEl.firstElementChild) {
+      observer.observe(scrollEl.firstElementChild);
+    }
+
+    return () => {
+      scrollEl.removeEventListener('scroll', checkScroll);
+      observer.disconnect();
+    };
+  }, [scrollRef]);
+
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="scroll-edge-shadow"
+      className={mergeCss([
+        'pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-xl border border-transparent transition-opacity duration-200',
+        visible ? 'opacity-100' : 'opacity-0',
+        className,
+      ])}
+    >
+      <div
+        className="absolute top-0 w-2.5 shadow-[inset_-8px_0_10px_-8px_rgba(30,51,66,0.35)]"
+        style={{ right: scrollbarWidth, bottom: scrollbarHeight }}
+      />
+    </div>
+  );
+}

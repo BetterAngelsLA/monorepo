@@ -1,7 +1,7 @@
 import { useSortable } from '@dnd-kit/react/sortable';
 import { mergeCss } from '@monorepo/react/shared';
 import type { ReactNode } from 'react';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { isSortableColumn } from '../../atoms/shelterSortConfig';
 import type { Shelter } from '../../types/shelter';
 import { Table, type SortDirection, type TableColumn } from '../base-ui/table';
@@ -10,6 +10,7 @@ import {
   type ColumnHeaderProps,
 } from '../base-ui/table/header/ColumnHeader';
 import { ColumnDragProvider } from './ColumnDragProvider';
+import { ScrollEdgeShadow } from './ScrollEdgeShadow';
 import type { ShelterColumn, ShelterColumnKey } from './shelterColumns';
 
 type ShelterTableProps = {
@@ -116,6 +117,8 @@ export function ShelterTable(props: ShelterTableProps) {
     onSortChange,
   } = props;
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+
   const sortableKeys = useMemo(
     () =>
       columns.filter((column) => !column.frozen).map((column) => column.key),
@@ -137,36 +140,39 @@ export function ShelterTable(props: ShelterTableProps) {
 
   return (
     <ColumnDragProvider keys={sortableKeys} onMove={onMoveColumn}>
-      <div
-        className={mergeCss([
-          // Keep keyboard focus out from under the frozen header and column.
-          'scroll-pt-10 md:scroll-pl-72',
-          // Scrolls inside the window so the sideways scrollbar and the column
-          // headers stay in reach on a full page of rows.
-          '@container max-h-[max(20rem,calc(100dvh-17rem))] overflow-auto rounded-xl border border-neutral-90',
-          className,
-        ])}
-      >
-        <Table<Shelter>
-          columns={tableColumns}
-          rows={rows}
-          getRowKey={(shelter) => shelter.id}
-          onRowClick={onRowClick}
-          loading={loading}
-          busy={busy}
-          loadingState={<StickyState>{loadingState}</StickyState>}
-          emptyState={<StickyState>{emptyState}</StickyState>}
-          sortColumn={sortColumn}
-          sortDirection={sortDirection}
-          onSortChange={onSortChange}
-          tableStyle={{
-            minWidth: `calc(${FROZEN_WIDTH} + ${scrollingWidth}px)`,
-          }}
-          wrapperClassName="rounded-none"
-          headerClassName="sticky top-0 z-20 items-stretch border-b border-neutral-90 bg-white px-0 py-0 text-sm text-neutral-40"
-          labelClassName="whitespace-nowrap text-sm"
-          rowClassName="group items-stretch px-0 py-0"
-        />
+      <div className={mergeCss(['relative', className])}>
+        <div
+          ref={scrollRef}
+          className={mergeCss([
+            // Keep keyboard focus out from under the frozen header and column.
+            'scroll-pt-10 md:scroll-pl-72',
+            // Scrolls inside the window so the sideways scrollbar and the column
+            // headers stay in reach on a full page of rows.
+            '@container max-h-[max(20rem,calc(100dvh-17rem))] overflow-auto rounded-xl border border-neutral-90',
+          ])}
+        >
+          <Table<Shelter>
+            columns={tableColumns}
+            rows={rows}
+            getRowKey={(shelter) => shelter.id}
+            onRowClick={onRowClick}
+            loading={loading}
+            busy={busy}
+            loadingState={<StickyState>{loadingState}</StickyState>}
+            emptyState={<StickyState>{emptyState}</StickyState>}
+            sortColumn={sortColumn}
+            sortDirection={sortDirection}
+            onSortChange={onSortChange}
+            tableStyle={{
+              minWidth: `calc(${FROZEN_WIDTH} + ${scrollingWidth}px)`,
+            }}
+            wrapperClassName="rounded-none"
+            headerClassName="sticky top-0 z-20 items-stretch border-b border-neutral-90 bg-white px-0 py-0 text-sm text-neutral-40"
+            labelClassName="whitespace-nowrap text-sm"
+            rowClassName="group items-stretch px-0 py-0"
+          />
+        </div>
+        <ScrollEdgeShadow scrollRef={scrollRef} />
       </div>
     </ColumnDragProvider>
   );
