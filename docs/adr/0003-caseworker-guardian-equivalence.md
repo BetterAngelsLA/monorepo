@@ -31,8 +31,8 @@ per-record rows written at creation**, tied to the creating org's group:
 
 > **Update (2026-12-15).** Notes, tasks and referrals now authorize through the
 > grant model, note attachments ride the note gate, and django-guardian is no
-> longer installed.  Guardian's per-model and `Big*` object-permission tables
-> are dropped, along with its `anonymoususer` bookkeeping account.
+> longer installed.  The per-model guardian permission tables are dropped; the
+> two `Big*` tables remain as inert plain models for a follow-up cleanup.
 
 That is ADR 0001 §2.1 rule 4's forbidden shape — "grant rows written at
 record-creation time" — and the reason these cutovers are **not mechanical**

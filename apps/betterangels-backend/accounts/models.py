@@ -4,12 +4,14 @@ from zoneinfo import ZoneInfo
 import pghistory
 from django.contrib.auth.models import AbstractBaseUser, Group, Permission, PermissionsMixin
 from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GinIndex
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import F, Q
+from django.utils.translation import gettext_lazy as _
 from django_choices_field import TextChoicesField
 from organizations.models import Organization, OrganizationInvitation, OrganizationUser
 from strawberry_django.descriptors import model_property
@@ -94,6 +96,59 @@ class ExtendedOrganizationInvitation(OrganizationInvitation):
         parent_link=True,
         related_name="extended_invitation",
     )
+
+
+class LegacyObjectPermissionBase(models.Model):
+    """The generic-pointer columns django-guardian's abstract models defined.
+
+    Reproduced here so the package can be removed without changing the two
+    ``Big*`` tables: the fields, ``db_table`` and indexes are what the original
+    migrations created, so Django's autodetector sees no schema change.  The
+    tables are retired authority — nothing reads them and no code routes
+    per-record permissions through them any more.  They remain mapped only so
+    dropping them is an explicit, separate migration rather than an
+    autodetector surprise.
+    """
+
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+    object_pk = models.CharField(_("object ID"), max_length=255)
+    content_object = GenericForeignKey(fk_field="object_pk")
+
+    class Meta:
+        abstract = True
+        indexes = [models.Index(fields=["content_type", "object_pk"])]
+
+
+class BigGroupObjectPermission(LegacyObjectPermissionBase):
+    """Group-held object permission row (legacy guardian table)."""
+
+    id: models.BigAutoField = models.BigAutoField(editable=False, unique=True, primary_key=True)
+    group = models.ForeignKey(Group, on_delete=models.CASCADE)
+    permission = models.ForeignKey(Permission, on_delete=models.CASCADE)
+
+    class Meta:
+        abstract = False
+        unique_together = ["group", "permission", "object_pk"]
+        indexes = [
+            *LegacyObjectPermissionBase.Meta.indexes,
+            models.Index(fields=["content_type", "object_pk", "group"]),
+        ]
+
+
+class BigUserObjectPermission(LegacyObjectPermissionBase):
+    """User-held object permission row (legacy guardian table)."""
+
+    id: models.BigAutoField = models.BigAutoField(editable=False, unique=True, primary_key=True)
+    permission = models.ForeignKey(Permission, on_delete=models.CASCADE)
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE)
+
+    class Meta:
+        abstract = False
+        unique_together = ["user", "permission", "object_pk"]
+        indexes = [
+            *LegacyObjectPermissionBase.Meta.indexes,
+            models.Index(fields=["content_type", "object_pk", "user"]),
+        ]
 
 
 class PermissionGroupTemplate(models.Model):

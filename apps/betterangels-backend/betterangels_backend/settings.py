@@ -451,10 +451,11 @@ INVITATION_BACKEND = "accounts.backends.CustomInvitations"
 # via its base_url_setting field.
 SHELTER_WEB_BASE_URL = env("SHELTER_WEB_BASE_URL", default="http://localhost:4200")
 
-# django-guardian is gone (ADR 0001 §2.5).  Its per-model and ``Big*``
-# object-permission tables are dropped, and its bookkeeping ``anonymoususer``
-# account is removed by the accounts migration.  The grant model is the only
-# authority.
+# django-guardian is gone (ADR 0001 §2.5).  Its two generic-pointer tables survive
+# as plain models in ``accounts.models`` so no column changes, but nothing routes
+# per-record permissions any more: the grant model is the only authority.  The
+# ``GUARDIAN_*_OBJ_PERMS_MODEL`` routing and ``ANONYMOUS_USER_NAME`` went with the
+# package, and ``anonymoususer`` was only ever guardian's own bookkeeping row.
 
 # Google Maps
 GOOGLE_MAPS_API_KEY = env("GOOGLE_MAPS_API_KEY")
