@@ -119,22 +119,17 @@ deleted, not merged as separate PRs.
 
 - **Clients** — the profile + family surfaces cut over in **#2455** (RFC 0002:
   platform-shared read, SHARED write via `can_anywhere`; owner-tier parked).
-  **Client documents cut over** on `ClientDocument` (an `Attachment` proxy with
-  `org_via = ("upload_org",)`): SHARED read, uploader-org writes, no guardian
-  rows.  **Imports are not:** they keep their legacy gate until a role carries
-  the import-record permissions.
+  **Documents and imports are not:** the document surface still rides guardian object
+  rows and two upload mutations load the parent through `filter_for_user`, and imports
+  keep their legacy gate, until the CREATOR/UPLOADER tier lands.
 - **Referrals** — cut over (RFC 0003, own-org reach): the scoped `Caseworker` Role
   carries the bundle and the legacy template carries none, so the `PermissionGroup`
   arm is inert.
 - **Notes / tasks cutover** — RFC 0003 design (guardian-at-creation rows
-  were rule-4 violations; org-role writes org-scoped via `can_obj`, reads
-  SHARED).  Both and the note/service-request attachments no longer write
-  guardian rows.
-- **Guardian teardown** — django-guardian is out of the package and
-  `INSTALLED_APPS`; the per-model object-permission tables are dropped.  The two
-  `Big*` tables survive as inert plain models for the follow-up cleanup.
+  are rule-4 violations; org-role writes org-scoped via `can_obj`, shared/foreign rows
+  via the object arm).
 - **Phase-5 teardown** — delete the legacy `PermissionGroup` model and collapse the
-  global-tier helper to `user.has_perm`, once the import surfaces are migrated.
+  global-tier helper to `user.has_perm`, once every domain is migrated.
 - **Tier-3 FE surfacing** (§5.2) — `canChange`/`canDelete` per row where node-enabled.
 
 ## Reading order

@@ -40,7 +40,6 @@ export type TPersistedUploadItem = {
 export type TPersistedUploadSession = {
   id: string;
   clientProfileId: string;
-  organizationId: string;
   namespace: string;
   label?: string;
   items: TPersistedUploadItem[];
@@ -127,10 +126,8 @@ export async function loadResumableManifests(
   const fresh = sessions.filter(
     (session) => now - session.createdAt < MANIFEST_MAX_AGE_MS,
   );
-  const resumable = fresh.filter(
-    (session) =>
-      !!session.organizationId &&
-      session.items.some((item) => item.status !== 'done'),
+  const resumable = fresh.filter((session) =>
+    session.items.some((item) => item.status !== 'done'),
   );
 
   if (fresh.length !== sessions.length) {

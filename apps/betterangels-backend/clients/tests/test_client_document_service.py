@@ -4,15 +4,16 @@ from unittest.mock import MagicMock, patch
 from django.test import TestCase
 from model_bakery import baker
 
-from clients.models import ClientDocument
 from clients.services.client_document import (
     CLIENT_DOCUMENT_CONFIG,
     create_presigned_uploads,
     resolve_upload,
 )
+from common.models import Attachment
 from common.services.exceptions import InvalidUploadTokenError
 from common.services.file_upload import UploadConfirmation, UploadRequest
 from common.services.types import AuthorizedPresignedUpload, AuthorizedPresignedUploadBatch
+from notes.groups import CASEWORKER
 
 
 class ValidateContentTypeTest(TestCase):
@@ -92,15 +93,25 @@ class CreatePresignedUploadsTest(TestCase):
 
 
 class ResolveUploadTest(TestCase):
-    """Test that the client document resolve wrapper delegates to generic."""
+    """Test that the client document resolve wrapper delegates to generic
+    and assigns object-level permissions."""
 
     def setUp(self) -> None:
         self.user: Any = baker.make("accounts.User")
         self.client_profile: Any = baker.make("clients.ClientProfile")
-        self.upload_org_id = 7
+        self.permission_group = MagicMock()
+        self.permission_group = MagicMock()
 
+    @patch("clients.services.client_document.assign_object_permissions")
+    @patch("clients.services.client_document.resolve_permission_group")
     @patch("common.services.file_upload.create_attachment_records")
-    def test_delegates_to_generic_with_correct_params(self, mock_generic: MagicMock) -> None:
+    def test_delegates_to_generic_with_correct_params(
+        self,
+        mock_generic: MagicMock,
+        mock_perm_group: MagicMock,
+        mock_assign: MagicMock,
+    ) -> None:
+        mock_perm_group.return_value = self.permission_group
         attachment = MagicMock()
         mock_generic.return_value = [attachment]
 
@@ -118,7 +129,6 @@ class ResolveUploadTest(TestCase):
             user=self.user,
             client_profile=self.client_profile,
             documents=documents,
-            upload_org_id=self.upload_org_id,
         )
 
         mock_generic.assert_called_once_with(
@@ -126,12 +136,68 @@ class ResolveUploadTest(TestCase):
             content_object=self.client_profile,
             uploads=documents,
             config=CLIENT_DOCUMENT_CONFIG,
-            upload_org_id=self.upload_org_id,
-            attachment_model=ClientDocument,
+            upload_org_id=self.permission_group.organization_id,
+        )
+        mock_perm_group.assert_called_once_with(self.user, template=CASEWORKER)
+
+    @patch("clients.services.client_document.assign_object_permissions")
+    @patch("clients.services.client_document.resolve_permission_group")
+    @patch("common.services.file_upload.create_attachment_records")
+    def test_assigns_permissions_per_attachment(
+        self,
+        mock_generic: MagicMock,
+        mock_perm_group: MagicMock,
+        mock_assign: MagicMock,
+    ) -> None:
+        mock_perm_group.return_value = self.permission_group
+        att1 = MagicMock()
+        att2 = MagicMock()
+        mock_generic.return_value = [att1, att2]
+
+        result = resolve_upload(
+            user=self.user,
+            client_profile=self.client_profile,
+            documents=[
+                UploadConfirmation(
+                    presigned_key="media/attachments/a.pdf",
+                    upload_token="tok-1",
+                    filename="a.pdf",
+                    mime_type="application/pdf",
+                    namespace="OTHER_CLIENT_DOCUMENT",
+                ),
+                UploadConfirmation(
+                    presigned_key="media/attachments/b.pdf",
+                    upload_token="tok-2",
+                    filename="b.pdf",
+                    mime_type="application/pdf",
+                    namespace="OTHER_CLIENT_DOCUMENT",
+                ),
+            ],
         )
 
+        self.assertEqual(mock_assign.call_count, 2)
+        mock_assign.assert_any_call(
+            self.permission_group,
+            att1,
+            [Attachment.perms.DELETE, Attachment.perms.CHANGE],
+        )
+        mock_assign.assert_any_call(
+            self.permission_group,
+            att2,
+            [Attachment.perms.DELETE, Attachment.perms.CHANGE],
+        )
+        self.assertEqual(result, [att1, att2])
+
+    @patch("clients.services.client_document.assign_object_permissions")
+    @patch("clients.services.client_document.resolve_permission_group")
     @patch("common.services.file_upload.create_attachment_records")
-    def test_returns_attachments_from_generic(self, mock_generic: MagicMock) -> None:
+    def test_returns_attachments_from_generic(
+        self,
+        mock_generic: MagicMock,
+        mock_perm_group: MagicMock,
+        mock_assign: MagicMock,
+    ) -> None:
+        mock_perm_group.return_value = self.permission_group
         attachment = MagicMock()
         mock_generic.return_value = [attachment]
 
@@ -147,13 +213,20 @@ class ResolveUploadTest(TestCase):
                     namespace="OTHER_CLIENT_DOCUMENT",
                 )
             ],
-            upload_org_id=self.upload_org_id,
         )
 
         self.assertEqual(result, [attachment])
 
+    @patch("clients.services.client_document.assign_object_permissions")
+    @patch("clients.services.client_document.resolve_permission_group")
     @patch("common.services.file_upload.create_attachment_records")
-    def test_raises_on_generic_failure(self, mock_generic: MagicMock) -> None:
+    def test_raises_on_generic_failure(
+        self,
+        mock_generic: MagicMock,
+        mock_perm_group: MagicMock,
+        mock_assign: MagicMock,
+    ) -> None:
+        mock_perm_group.return_value = self.permission_group
         mock_generic.side_effect = InvalidUploadTokenError("Invalid or expired upload signature for 'doc.pdf'")
 
         with self.assertRaisesMessage(InvalidUploadTokenError, "Invalid or expired upload signature for 'doc.pdf'"):
@@ -169,5 +242,6 @@ class ResolveUploadTest(TestCase):
                         namespace="OTHER_CLIENT_DOCUMENT",
                     )
                 ],
-                upload_org_id=self.upload_org_id,
             )
+
+        mock_assign.assert_not_called()

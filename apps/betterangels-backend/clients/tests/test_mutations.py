@@ -37,8 +37,8 @@ from common.services.s3 import PresignedS3UploadBatchResult, PresignedS3UploadRe
 
 @override_settings(IMGPROXY_KEY="", IMGPROXY_SALT="")
 # The photo mutations authorize through the grant snapshot (`visible`/`can_obj`)
-# instead of the legacy prefilter, so these pins are two to three queries *higher*
-# than the pre-cutover expectations (measured, not inherited).
+# instead of the guardian `filter_for_user` prefilter, so these pins are two to
+# three queries *higher* than the pre-cutover expectations (measured, not inherited).
 class ClientProfileMutationTestCase(ClientProfileGraphQLBaseTestCase):
     def setUp(self) -> None:
         super().setUp()
@@ -916,8 +916,6 @@ class ClientDocumentMutationTestCase(ClientProfileGraphQLBaseTestCase):
         client_document_id = self.client_profile_1_document_1["id"]
         self.assertTrue(Attachment.objects.filter(id=client_document_id).exists())
 
-        # Two fewer than the pre-cutover pin: the per-model guardian tables
-        # (and the cascade checks they cost on delete) are gone.
         expected_query_count = 8
         with self.assertNumQueriesWithoutCache(expected_query_count):
             response = self._delete_client_document_fixture(client_document_id)
@@ -951,17 +949,6 @@ class ClientDocumentMutationTestCase(ClientProfileGraphQLBaseTestCase):
         document = Attachment.objects.get(id=document_id)
         self.assertEqual(document.original_filename, new_filename)
 
-    def test_update_client_document_without_original_filename_is_a_noop(self) -> None:
-        document_id = self.client_profile_1_document_1["id"]
-        before = Attachment.objects.get(id=document_id).original_filename
-
-        self._handle_user_login("org_1_case_manager_1")
-        response = self._update_client_document_fixture({"id": document_id})
-
-        self.assertIsNone(response.get("errors"))
-        self.assertEqual(response["data"]["updateClientDocument"]["originalFilename"], before)
-        self.assertEqual(Attachment.objects.get(id=document_id).original_filename, before)
-
     def test_generate_client_document_uploads(self) -> None:
         uploads = [
             {"refId": "ref-1", "filename": "doc1.pdf", "contentType": "application/pdf"},
@@ -990,11 +977,10 @@ class ClientDocumentMutationTestCase(ClientProfileGraphQLBaseTestCase):
             ),
             patch("common.services.file_upload.create_upload_token", side_effect=["token-1", "token-2"]),
         ):
-            expected_query_count = 6
+            expected_query_count = 5
             with self.assertNumQueriesWithoutCache(expected_query_count):
                 response = self._generate_client_document_uploads_fixture(
                     self.client_profile_1["id"],
-                    self.org_1.pk,
                     uploads,
                 )
 
@@ -1038,11 +1024,10 @@ class ClientDocumentMutationTestCase(ClientProfileGraphQLBaseTestCase):
                 side_effect=lambda key: key.removeprefix("media/"),
             ),
         ):
-            expected_query_count = 11
+            expected_query_count = 37
             with self.assertNumQueriesWithoutCache(expected_query_count):
                 response = self._resolve_client_document_uploads_fixture(
                     self.client_profile_1["id"],
-                    self.org_1.pk,
                     documents,
                 )
 
@@ -1076,11 +1061,10 @@ class ClientDocumentMutationTestCase(ClientProfileGraphQLBaseTestCase):
         ]
 
         with patch("common.services.file_upload.validate_upload_token", return_value=False):
-            expected_query_count = 6
+            expected_query_count = 9
             with self.assertNumQueriesWithoutCache(expected_query_count):
                 response = self._resolve_client_document_uploads_fixture(
                     self.client_profile_1["id"],
-                    self.org_1.pk,
                     documents,
                 )
 
@@ -1116,7 +1100,6 @@ class ClientDocumentMutationTestCase(ClientProfileGraphQLBaseTestCase):
         ):
             response = self._resolve_client_document_uploads_fixture(
                 self.client_profile_1["id"],
-                self.org_1.pk,
                 documents,
             )
 
@@ -1161,7 +1144,6 @@ class ClientDocumentMutationTestCase(ClientProfileGraphQLBaseTestCase):
         ):
             response = self._resolve_client_document_uploads_fixture(
                 self.client_profile_1["id"],
-                self.org_1.pk,
                 documents,
             )
 

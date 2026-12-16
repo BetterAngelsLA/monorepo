@@ -12,7 +12,6 @@ CASEWORKER permissions did.  These tests pin the cutover posture:
 """
 
 from typing import Any, Tuple
-from unittest.mock import patch
 
 from model_bakery import baker
 from organizations.models import Organization
@@ -20,8 +19,7 @@ from organizations.models import Organization
 from accounts.models import User
 from accounts.role_manager import OrgRoleManager
 from accounts.services import sync_roles
-from clients.enums import ClientDocumentNamespaceEnum
-from clients.models import ClientContact, ClientDocument, ClientProfile
+from clients.models import ClientContact, ClientProfile
 from clients.tests.utils import ClientProfileGraphQLBaseTestCase
 from common.tests.utils import make_legacy_only_holder, make_permission_group
 from notes.groups import CASEWORKER
@@ -96,55 +94,6 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
         deleted = self._delete_client_profile(profile_id)
         self.assertNotIn("messages", deleted["data"]["deleteClientProfile"])
         self.assertFalse(ClientProfile.objects.filter(pk=profile_id).exists())
-
-    def test_grant_only_caseworker_can_upload_and_edit_client_documents(self) -> None:
-        """A grant alone authorizes the upload and the later write at that org.
-
-        The payload names the upload org, so the caller does not need a legacy
-        group and the created document is owned by the org whose ADD grant
-        authorized the upload.
-        """
-        uploader = baker.make(User)
-        self.org_1.add_user(uploader)
-        self._grant(
-            uploader,
-            self.org_1,
-            "Client Document Uploader",
-            (ClientDocument.perms.ADD, ClientDocument.perms.CHANGE, ClientProfile.perms.CHANGE),
-        )
-        self.graphql_client.force_login(uploader)
-
-        with (
-            patch("common.services.file_upload.validate_upload_token", return_value=True),
-            patch("common.services.file_upload.s3_key_exists", return_value=True),
-            patch(
-                "common.services.file_upload.strip_storage_location",
-                side_effect=lambda key: key.removeprefix("media/"),
-            ),
-        ):
-            response = self._resolve_client_document_uploads_fixture(
-                self.client_profile_1["id"],
-                self.org_1.pk,
-                [
-                    {
-                        "presignedKey": "media/attachments/test.pdf",
-                        "uploadToken": "mock-token",
-                        "filename": "test.pdf",
-                        "contentType": "application/pdf",
-                        "namespace": ClientDocumentNamespaceEnum.OTHER_CLIENT_DOCUMENT.name,
-                    }
-                ],
-            )
-
-        self.assertIsNone(response.get("errors"))
-        documents = response["data"]["resolveClientDocumentUploads"]["documents"]
-        self.assertEqual(len(documents), 1)
-        document = ClientDocument.objects.get(pk=documents[0]["id"])
-        self.assertEqual(document.upload_org_id, self.org_1.pk)
-
-        updated = self._update_client_document_fixture({"id": documents[0]["id"], "originalFilename": "renamed.pdf"})
-        self.assertIsNone(updated.get("errors"))
-        self.assertEqual(updated["data"]["updateClientDocument"]["originalFilename"], "renamed.pdf")
 
     def test_legacy_only_holder_is_denied(self) -> None:
         """The pre-cutover state — membership + legacy row, no grant — is authority-less."""

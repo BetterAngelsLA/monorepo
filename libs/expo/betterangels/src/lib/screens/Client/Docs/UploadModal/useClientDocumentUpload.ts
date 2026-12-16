@@ -22,7 +22,6 @@ export function useClientDocumentUpload() {
 
   async function uploadDocuments({
     clientProfileId,
-    organizationId,
     documents,
     namespace,
     onProgress,
@@ -30,7 +29,6 @@ export function useClientDocumentUpload() {
     onPresigned,
   }: {
     clientProfileId: string;
-    organizationId: string;
     documents: ReactNativeFile[];
     namespace: ClientDocumentNamespaceEnum;
     onProgress?: (progress: TUploadProgress) => void;
@@ -61,7 +59,7 @@ export function useClientDocumentUpload() {
       generateUpload: async (inputs) => {
         const result = await createUploads({
           variables: {
-            data: { clientProfileId, organizationId, uploads: inputs },
+            data: { clientProfileId, uploads: inputs },
           },
         });
 
@@ -78,7 +76,6 @@ export function useClientDocumentUpload() {
           variables: {
             data: {
               clientProfileId,
-              organizationId,
               documents: saved.map((upload) => ({ ...upload, namespace })),
             },
           },
@@ -108,12 +105,10 @@ export function useClientDocumentUpload() {
    */
   async function resolveUploadedDocuments({
     clientProfileId,
-    organizationId,
     namespace,
     saved,
   }: {
     clientProfileId: string;
-    organizationId: string;
     namespace: ClientDocumentNamespaceEnum;
     saved: Array<{
       presignedKey: string;
@@ -130,7 +125,6 @@ export function useClientDocumentUpload() {
       variables: {
         data: {
           clientProfileId,
-          organizationId,
           documents: saved.map((upload) => ({ ...upload, namespace })),
         },
       },

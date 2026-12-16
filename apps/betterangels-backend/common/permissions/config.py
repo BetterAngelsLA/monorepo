@@ -92,11 +92,10 @@ class RoleDef:
 
 
 # Models that may carry object grants (ADR 0001 §2.5), keyed "app_label.model".
-# Empty: the object-grant arm is not wired (the client-document cutover used
-# upload-org reach on the ClientDocument proxy instead) — a grant to a
+# Empty until the object-grant arm is wired at the clients cutover: a grant to a
 # model outside this set is refused at write time (``Grant.clean``) and flagged at
 # deploy time (``permissions.E003``).  One source, so the two gates cannot drift
-# apart — a future object-grant consumer adds models here and both open together.
+# apart — the cutover adds models here and both open together.
 OBJECT_GRANT_WHITELIST: frozenset[str] = frozenset()
 
 

@@ -1,19 +1,18 @@
 # RFC 0002 — Per-model read/write tiers & the client domain (ADR 0001 §5.1 / §7.6)
 
-**Status:** Implemented (2026-09-10, amended 2026-10-27, 2026-12-15) — the client family
+**Status:** Implemented (2026-09-10, amended 2026-10-27) — the client family
 (`ClientProfile`, `ClientContact`, `ClientHouseholdMember`, `HmisProfile`,
 `SocialMediaProfile`) enforces through the grant checkers: SHARED read / SHARED
 write, the root list fields carry `HasPerm(..., fail_silently=True)` so a denial
 is an empty page, and single reads and mutations refuse; `clients` joined
-`LEGACY_INERT_APPS` and `CASEWORKER_ROLE` carries the bundle.  Client documents
-now carry the uploader-org write anchor on `ClientDocument` and no longer use
-guardian.  Was: Proposed —
+`LEGACY_INERT_APPS` and `CASEWORKER_ROLE` carries the bundle.  Was: Proposed —
 records the per-model
 tiering product rule (2026-09-02) and the client-domain write-tier decision;
 the architectural prerequisite (decoupling read scope from write scope,
-§ Precondition) was the work that gated the cutover.  Remaining: import
-surfaces and the shelter-operator read-surface narrow (dedupe search).
-**Date:** 2026-09-02 (amended 2026-09-02, 2026-10-27, 2026-12-15)
+§ Precondition) was the work that gated the cutover.  Remaining: client
+documents (CREATOR/UPLOADER tier), import surfaces, and the shelter-operator
+read-surface narrow (dedupe search).
+**Date:** 2026-09-02 (amended 2026-09-02, 2026-10-27)
 **Scope:** Resolves ADR 0001 §7.6 (the §5.1 client-writes design) and establishes the
 per-model read/write-tier vocabulary that the caseworker domains (RFC 0003) inherit.
 Gates the clients cutover (ADR §4 phase 4). Independent of the tier-3 FE surfacing
@@ -281,9 +280,7 @@ decided:
 The anchor is deliberately not an `org_via` hop: reads stay platform-shared, and
 authority is an org-scope check against the column (`can(user, perm, org=…)`), not
 an object grant. Object grants remain person-granular by E006 and are reserved for
-explicit sharing.  (Superseded 2026-12-15: the `ClientDocument` proxy now declares
-`org_via = ("upload_org",)` and its reads are gated separately, so the column does
-drive the write reach without changing the shared read rule.)
+explicit sharing.
 
 ## Amendment (2026-10-27) — nested gating and the document carve-out
 
@@ -307,30 +304,3 @@ worth recording explicitly:
   the document surface is the remaining legacy consumer and is listed in the
   gating test's exemptions. The CREATOR/UPLOADER cutover (uploader-org anchor,
   RFC 0002 decision 2) removes it.
-
-## Amendment (2026-12-15) — client documents cut over
-
-The document surface now follows the same grant model as the rest of the client
-domain:
-
-- **`ClientDocument` carries the reach.** It is still a proxy of `Attachment`
-  (same rows, same table), but is now `OrgScoped` with
-  `org_via = ("upload_org",)`.  `OrgScoped` resolves a direct FK to the
-  organization root to `<hop>_id`, so the anchor keeps its existing name and the
-  backfilled column (`common/0005`) is used as-is.
-- **Reads stay SHARED** with the explicit
-  `ClientDocument.perms.VIEW` + `can_anywhere` gate (the same shape as Notes and
-  Tasks); **writes fetch through the write-scoped filter** on `upload_org`, so
-  another org cannot rename or delete an uploader's document.  `Attachment`
-  itself stays reachless and parent-gated for note and shelter attachments.
-- **The upload path records the org named by the request and writes no object
-  permissions.**  Both client-document upload inputs carry `organizationId`;
-  the mutations require `ClientDocument.ADD` at that org and `resolve_upload`
-  writes it to `upload_org`, without consulting a legacy group.  Clients send
-  the active org.  Imports keep their legacy gates.  Historical rows the
-  conflict-skipping backfill left with a NULL `upload_org` remain readable but
-  are write-refused for non-global users; assigning them is a separate data
-  decision.
-- **Guardian is gone:** no document mutation reads `filter_for_user` or
-  `PermissionedQuerySet`, and the per-model permission tables are dropped.  The
-  two `Big*` tables survive as inert plain models until the separate cleanup.

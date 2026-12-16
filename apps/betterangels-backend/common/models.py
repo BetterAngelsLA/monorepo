@@ -9,8 +9,10 @@ from django.contrib.gis.db.models import GeometryField, PointField
 from django.contrib.gis.geos import Point
 from django.contrib.postgres.indexes import GistIndex
 from django.db import models
+from django.db.models import ForeignKey
 from django.db.models.functions import Cast, Lower
 from django_choices_field import TextChoicesField
+from guardian.models import GroupObjectPermissionBase, UserObjectPermissionBase
 from phonenumber_field.modelfields import PhoneNumberField
 
 from common.enums import AttachmentType
@@ -93,10 +95,7 @@ class OrgScoped(models.Model):
 
     * ``()``            — the model's own ``organization`` FK
     * ``("shelter",)``  — hop these relations (each single-valued); a row is in
-                      scope for every organization it reaches.  A hop that
-                      lands directly on the organization root (a differently
-                      named owner FK such as ``upload_org``) resolves to
-                      ``<hop>_id``.
+                      scope for every organization it reaches
     * ``None``          — platform-shared; deliberately unscoped
 
     Object-grant ancestors are derived from the same graph, so this one
@@ -155,14 +154,6 @@ class OrgScoped(models.Model):
             target = field.related_model
             if target is None:
                 raise TypeError(f"{cls.__name__}.org_via hop {hop!r} has no related model.")
-            if isinstance(target, type) and target._meta.label_lower == "organizations.organization":
-                # A direct FK to the org root is a scope hop in its own right:
-                # the row reaches one organization and the concrete column is
-                # `<hop>_id`.  Models that need a differently named owner FK
-                # (e.g. ``upload_org``) can anchor on it without adding an
-                # ``organization`` alias.
-                yield f"{hop}_id"
-                continue
             if not issubclass(target, OrgScoped):
                 raise TypeError(
                     f"{cls.__name__}.org_via hop {hop!r} targets {target.__name__}, which does not declare OrgScoped."
@@ -206,12 +197,12 @@ class Attachment(BaseModel):
     )
 
     # The write anchor for domains that read platform-shared but are owned by the
-    # uploader's org (client documents — RFC 0002 / ADR 0002, decision 2).  The
-    # ``ClientDocument`` proxy declares ``org_via = ("upload_org",)``, so writes
-    # are org-scoped while the proxy's reads stay SHARED.  Nullable because it is
-    # set per upload (``resolve_upload``) and rows predate it; the backfill in
+    # uploader's org (client documents — RFC 0002 / ADR 0002, decision 2).  It is
+    # deliberately *not* an ``org_via`` hop: reads stay shared, and authority is an
+    # org-scope check against this column.  Nullable because it is set per upload
+    # (``resolve_upload``) and rows predate it; the backfill in
     # ``common/0005_backfill_attachment_upload_org`` fills historical documents
-    # from the legacy permission rows that recorded the same fact.
+    # from the guardian group rows that recorded the same fact.
     upload_org = models.ForeignKey(
         "organizations.Organization",
         on_delete=models.SET_NULL,
@@ -501,3 +492,18 @@ class PhoneNumber(models.Model):
             ).update(is_primary=False)
 
         super().save(*args, **kwargs)
+
+
+# Permissions
+class AttachmentUserObjectPermission(UserObjectPermissionBase):
+    content_object: ForeignKey = models.ForeignKey(
+        Attachment,
+        on_delete=models.CASCADE,
+    )
+
+
+class AttachmentGroupObjectPermission(GroupObjectPermissionBase):
+    content_object: ForeignKey = models.ForeignKey(
+        Attachment,
+        on_delete=models.CASCADE,
+    )

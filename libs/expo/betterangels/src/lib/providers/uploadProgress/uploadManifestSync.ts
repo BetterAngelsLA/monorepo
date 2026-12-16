@@ -22,7 +22,6 @@ function isResumable(session: TUploadSession): boolean {
   return (
     !!session.namespace &&
     !!session.clientId &&
-    !!session.organizationId &&
     typeof session.createdAt === 'number' &&
     session.items.some((item) => item.uri)
   );
@@ -50,7 +49,6 @@ export async function syncManifests(
     await saveUploadManifest({
       id: session.id,
       clientProfileId: session.clientId as string,
-      organizationId: session.organizationId as string,
       namespace: session.namespace as string,
       label: session.label,
       createdAt: session.createdAt as number,

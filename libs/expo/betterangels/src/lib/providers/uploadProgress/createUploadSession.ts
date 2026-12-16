@@ -32,8 +32,6 @@ type TBeginOptions = {
    * progress bar can attribute background sessions to a client.
    */
   clientId?: string;
-  /** Organization the upload runs on behalf of; stored in the manifest. */
-  organizationId?: string;
   /** Caller-owned refIds, aligned with `names`, stable across retry runs. */
   refIds: string[];
   /** Document namespace; marks the session as resumable from a cold start. */
@@ -78,7 +76,6 @@ export function createUploadSession(
   startUploadSession(id, names, {
     label: options.label,
     clientId: options.clientId,
-    organizationId: options.organizationId,
     namespace: options.namespace,
     createdAt: options.createdAt,
     refIds,

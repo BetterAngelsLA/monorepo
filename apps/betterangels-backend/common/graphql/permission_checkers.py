@@ -2,15 +2,16 @@
 
 The clients cutover (ADR 0001 §5.1, RFC 0002) keeps its declarative fields —
 payload types, pagination args, and the permission directives all stay — and
-swaps only the predicate behind them: from legacy ``has_perm`` to the grant
-model.  Strawberry's permission extensions accept a ``perm_checker``
+swaps only the predicate behind them: from guardian/legacy ``has_perm`` to the
+grant model.  Strawberry's permission extensions accept a ``perm_checker``
 factory, called once per resolution with ``(info, user)``.
 
 **Why ``HasPerm`` (global target) and not ``HasRetvalPerm`` (retval target):**
 strawberry-django pre-filters the base queryset of every *retval-target*
-extension through ``filter_for_user`` (``permissions.py`` ``filter_with_perms``)
-before resolution — a second, hardcoded predicate no checker can replace, which
-silently empties results for grant-only users (and for superusers).  The client family is
+extension through guardian's ``filter_for_user`` (``permissions.py``
+``filter_with_perms``) before resolution — a second, hardcoded predicate no
+checker can replace, which silently empties results for grant-only users (and
+for superusers, since guardian excludes them by default).  The client family is
 SHARED-tier (RFC 0002): its authority is row-*invariant* — read ``VIEW``,
 write ``CHANGE``/``DELETE`` = "holds the permission anywhere" — so the check
 belongs before resolution, where ``HasPerm`` runs it with no queryset filter.

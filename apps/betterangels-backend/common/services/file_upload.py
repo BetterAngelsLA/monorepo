@@ -171,7 +171,6 @@ def create_attachment_records(
     uploads: Iterable[UploadConfirmation],
     config: AttachmentUploadConfig,
     upload_org_id: int | None = None,
-    attachment_model: type[Attachment] = Attachment,
 ) -> list[Attachment]:
     """Validate upload tokens, confirm S3 objects exist, and persist Attachment rows.
 
@@ -183,15 +182,8 @@ def create_attachment_records(
     Only domains whose write authority is anchored on that org (client documents)
     pass it; it stays ``None`` for the others.
 
-    ``attachment_model`` lets a domain create through a proxy of ``Attachment``
-    (client documents use ``ClientDocument``) while the rows still live in the
-    shared table.  The default is the concrete model, so note and shelter uploads
-    are unchanged.
-
-    Writes no object-level (guardian) permissions; none are read any more.
-    Domain authority is enforced at the owning mutation/service gate.  Domains
-    that need an ownership anchor pass it explicitly (e.g. ``upload_org_id`` for
-    client documents).
+    **Does NOT assign object-level permissions** — that is the caller's
+    responsibility.
     """
     items = validate_upload_batch(user=user, uploads=uploads, config=config)
 
@@ -200,7 +192,7 @@ def create_attachment_records(
 
     with transaction.atomic():
         for item in items:
-            attachment = attachment_model(
+            attachment = Attachment(
                 file=item.file_path,
                 mime_type=item.mime_type,
                 attachment_type=infer_attachment_type(item.mime_type),

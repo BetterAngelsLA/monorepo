@@ -49,11 +49,6 @@ class OrgPathsTestCase(TestCase):
 
         self.assertEqual(ClientProfile.org_paths(), ())
 
-    def test_a_hop_to_the_organization_root_resolves_to_the_owner_column(self) -> None:
-        from clients.models import ClientDocument
-
-        self.assertEqual(ClientDocument.org_paths(), ("upload_org_id",))
-
     def test_a_multi_valued_hop_raises(self) -> None:
         class MultiValued(OrgScoped):
             org_via = ("teams",)
