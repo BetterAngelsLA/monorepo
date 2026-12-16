@@ -26,23 +26,24 @@ export function ScrollEdgeShadow(props: TProps) {
     if (!scrollEl) return;
 
     const checkScroll = () => {
-      const { scrollLeft, scrollWidth, clientWidth, clientHeight } = scrollEl;
-      const { borderLeftWidth, borderTopWidth } = getComputedStyle(scrollEl);
-
+      const { scrollLeft, scrollWidth, clientWidth } = scrollEl;
       setVisible(scrollLeft + clientWidth < scrollWidth - 1);
-      setScrollbarWidth(
-        scrollEl.offsetWidth - clientWidth - 2 * parseFloat(borderLeftWidth),
-      );
-      setScrollbarHeight(
-        scrollEl.offsetHeight - clientHeight - 2 * parseFloat(borderTopWidth),
-      );
     };
 
-    checkScroll();
+    // Sizes only change on resize, so scrolling doesn't measure them.
+    const measure = () => {
+      const { offsetWidth, offsetHeight, clientWidth, clientHeight } = scrollEl;
+      // clientLeft and clientTop are the border widths, the same on each side.
+      setScrollbarWidth(offsetWidth - clientWidth - 2 * scrollEl.clientLeft);
+      setScrollbarHeight(offsetHeight - clientHeight - 2 * scrollEl.clientTop);
+      checkScroll();
+    };
+
+    measure();
     scrollEl.addEventListener('scroll', checkScroll, { passive: true });
 
     // The content's width changes when columns are shown or hidden.
-    const observer = new ResizeObserver(checkScroll);
+    const observer = new ResizeObserver(measure);
     observer.observe(scrollEl);
     if (scrollEl.firstElementChild) {
       observer.observe(scrollEl.firstElementChild);
