@@ -104,10 +104,10 @@ class LegacyObjectPermissionBase(models.Model):
     Reproduced here so the package can be removed without changing the two
     ``Big*`` tables: the fields, ``db_table`` and indexes are what the original
     migrations created, so Django's autodetector sees no schema change.  The
-    tables are retired authority — nothing routes per-record permissions through
-    them any more — and the client-merge bookkeeping is their only remaining
-    reader (it moves rows with plain ``filter()``/``update()`` and needs none of
-    guardian's behaviour).
+    tables are retired authority — nothing reads them and no code routes
+    per-record permissions through them any more.  They remain mapped only so
+    dropping them is an explicit, separate migration rather than an
+    autodetector surprise.
     """
 
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)

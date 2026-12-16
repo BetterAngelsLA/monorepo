@@ -1,11 +1,10 @@
 from django.contrib.auth.models import Group, Permission
-from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from organizations.models import Organization
 
-from accounts.models import BigGroupObjectPermission, PermissionGroup, PermissionGroupTemplate
+from accounts.models import PermissionGroup, PermissionGroupTemplate
 from accounts.seed import sync_group_permissions
 from accounts.services import reconcile_org_groups
 from common.tests.utils import make_permission_group
@@ -90,32 +89,6 @@ class PermissionGroupTestCase(TestCase):
         permission_group.delete()
 
         self.assertFalse(Group.objects.filter(id=group_id).exists())
-
-    def test_deleting_a_permission_group_also_deletes_its_object_permissions(self) -> None:
-        """Why the teardown matters at all.
-
-        Object-level grants are assigned to the group and cascade from it.  A group
-        that outlived its row would keep granting them, with nothing left to revoke
-        through — this is the property inheritance is here to guarantee.
-        """
-        permission_group = permission_group_recipe.make()
-        subject = PermissionGroupTemplate.objects.create(name="Object Of A Grant")
-        permission = Permission.objects.get(
-            content_type=ContentType.objects.get_for_model(subject),
-            codename="view_permissiongrouptemplate",
-        )
-        BigGroupObjectPermission.objects.create(
-            group=permission_group,
-            permission=permission,
-            content_type=ContentType.objects.get_for_model(subject),
-            object_pk=str(subject.pk),
-        )
-        self.assertTrue(BigGroupObjectPermission.objects.filter(group=permission_group).exists())
-        group_id = permission_group.pk
-
-        permission_group.delete()
-
-        self.assertFalse(BigGroupObjectPermission.objects.filter(group_id=group_id).exists())
 
     def test_deleting_organization_deletes_permission_groups_and_associated_groups(
         self,

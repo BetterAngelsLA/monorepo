@@ -213,7 +213,7 @@ Two consequences worth stating plainly:
 | `can_obj()`            | `common/permissions/selectors.py` (resolver guard)               | Row-level writes: `updateTask` / `deleteTask`                                                      | n/a — raises `PermissionDenied`        |
 | `org_or_deny()`        | `common/graphql/utils.py` (resolver guard)                       | Resolving the payload/filter org before `require_can`; denies a missing, unknown, or malformed id  | n/a — raises `PermissionDenied`        |
 | `HasPerm`              | `strawberry_django` (built-in)                                   | Create mutations and reads; `perm_checker=can_anywhere_checker` swaps legacy `has_perm` for the grant model | `True`; single-row reads pass `False`  |
-| `HasRetvalPerm`        | `strawberry_django` (built-in)                                   | Remaining object-level mutation fields                                                             | `True` (built-in default)              |
+| `HasRetvalPerm`        | `strawberry_django` (built-in)                                   | No current BetterAngels fields; guardian-era object gates are gone (ADR 0001)                      | `True` (built-in default)              |
 | `IsAuthenticated`      | `common/permissions/utils.py` (BetterAngels override)            | All mutations and authenticated reads                                                              | n/a — raises `UnauthenticatedGQLError` |
 
 ## 2. Error Path: `GraphQLError` (custom validation)

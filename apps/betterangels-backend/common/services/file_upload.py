@@ -188,8 +188,10 @@ def create_attachment_records(
     shared table.  The default is the concrete model, so note and shelter uploads
     are unchanged.
 
-    **Does NOT assign object-level permissions** — that is the caller's
-    responsibility.
+    Writes no object-level (guardian) permissions; none are read any more.
+    Domain authority is enforced at the owning mutation/service gate.  Domains
+    that need an ownership anchor pass it explicitly (e.g. ``upload_org_id`` for
+    client documents).
     """
     items = validate_upload_batch(user=user, uploads=uploads, config=config)
 
