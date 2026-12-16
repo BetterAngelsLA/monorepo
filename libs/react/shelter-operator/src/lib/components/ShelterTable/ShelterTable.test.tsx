@@ -318,6 +318,8 @@ describe('ShelterTable', () => {
   });
 
   it('has no edge shadow when every column fits', () => {
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(800);
     render(<Harness />);
 
     expect(screen.getByTestId('scroll-edge-shadow').className).toContain(
