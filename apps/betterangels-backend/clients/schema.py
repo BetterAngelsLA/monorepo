@@ -39,9 +39,10 @@ from common.graphql.types import (
     DeleteDjangoObjectInput,
     DeletedObjectType,
 )
+from common.graphql.utils import org_or_deny
 from common.models import PhoneNumber
 from common.permissions.selectors import visible
-from common.permissions.utils import IsAuthenticated, get_writable_or_deny
+from common.permissions.utils import IsAuthenticated, get_writable_or_deny, require_can
 from common.services.types import UploadConfirmation, UploadRequest
 
 from .enums import RelationshipTypeEnum
@@ -700,6 +701,8 @@ class Mutation:
     ) -> AuthorizedPresignedS3UploadsType:
         user = cast(User, get_current_user(info))
 
+        organization = org_or_deny(data.organization_id)
+        require_can(user, ClientDocument.perms.ADD, org=organization)
         get_writable_or_deny(
             ClientProfile.objects.all(),
             data.client_profile_id,
@@ -728,6 +731,8 @@ class Mutation:
     ) -> ClientDocumentUploadsType:
         user = cast(User, get_current_user(info))
 
+        organization = org_or_deny(data.organization_id)
+        require_can(user, ClientDocument.perms.ADD, org=organization)
         client_profile = get_writable_or_deny(
             ClientProfile.objects.all(),
             data.client_profile_id,
@@ -749,6 +754,7 @@ class Mutation:
             user=user,
             client_profile=client_profile,
             documents=documents,
+            upload_org_id=organization.pk,
         )
 
         return ClientDocumentUploadsType(documents=cast(list[ClientDocumentType], attachments))

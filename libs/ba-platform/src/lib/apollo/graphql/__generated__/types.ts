@@ -1070,6 +1070,7 @@ export enum GenderEnum {
 
 export type GenerateClientDocumentUploadsInput = {
   clientProfileId: Scalars['ID']['input'];
+  organizationId: Scalars['ID']['input'];
   uploads: Array<ClientDocumentUploadsInputItem>;
 };
 
@@ -3010,6 +3011,7 @@ export type ReservationTypeOffsetPaginated = {
 export type ResolveClientDocumentUploadsInput = {
   clientProfileId: Scalars['ID']['input'];
   documents: Array<ClientDocumentFromUploadsInput>;
+  organizationId: Scalars['ID']['input'];
 };
 
 export type ResolveClientDocumentUploadsPayload = ClientDocumentUploadsType | OperationInfo;

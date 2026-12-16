@@ -3,7 +3,6 @@ from typing import Iterable, cast
 from django.conf import settings
 
 from accounts.models import User
-from accounts.selectors import resolve_permission_group
 from clients.models import ClientDocument, ClientProfile
 from common.constants import DEFAULT_DOCUMENT_CONTENT_TYPES, DEFAULT_IMAGE_CONTENT_TYPES
 from common.services import file_upload
@@ -13,7 +12,6 @@ from common.services.file_upload import (
     UploadRequest,
 )
 from common.services.types import AuthorizedPresignedUploadBatch
-from notes.groups import CASEWORKER
 
 # TODO: upload_path="attachments" is too generic — it dates from before the
 # shared pipeline existed.  It should be "client_documents" for consistency
@@ -45,26 +43,15 @@ def resolve_upload(
     user: User,
     client_profile: ClientProfile,
     documents: Iterable[UploadConfirmation],
+    upload_org_id: int,
 ) -> list[ClientDocument]:
     """Validate tokens + S3 → create client-document rows for a client profile.
 
-    Records the uploader's org on ``upload_org`` — the write anchor the grant
-    predicate reads — and writes no per-record permission rows.  Reads stay
-    SHARED; update and delete are gated on the upload org by
+    The caller names the upload organization; ``upload_org`` is the write anchor
+    the grant predicate reads.  No per-record permission rows are written.
+    Reads stay SHARED; update and delete are gated on the upload org by
     ``ClientDocument.org_via``.
-
-    The org still comes from the legacy caseworker group until upload surfaces
-    name an organization explicitly.  That is the existing behaviour and keeps
-    uploads from older app builds working; the guardian rows it used to drive
-    are no longer written.  A grant-only caseworker has no legacy group to
-    resolve; they must still be allowed to upload, with a NULL ``upload_org``
-    until the payload can name the org explicitly.
     """
-    try:
-        upload_org_id = resolve_permission_group(user, template=CASEWORKER).organization_id
-    except PermissionError:
-        upload_org_id = None
-
     attached = file_upload.create_attachment_records(
         user=user,
         content_object=client_profile,

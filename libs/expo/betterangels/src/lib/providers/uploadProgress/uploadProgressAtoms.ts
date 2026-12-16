@@ -45,6 +45,7 @@ export function startUploadSession(
   const {
     label,
     clientId,
+    organizationId,
     refIds,
     files,
     cancellable,
@@ -70,6 +71,7 @@ export function startUploadSession(
       items,
       label,
       clientId,
+      organizationId,
       namespace,
       createdAt,
       cancellable,

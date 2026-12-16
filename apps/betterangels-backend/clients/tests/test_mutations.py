@@ -979,10 +979,11 @@ class ClientDocumentMutationTestCase(ClientProfileGraphQLBaseTestCase):
             ),
             patch("common.services.file_upload.create_upload_token", side_effect=["token-1", "token-2"]),
         ):
-            expected_query_count = 5
+            expected_query_count = 6
             with self.assertNumQueriesWithoutCache(expected_query_count):
                 response = self._generate_client_document_uploads_fixture(
                     self.client_profile_1["id"],
+                    self.org_1.pk,
                     uploads,
                 )
 
@@ -1030,6 +1031,7 @@ class ClientDocumentMutationTestCase(ClientProfileGraphQLBaseTestCase):
             with self.assertNumQueriesWithoutCache(expected_query_count):
                 response = self._resolve_client_document_uploads_fixture(
                     self.client_profile_1["id"],
+                    self.org_1.pk,
                     documents,
                 )
 
@@ -1067,6 +1069,7 @@ class ClientDocumentMutationTestCase(ClientProfileGraphQLBaseTestCase):
             with self.assertNumQueriesWithoutCache(expected_query_count):
                 response = self._resolve_client_document_uploads_fixture(
                     self.client_profile_1["id"],
+                    self.org_1.pk,
                     documents,
                 )
 
@@ -1102,6 +1105,7 @@ class ClientDocumentMutationTestCase(ClientProfileGraphQLBaseTestCase):
         ):
             response = self._resolve_client_document_uploads_fixture(
                 self.client_profile_1["id"],
+                self.org_1.pk,
                 documents,
             )
 
@@ -1146,6 +1150,7 @@ class ClientDocumentMutationTestCase(ClientProfileGraphQLBaseTestCase):
         ):
             response = self._resolve_client_document_uploads_fixture(
                 self.client_profile_1["id"],
+                self.org_1.pk,
                 documents,
             )
 

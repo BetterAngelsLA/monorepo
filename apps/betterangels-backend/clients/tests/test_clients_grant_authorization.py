@@ -97,12 +97,12 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
         self.assertNotIn("messages", deleted["data"]["deleteClientProfile"])
         self.assertFalse(ClientProfile.objects.filter(pk=profile_id).exists())
 
-    def test_grant_only_caseworker_can_resolve_client_document_uploads(self) -> None:
-        """A grant alone authorizes the upload; it must not need a legacy group.
+    def test_grant_only_caseworker_can_upload_and_edit_client_documents(self) -> None:
+        """A grant alone authorizes the upload and the later write at that org.
 
-        The legacy group is only consulted to seed ``upload_org``; a caller
-        without one still uploads, with a NULL anchor until the payload can
-        name the org explicitly.
+        The payload names the upload org, so the caller does not need a legacy
+        group and the created document is owned by the org whose ADD grant
+        authorized the upload.
         """
         uploader = baker.make(User)
         self.org_1.add_user(uploader)
@@ -110,7 +110,7 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
             uploader,
             self.org_1,
             "Client Document Uploader",
-            (ClientDocument.perms.ADD, ClientProfile.perms.CHANGE),
+            (ClientDocument.perms.ADD, ClientDocument.perms.CHANGE, ClientProfile.perms.CHANGE),
         )
         self.graphql_client.force_login(uploader)
 
@@ -124,6 +124,7 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
         ):
             response = self._resolve_client_document_uploads_fixture(
                 self.client_profile_1["id"],
+                self.org_1.pk,
                 [
                     {
                         "presignedKey": "media/attachments/test.pdf",
@@ -139,7 +140,11 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
         documents = response["data"]["resolveClientDocumentUploads"]["documents"]
         self.assertEqual(len(documents), 1)
         document = ClientDocument.objects.get(pk=documents[0]["id"])
-        self.assertIsNone(document.upload_org_id)
+        self.assertEqual(document.upload_org_id, self.org_1.pk)
+
+        updated = self._update_client_document_fixture({"id": documents[0]["id"], "originalFilename": "renamed.pdf"})
+        self.assertIsNone(updated.get("errors"))
+        self.assertEqual(updated["data"]["updateClientDocument"]["originalFilename"], "renamed.pdf")
 
     def test_legacy_only_holder_is_denied(self) -> None:
         """The pre-cutover state — membership + legacy row, no grant — is authority-less."""

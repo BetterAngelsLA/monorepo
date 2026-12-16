@@ -323,9 +323,11 @@ domain:
   Tasks); **writes fetch through the write-scoped filter** on `upload_org`, so
   another org cannot rename or delete an uploader's document.  `Attachment`
   itself stays reachless and parent-gated for note and shelter attachments.
-- **The upload path records the org and writes no object permissions.**  It
-  still resolves the org from the legacy caseworker group; naming the upload org
-  explicitly in the payload is a follow-up.  Imports keep their legacy gates.
+- **The upload path records the org named by the request and writes no object
+  permissions.**  Both client-document upload inputs carry `organizationId`;
+  the mutations require `ClientDocument.ADD` at that org and `resolve_upload`
+  writes it to `upload_org`, without consulting a legacy group.  Clients send
+  the active org.  Imports keep their legacy gates.
 - **Guardian is gone:** no document mutation reads `filter_for_user` or
   `PermissionedQuerySet`, and the per-model permission tables are dropped.  The
   two `Big*` tables survive as inert plain models until the separate cleanup.

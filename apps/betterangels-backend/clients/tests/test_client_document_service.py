@@ -13,7 +13,6 @@ from clients.services.client_document import (
 from common.services.exceptions import InvalidUploadTokenError
 from common.services.file_upload import UploadConfirmation, UploadRequest
 from common.services.types import AuthorizedPresignedUpload, AuthorizedPresignedUploadBatch
-from notes.groups import CASEWORKER
 
 
 class ValidateContentTypeTest(TestCase):
@@ -98,16 +97,10 @@ class ResolveUploadTest(TestCase):
     def setUp(self) -> None:
         self.user: Any = baker.make("accounts.User")
         self.client_profile: Any = baker.make("clients.ClientProfile")
-        self.permission_group = MagicMock()
+        self.upload_org_id = 7
 
-    @patch("clients.services.client_document.resolve_permission_group")
     @patch("common.services.file_upload.create_attachment_records")
-    def test_delegates_to_generic_with_correct_params(
-        self,
-        mock_generic: MagicMock,
-        mock_perm_group: MagicMock,
-    ) -> None:
-        mock_perm_group.return_value = self.permission_group
+    def test_delegates_to_generic_with_correct_params(self, mock_generic: MagicMock) -> None:
         attachment = MagicMock()
         mock_generic.return_value = [attachment]
 
@@ -125,6 +118,7 @@ class ResolveUploadTest(TestCase):
             user=self.user,
             client_profile=self.client_profile,
             documents=documents,
+            upload_org_id=self.upload_org_id,
         )
 
         mock_generic.assert_called_once_with(
@@ -132,19 +126,12 @@ class ResolveUploadTest(TestCase):
             content_object=self.client_profile,
             uploads=documents,
             config=CLIENT_DOCUMENT_CONFIG,
-            upload_org_id=self.permission_group.organization_id,
+            upload_org_id=self.upload_org_id,
             attachment_model=ClientDocument,
         )
-        mock_perm_group.assert_called_once_with(self.user, template=CASEWORKER)
 
-    @patch("clients.services.client_document.resolve_permission_group")
     @patch("common.services.file_upload.create_attachment_records")
-    def test_returns_attachments_from_generic(
-        self,
-        mock_generic: MagicMock,
-        mock_perm_group: MagicMock,
-    ) -> None:
-        mock_perm_group.return_value = self.permission_group
+    def test_returns_attachments_from_generic(self, mock_generic: MagicMock) -> None:
         attachment = MagicMock()
         mock_generic.return_value = [attachment]
 
@@ -160,18 +147,13 @@ class ResolveUploadTest(TestCase):
                     namespace="OTHER_CLIENT_DOCUMENT",
                 )
             ],
+            upload_org_id=self.upload_org_id,
         )
 
         self.assertEqual(result, [attachment])
 
-    @patch("clients.services.client_document.resolve_permission_group")
     @patch("common.services.file_upload.create_attachment_records")
-    def test_raises_on_generic_failure(
-        self,
-        mock_generic: MagicMock,
-        mock_perm_group: MagicMock,
-    ) -> None:
-        mock_perm_group.return_value = self.permission_group
+    def test_raises_on_generic_failure(self, mock_generic: MagicMock) -> None:
         mock_generic.side_effect = InvalidUploadTokenError("Invalid or expired upload signature for 'doc.pdf'")
 
         with self.assertRaisesMessage(InvalidUploadTokenError, "Invalid or expired upload signature for 'doc.pdf'"):
@@ -187,39 +169,5 @@ class ResolveUploadTest(TestCase):
                         namespace="OTHER_CLIENT_DOCUMENT",
                     )
                 ],
+                upload_org_id=self.upload_org_id,
             )
-
-    @patch("clients.services.client_document.resolve_permission_group", side_effect=PermissionError)
-    @patch("common.services.file_upload.create_attachment_records")
-    def test_grant_only_caller_without_legacy_group_uploads_without_upload_org(
-        self,
-        mock_generic: MagicMock,
-        mock_perm_group: MagicMock,
-    ) -> None:
-        attachment = MagicMock()
-        mock_generic.return_value = [attachment]
-        documents = [
-            UploadConfirmation(
-                presigned_key="media/attachments/abc.pdf",
-                upload_token="token-1",
-                filename="doc.pdf",
-                mime_type="application/pdf",
-                namespace="OTHER_CLIENT_DOCUMENT",
-            )
-        ]
-
-        result = resolve_upload(
-            user=self.user,
-            client_profile=self.client_profile,
-            documents=documents,
-        )
-
-        self.assertEqual(result, [attachment])
-        mock_generic.assert_called_once_with(
-            user=self.user,
-            content_object=self.client_profile,
-            uploads=documents,
-            config=CLIENT_DOCUMENT_CONFIG,
-            upload_org_id=None,
-            attachment_model=ClientDocument,
-        )

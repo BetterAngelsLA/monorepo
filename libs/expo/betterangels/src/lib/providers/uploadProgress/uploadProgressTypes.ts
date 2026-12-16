@@ -53,6 +53,11 @@ export type TUploadSession = {
    */
   clientId?: string;
   /**
+   * Organization the upload runs on behalf of. Client-document uploads use it
+   * as the row's write anchor and persist it so a resume uses the same org.
+   */
+  organizationId?: string;
+  /**
    * Document namespace. Its presence is also what marks a session as
    * resumable: only sessions carrying enough context to be re-run from a
    * cold start get persisted.
@@ -71,6 +76,7 @@ export type TUploadSession = {
 export type TStartUploadOptions = {
   label?: string;
   clientId?: string;
+  organizationId?: string;
   namespace?: string;
   createdAt?: number;
   cancellable?: boolean;

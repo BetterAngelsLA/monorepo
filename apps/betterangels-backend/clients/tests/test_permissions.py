@@ -447,16 +447,19 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
             )
 
     @parametrize(
-        "user_label, should_succeed",
+        "user_label, org_label, should_succeed",
         [
-            ("org_1_case_manager_1", True),  # Owner should succeed
-            ("org_1_case_manager_2", True),  # Other CM in owner's org should succeed
-            ("org_2_case_manager_1", True),  # CM in different org should succeed
-            ("non_case_manager_user", False),  # Non-CM user should not succeed
-            (None, False),  # Anonymous user should not succeed
+            ("org_1_case_manager_1", "org_1", True),  # Owner should succeed
+            ("org_1_case_manager_2", "org_1", True),  # Other CM in owner's org should succeed
+            ("org_2_case_manager_1", "org_2", True),  # CM in different org should succeed
+            ("non_case_manager_user", "org_1", False),  # Non-CM user should not succeed
+            (None, "org_1", False),  # Anonymous user should not succeed
         ],
     )
-    def test_generate_client_document_uploads_permission(self, user_label: Optional[str], should_succeed: bool) -> None:
+    def test_generate_client_document_uploads_permission(
+        self, user_label: Optional[str], org_label: str, should_succeed: bool
+    ) -> None:
+        organization = getattr(self, org_label)
         self._handle_user_login(user_label)
         with (
             patch(
@@ -476,6 +479,7 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
         ):
             response = self._generate_client_document_uploads_fixture(
                 self.client_profile_1["id"],
+                organization.pk,
                 [{"refId": "ref-1", "filename": "test.pdf", "contentType": "application/pdf"}],
             )
 
@@ -489,16 +493,19 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
                 self.assertIsNone(uploads)
 
     @parametrize(
-        "user_label, should_succeed",
+        "user_label, org_label, should_succeed",
         [
-            ("org_1_case_manager_1", True),  # Owner should succeed
-            ("org_1_case_manager_2", True),  # Other CM in owner's org should succeed
-            ("org_2_case_manager_1", True),  # CM in different org should succeed
-            ("non_case_manager_user", False),  # Non-CM user should not succeed
-            (None, False),  # Anonymous user should not succeed
+            ("org_1_case_manager_1", "org_1", True),  # Owner should succeed
+            ("org_1_case_manager_2", "org_1", True),  # Other CM in owner's org should succeed
+            ("org_2_case_manager_1", "org_2", True),  # CM in different org should succeed
+            ("non_case_manager_user", "org_1", False),  # Non-CM user should not succeed
+            (None, "org_1", False),  # Anonymous user should not succeed
         ],
     )
-    def test_resolve_client_document_uploads_permission(self, user_label: Optional[str], should_succeed: bool) -> None:
+    def test_resolve_client_document_uploads_permission(
+        self, user_label: Optional[str], org_label: str, should_succeed: bool
+    ) -> None:
+        organization = getattr(self, org_label)
         self._handle_user_login(user_label)
         with (
             patch("common.services.file_upload.validate_upload_token", return_value=True),
@@ -510,6 +517,7 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
         ):
             response = self._resolve_client_document_uploads_fixture(
                 self.client_profile_1["id"],
+                organization.pk,
                 [
                     {
                         "presignedKey": "media/attachments/test.pdf",
@@ -530,25 +538,64 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
             else:
                 self.assertIsNone(documents)
 
-    def test_resolve_anchor_matches_the_resolved_caseworker_org(self) -> None:
-        """The uploader's org is the write anchor, resolved the existing way.
+    def test_upload_mutations_require_authority_in_the_named_organization(self) -> None:
+        """Naming an org is not a request to act for it without its ADD grant."""
+        self._handle_user_login("org_2_case_manager_1")
+        with (
+            patch("common.services.file_upload.validate_upload_token", return_value=True),
+            patch("common.services.file_upload.s3_key_exists", return_value=True),
+            patch(
+                "common.services.file_upload.strip_storage_location",
+                side_effect=lambda key: key.removeprefix("media/"),
+            ),
+        ):
+            generated = self._generate_client_document_uploads_fixture(
+                self.client_profile_1["id"],
+                self.org_1.pk,
+                [{"refId": "ref-1", "filename": "test.pdf", "contentType": "application/pdf"}],
+            )
+            resolved = self._resolve_client_document_uploads_fixture(
+                self.client_profile_1["id"],
+                self.org_1.pk,
+                [
+                    {
+                        "presignedKey": "media/attachments/test.pdf",
+                        "uploadToken": "mock-token",
+                        "filename": "test.pdf",
+                        "contentType": "application/pdf",
+                        "namespace": ClientDocumentNamespaceEnum.OTHER_CLIENT_DOCUMENT.name,
+                    }
+                ],
+            )
 
-        Nothing in the request decides it — the service resolves the caseworker
-        group exactly as before and records that org, so a multi-org caller gets
-        whichever org the legacy resolution picks.  The guardian rows that used to
-        name it are gone; the grant predicate reads ``upload_org`` instead.
+        for response, field_name in (
+            (generated, "generateClientDocumentUploads"),
+            (resolved, "resolveClientDocumentUploads"),
+        ):
+            self.assertGraphQLOperationInfo(
+                response,
+                field_name,
+                PERMISSION_DENIED_MESSAGE,
+                kind="PERMISSION",
+                exact=True,
+            )
+
+    def test_resolve_records_the_named_organization(self) -> None:
+        """The payload names the upload org; it wins over any legacy group.
+
+        A caller in both orgs can resolve the legacy caseworker group at either
+        org, but the explicit organizationId is the write anchor.  The guardian
+        rows that used to name it are gone; the grant predicate reads
+        ``upload_org`` instead.
         """
         from django.contrib.contenttypes.models import ContentType
 
         from accounts.role_manager import OrgRoleManager
-        from accounts.selectors import resolve_permission_group
         from notes.groups import CASEWORKER
 
-        # A caller in both orgs, so the resolution actually has a choice to make.
+        # A caller in both orgs, so legacy group resolution would have a choice.
         self.org_1.add_user(self.org_2_case_manager_1)
         OrgRoleManager(self.org_1).add_roles(self.org_2_case_manager_1, CASEWORKER)
-
-        resolved_org_id = resolve_permission_group(self.org_2_case_manager_1, template=CASEWORKER).organization_id
 
         self._handle_user_login("org_2_case_manager_1")
         with (
@@ -561,6 +608,7 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
         ):
             response = self._resolve_client_document_uploads_fixture(
                 self.client_profile_1["id"],
+                self.org_2.pk,
                 [
                     {
                         "presignedKey": "media/attachments/test.pdf",
@@ -574,7 +622,7 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
 
         document_id = response["data"]["resolveClientDocumentUploads"]["documents"][0]["id"]
         document = Attachment.objects.get(id=document_id)
-        self.assertEqual(document.upload_org_id, resolved_org_id)
+        self.assertEqual(document.upload_org_id, self.org_2.pk)
         # sanity: the row really is a client document, not a note attachment
         self.assertEqual(document.content_type, ContentType.objects.get_for_model(ClientProfile))
 

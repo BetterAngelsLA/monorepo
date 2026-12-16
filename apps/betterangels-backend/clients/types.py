@@ -477,6 +477,7 @@ class ClientDocumentUploadsInputItem:
 @strawberry.input
 class GenerateClientDocumentUploadsInput:
     client_profile_id: ID
+    organization_id: ID
     uploads: list[ClientDocumentUploadsInputItem]
 
 
@@ -492,6 +493,7 @@ class ClientDocumentFromUploadsInput:
 @strawberry.input
 class ResolveClientDocumentUploadsInput:
     client_profile_id: ID
+    organization_id: ID
     documents: list[ClientDocumentFromUploadsInput]
 
 
