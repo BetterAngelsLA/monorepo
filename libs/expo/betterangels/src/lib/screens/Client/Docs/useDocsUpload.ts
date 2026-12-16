@@ -2,7 +2,7 @@ import { ReactNativeFile } from '@monorepo/expo/shared/clients';
 import { randomUUID } from 'expo-crypto';
 import { getDefaultStore } from 'jotai';
 import { ClientDocumentNamespaceEnum } from '../../../apollo';
-import { useSnackbar } from '../../../hooks';
+import { useActiveOrgId, useSnackbar } from '../../../hooks';
 import {
   completeUploadSession,
   createUploadSession,
@@ -32,6 +32,7 @@ import { useClientDocumentUpload } from './UploadModal/useClientDocumentUpload';
 export function useDocsUpload(clientProfileId?: string) {
   const { uploadDocuments } = useClientDocumentUpload();
   const { showSnackbar } = useSnackbar();
+  const activeOrgId = useActiveOrgId();
 
   const startSession = (
     files: ReactNativeFile[],
@@ -39,13 +40,16 @@ export function useDocsUpload(clientProfileId?: string) {
     title: string,
     /** Overrides the hook's client, for resumed sessions from a manifest. */
     forClientProfileId?: string,
+    /** Overrides the active org, for resumed sessions from a manifest. */
+    forOrganizationId?: string,
   ) => {
     const clientId = forClientProfileId ?? clientProfileId;
+    const organizationId = forOrganizationId ?? activeOrgId;
 
     // Register nothing until the session can actually run: a session begun
-    // without a client id would never complete, never fail, and never be
-    // cleaned up, pinning the global progress bar at "Uploading 0 of N".
-    if (!clientId) {
+    // without a client id or upload org would never complete, never fail, and
+    // never be cleaned up, pinning the global progress bar at "Uploading 0 of N".
+    if (!clientId || !organizationId) {
       return;
     }
 
@@ -70,6 +74,7 @@ export function useDocsUpload(clientProfileId?: string) {
       try {
         await uploadDocuments({
           clientProfileId: clientId,
+          organizationId,
           // Each file carries its own abort signal so per-file cancel works.
           documents: indexes.map((index) => ({
             ...files[index],
@@ -156,6 +161,7 @@ export function useDocsUpload(clientProfileId?: string) {
       {
         label: title,
         clientId,
+        organizationId,
         namespace,
         createdAt: Date.now(),
         refIds,

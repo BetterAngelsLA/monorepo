@@ -33,6 +33,7 @@ function manifest(
   return {
     id: 's1',
     clientProfileId: 'client-1',
+    organizationId: 'org-1',
     namespace: 'OTHER_DOC',
     label: 'Other',
     createdAt: NOW,
@@ -62,6 +63,12 @@ describe('uploadManifestStore', () => {
 
     expect(loaded).toHaveLength(1);
     expect(loaded[0].clientProfileId).toBe('client-1');
+  });
+
+  it('does not offer a manifest without an organization for resume', async () => {
+    await saveUploadManifest(manifest({ organizationId: '' }));
+
+    expect(await loadResumableManifests(NOW)).toHaveLength(0);
   });
 
   it('replaces rather than duplicating on re-save', async () => {

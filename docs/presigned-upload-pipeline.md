@@ -25,7 +25,8 @@ routing bytes through the Django backend. It uses a three-phase flow:
 │ Phase 3: Resolve                                                │
 │ Client sends upload token + S3 key to backend → backend         │
 │ validates token (HMAC, expiry, scope) → confirms S3 object      │
-│ exists → creates Attachment DB row → assigns permissions        │
+│ exists → creates Attachment DB row; the mutation's domain gate  │
+│ is the authority                                               │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -106,24 +107,21 @@ wasted on validation.
 
 ---
 
-## Permission Model
+## Permission model
 
-Two-level permission model for attachments:
+The generic pipeline does **not** write per-record permissions. Authority is
+domain-specific and grant-based (ADR 0001), enforced at the GraphQL mutation or
+at the parent gate:
 
-| Level      | Permission         | Source                                  | Scope                             |
-| ---------- | ------------------ | --------------------------------------- | --------------------------------- |
-| **Model**  | `VIEW`             | CASEWORKER template                     | All attachments in the org        |
-| **Object** | `CHANGE`, `DELETE` | Assigned per-attachment at resolve time | Only attachments the user created |
+- **Note attachments and shelter photos** ride their parent's gate and carry no
+  permissions of their own.
+- **Client documents** are `ClientDocument` proxy rows anchored on an explicit
+  `upload_org`. Reads are SHARED; rename/delete require
+  `ClientDocument.CHANGE` / `ClientDocument.DELETE` at that org.
+- A new domain should gate its generate/resolve mutations with its own
+  permission and fetch any parent row through the write-scoped filter.
 
-**Why not object-level VIEW?** The CASEWORKER template already grants
-`Attachment.perms.VIEW` at the model level. Any caseworker in the org can see
-all attachments. Only the uploading user (and their permission group) can
-modify or delete.
-
-**Org scoping:** Note attachments use `note.organization_id` when resolving the
-permission group, preventing cross-org access even for users in multiple orgs.
-Client documents have a TODO to adopt the same pattern once `ClientProfile` gets
-a direct organization FK.
+No guardian object-permission rows are written or read.
 
 ---
 
@@ -159,21 +157,23 @@ a direct organization FK.
 
    ```python
    def resolve_uploads(*, user, content_object, items):
-       permission_group = resolve_permission_group(user, ...)
-       attached = file_upload.create_attachment_records(
-           user=user, content_object=content_object,
-           uploads=items, config=MY_CONFIG,
+       return file_upload.create_attachment_records(
+           user=user,
+           content_object=content_object,
+           uploads=items,
+           config=MY_CONFIG,
        )
-       for att in attached:
-           assign_object_permissions(
-               permission_group.group, att,
-               [Attachment.perms.DELETE, Attachment.perms.CHANGE],
-           )
-       return attached
    ```
 
-5. **Add GraphQL mutations** — generate and resolve, using the standard
-   `HasPerm(Attachment.perms.ADD)` + `PermissionedQuerySet` pattern.
+   Domains that need an ownership anchor pass it explicitly; client documents
+   pass `upload_org_id` and `attachment_model=ClientDocument` after the mutation
+   resolves and authorizes the organization.
+
+5. **Add GraphQL mutations** — gate generate and resolve with the domain's own
+   permission (and the parent row's write permission where applicable), using
+   `HasPerm`, `require_can`, or `get_writable_or_deny`. Do not assign guardian
+   object permissions; that transport is gone.
 
 6. **Write tests** — the generic pipeline is already tested; domain tests only
-   need to verify correct delegation and permission assignment.
+   need to verify correct delegation and the domain's gate (creator/parent/org),
+   not object-permission assignment.

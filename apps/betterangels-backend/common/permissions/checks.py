@@ -257,9 +257,10 @@ def check_access_declarations(app_configs: Any, **kwargs: Any) -> list[Error]:
       the value must be an :class:`~common.models.AccessClass` — a bare string
       or the constant's name is refused, because nothing else type-checks a
       class attribute and a typo must not enforce nothing like what it claims;
-    * ``AccessClass.OBJECT`` stays reserved until the object arm turns on with
-      the clients cutover (ADR 0001 §2.5) — declaring it today would route
-      writes to a predicate nothing can satisfy;
+    * ``AccessClass.OBJECT`` stays reserved because the object arm is not wired
+      (the client-document cutover used upload-org reach instead; ADR 0001 §2.5
+      and ADR 0002) — declaring it today would route writes to a predicate
+      nothing can satisfy;
     """
     from django.apps import apps
 

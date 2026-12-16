@@ -1,7 +1,7 @@
 # RFC 0003 — Caseworker guardian-equivalence (notes, tasks, referrals)
 
-**Status:** Proposed — design for the §5 cutover PRs. **Referrals cut over
-2026-10-21** (own-org reach only; see the update below).
+**Status:** Implemented — notes and tasks cut over, and guardian is removed.
+Referrals cut over 2026-10-21 (own-org reach only; see the update below).
 **Date:** 2026-09-02
 **Scope:** Resolves the "Not mechanical — guardian-at-creation (§5)" rows of ADR
 0001 §4.1. Gates the notes / tasks / referrals cutovers to the grant model (ADR
@@ -28,6 +28,11 @@ per-record rows written at creation**, tied to the creating org's group:
 > (add/change/view/delete). Tasks and notes are the remaining §5 cases.
 > Referrals keep their pre-existing reach — their own `organization` — because
 > the `own_org_or` prerequisite in **Open items 3** is still undecided.
+
+> **Update (2026-12-15).** Notes, tasks and referrals now authorize through the
+> grant model, note attachments ride the note gate, and django-guardian is no
+> longer installed.  Guardian's per-model and `Big*` object-permission tables
+> are dropped, along with its `anonymoususer` bookkeeping account.
 
 That is ADR 0001 §2.1 rule 4's forbidden shape — "grant rows written at
 record-creation time" — and the reason these cutovers are **not mechanical**

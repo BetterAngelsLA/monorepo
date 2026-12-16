@@ -1070,6 +1070,7 @@ export enum GenderEnum {
 
 export type GenerateClientDocumentUploadsInput = {
   clientProfileId: Scalars['ID']['input'];
+  organizationId: Scalars['ID']['input'];
   uploads: Array<ClientDocumentUploadsInputItem>;
 };
 
@@ -3010,6 +3011,7 @@ export type ReservationTypeOffsetPaginated = {
 export type ResolveClientDocumentUploadsInput = {
   clientProfileId: Scalars['ID']['input'];
   documents: Array<ClientDocumentFromUploadsInput>;
+  organizationId: Scalars['ID']['input'];
 };
 
 export type ResolveClientDocumentUploadsPayload = ClientDocumentUploadsType | OperationInfo;
@@ -3679,6 +3681,7 @@ export type TeamType = {
   createdAt: Scalars['DateTime']['output'];
   id: Scalars['ID']['output'];
   isActive?: Maybe<Scalars['Boolean']['output']>;
+  isInUse: Scalars['Boolean']['output'];
   name: Scalars['String']['output'];
   /** @deprecated Always null. Team.name is the only identifier. */
   slug?: Maybe<Scalars['String']['output']>;

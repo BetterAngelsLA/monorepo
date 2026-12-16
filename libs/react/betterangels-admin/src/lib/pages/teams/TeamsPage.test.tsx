@@ -35,7 +35,15 @@ const TEAM = {
   id: 'team-1',
   name: 'Drop-in Center',
   isActive: true,
+  isInUse: false,
   createdAt: '2026-01-01T00:00:00+00:00',
+};
+
+const TEAM_IN_USE = {
+  ...TEAM,
+  id: 'team-2',
+  name: 'Held Team',
+  isInUse: true,
 };
 
 const DELETE_REFUSAL =
@@ -43,11 +51,14 @@ const DELETE_REFUSAL =
   'Deactivate it instead — an inactive team is hidden in the app but keeps its history.';
 
 /** Answers by operation name, and records the variables each was issued with. */
-function createClient() {
+function createClient(team: typeof TEAM = TEAM) {
   const variablesByOperation: Record<string, Record<string, unknown>> = {};
+  const operationCounts: Record<string, number> = {};
 
   const link = new ApolloLink((operation) => {
     variablesByOperation[operation.operationName] = operation.variables;
+    operationCounts[operation.operationName] =
+      (operationCounts[operation.operationName] ?? 0) + 1;
 
     const data =
       operation.operationName === 'DeleteTeam'
@@ -64,13 +75,21 @@ function createClient() {
               ],
             },
           }
-        : {
-            teams: {
-              __typename: 'TeamTypeOffsetPaginated',
-              totalCount: 1,
-              results: [TEAM],
-            },
-          };
+        : operation.operationName === 'UpdateTeam'
+          ? {
+              updateTeam: {
+                __typename: 'TeamType',
+                ...team,
+                isActive: false,
+              },
+            }
+          : {
+              teams: {
+                __typename: 'TeamTypeOffsetPaginated',
+                totalCount: 1,
+                results: [team],
+              },
+            };
 
     return new Observable((observer) => {
       observer.next({ data } as never);
@@ -80,12 +99,13 @@ function createClient() {
 
   return {
     variablesByOperation,
+    operationCounts,
     client: new ApolloClient({ link, cache: new InMemoryCache() }),
   };
 }
 
-function renderPage(org = ORG) {
-  const { client, variablesByOperation } = createClient();
+function renderPage(org = ORG, team = TEAM) {
+  const { client, variablesByOperation, operationCounts } = createClient(team);
 
   render(
     <ApolloProvider client={client}>
@@ -98,7 +118,7 @@ function renderPage(org = ORG) {
     </ApolloProvider>,
   );
 
-  return { variablesByOperation };
+  return { variablesByOperation, operationCounts };
 }
 
 describe('TeamsPage', () => {
@@ -151,6 +171,60 @@ describe('TeamsPage', () => {
     expect(
       screen.queryByRole('button', { name: `Actions for ${TEAM.name}` }),
     ).toBeNull();
+  });
+
+  it('offers Deactivate instead of Delete for a team that is in use', async () => {
+    const { variablesByOperation } = renderPage(ORG, TEAM_IN_USE);
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByText(TEAM_IN_USE.name).length,
+      ).toBeGreaterThan(0),
+    );
+
+    fireEvent.click(
+      screen.getAllByRole('button', {
+        name: `Actions for ${TEAM_IN_USE.name}`,
+      })[0],
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'Delete' }),
+    ).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Deactivate' })[0]);
+
+    await waitFor(() =>
+      expect(screen.getByText(/deactivated\. Its notes and tasks keep it\./)).toBeTruthy(),
+    );
+    expect(variablesByOperation['UpdateTeam']).toEqual({
+      data: { id: TEAM_IN_USE.id, isActive: false },
+    });
+  });
+
+  it('does not send two deactivate mutations on a rapid double click', async () => {
+    const { operationCounts } = renderPage(ORG, TEAM_IN_USE);
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByText(TEAM_IN_USE.name).length,
+      ).toBeGreaterThan(0),
+    );
+
+    fireEvent.click(
+      screen.getAllByRole('button', {
+        name: `Actions for ${TEAM_IN_USE.name}`,
+      })[0],
+    );
+    const deactivateButton = screen.getAllByRole('button', {
+      name: 'Deactivate',
+    })[0];
+    fireEvent.click(deactivateButton);
+    fireEvent.click(deactivateButton);
+
+    await waitFor(() =>
+      expect(screen.getByText(/deactivated\. Its notes and tasks keep it\./)).toBeTruthy(),
+    );
+    expect(operationCounts['UpdateTeam']).toBe(1);
   });
 
   it('shows the reason a delete was refused', async () => {

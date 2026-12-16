@@ -54,6 +54,7 @@ async function resume({
 }: {
   resolveUploadedDocuments: (args: {
     clientProfileId: string;
+    organizationId: string;
     namespace: ClientDocumentNamespaceEnum;
     saved: Array<{
       presignedKey: string;
@@ -67,6 +68,7 @@ async function resume({
     namespace: ClientDocumentNamespaceEnum,
     title: string,
     clientProfileId: string,
+    organizationId: string,
   ) => void;
 }) {
   const now = Date.now();
@@ -86,6 +88,7 @@ async function resumeOne(
   handlers: {
     resolveUploadedDocuments: (args: {
       clientProfileId: string;
+      organizationId: string;
       namespace: ClientDocumentNamespaceEnum;
       saved: Array<{
         presignedKey: string;
@@ -99,6 +102,7 @@ async function resumeOne(
       namespace: ClientDocumentNamespaceEnum,
       title: string,
       clientProfileId: string,
+      organizationId: string,
     ) => void;
   },
 ) {
@@ -123,6 +127,7 @@ async function resumeOne(
       {
         label: manifest.label,
         clientId: manifest.clientProfileId,
+        organizationId: manifest.organizationId,
         refIds: savable.map((item) => item.refId),
         files: savable.map((item) => ({ uri: item.uri, type: item.mimeType })),
       },
@@ -131,6 +136,7 @@ async function resumeOne(
     try {
       await resolveUploadedDocuments({
         clientProfileId: manifest.clientProfileId,
+        organizationId: manifest.organizationId,
         namespace,
         saved: savable.map((item) => ({
           presignedKey: item.presignedKey as string,
@@ -162,6 +168,7 @@ async function resumeOne(
       namespace,
       manifest.label ?? 'Documents',
       manifest.clientProfileId,
+      manifest.organizationId,
     );
   }
 
