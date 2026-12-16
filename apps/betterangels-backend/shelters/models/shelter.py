@@ -198,7 +198,10 @@ class Shelter(OrgScoped, BaseModel):
     )
 
     class Meta:
-        indexes = [models.Index(fields=["status", "is_private"])]
+        indexes = [
+            models.Index(fields=["status", "is_private"]),
+            models.Index(fields=["updated_at"], name="shelter_updated_at_idx"),
+        ]
 
     def __str__(self) -> str:
         return self.name

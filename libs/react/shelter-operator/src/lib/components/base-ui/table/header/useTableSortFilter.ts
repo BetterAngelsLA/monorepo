@@ -42,7 +42,7 @@ export function useTableSortFilter<TItem>({
   const handleSortToggle = useCallback(
     (columnKey: string) => {
       const column = columns.find((c) => c.key === columnKey);
-      if (!column?.sortValue) return;
+      if (!column || !(column.sortValue || column.sortable)) return;
 
       const currentCol = sortColumn;
       const currentDir = sortDirection;
