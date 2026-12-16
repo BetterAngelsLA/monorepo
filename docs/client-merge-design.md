@@ -4,6 +4,11 @@
 **Date:** 2026-06-29
 **Scope:** Django admin MVP with soft-delete undo. React admin later.
 
+> **Update (2026-12-16):** django-guardian has been removed. There are no
+> guardian permission rows to re-point; the merge service now discovers FK and
+> GFK relations from `ClientProfile._meta` via `clients/selectors/merge.py`.
+> The rest of this document records the original 2026-06-29 design.
+
 ---
 
 ## 1. Overview
@@ -22,7 +27,6 @@ Allow admins to merge 2+ duplicate `ClientProfile` records into one. The merge:
 - GraphQL merge mutations (admin-only MVP)
 - React admin merge UI (admin-only MVP)
 - File cleanup (profile_photo) — files are copied from the first source with a photo to a target without one; source photo files are NOT deleted
-- Guardian removal — orthogonal project, handled correctly by re-pointing GFK
 
 ---
 
@@ -72,10 +76,8 @@ class ClientProfile(AbstractClientProfile):
 | 9   | `Attachment` (common)                 | GFK → ClientProfile | CASCADE     | `update(object_id=target_id)` where content_type matches |
 | 10  | `PhoneNumber` (common)                | GFK → ClientProfile | CASCADE     | `update(object_id=target_id)` where content_type matches |
 | 11  | `ClientProfileImportRecord`           | FK → ClientProfile  | SET_NULL    | `update(client_profile_id=target_id)`                    |
-| 12  | `BigUserObjectPermission` (guardian)  | GFK → ClientProfile | CASCADE     | `update(object_pk=target_id)` where content_type matches |
-| 13  | `BigGroupObjectPermission` (guardian) | GFK → ClientProfile | CASCADE     | `update(object_pk=target_id)` where content_type matches |
 
-**Discovery method:** `FK` relations auto-discovered via `ClientProfile._meta.related_objects`. `GFK` relations are hardcoded (only 3: `Attachment`, `PhoneNumber`, guardian permissions) — new GFKs require adding to the list.
+**Discovery method:** `FK` relations auto-discovered via `ClientProfile._meta.related_objects`; `GFK` relations via the `GenericRelation` fields on `ClientProfile._meta.private_fields` (`clients/selectors/merge.py`). New GFKs are picked up automatically.
 
 ---
 
@@ -349,7 +351,7 @@ clients/tests/
 | Category       | Tests                                                                                                                                                                                           |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Preview**    | two clean sources, no changes when all null, source can't be target, already-merged rejection, counts per relation type                                                                         |
-| **Execute**    | basic merge (all relation types), scalar merge rules, GFK re-pointing, ReservationClient dedup, guardian permission re-pointing, snapshot storage, transaction atomicity, unique field clearing |
+| **Execute**    | basic merge (all relation types), scalar merge rules, GFK re-pointing, ReservationClient dedup, snapshot storage, transaction atomicity, unique field clearing |
 | **Undo**       | restore relations, restore scalars, clear merged_into, target-already-merged error, handles deleted objects gracefully                                                                          |
 | **Edge cases** | single source, empty list, email conflict, california_id conflict, nested merge prevention                                                                                                      |
 

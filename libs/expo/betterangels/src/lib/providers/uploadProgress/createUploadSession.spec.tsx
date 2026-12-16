@@ -99,12 +99,14 @@ describe('createUploadSession', () => {
     const resumable = createUploadSession(['a.pdf'], {
       refIds: ['ref-a'],
       clientId: 'client-1',
+      organizationId: 'org-1',
       namespace: 'OTHER_DOC',
       createdAt: 1_700_000_000_000,
     });
 
     expect(getUploadSession(resumable.id)).toMatchObject({
       clientId: 'client-1',
+      organizationId: 'org-1',
       namespace: 'OTHER_DOC',
       createdAt: 1_700_000_000_000,
     });

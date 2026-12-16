@@ -1,11 +1,11 @@
 from clients.models import (
     ClientContact,
+    ClientDocument,
     ClientHouseholdMember,
     ClientProfile,
     HmisProfile,
     SocialMediaProfile,
 )
-from common.models import Attachment
 from common.permissions.config import RoleDef, TemplateConfig
 from notes.models import Note, ServiceRequest
 from notes.permissions import PrivateDetailsPermissions
@@ -20,6 +20,19 @@ CLIENT_FAMILY_PERMS = [
     perm
     for model in (ClientProfile, ClientContact, ClientHouseholdMember, HmisProfile, SocialMediaProfile)
     for perm in (model.perms.ADD, model.perms.CHANGE, model.perms.DELETE, model.perms.VIEW)
+]
+
+# Client documents are the one Attachment-shaped model with its own reach (the
+# uploader's org), so their authority is declared on ``ClientDocument`` rather
+# than inherited from the shared ``Attachment`` table.
+CLIENT_DOCUMENT_PERMS = [
+    perm
+    for perm in (
+        ClientDocument.perms.ADD,
+        ClientDocument.perms.VIEW,
+        ClientDocument.perms.CHANGE,
+        ClientDocument.perms.DELETE,
+    )
 ]
 
 # The task bundle (RFC 0003 slice 1), shared by the legacy template and the
@@ -50,9 +63,10 @@ CASEWORKER = TemplateConfig(
         # Client models: full CRUD
         *CLIENT_FAMILY_PERMS,
         *TASK_PERMS,
-        # Attachment: ADD + VIEW
-        Attachment.perms.ADD,
-        Attachment.perms.VIEW,
+        # Client documents are upload-org-owned (their own upload_org anchor), so
+        # the scoped Role carries the full bundle.  Note and shelter attachments
+        # are parent-gated and need no Attachment permissions.
+        *CLIENT_DOCUMENT_PERMS,
         # Teams: VIEW only (role-backed below).
         Team.perms.VIEW,
     ],
@@ -68,10 +82,9 @@ CASEWORKER = TemplateConfig(
 # scaffolding the HMIS screens write through — tasks and service requests on an
 # HMIS note.
 #
-# No Attachment permissions. Files are Clarity's, so ``common.view_attachment``
-# would buy an HMIS user nothing while opening BetterAngels' own attachments:
-# it is the only gate on ``clientDocuments``, so holding it leaked client
-# documents.
+# No ClientDocument permissions. Files are Clarity's, so
+# ``clients.view_clientdocument`` would buy an HMIS member nothing while opening
+# BetterAngels' own client documents — it is the gate on ``clientDocuments``.
 #
 # Deliberately absent: NOTE_PERMS and CLIENT_FAMILY_PERMS.  Granting them is
 # what let an HMIS user call the BetterAngels notes and clients API, which
@@ -104,9 +117,7 @@ CASEWORKER_ROLE = RoleDef(
         # reads SHARED (the ``can_anywhere`` checker).
         *TASK_PERMS,
         # Note slice — RFC 0003 slice 2: org-scoped writes via ``can_obj``,
-        # reads SHARED.  Attachments ride the note gate (the upload mutations
-        # gate on Note CHANGE), so the scoped role carries no Attachment perms
-        # — E005 rejects them (Attachment declares no org scoping).
+        # reads SHARED.  Note attachments ride the note gate.
         *NOTE_PERMS,
         # ServiceRequest: deliberately absent from the scoped role — SR is not
         # org-scoped in this slice (its ``service`` hop cannot resolve until
@@ -115,6 +126,8 @@ CASEWORKER_ROLE = RoleDef(
         # note's org instead; the perms return with the service-catalog cutover.
         # Client family — the RFC 0002 cutover bundle.
         *CLIENT_FAMILY_PERMS,
+        # Client documents — reach is the uploading org, reads SHARED.
+        *CLIENT_DOCUMENT_PERMS,
         # Referrals ride the same scoped Role (RFC 0003 / #2574).
         Referral.perms.ADD,
         Referral.perms.CHANGE,
@@ -124,10 +137,11 @@ CASEWORKER_ROLE = RoleDef(
     is_invitable=CASEWORKER.is_invitable,
 )
 
-# The scoped counterpart of ``HMIS_MEMBER``.  Attachment and ServiceRequest are
-# absent for the same reason they are absent from ``CASEWORKER_ROLE``: E005
-# forbids a scoped Role carrying perms on a model that declares no org
-# scoping.  The template keeps them while the legacy arm is still written.
+# The scoped counterpart of ``HMIS_MEMBER``.  ServiceRequest is absent for the
+# same reason it is absent from ``CASEWORKER_ROLE``: E005 forbids a scoped Role
+# carrying perms on a model that declares no org scoping.  The template keeps
+# the ADD permission while the legacy arm is still written.  Client documents
+# are absent too — HMIS members are not caseworkers and must not read them.
 HMIS_MEMBER_ROLE = RoleDef(
     name=HMIS_MEMBER.name,
     permissions=[

@@ -26,10 +26,11 @@ from common.graphql.types import (
     PhoneNumberScalar,
     PhoneNumberType,
 )
-from common.models import Attachment, PhoneNumber
+from common.models import PhoneNumber
 
 from .models import (
     ClientContact,
+    ClientDocument,
     ClientHouseholdMember,
     ClientProfile,
     ClientProfileDataImport,
@@ -94,16 +95,16 @@ CLIENT_DOCUMENT_NAMESPACE_GROUPS = {
 }
 
 
-@strawberry_django.filter_type(Attachment)
+@strawberry_django.filter_type(ClientDocument)
 class ClientDocumentFilter:
     @strawberry_django.filter_field
     def document_groups(
         self,
-        queryset: QuerySet[Attachment],
+        queryset: QuerySet[ClientDocument],
         info: Info,
         value: Optional[List[ClientDocumentGroupEnum]],
         prefix: str,
-    ) -> Tuple[QuerySet[Attachment], Q]:
+    ) -> Tuple[QuerySet[ClientDocument], Q]:
         if not value:
             return queryset, Q()
 
@@ -112,7 +113,7 @@ class ClientDocumentFilter:
         return queryset.filter(namespace__in=namespaces), Q()
 
 
-@strawberry_django.type(Attachment, pagination=True, filters=ClientDocumentFilter)
+@strawberry_django.type(ClientDocument, pagination=True, filters=ClientDocumentFilter)
 class ClientDocumentType(AttachmentInterface):
     namespace: ClientDocumentNamespaceEnum
 
@@ -460,7 +461,7 @@ class ImportClientProfileInput:
 
 
 # Input for updating a client document
-@strawberry_django.input(Attachment)
+@strawberry_django.input(ClientDocument)
 class UpdateClientDocumentInput:
     id: ID
     original_filename: auto
@@ -476,6 +477,7 @@ class ClientDocumentUploadsInputItem:
 @strawberry.input
 class GenerateClientDocumentUploadsInput:
     client_profile_id: ID
+    organization_id: ID
     uploads: list[ClientDocumentUploadsInputItem]
 
 
@@ -491,6 +493,7 @@ class ClientDocumentFromUploadsInput:
 @strawberry.input
 class ResolveClientDocumentUploadsInput:
     client_profile_id: ID
+    organization_id: ID
     documents: list[ClientDocumentFromUploadsInput]
 
 
