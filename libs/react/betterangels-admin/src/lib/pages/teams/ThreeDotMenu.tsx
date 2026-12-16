@@ -29,7 +29,10 @@ export function ThreeDotMenu({
   const isOpen = openMenuRowId === team.id;
   const inUse = Boolean(team.isInUse);
   const canDeactivate = inUse && team.isActive !== false && canEdit;
-  const canDeleteNow = !inUse && canDelete;
+  // An in-use row normally offers Deactivate instead of Delete. A delete-only
+  // holder has no Deactivate path, so keep Delete reachable for them and let
+  // the server's delete refusal explain why it cannot proceed.
+  const canDeleteNow = canDelete && (!inUse || !canEdit);
 
   if (!canEdit && !canDeactivate && !canDeleteNow) return null;
 

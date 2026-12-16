@@ -30,6 +30,13 @@ const VIEW_ONLY_ORG = {
   permissions: [TeamPermissions.View],
 };
 
+/** A holder with no Change grant, so Deactivate is not an available fallback. */
+const DELETE_ONLY_ORG = {
+  id: 'org-1',
+  name: 'Test Org',
+  permissions: [TeamPermissions.View, TeamPermissions.Delete],
+};
+
 const TEAM = {
   __typename: 'TeamType',
   id: 'team-1',
@@ -225,6 +232,29 @@ describe('TeamsPage', () => {
       expect(screen.getByText(/deactivated\. Its notes and tasks keep it\./)).toBeTruthy(),
     );
     expect(operationCounts['UpdateTeam']).toBe(1);
+  });
+
+  it('keeps Delete reachable for a delete-only holder on an in-use team', async () => {
+    const { variablesByOperation } = renderPage(DELETE_ONLY_ORG, TEAM_IN_USE);
+
+    await waitFor(() =>
+      expect(screen.getAllByText(TEAM_IN_USE.name).length).toBeGreaterThan(0),
+    );
+
+    fireEvent.click(
+      screen.getAllByRole('button', {
+        name: `Actions for ${TEAM_IN_USE.name}`,
+      })[0],
+    );
+
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Deactivate' })).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+
+    await waitFor(() => expect(screen.getByText(DELETE_REFUSAL)).toBeTruthy());
+    expect(variablesByOperation['DeleteTeam']).toEqual({
+      data: { id: TEAM_IN_USE.id },
+    });
   });
 
   it('shows the reason a delete was refused', async () => {

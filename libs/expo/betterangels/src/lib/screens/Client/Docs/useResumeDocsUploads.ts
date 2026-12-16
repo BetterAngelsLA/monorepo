@@ -1,6 +1,7 @@
 import { ReactNativeFile } from '@monorepo/expo/shared/clients';
 import { useEffect, useRef } from 'react';
 import { ClientDocumentNamespaceEnum } from '../../../apollo';
+import { useActiveOrgId } from '../../../hooks';
 import {
   canReusePresign,
   completeUploadSession,
@@ -35,22 +36,33 @@ import { useDocsUpload } from './useDocsUpload';
 export function useResumeDocsUploads(enabled: boolean) {
   const { resolveUploadedDocuments } = useClientDocumentUpload();
   const { startSession } = useDocsUpload();
-  const hasRunRef = useRef(false);
+  const activeOrgId = useActiveOrgId();
+  const lastResumedOrgIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!enabled || hasRunRef.current) {
+    if (!enabled) {
+      lastResumedOrgIdRef.current = null;
       return;
     }
 
-    hasRunRef.current = true;
+    if (!activeOrgId || lastResumedOrgIdRef.current === activeOrgId) {
+      return;
+    }
 
-    void resume({ resolveUploadedDocuments, startSession });
-  }, [enabled, resolveUploadedDocuments, startSession]);
+    lastResumedOrgIdRef.current = activeOrgId;
+
+    void resume({
+      resolveUploadedDocuments,
+      startSession,
+      organizationId: activeOrgId,
+    });
+  }, [enabled, activeOrgId, resolveUploadedDocuments, startSession]);
 }
 
 async function resume({
   resolveUploadedDocuments,
   startSession,
+  organizationId,
 }: {
   resolveUploadedDocuments: (args: {
     clientProfileId: string;
@@ -70,11 +82,20 @@ async function resume({
     clientProfileId: string,
     organizationId: string,
   ) => void;
+  organizationId: string;
 }) {
   const now = Date.now();
   const manifests = await loadResumableManifests(now);
 
   for (const manifest of manifests) {
+    // A manifest belongs to the org it was started in. Never resume one while
+    // the user is working in another org: the caller may not hold the upload
+    // grant there, and the backend refusal would surface as a generic error.
+    // Leave the manifest in place so it can resume when that org is active.
+    if (manifest.organizationId !== organizationId) {
+      continue;
+    }
+
     await resumeOne(manifest, now, {
       resolveUploadedDocuments,
       startSession,
