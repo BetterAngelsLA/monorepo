@@ -8,7 +8,6 @@ Selectors (clients/selectors/merge.py) handle database reads per Hacksoft patter
 from __future__ import annotations
 
 import json
-import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, cast
@@ -31,8 +30,6 @@ from clients.selectors.merge import (
     get_scalar_fields,
     get_unique_fields,
 )
-
-logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # JSON Encoder
