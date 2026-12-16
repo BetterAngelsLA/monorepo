@@ -31,10 +31,12 @@ class TeamListTestCase(GraphQLBaseTestCase):
 
     def test_every_relation_that_refuses_a_delete_marks_the_team_in_use(self) -> None:
         """Derived from ``Team._meta``, so a model added later is covered without editing the selector."""
+        checked = 0
         for rel in Team._meta.related_objects:
             if getattr(rel, "on_delete", None) not in (PROTECT, RESTRICT):
                 continue
 
+            checked += 1
             related = rel.related_model
 
             with self.subTest(relation=related._meta.label):
@@ -49,6 +51,8 @@ class TeamListTestCase(GraphQLBaseTestCase):
                 annotated = team_get(pk=team.pk, organization=self.org_1)
 
                 self.assertTrue(getattr(annotated, "_is_in_use", False))
+
+        self.assertGreater(checked, 0, "no restricting relation was exercised")
 
 
 class TeamGetTestCase(GraphQLBaseTestCase):

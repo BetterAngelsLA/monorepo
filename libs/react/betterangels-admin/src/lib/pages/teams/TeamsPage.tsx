@@ -64,6 +64,10 @@ export function TeamsPage(props: IProps) {
   }>({ field: 'name', direction: Ordering.Asc });
   const [openMenuRowId, setOpenMenuRowId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  // Apollo's loading flag only disables the buttons after a render commits.
+  // Guard the async handlers synchronously so a rapid double click cannot send
+  // two mutations before that render.
+  const actionInFlight = useRef(false);
 
   useOutsideClick(
     menuRef,
@@ -131,7 +135,9 @@ export function TeamsPage(props: IProps) {
   };
 
   const handleDelete = async (team: TeamType) => {
+    if (actionInFlight.current || busy) return;
     if (!window.confirm('Are you sure you want to delete this team?')) return;
+    actionInFlight.current = true;
     try {
       const response = await deleteTeam({
         variables: { data: { id: team.id } },
@@ -157,11 +163,14 @@ export function TeamsPage(props: IProps) {
         content: 'Sorry, something went wrong. Please try again.',
       });
     } finally {
+      actionInFlight.current = false;
       setOpenMenuRowId(null);
     }
   };
 
   const handleDeactivate = async (team: TeamType) => {
+    if (actionInFlight.current || busy) return;
+    actionInFlight.current = true;
     try {
       const response = await updateTeam({
         variables: { data: { id: team.id, isActive: false } },
@@ -187,6 +196,7 @@ export function TeamsPage(props: IProps) {
         content: 'Sorry, something went wrong. Please try again.',
       });
     } finally {
+      actionInFlight.current = false;
       setOpenMenuRowId(null);
     }
   };
