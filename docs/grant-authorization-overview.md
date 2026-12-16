@@ -131,8 +131,8 @@ deleted, not merged as separate PRs.
   SHARED).  Both and the note/service-request attachments no longer write
   guardian rows.
 - **Guardian teardown** — django-guardian is out of the package and
-  `INSTALLED_APPS`; the per-model object-permission tables are dropped.  The two
-  `Big*` tables survive as inert plain models for the follow-up cleanup.
+  `INSTALLED_APPS`; the per-model and `Big*` object-permission tables are
+  dropped, along with its `anonymoususer` bookkeeping account.
 - **Phase-5 teardown** — delete the legacy `PermissionGroup` model and collapse the
   global-tier helper to `user.has_perm`, once the import surfaces are migrated.
 - **Tier-3 FE surfacing** (§5.2) — `canChange`/`canDelete` per row where node-enabled.
