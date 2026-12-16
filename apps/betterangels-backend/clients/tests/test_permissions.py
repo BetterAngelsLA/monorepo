@@ -231,6 +231,20 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
 
         return document_id
 
+    def _create_note_attachment(self) -> Attachment:
+        """A Note-owned attachment that shares the Attachment table."""
+        note = baker.make(Note, organization=self.org_1)
+        return Attachment.objects.create(
+            file=SimpleUploadedFile(name="note.txt", content=b"note attachment"),
+            attachment_type=AttachmentType.DOCUMENT,
+            mime_type="text/plain",
+            original_filename="note.txt",
+            content_type=ContentType.objects.get_for_model(Note),
+            object_id=note.pk,
+            uploaded_by=self.org_1_case_manager_1,
+            namespace=ClientDocumentNamespaceEnum.OTHER_CLIENT_DOCUMENT.name,
+        )
+
     @parametrize(
         "user_label",
         [
@@ -283,14 +297,7 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
 
     def test_delete_client_document_refuses_a_note_attachment(self) -> None:
         """Note attachments share the table but are not client documents."""
-        note = baker.make(Note, organization=self.org_1)
-        note_attachment = Attachment.objects.create(
-            file=SimpleUploadedFile(name="note.txt", content=b"note attachment"),
-            attachment_type=AttachmentType.DOCUMENT,
-            content_type=ContentType.objects.get_for_model(Note),
-            object_id=note.pk,
-            uploaded_by=self.org_1_case_manager_1,
-        )
+        note_attachment = self._create_note_attachment()
         self.assertFalse(ClientDocument.objects.filter(pk=note_attachment.pk).exists())
 
         self._handle_user_login("org_1_case_manager_1")
@@ -304,6 +311,36 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
             exact=True,
         )
         self.assertTrue(Attachment.objects.filter(id=note_attachment.pk).exists())
+
+    def test_update_client_document_refuses_a_note_attachment(self) -> None:
+        note_attachment = self._create_note_attachment()
+
+        self._handle_user_login("org_1_case_manager_1")
+        response = self._update_client_document_fixture(
+            {"id": str(note_attachment.pk), "originalFilename": "renamed.txt"}
+        )
+
+        self.assertGraphQLOperationInfo(
+            response,
+            "updateClientDocument",
+            PERMISSION_DENIED_MESSAGE,
+            kind="PERMISSION",
+            exact=True,
+        )
+        note_attachment.refresh_from_db()
+        self.assertEqual(note_attachment.original_filename, "note.txt")
+
+    def test_client_document_query_refuses_a_note_attachment(self) -> None:
+        note_attachment = self._create_note_attachment()
+
+        self._handle_user_login("org_1_case_manager_1")
+        response = self.execute_graphql(
+            "query ($id: ID!) { clientDocument(pk: $id) { id originalFilename } }",
+            {"id": str(note_attachment.pk)},
+        )
+
+        self.assertIsNotNone(response.get("errors"))
+        self.assertIsNone(response.get("data"))
 
     @parametrize(
         "user_label, should_succeed",
