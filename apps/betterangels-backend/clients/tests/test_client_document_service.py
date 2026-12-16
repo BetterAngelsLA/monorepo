@@ -188,3 +188,38 @@ class ResolveUploadTest(TestCase):
                     )
                 ],
             )
+
+    @patch("clients.services.client_document.resolve_permission_group", side_effect=PermissionError)
+    @patch("common.services.file_upload.create_attachment_records")
+    def test_grant_only_caller_without_legacy_group_uploads_without_upload_org(
+        self,
+        mock_generic: MagicMock,
+        mock_perm_group: MagicMock,
+    ) -> None:
+        attachment = MagicMock()
+        mock_generic.return_value = [attachment]
+        documents = [
+            UploadConfirmation(
+                presigned_key="media/attachments/abc.pdf",
+                upload_token="token-1",
+                filename="doc.pdf",
+                mime_type="application/pdf",
+                namespace="OTHER_CLIENT_DOCUMENT",
+            )
+        ]
+
+        result = resolve_upload(
+            user=self.user,
+            client_profile=self.client_profile,
+            documents=documents,
+        )
+
+        self.assertEqual(result, [attachment])
+        mock_generic.assert_called_once_with(
+            user=self.user,
+            content_object=self.client_profile,
+            uploads=documents,
+            config=CLIENT_DOCUMENT_CONFIG,
+            upload_org_id=None,
+            attachment_model=ClientDocument,
+        )

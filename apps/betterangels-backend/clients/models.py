@@ -318,6 +318,8 @@ class ClientProfile(OrgScoped, AbstractClientProfile):
 
 class ClientDocumentManager(models.Manager["ClientDocument"]):
     def get_queryset(self) -> QuerySet["ClientDocument"]:
+        # The ContentType lookup by label is the existing join; resolving the
+        # ContentType id via get_for_model() would add a query after cache clear.
         return super().get_queryset().filter(content_type__app_label="clients", content_type__model="clientprofile")
 
 

@@ -56,16 +56,21 @@ def resolve_upload(
     The org still comes from the legacy caseworker group until upload surfaces
     name an organization explicitly.  That is the existing behaviour and keeps
     uploads from older app builds working; the guardian rows it used to drive
-    are no longer written.
+    are no longer written.  A grant-only caseworker has no legacy group to
+    resolve; they must still be allowed to upload, with a NULL ``upload_org``
+    until the payload can name the org explicitly.
     """
-    permission_group = resolve_permission_group(user, template=CASEWORKER)
+    try:
+        upload_org_id = resolve_permission_group(user, template=CASEWORKER).organization_id
+    except PermissionError:
+        upload_org_id = None
 
     attached = file_upload.create_attachment_records(
         user=user,
         content_object=client_profile,
         uploads=documents,
         config=CLIENT_DOCUMENT_CONFIG,
-        upload_org_id=permission_group.organization_id,
+        upload_org_id=upload_org_id,
         attachment_model=ClientDocument,
     )
 
