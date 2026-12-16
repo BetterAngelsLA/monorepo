@@ -5,6 +5,7 @@ query AdminTeams($filters: TeamFilter, $pagination: OffsetPaginationInput) {
       name
       isActive
       createdAt
+      isInUse
     }
     totalCount
   }
