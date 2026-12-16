@@ -161,10 +161,12 @@ class PreviewMergeTests(MergeServiceTests):
 
         preview = merge_preview(source_ids=[a.pk], target_id=t.pk)
 
-        # Client documents via the GFK should appear.  The reverse relation
-        # targets the ClientDocument proxy, which carries the upload-org reach.
-        doc_models = {rc.model_label for rc in preview.related_changes if "clientdocument" in rc.model_label.lower()}
-        self.assertTrue(doc_models, "ClientDocument should appear in related changes")
+        # Client documents via the GFK should appear and carry the source's count.
+        # The reverse relation targets the ClientDocument proxy, which carries the
+        # upload-org reach; the fixture creates two documents for ``a``.
+        doc_changes = [rc for rc in preview.related_changes if "clientdocument" in rc.model_label.lower()]
+        self.assertEqual(len(doc_changes), 1)
+        self.assertEqual(doc_changes[0].will_move, 2)
 
     def test_preview_conflict_on_unique_fields(self) -> None:
         a = self._make_client(first_name="Alice", email="alice@test.com")
