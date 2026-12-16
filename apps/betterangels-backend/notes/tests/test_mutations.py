@@ -450,7 +450,9 @@ class NoteMutationTestCase(NoteGraphQLBaseTestCase):
         self.assertIn(service_request, getattr(note, expected_type).all())
 
     def test_delete_note_mutation(self) -> None:
-        expected_query_count = 16
+        # Two fewer than before: the dropped guardian tables no longer take a
+        # cascade check on delete.
+        expected_query_count = 14
         with self.assertNumQueriesWithoutCache(expected_query_count):
             response = self._delete_note_fixture(self.note["id"])
 
@@ -758,9 +760,10 @@ class NoteRevertMutationTestCase(NoteGraphQLBaseTestCase, TaskGraphQLUtilsMixin)
         # Revert to revert_before_timestamp state
         variables = {"id": note_id, "revertBeforeTimestamp": revert_before_timestamp}
 
-        # Two fewer than before: a task's HMIS note is a column now, so loading
-        # the reverted note's tasks no longer joins a note table.
-        expected_query_count = 38
+        # Four fewer than before: the dropped guardian tables no longer take
+        # cascade checks.  (The two-query HMIS note-column saving is already in
+        # the previous pin.)
+        expected_query_count = 34
         with self.assertNumQueriesWithoutCache(expected_query_count):
             reverted_note = self._revert_note_fixture(variables, self.service_note_fields)["data"]["revertNote"]
 
@@ -833,7 +836,9 @@ class NoteRevertMutationTestCase(NoteGraphQLBaseTestCase, TaskGraphQLUtilsMixin)
         # Revert to revert_before_timestamp state
         variables = {"id": note_id, "revertBeforeTimestamp": revert_before_timestamp}
 
-        expected_query_count = 40
+        # Four fewer than before: the dropped guardian tables no longer take
+        # cascade checks while the reverted service requests are removed.
+        expected_query_count = 36
         with self.assertNumQueriesWithoutCache(expected_query_count):
             reverted_note = self._revert_note_fixture(variables, self.service_note_fields)["data"]["revertNote"]
 

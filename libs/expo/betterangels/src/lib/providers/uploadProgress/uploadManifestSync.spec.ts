@@ -31,6 +31,7 @@ function startResumable(id: string) {
   startUploadSession(id, ['a.pdf', 'b.pdf'], {
     refIds: ['ref-a', 'ref-b'],
     clientId: 'client-1',
+    organizationId: 'org-1',
     namespace: 'OTHER_DOC',
     createdAt: NOW,
     files: [
@@ -65,6 +66,7 @@ describe('uploadManifestSync', () => {
     expect(saved).toMatchObject({
       id: 's1',
       clientProfileId: 'client-1',
+      organizationId: 'org-1',
       namespace: 'OTHER_DOC',
     });
     expect(saved.items.map((item) => item.uri)).toEqual([

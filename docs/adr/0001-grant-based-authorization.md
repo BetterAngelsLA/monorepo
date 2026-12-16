@@ -765,6 +765,13 @@ still needs at its cutover:
 | **HMIS** | `HmisProfile` → `ClientProfile` | `None` (platform-shared) | legacy `resolve_permission_group` | rides the clients cutover | rides clients |
 | **Reference data** (City, SPA, lookups, media) | global data, no org | n/a | legacy GSO `PermissionGroup` template (global tier) | stays on the global tier — never org-scoped | None — by design |
 
+> **Update (2026-12-15) — tasks, notes and client documents cut over; guardian removed.**
+> The rows above describe the state when the ADR was written.  Tasks and notes are
+> grant-only (RFC 0003), the client family is grant-only, client documents carry their
+> own `ClientDocument` proxy anchored on `upload_org`, and only the import surfaces
+> remain on the legacy permission check.  django-guardian is no longer installed and
+> its per-model object-permission tables are dropped.
+
 > **`org_via` cells are `()` for every org-owning domain.** A model with its own
 > `organization` FK declares `org_via = ()`; the `("organization",)` form hops
 > *through* a relation to a model that owns one and would raise `TypeError` at import

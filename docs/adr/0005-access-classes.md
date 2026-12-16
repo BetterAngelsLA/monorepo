@@ -65,22 +65,24 @@ class ClientProfile(OrgScoped, AbstractClientProfile):
 |---|---|
 | `None` | **Derive.** ORG if the model is org-anchored (`org_via` not `None`); otherwise fail closed — a platform-shared model acts only for the global tier, a reachless one for nobody. |
 | `AccessClass.SHARED` | Any holder of the permission **anywhere** may act (`can_anywhere`). |
-| `AccessClass.OBJECT` | Only a per-record object `Grant` (or the global tier) may act. **Reserved** — the object arm turns on with the client-document cutover (ADR 0001 §2.5); E007 refuses it until then. |
+| `AccessClass.OBJECT` | Only a per-record object `Grant` (or the global tier) may act. **Reserved** — the client-document cutover expressed its rule as an upload-org reach on the proxy rather than the object arm; E007 refuses it until a real per-record consumer lands. |
 
 ### Why the slot lives on `BaseModel`
 
 `OrgScoped` and `BaseModel` are siblings, not a hierarchy, and the model that
-needs an explicit class most is *not* org-scoped: `Attachment` / `ClientDocument`
-declares no reach, so before this slice `writable()` short-circuited it to
-`.none()` for everyone with no way to say otherwise. Declaring the slot on both
-bases makes it reachable from either side; a reachless model that declares
-`SHARED` is admitted by `can_anywhere`, and one that declares nothing still
-fails closed exactly as before.
+needs an explicit class most is *not* org-scoped: `Attachment` declares no reach,
+so before this slice `writable()` short-circuited it to `.none()` for everyone
+with no way to say otherwise. Declaring the slot on both bases makes it reachable
+from either side; a reachless model that declares `SHARED` is admitted by
+`can_anywhere`, and one that declares nothing still fails closed exactly as
+before. A proxy can add its own reach: `ClientDocument` is now `OrgScoped` over
+`upload_org`, while the `Attachment` rows it shares remain reachless.
 
-This is also why `AccessClass.OBJECT` cannot be the answer for attachments today: an
+This is also why `AccessClass.OBJECT` is not the answer for attachments today: an
 object grant names a record, and the reachlessness that makes the slot necessary
-is the same thing that makes the derived default useless there. Whatever the
-client-document cutover picks, it has to pick a class explicitly.
+is the same thing that makes the derived default useless there. The
+client-document cutover chose a reach on its proxy instead; explicit per-record
+sharing remains reserved.
 
 ## Deferred
 

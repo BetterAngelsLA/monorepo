@@ -13,7 +13,7 @@ from accounts.models import PermissionGroup, User
 from clients.models import ClientProfile
 from common.constants import DEFAULT_DOCUMENT_CONTENT_TYPES, DEFAULT_IMAGE_CONTENT_TYPES
 from common.models import Attachment, Location
-from common.permissions.utils import PERMISSION_DENIED_MESSAGE, assign_object_permissions, require_can
+from common.permissions.utils import PERMISSION_DENIED_MESSAGE, require_can
 from common.services import file_upload
 from common.services.file_upload import (
     AttachmentUploadConfig,
@@ -23,11 +23,6 @@ from common.services.file_upload import (
 from common.services.types import AuthorizedPresignedUploadBatch
 from notes.enums import ServiceRequestStatusEnum, ServiceRequestTypeEnum
 from notes.models import Note, OrganizationService, ServiceRequest
-from notes.permissions import (
-    NotePermissions,
-    PrivateDetailsPermissions,
-    ServiceRequestPermissions,
-)
 from tasks.models import Task
 from tasks.services import task_create, task_delete, task_update
 
@@ -239,8 +234,7 @@ def service_request_create(
     """Create one or more ServiceRequests.
 
     The org comes from *organization* (grant path) or the legacy
-    ``permission_group``; guardian rows are assigned only on the legacy path
-    (RFC 0003 slice 2).
+    ``permission_group``.
     """
     org = organization if organization is not None else cast("PermissionGroup", permission_group).organization
 
@@ -252,17 +246,6 @@ def service_request_create(
             client_profile=client_profile,
             created_by=user,
         )
-
-        if permission_group is not None:
-            assign_object_permissions(
-                permission_group,
-                sr,
-                [
-                    ServiceRequestPermissions.VIEW,
-                    ServiceRequestPermissions.CHANGE,
-                    ServiceRequestPermissions.DELETE,
-                ],
-            )
         created.append(sr)
 
     return created
@@ -358,17 +341,6 @@ def note_create(
     note.full_clean()
     note.save()
 
-    if permission_group is not None:
-        assign_object_permissions(
-            permission_group,
-            note,
-            [
-                NotePermissions.CHANGE,
-                NotePermissions.DELETE,
-                PrivateDetailsPermissions.VIEW,
-            ],
-        )
-
     if provided_services:
         note_service_request_create(
             user=user,
@@ -430,34 +402,16 @@ def resolve_note_file_uploads(
     user: User,
     note: Note,
     attachments: Iterable[UploadConfirmation],
-    permission_group: Optional[PermissionGroup] = None,
 ) -> list[Attachment]:
     """Validate tokens + S3 → create Attachment rows for a note (Phase 3).
 
-    ``permission_group`` is the legacy arm: when the caller holds the
-    ``CASEWORKER`` group, the guardian rows below are assigned for parity with
-    the pre-cutover path.  A grant-only holder has none — authority is the
-    caller's note gate (``get_writable_or_deny``), so the row is created without
-    guardians rather than refused.  Resolving the group here would raise for
-    that holder and abort the whole upload.
+    Authority is the caller's note gate (``get_writable_or_deny``); the
+    attachment rows carry no per-record permissions.  Nothing consults guardian
+    or the legacy caseworker group for them.
     """
-    with transaction.atomic():
-        attached = file_upload.create_attachment_records(
-            user=user,
-            content_object=note,
-            uploads=attachments,
-            config=NOTE_ATTACHMENT_CONFIG,
-        )
-
-        if permission_group is not None:
-            for att in attached:
-                assign_object_permissions(
-                    permission_group,
-                    att,
-                    [
-                        Attachment.perms.DELETE,
-                        Attachment.perms.CHANGE,
-                    ],
-                )
-
-    return attached
+    return file_upload.create_attachment_records(
+        user=user,
+        content_object=note,
+        uploads=attachments,
+        config=NOTE_ATTACHMENT_CONFIG,
+    )

@@ -1,4 +1,4 @@
-from typing import Any, Dict, cast
+from typing import Any, Dict, Optional, cast
 from unittest.mock import patch
 
 from dateutil.relativedelta import relativedelta
@@ -354,6 +354,7 @@ class ClientProfileGraphQLBaseTestCase(ClientsBaseTestCase):
         namespace: str,
         file_name: str = "test_file.txt",
         content_type: str = "text/plain",
+        organization_id: Optional[int] = None,
     ) -> Dict[str, Any]:
         """Create one client document through the presigned pipeline.
 
@@ -370,6 +371,7 @@ class ClientProfileGraphQLBaseTestCase(ClientsBaseTestCase):
         ):
             response = self._resolve_client_document_uploads_fixture(
                 client_profile_id,
+                organization_id if organization_id is not None else self.org_1.pk,
                 [
                     {
                         "presignedKey": f"media/attachments/{file_name}",
@@ -445,6 +447,7 @@ class ClientProfileGraphQLBaseTestCase(ClientsBaseTestCase):
     def _generate_client_document_uploads_fixture(
         self,
         client_profile_id: str,
+        organization_id: int,
         uploads: list[Dict[str, str]],
     ) -> Dict[str, Any]:
         return self.execute_graphql(
@@ -473,6 +476,7 @@ class ClientProfileGraphQLBaseTestCase(ClientsBaseTestCase):
             variables={
                 "data": {
                     "clientProfileId": client_profile_id,
+                    "organizationId": str(organization_id),
                     "uploads": uploads,
                 },
             },
@@ -481,6 +485,7 @@ class ClientProfileGraphQLBaseTestCase(ClientsBaseTestCase):
     def _resolve_client_document_uploads_fixture(
         self,
         client_profile_id: str,
+        organization_id: int,
         documents: list[Dict[str, Any]],
     ) -> Dict[str, Any]:
         return self.execute_graphql(
@@ -512,6 +517,7 @@ class ClientProfileGraphQLBaseTestCase(ClientsBaseTestCase):
             variables={
                 "data": {
                     "clientProfileId": client_profile_id,
+                    "organizationId": str(organization_id),
                     "documents": documents,
                 },
             },

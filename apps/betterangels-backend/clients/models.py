@@ -1,6 +1,6 @@
 import os
 import uuid
-from typing import Any, List, Optional, cast
+from typing import Any, ClassVar, List, Optional, cast
 
 import pghistory
 from dateutil.relativedelta import relativedelta
@@ -165,7 +165,7 @@ class AbstractClientProfile(BaseModel):
         ],
     )
     date_of_birth = models.DateField(blank=True, null=True)
-    documents = GenericRelation(Attachment)
+    documents = GenericRelation("ClientDocument")
     email = models.EmailField(unique=True, null=True, blank=True)
     eye_color = TextChoicesField(choices_enum=EyeColorEnum, blank=True, null=True)
     first_name = models.CharField(max_length=50, blank=True, null=True, db_index=True)
@@ -250,15 +250,15 @@ class ClientProfile(OrgScoped, AbstractClientProfile):
     veteran_status = TextChoicesField(choices_enum=VeteranStatusEnum, blank=True, null=True)
 
     @model_property
-    def doc_ready_documents(self: "ClientProfile") -> List[Attachment]:
+    def doc_ready_documents(self: "ClientProfile") -> List["ClientDocument"]:
         return self.documents.filter(namespace__in=DOC_READY_NAMESPACES) or []
 
     @model_property
-    def consent_form_documents(self: "ClientProfile") -> List[Attachment]:
+    def consent_form_documents(self: "ClientProfile") -> List["ClientDocument"]:
         return self.documents.filter(namespace__in=CONSENT_FORM_NAMESPACES) or []
 
     @model_property
-    def other_documents(self: "ClientProfile") -> List[Attachment]:
+    def other_documents(self: "ClientProfile") -> List["ClientDocument"]:
         return self.documents.filter(namespace=ClientDocumentNamespaceEnum.OTHER_CLIENT_DOCUMENT) or []
 
     @model_property
@@ -316,8 +316,28 @@ class ClientProfile(OrgScoped, AbstractClientProfile):
         ordering = ["first_name"]
 
 
-class ClientDocument(Attachment):
-    """This is here to allow for a separate admin interface for Client Documents"""
+class ClientDocumentManager(models.Manager["ClientDocument"]):
+    def get_queryset(self) -> QuerySet["ClientDocument"]:
+        # The ContentType lookup by label is the existing join; resolving the
+        # ContentType id via get_for_model() would add a query after cache clear.
+        return super().get_queryset().filter(content_type__app_label="clients", content_type__model="clientprofile")
+
+
+class ClientDocument(Attachment, OrgScoped):
+    """A client document: an Attachment whose write authority is the uploading org.
+
+    It shares the ``Attachment`` table but is its own model on purpose: note and
+    shelter attachments are parent-gated, while client documents are
+    upload-org-owned.  Declaring the reach here lets the grant predicate enforce
+    that difference instead of every caller remembering it.
+
+    Reads stay SHARED (RFC 0002) and are gated with ``ClientDocument.perms.VIEW``
+    plus the ``can_anywhere`` checker.  Writes derive ORG from ``upload_org``.
+    """
+
+    org_via = ("upload_org",)
+
+    objects: ClassVar[ClientDocumentManager] = ClientDocumentManager()
 
     class Meta:
         proxy = True
