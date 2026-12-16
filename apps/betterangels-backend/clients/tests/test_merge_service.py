@@ -17,6 +17,7 @@ from accounts.tests.baker_recipes import organization_recipe
 from clients.enums import HmisAgencyEnum
 from clients.models import ClientContact, ClientHouseholdMember, ClientProfile, HmisProfile, SocialMediaProfile
 from clients.services.merge import (
+    FieldChange,
     MergeValidationError,
     merge_execute,
     merge_preview,
@@ -175,6 +176,16 @@ class PreviewMergeTests(MergeServiceTests):
         preview = merge_preview(source_ids=[a.pk], target_id=t.pk)
 
         self.assertTrue(any("email" in c for c in preview.conflicts))
+
+    def test_field_change_differs_from_target(self) -> None:
+        def change(target: Any, sources: list[Any]) -> FieldChange:
+            return FieldChange(field_name="f", source_values=sources, target_value=target, resolution="target_wins")
+
+        self.assertFalse(change("A", ["A", "A"]).differs_from_target)
+        self.assertTrue(change("A", ["A", "B"]).differs_from_target)
+        self.assertFalse(change("A", [None]).differs_from_target)
+        self.assertTrue(change(None, ["B"]).differs_from_target)
+        self.assertFalse(change(None, [None, None]).differs_from_target)
 
 
 # ---------------------------------------------------------------------------

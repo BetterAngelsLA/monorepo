@@ -66,6 +66,10 @@ class FieldChange:
     target_value: Any
     resolution: str  # "target_wins" | "filled_from_source" | "conflict"
 
+    @property
+    def differs_from_target(self) -> bool:
+        return any(sv is not None and sv != self.target_value for sv in self.source_values)
+
 
 @dataclass
 class RelatedChange:
