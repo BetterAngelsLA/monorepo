@@ -332,5 +332,6 @@ domain:
   are write-refused for non-global users; assigning them is a separate data
   decision.
 - **Guardian is gone:** no document mutation reads `filter_for_user` or
-  `PermissionedQuerySet`, and the per-model permission tables are dropped.  The
-  two `Big*` tables survive as inert plain models until the separate cleanup.
+  `PermissionedQuerySet`, and both the per-model and `Big*` object-permission
+  tables are dropped.  Guardian's `anonymoususer` bookkeeping account is removed
+  too.
