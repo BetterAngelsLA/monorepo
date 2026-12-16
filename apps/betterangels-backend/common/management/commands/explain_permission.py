@@ -12,14 +12,15 @@ yet), and the legacy ``PermissionGroup`` arm with its live/inert domain posture.
 
 Exits 0 when the verdict is ALLOWED, 1 when DENIED — script-friendly.
 
-**Read the posture before trusting the exit code.**  For a domain that has not
-cut over to grants (today: notes, clients) enforcement still rides the legacy
-``PermissionGroup`` arm, and the verdict printed here is what the grant model
-*would* answer after cutover — so it can disagree with live enforcement in
-either direction.  Those runs are labelled ``legacy domain — NOT cut over yet``
-and carry an explanatory note; a caller that needs the live answer for such a
-domain must consult ``user.has_perm()`` as well.  See
-``common.permissions.explain`` and ``docs/adr/0001-grant-based-authorization.md``.
+**Read the posture before trusting the exit code.**  Where a permission is not
+cut over (the import carve-out, or any future legacy-only domain), enforcement
+still rides the legacy ``PermissionGroup`` arm, and the verdict printed here is
+what the grant model *would* answer after cutover — so it can disagree with live
+enforcement in either direction.  Those runs are labelled
+``legacy domain — NOT cut over yet`` and carry an explanatory note; a caller
+that needs the live answer for such a domain must consult ``user.has_perm()`` as
+well.  See ``common.permissions.explain`` and
+``docs/adr/0001-grant-based-authorization.md``.
 """
 
 from __future__ import annotations

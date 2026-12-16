@@ -7,7 +7,7 @@ from django.contrib.contenttypes.fields import GenericRel
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import ForeignKey, Prefetch, QuerySet
+from django.db.models import ForeignKey, Prefetch
 from graphql import GraphQLError
 from phonenumber_field.validators import validate_international_phonenumber
 from strawberry.scalars import JSON
@@ -16,13 +16,13 @@ from strawberry_django import mutations
 from strawberry_django.auth.utils import get_current_user
 from strawberry_django.mutations import resolvers
 from strawberry_django.pagination import OffsetPaginated
-from strawberry_django.permissions import HasPerm, HasRetvalPerm
-from strawberry_django.utils.query import filter_for_user
+from strawberry_django.permissions import HasPerm
 
 from accounts.models import User
 from clients.enums import ErrorCodeEnum
 from clients.models import (
     ClientContact,
+    ClientDocument,
     ClientHouseholdMember,
     ClientProfile,
     ClientProfileDataImport,
@@ -32,7 +32,6 @@ from clients.models import (
 )
 from clients.services import client_document, client_profile_photo
 from common.constants import CALIFORNIA_ID_REGEX, EMAIL_REGEX
-from common.graphql.extensions import PermissionedQuerySet
 from common.graphql.permission_checkers import can_anywhere_checker
 from common.graphql.types import (
     AuthorizedPresignedS3UploadsType,
@@ -40,10 +39,9 @@ from common.graphql.types import (
     DeleteDjangoObjectInput,
     DeletedObjectType,
 )
-from common.graphql.utils import get_object_or_permission_error
-from common.models import Attachment, PhoneNumber
+from common.models import PhoneNumber
 from common.permissions.selectors import visible
-from common.permissions.utils import IsAuthenticated
+from common.permissions.utils import IsAuthenticated, get_writable_or_deny
 from common.services.types import UploadConfirmation, UploadRequest
 
 from .enums import RelationshipTypeEnum
@@ -383,16 +381,15 @@ class Query:
 
     client_document: ClientDocumentType = strawberry_django.field(
         permission_classes=[IsAuthenticated],
-        extensions=[HasRetvalPerm(Attachment.perms.VIEW)],
+        extensions=[HasPerm(ClientDocument.perms.VIEW, perm_checker=can_anywhere_checker)],
     )
 
     @strawberry_django.offset_paginated(
-        permission_classes=[IsAuthenticated], extensions=[HasRetvalPerm(Attachment.perms.VIEW)]
+        permission_classes=[IsAuthenticated],
+        extensions=[HasPerm(perms=[ClientDocument.perms.VIEW], perm_checker=can_anywhere_checker, fail_silently=True)],
     )
     def client_documents(self, info: Info, client_id: str) -> OffsetPaginated[ClientDocumentType]:
-        content_type = ContentType.objects.get_for_model(ClientProfile)
-
-        documents = Attachment.objects.filter(content_type=content_type, object_id=client_id)
+        documents = ClientDocument.objects.filter(object_id=client_id)
 
         return cast(OffsetPaginated[ClientDocumentType], documents)
 
@@ -656,16 +653,15 @@ class Mutation:
         ],
     )
 
-    @strawberry_django.mutation(
-        permission_classes=[IsAuthenticated],
-        extensions=[
-            PermissionedQuerySet(model=Attachment, perms=[Attachment.perms.DELETE]),
-        ],
-    )
+    @strawberry_django.mutation(permission_classes=[IsAuthenticated])
     def delete_client_document(self, info: Info, data: DeleteDjangoObjectInput) -> ClientDocumentType:
-        qs: QuerySet[Attachment] = info.context.qs
-        client_document = get_object_or_permission_error(
-            qs, data.id, error_message="You do not have permission to delete this document."
+        user = cast(User, get_current_user(info))
+        client_document = get_writable_or_deny(
+            ClientDocument.objects.all(),
+            data.id,
+            user,
+            ClientDocument.perms.DELETE,
+            message="You do not have permission to delete this document.",
         )
 
         return cast(ClientDocumentType, resolvers.delete(info, client_document))
@@ -693,7 +689,10 @@ class Mutation:
 
             return cast(ClientProfileType, client_profile)
 
-    @strawberry_django.mutation(permission_classes=[IsAuthenticated], extensions=[HasPerm(Attachment.perms.ADD)])
+    @strawberry_django.mutation(
+        permission_classes=[IsAuthenticated],
+        extensions=[HasPerm(perms=[ClientDocument.perms.ADD], perm_checker=can_anywhere_checker)],
+    )
     def generate_client_document_uploads(
         self,
         info: Info,
@@ -701,11 +700,12 @@ class Mutation:
     ) -> AuthorizedPresignedS3UploadsType:
         user = cast(User, get_current_user(info))
 
-        _ = filter_for_user(
+        get_writable_or_deny(
             ClientProfile.objects.all(),
+            data.client_profile_id,
             user,
-            [ClientProfile.perms.CHANGE],
-        ).get(id=data.client_profile_id)
+            ClientProfile.perms.CHANGE,
+        )
 
         uploads = [
             UploadRequest(
@@ -719,17 +719,21 @@ class Mutation:
 
         return AuthorizedPresignedS3UploadsType.from_batch(presigned)
 
-    @strawberry_django.mutation(permission_classes=[IsAuthenticated], extensions=[HasPerm(Attachment.perms.ADD)])
+    @strawberry_django.mutation(
+        permission_classes=[IsAuthenticated],
+        extensions=[HasPerm(perms=[ClientDocument.perms.ADD], perm_checker=can_anywhere_checker)],
+    )
     def resolve_client_document_uploads(
         self, info: Info, data: ResolveClientDocumentUploadsInput
     ) -> ClientDocumentUploadsType:
         user = cast(User, get_current_user(info))
 
-        client_profile = filter_for_user(
+        client_profile = get_writable_or_deny(
             ClientProfile.objects.all(),
+            data.client_profile_id,
             user,
-            [ClientProfile.perms.CHANGE],
-        ).get(id=data.client_profile_id)
+            ClientProfile.perms.CHANGE,
+        )
 
         documents = [
             UploadConfirmation(
@@ -868,8 +872,19 @@ class Mutation:
             )
         return cast(ClientProfileImportRecordType, record)
 
-    update_client_document: ClientDocumentType = mutations.update(
-        UpdateClientDocumentInput,
-        permission_classes=[IsAuthenticated],
-        extensions=[HasRetvalPerm(perms=Attachment.perms.CHANGE)],
-    )
+    @strawberry_django.mutation(permission_classes=[IsAuthenticated])
+    def update_client_document(self, info: Info, data: UpdateClientDocumentInput) -> ClientDocumentType:
+        user = cast(User, get_current_user(info))
+        client_document = get_writable_or_deny(
+            ClientDocument.objects.all(),
+            data.id,
+            user,
+            ClientDocument.perms.CHANGE,
+        )
+
+        if data.original_filename is not None:
+            client_document.original_filename = data.original_filename
+            client_document.full_clean()
+            client_document.save(update_fields=["original_filename", "updated_at"])
+
+        return cast(ClientDocumentType, client_document)

@@ -403,18 +403,15 @@ def _dedup_reservation_clients(sources: list[ClientProfile], target: ClientProfi
 
 @lru_cache(maxsize=1)
 def _get_guardian_perm_models() -> list[type[models.Model]]:
-    """Return guardian permission models, or empty list if guardian not installed."""
-    from django.conf import settings
+    """Always empty now: django-guardian is gone (ADR 0001 §2.5).
 
-    if "guardian" not in settings.INSTALLED_APPS:
-        return []
-    try:
-        from accounts.models import BigGroupObjectPermission, BigUserObjectPermission
-
-        return [BigUserObjectPermission, BigGroupObjectPermission]
-    except ImportError:
-        logger.warning("Guardian permission models not importable — skipping permission merge.")
-        return []
+    This used to return the ``Big*`` permission models so a merge could re-point
+    their rows.  Guardian is no longer installed, so the helper returns nothing
+    and the three callers below become no-ops.  The two tables survive with their
+    schema as plain models, but no permission authority reads them; delete these
+    branches when the tables themselves are dropped.
+    """
+    return []
 
 
 def _append_guardian_permission_changes(

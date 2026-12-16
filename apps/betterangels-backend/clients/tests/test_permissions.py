@@ -1,11 +1,20 @@
 from typing import Optional
 from unittest.mock import patch
 
+from django.contrib.contenttypes.models import ContentType
+from django.core.files.uploadedfile import SimpleUploadedFile
+from model_bakery import baker
 from unittest_parametrize import parametrize
 
-from accounts.models import PermissionGroup
 from clients.enums import ClientDocumentNamespaceEnum, GenderEnum, HmisAgencyEnum, LanguageEnum
-from clients.models import ClientContact, ClientHouseholdMember, ClientProfile, HmisProfile, SocialMediaProfile
+from clients.models import (
+    ClientContact,
+    ClientDocument,
+    ClientHouseholdMember,
+    ClientProfile,
+    HmisProfile,
+    SocialMediaProfile,
+)
 from clients.tests.utils import (
     ClientContactBaseTestCase,
     ClientHouseholdMemberBaseTestCase,
@@ -13,8 +22,11 @@ from clients.tests.utils import (
     HmisProfileBaseTestCase,
     SocialMediaProfileBaseTestCase,
 )
-from common.models import Attachment, AttachmentGroupObjectPermission
+from common.enums import AttachmentType
+from common.models import Attachment
+from common.permissions.utils import PERMISSION_DENIED_MESSAGE
 from common.services.s3 import PresignedS3UploadBatchResult, PresignedS3UploadResult
+from notes.models import Note
 
 
 class ClientProfilePermissionTestCase(ClientProfileGraphQLBaseTestCase):
@@ -269,6 +281,30 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
         self.assertGraphQLUnauthenticated(response)
         self.assertTrue(Attachment.objects.filter(id=client_document_id).exists())
 
+    def test_delete_client_document_refuses_a_note_attachment(self) -> None:
+        """Note attachments share the table but are not client documents."""
+        note = baker.make(Note, organization=self.org_1)
+        note_attachment = Attachment.objects.create(
+            file=SimpleUploadedFile(name="note.txt", content=b"note attachment"),
+            attachment_type=AttachmentType.DOCUMENT,
+            content_type=ContentType.objects.get_for_model(Note),
+            object_id=note.pk,
+            uploaded_by=self.org_1_case_manager_1,
+        )
+        self.assertFalse(ClientDocument.objects.filter(pk=note_attachment.pk).exists())
+
+        self._handle_user_login("org_1_case_manager_1")
+        response = self._delete_client_document_fixture(str(note_attachment.pk))
+
+        self.assertGraphQLOperationInfo(
+            response,
+            "deleteClientDocument",
+            "You do not have permission to delete this document.",
+            kind="PERMISSION",
+            exact=True,
+        )
+        self.assertTrue(Attachment.objects.filter(id=note_attachment.pk).exists())
+
     @parametrize(
         "user_label, should_succeed",
         [
@@ -369,7 +405,7 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
                 {
                     "kind": "PERMISSION",
                     "field": None,
-                    "message": "You don't have permission to access this app.",
+                    "message": PERMISSION_DENIED_MESSAGE,
                 },
             )
 
@@ -429,7 +465,6 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
         self._handle_user_login(user_label)
         with (
             patch("common.services.file_upload.validate_upload_token", return_value=True),
-            patch("clients.services.client_document.assign_object_permissions"),
             patch("common.services.file_upload.s3_key_exists", return_value=True),
             patch(
                 "common.services.file_upload.strip_storage_location",
@@ -458,12 +493,13 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
             else:
                 self.assertIsNone(documents)
 
-    def test_resolve_anchor_matches_the_org_main_would_grant(self) -> None:
-        """Parity: the anchor is the same group ``main`` assigns the permissions to.
+    def test_resolve_anchor_matches_the_resolved_caseworker_org(self) -> None:
+        """The uploader's org is the write anchor, resolved the existing way.
 
-        Nothing in the request decides it — the service resolves the group
-        exactly as before and records that org, so a multi-org caller gets
-        whichever org ``main`` would have granted to.
+        Nothing in the request decides it — the service resolves the caseworker
+        group exactly as before and records that org, so a multi-org caller gets
+        whichever org the legacy resolution picks.  The guardian rows that used to
+        name it are gone; the grant predicate reads ``upload_org`` instead.
         """
         from django.contrib.contenttypes.models import ContentType
 
@@ -504,18 +540,6 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
         self.assertEqual(document.upload_org_id, resolved_org_id)
         # sanity: the row really is a client document, not a note attachment
         self.assertEqual(document.content_type, ContentType.objects.get_for_model(ClientProfile))
-
-        # The anchor and the manage grants must name the same org: that is the
-        # invariant the cutover relies on, and it is what main already did.
-        grant_group_ids = set(
-            AttachmentGroupObjectPermission.objects.filter(content_object_id=document_id).values_list(
-                "group_id", flat=True
-            )
-        )
-        grant_org_ids = set(
-            PermissionGroup.objects.filter(group_ptr_id__in=grant_group_ids).values_list("organization_id", flat=True)
-        )
-        self.assertEqual(grant_org_ids, {resolved_org_id})
 
     @parametrize(
         "user_label, should_succeed",
