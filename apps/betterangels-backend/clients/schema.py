@@ -888,7 +888,7 @@ class Mutation:
             ClientDocument.perms.CHANGE,
         )
 
-        if data.original_filename is not None:
+        if data.original_filename is not None and data.original_filename is not strawberry.UNSET:
             client_document.original_filename = data.original_filename
             client_document.full_clean()
             client_document.save(update_fields=["original_filename", "updated_at"])

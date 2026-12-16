@@ -951,6 +951,17 @@ class ClientDocumentMutationTestCase(ClientProfileGraphQLBaseTestCase):
         document = Attachment.objects.get(id=document_id)
         self.assertEqual(document.original_filename, new_filename)
 
+    def test_update_client_document_without_original_filename_is_a_noop(self) -> None:
+        document_id = self.client_profile_1_document_1["id"]
+        before = Attachment.objects.get(id=document_id).original_filename
+
+        self._handle_user_login("org_1_case_manager_1")
+        response = self._update_client_document_fixture({"id": document_id})
+
+        self.assertIsNone(response.get("errors"))
+        self.assertEqual(response["data"]["updateClientDocument"]["originalFilename"], before)
+        self.assertEqual(Attachment.objects.get(id=document_id).original_filename, before)
+
     def test_generate_client_document_uploads(self) -> None:
         uploads = [
             {"refId": "ref-1", "filename": "doc1.pdf", "contentType": "application/pdf"},

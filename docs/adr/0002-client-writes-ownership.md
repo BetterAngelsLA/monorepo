@@ -327,7 +327,10 @@ domain:
   permissions.**  Both client-document upload inputs carry `organizationId`;
   the mutations require `ClientDocument.ADD` at that org and `resolve_upload`
   writes it to `upload_org`, without consulting a legacy group.  Clients send
-  the active org.  Imports keep their legacy gates.
+  the active org.  Imports keep their legacy gates.  Historical rows the
+  conflict-skipping backfill left with a NULL `upload_org` remain readable but
+  are write-refused for non-global users; assigning them is a separate data
+  decision.
 - **Guardian is gone:** no document mutation reads `filter_for_user` or
   `PermissionedQuerySet`, and the per-model permission tables are dropped.  The
   two `Big*` tables survive as inert plain models until the separate cleanup.
