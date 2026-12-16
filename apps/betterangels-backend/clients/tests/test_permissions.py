@@ -339,8 +339,13 @@ class ClientDocumentPermissionTestCase(ClientProfileGraphQLBaseTestCase):
             {"id": str(note_attachment.pk)},
         )
 
-        self.assertIsNotNone(response.get("errors"))
+        self.assertGraphQLError(
+            response,
+            "ClientDocument matching query does not exist.",
+            exact=True,
+        )
         self.assertIsNone(response.get("data"))
+        self.assertEqual(response["errors"][0]["path"], ["clientDocument"])
 
     @parametrize(
         "user_label, should_succeed",

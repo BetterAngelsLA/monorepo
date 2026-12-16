@@ -353,9 +353,9 @@ class Query:
     is "holds the permission anywhere" (RFC 0002), which is what the legacy
     model-level CASEWORKER permission did.  List fields return an empty page on
     denial (``fail_silently=True``) instead of an error; single reads refuse.
-    Nested family rows ride the parent profile, as on ``main``.  Document and
-    import surfaces intentionally remain on their legacy gates until their own
-    cutovers.
+    Nested family rows ride the parent profile, as on ``main``.  Client
+    documents now use their own ``ClientDocument.VIEW`` shared-read gate; import
+    surfaces remain on their legacy gates until their own cutovers.
     """
 
     @strawberry_django.field(
