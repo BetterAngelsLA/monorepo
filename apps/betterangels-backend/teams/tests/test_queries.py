@@ -9,6 +9,8 @@ visible.  The editing half lives in ``test_mutations.py``.
 
 from typing import Any, Dict
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from model_bakery import baker
 
 from accounts.groups import ORG_ADMIN
@@ -16,6 +18,8 @@ from accounts.role_manager import OrgRoleManager
 from accounts.services import sync_roles
 from accounts.tests.baker_recipes import organization_recipe
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE
+from notes.models import Note
+from tasks.models import Task
 from teams.models import Team
 
 from .utils import TeamGraphQLBaseTestCase, TeamGraphQLUtilsMixin
@@ -50,6 +54,55 @@ class TeamsQueryTestCase(TeamGraphQLUtilsMixin):
         self.assertEqual(team["id"], str(self.team.pk))
         self.assertEqual(team["name"], self.team.name)
         self.assertTrue(team["isActive"])
+
+    def test_reports_a_team_no_record_holds_as_free(self) -> None:
+        team = self._list(self.org)["data"]["teams"]["results"][0]
+
+        self.assertFalse(team["isInUse"])
+
+    def test_reports_a_team_a_note_holds_as_in_use(self) -> None:
+        baker.make(Note, organization=self.org, team=self.team)
+
+        team = self._list(self.org)["data"]["teams"]["results"][0]
+
+        self.assertTrue(team["isInUse"])
+
+    def test_reports_a_team_a_task_holds_as_in_use(self) -> None:
+        baker.make(Task, organization=self.org, team=self.team)
+
+        team = self._list(self.org)["data"]["teams"]["results"][0]
+
+        self.assertTrue(team["isInUse"])
+
+    def test_is_in_use_is_not_computed_when_it_is_not_selected(self) -> None:
+        with CaptureQueriesContext(connection) as captured:
+            self.execute_graphql(
+                self.get_teams_query(fields="id name"),
+                {"filters": {"organizationId": str(self.org.pk)}},
+            )
+
+        self.assertNotIn("notes_note", self._team_sql(captured))
+
+    def test_is_in_use_is_computed_when_it_is_selected(self) -> None:
+        with CaptureQueriesContext(connection) as captured:
+            self.execute_graphql(
+                self.get_teams_query(fields="id isInUse"),
+                {"filters": {"organizationId": str(self.org.pk)}},
+            )
+
+        self.assertIn("notes_note", self._team_sql(captured))
+
+    def test_is_in_use_costs_no_query_per_team(self) -> None:
+        baker.make(Team, organization=self.org, _quantity=4)
+
+        # Same as the one-team assertion: the annotation rides the existing
+        # SELECT, one correlated EXISTS per restricted relation.
+        with self.assertNumQueriesWithoutCache(7):
+            self._list(self.org)
+
+    @staticmethod
+    def _team_sql(captured: CaptureQueriesContext) -> str:
+        return " ".join(q["sql"] for q in captured.captured_queries if "teams_team" in q["sql"])
 
     def test_teams_query_is_scoped_to_org(self) -> None:
         """Teams from other organizations are not returned."""
