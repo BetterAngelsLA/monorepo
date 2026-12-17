@@ -161,6 +161,10 @@ export const uiComponents = () => ({
   TextBold: asText,
   TextRegular: asText,
   TextMedium: asText,
+  // The real wrapper carries `ph-no-mask` on a View; tests only need the box.
+  ReplayUnmask: ({ children, ...rest }: Props) => (
+    <View {...rest}>{children}</View>
+  ),
   IconButton: asPressable,
   Button: asPressable,
   TextButton: ({ title }: { title?: string }) => <Text>{title}</Text>,
