@@ -32,12 +32,8 @@ export type TUser = {
     name: string;
     permissions: readonly PermissionEnum[];
   }[];
-  /**
-   * Whether any organization has an effective notes permission. The notes
-   * capability set is exclusive to the outreach Caseworker role today; check
-   * the raw list so an unmapped enum value cannot lock the user out.
-   */
-  hasOutreachPermission: boolean;
+  /** At least one raw effective permission in an organization, before FE enum filtering. */
+  hasAnyPermission: boolean;
   hasAcceptedTos?: boolean;
   hasAcceptedPrivacyPolicy?: boolean;
   isHmisUser?: boolean;
@@ -63,10 +59,8 @@ const { UserProvider: BaseUserProvider, useUser } = createUserProvider({
             name: org.name,
             permissions: (org.permissions ?? []).filter(isPermission),
           })),
-          hasOutreachPermission: (userData.organizations ?? []).some((org) =>
-            (org.permissions ?? []).some((permission) =>
-              permission.startsWith('notes.'),
-            ),
+          hasAnyPermission: (userData.organizations ?? []).some(
+            (org) => (org.permissions ?? []).length > 0,
           ),
           // Accepting the agreements is monotonic *for the lifetime of this
           // provider*. The accept is written as soon as the server confirms it,
