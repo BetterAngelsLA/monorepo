@@ -127,6 +127,7 @@ class Query:
                 has_org_type_template = Exists(
                     Grant.objects.filter(
                         scope_org_id=organization_id,
+                        scope_object_type__isnull=True,
                         role__name__in=template_names,
                         principal_user=OuterRef("pk"),
                     )
@@ -139,6 +140,7 @@ class Query:
             has_template = Exists(
                 Grant.objects.filter(
                     scope_org_id=organization_id,
+                    scope_object_type__isnull=True,
                     role__name=permission_template.value,
                     principal_user=OuterRef("pk"),
                 )

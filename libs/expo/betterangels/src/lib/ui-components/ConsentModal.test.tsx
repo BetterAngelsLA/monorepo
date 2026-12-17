@@ -140,6 +140,7 @@ const BASE_USER = {
   firstName: 'Dale',
   lastName: 'Cooper',
   email: 'coop@example.co',
+  permissions: [],
   organizations: [
     {
       __typename: 'CurrentUserOrganizationType',
@@ -148,7 +149,6 @@ const BASE_USER = {
       permissions: [],
     },
   ],
-  isOutreachAuthorized: true,
   hasAcceptedTos: false,
   hasAcceptedPrivacyPolicy: false,
   isHmisUser: false,

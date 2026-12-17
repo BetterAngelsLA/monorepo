@@ -56,13 +56,14 @@ def annotate_permission_templates(org_id: str) -> Subquery:
     ``PermissionTemplateEnum``), excluding org-level templates like
     Org Admin / Org Superuser which are surfaced via ``member_role``.
 
-    Reads the role name from the member's scoped ``Grant`` — the same
-    authority the member-level template carries — rather than the legacy
-    ``PermissionGroup`` membership.
+    Reads directly assigned, org-scoped ``Grant``s — the member-level
+    template assignments.  Delegated (org-principal) Grants are not template
+    assignments to this member and are intentionally not listed.
     """
     return Subquery(
         Grant.objects.filter(
             scope_org_id=org_id,
+            scope_object_type__isnull=True,
             principal_user=OuterRef("pk"),
             role__name__in=REGISTRY.invitable_template_names(),
         )
