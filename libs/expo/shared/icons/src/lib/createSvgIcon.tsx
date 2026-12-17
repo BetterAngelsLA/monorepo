@@ -1,4 +1,8 @@
-import { Colors, Spacings } from '@monorepo/expo/shared/static';
+import {
+  Colors,
+  Spacings,
+  replayUnmaskProps,
+} from '@monorepo/expo/shared/static';
 import { memo } from 'react';
 import { View } from 'react-native';
 import { SvgProps } from 'react-native-svg';
@@ -46,6 +50,7 @@ const createSvgIcon = (
 
     return (
       <SvgComponent
+        {...replayUnmaskProps}
         style={{
           transform: [{ rotate }],
           marginBottom: mb && Spacings[mb],
