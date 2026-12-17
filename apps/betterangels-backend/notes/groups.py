@@ -58,6 +58,8 @@ CASEWORKER = TemplateConfig(
     permissions=[
         # App-entry capability: the mobile shell is shared by outreach and
         # HMIS users; detailed surfaces still gate on their own permissions.
+        # Org Admin/Superuser use the admin portal's ACCESS_ORG_PORTAL instead;
+        # an admin who needs the mobile app also holds Caseworker/HMIS Member.
         UserOrganizationPermissions.ACCESS_BETTERANGELS_APP,
         *NOTE_PERMS,
         # ServiceRequest: ADD only.  SR writes gate through the owning note's
