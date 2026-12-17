@@ -65,7 +65,7 @@ django-admin-async-upload = { git = "https://github.com/BetterAngelsLA/django-ad
 dev = [
     "pytest>=9,<10",
     "pytest-django>=4.14.0,<5",
-    "pytest-xdist>=3.8,<4",
+    "pytest-xdist>=3.9.0,<4",
 ]
 
 [tool.pytest.ini_options]
