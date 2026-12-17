@@ -11,11 +11,11 @@ from strawberry import ID, Info, auto
 from strawberry_django.auth.utils import get_current_user
 
 from accounts.enums import OrgRoleEnum
-from accounts.models import PermissionGroup
 from common.constants import HMIS_SESSION_KEY_NAME
 from common.graphql.types import NonBlankString, NonEmptyString
 from common.org_types import REGISTRY
-from notes.groups import CASEWORKER
+from common.permissions.selectors import can_anywhere
+from notes.permissions import NotePermissions
 
 from .models import User
 
@@ -165,18 +165,16 @@ class UserType(UserBaseType):
     def is_outreach_authorized(self, info: Info) -> Optional[bool]:
         """Backwards-compatible field for old mobile clients.
 
-        Returns True if the user belongs to a Caseworker permission group
-        in any organization (i.e., they are an outreach worker).
+        Returns True if the user has a caseworker's note-add authority in any
+        organization (i.e., they are an outreach worker).  Reads the grant
+        predicate, not the legacy ``PermissionGroup`` membership.
 
         TODO: Remove this field once mobile clients have migrated.
         """
         user = get_current_user(info)
         if not user or not user.is_authenticated:
             return None
-        return PermissionGroup.objects.filter(
-            user=user.pk,
-            template__name=CASEWORKER.name,
-        ).exists()
+        return can_anywhere(user, NotePermissions.ADD)
 
 
 @strawberry_django.type(User)
@@ -216,18 +214,16 @@ class CurrentUserType(UserBaseType):
     def is_outreach_authorized(self, info: Info) -> Optional[bool]:
         """Backwards-compatible field for old clients.
 
-        Returns True if the user belongs to a Caseworker permission group
-        in any organization (i.e., they are an outreach worker).
+        Returns True if the user has a caseworker's note-add authority in any
+        organization (i.e., they are an outreach worker).  Reads the grant
+        predicate, not the legacy ``PermissionGroup`` membership.
 
         TODO: Remove this field once mobile clients have migrated.
         """
         user = get_current_user(info)
         if not user or not user.is_authenticated:
             return None
-        return PermissionGroup.objects.filter(
-            user=user.pk,
-            template__name=CASEWORKER.name,
-        ).exists()
+        return can_anywhere(user, NotePermissions.ADD)
 
 
 @strawberry_django.order_type(User, one_of=False)
