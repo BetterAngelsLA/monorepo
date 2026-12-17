@@ -33,7 +33,7 @@ def convert_and_delete_legacy_groups(apps, schema_editor):
     Group = apps.get_model("auth", "Group")
 
     role_by_name = {role.name: role for role in Role.objects.all()}
-    for permission_group in PermissionGroup.objects.select_related("template").prefetch_related("user_set"):
+    for permission_group in PermissionGroup.objects.select_related("template", "organization").prefetch_related("user_set"):
         template = permission_group.template
         role = role_by_name.get(template.name) if template is not None else None
         if role is None:

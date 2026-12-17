@@ -531,9 +531,12 @@ class OrganizationRoleLossConfirmationTestCase(TestCase):
             role=Role.objects.get(name=CASEWORKER.name),
             scope_org=self.organization,
         )
+        member = self._member_holding(CASEWORKER, "keepsdelegated@example.com")
 
-        self.client.post(self.url, self._payload(["shelter"], _confirm_role_loss="1"))
+        response = self.client.post(self.url, self._payload(["shelter"], _confirm_role_loss="1"))
 
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(self._holds(member, CASEWORKER))
         self.assertTrue(
             Grant.objects.filter(
                 principal_org=principal_org,
