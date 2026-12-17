@@ -83,12 +83,9 @@ export default function TabLayout() {
 
   if (!user) return <Redirect href="/auth" />;
 
-  // Logging in is always allowed; landing in the app requires the explicit
-  // BetterAngels app-entry permission on one of the user's organizations.
-  // Backend predicates remain the authority for every query and mutation.
-  if (!user.organizations.length || !user.hasAppAccess) {
-    return <Redirect href="/welcome" />;
-  }
+  // The app-entry permission grants the shell only; backend predicates remain
+  // the authority for every query and mutation.
+  if (!user.hasAppAccess) return <Redirect href="/welcome" />;
 
   const screenOptions = {
     tabBarShowLabel: false,
