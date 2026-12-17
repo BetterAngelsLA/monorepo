@@ -48,7 +48,11 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
         self.assertIsNone(response.get("errors"))
         result = response["data"]["importNote"]
         self.assertTrue(result["success"])
-        self.assertEqual(Note.objects.get(id=result["note"]["id"]).organization_id, self.org_1.id)
+        record = NoteImportRecord.objects.get(source_id="note-1", source_name="SELAH")
+        self.assertIsNotNone(record.note_id)
+        note = Note.objects.get(id=record.note_id)
+        self.assertEqual(note.organization_id, self.org_1.id)
+        self.assertEqual(note.purpose, "Imported note")
 
     def test_import_note_requires_the_note_add_authority_at_that_org(self) -> None:
         """Import-record permission + legacy group membership do not bypass note ADD."""
@@ -61,6 +65,7 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
         legacy_only = User.objects.get(pk=legacy_only.pk)
         self.graphql_client.force_login(legacy_only)
 
+        notes_before = Note.objects.count()
         response = self.execute_graphql(IMPORT_NOTE_MUTATION, {"data": self._import_input(legacy_only, "note-2")})
 
         self.assertEqual(
@@ -68,6 +73,7 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
             PERMISSION_DENIED_MESSAGE,
         )
         self.assertFalse(NoteImportRecord.objects.filter(source_id="note-2", source_name="SELAH").exists())
+        self.assertEqual(Note.objects.count(), notes_before)
 
     def test_import_note_grant_only_importer_gets_standard_refusal(self) -> None:
         """A grant-only Data Importer without note ADD still gets the standard refusal."""
@@ -77,6 +83,7 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
         importer = User.objects.get(pk=importer.pk)
         self.graphql_client.force_login(importer)
 
+        notes_before = Note.objects.count()
         response = self.execute_graphql(IMPORT_NOTE_MUTATION, {"data": self._import_input(importer, "note-3")})
 
         self.assertEqual(
@@ -84,6 +91,7 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
             PERMISSION_DENIED_MESSAGE,
         )
         self.assertFalse(NoteImportRecord.objects.filter(source_id="note-3", source_name="SELAH").exists())
+        self.assertEqual(Note.objects.count(), notes_before)
 
     def test_import_note_requires_note_add_at_the_target_org_not_another_org(self) -> None:
         """Note-add authority at a different org cannot authorize an org_1 import."""
@@ -97,6 +105,7 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
         role_assign(user=importer, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
         self.graphql_client.force_login(User.objects.get(pk=importer.pk))
 
+        notes_before = Note.objects.count()
         response = self.execute_graphql(IMPORT_NOTE_MUTATION, {"data": self._import_input(importer, "note-4")})
 
         self.assertEqual(
@@ -104,3 +113,4 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
             PERMISSION_DENIED_MESSAGE,
         )
         self.assertFalse(NoteImportRecord.objects.filter(source_id="note-4", source_name="SELAH").exists())
+        self.assertEqual(Note.objects.count(), notes_before)
