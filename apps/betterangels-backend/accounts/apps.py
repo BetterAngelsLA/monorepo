@@ -5,7 +5,7 @@ from django.db.models.signals import m2m_changed, post_migrate
 def _seed_on_migrate(sender: AppConfig, **kwargs: object) -> None:
     from accounts.seed import (
         retire_superseded_phantom_permissions,
-        seed_org_portal_permissions,
+        seed_org_root_action_permissions,
         seed_permission_templates,
     )
     from accounts.services import (
@@ -17,11 +17,11 @@ def _seed_on_migrate(sender: AppConfig, **kwargs: object) -> None:
     )
 
     seed_permission_templates()
-    # Bind the member-management portal codenames to the org-root Organization
-    # ContentType BEFORE sync_roles resolves RoleDef permissions, so they bind
-    # the real rows (and the phantom retirement below can drop the old
-    # synthesized ones).
-    seed_org_portal_permissions()
+    # Bind the org-root action codenames (member management and app entry) to
+    # the Organization ContentType BEFORE sync_roles resolves RoleDef
+    # permissions, so they bind the real rows (and the phantom retirement below
+    # can drop the old synthesized ones).
+    seed_org_root_action_permissions()
     sync_roles()
     # Org-admin and caseworker conversion must run before any reconcile retires
     # the legacy rows: sync_roles creates the Role rows, these convert existing

@@ -1,3 +1,4 @@
+from accounts.permissions import UserOrganizationPermissions
 from clients.models import (
     ClientContact,
     ClientDocument,
@@ -55,6 +56,11 @@ NOTE_PERMS = [
 CASEWORKER = TemplateConfig(
     name="Caseworker",
     permissions=[
+        # App-entry capability: the mobile shell is shared by outreach and
+        # HMIS users; detailed surfaces still gate on their own permissions.
+        # Org Admin/Superuser use the admin portal's ACCESS_ORG_PORTAL instead;
+        # an admin who needs the mobile app also holds Caseworker/HMIS Member.
+        UserOrganizationPermissions.ACCESS_BETTERANGELS_APP,
         *NOTE_PERMS,
         # ServiceRequest: ADD only.  SR writes gate through the owning note's
         # org (SR is not org-scoped yet — its ``service`` hop cannot resolve);
@@ -95,6 +101,7 @@ CASEWORKER = TemplateConfig(
 HMIS_MEMBER = TemplateConfig(
     name="HMIS Member",
     permissions=[
+        UserOrganizationPermissions.ACCESS_BETTERANGELS_APP,
         *TASK_PERMS,
         ServiceRequest.perms.ADD,
         Team.perms.VIEW,
@@ -113,6 +120,7 @@ HMIS_MEMBER = TemplateConfig(
 CASEWORKER_ROLE = RoleDef(
     name=CASEWORKER.name,
     permissions=[
+        UserOrganizationPermissions.ACCESS_BETTERANGELS_APP,
         Team.perms.VIEW,
         # Task slice — RFC 0003 slice 1: org-scoped writes via ``can_obj``,
         # reads SHARED (the ``can_anywhere`` checker).
@@ -146,6 +154,7 @@ CASEWORKER_ROLE = RoleDef(
 HMIS_MEMBER_ROLE = RoleDef(
     name=HMIS_MEMBER.name,
     permissions=[
+        UserOrganizationPermissions.ACCESS_BETTERANGELS_APP,
         Team.perms.VIEW,
         *TASK_PERMS,
     ],

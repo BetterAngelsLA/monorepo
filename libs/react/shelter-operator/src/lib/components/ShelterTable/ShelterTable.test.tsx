@@ -11,6 +11,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Shelter } from '../../types/shelter';
 import { ToastContainer } from '../base-ui/toast';
@@ -74,7 +75,7 @@ function Harness({
     useShelterColumns(userId);
 
   return (
-    <>
+    <MemoryRouter>
       <ShelterColumnsMenu
         columns={columns}
         visibleColumns={visibleColumns}
@@ -89,7 +90,7 @@ function Harness({
         onRowClick={onRowClick}
         onSortChange={onSortChange}
       />
-    </>
+    </MemoryRouter>
   );
 }
 
@@ -97,7 +98,7 @@ function MoveHarness() {
   const { visibleColumns, moveColumn } = useShelterColumns('user-1');
 
   return (
-    <>
+    <MemoryRouter>
       <button type="button" onClick={() => moveColumn('status', 'id')}>
         move status
       </button>
@@ -108,7 +109,7 @@ function MoveHarness() {
         onRowClick={onRowClick}
         onSortChange={onSortChange}
       />
-    </>
+    </MemoryRouter>
   );
 }
 
@@ -132,6 +133,7 @@ describe('ShelterTable', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -297,12 +299,39 @@ describe('ShelterTable', () => {
     expect(headers().slice(0, 3)).toEqual(['Shelter', 'Status', 'ID']);
   });
 
+  it('shows the edge shadow until the last column is in view', () => {
+    // jsdom has no layout, so give the scroll area a size.
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(2000);
+    render(<Harness />);
+    const shadow = screen.getByTestId('scroll-edge-shadow');
+    const scroller = shadow.previousElementSibling as HTMLElement;
+
+    expect(shadow.className).toContain('opacity-100');
+
+    scroller.scrollLeft = 1200;
+    fireEvent.scroll(scroller);
+    expect(shadow.className).toContain('opacity-0');
+
+    scroller.scrollLeft = 600;
+    fireEvent.scroll(scroller);
+    expect(shadow.className).toContain('opacity-100');
+  });
+
+  it('has no edge shadow when every column fits', () => {
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(800);
+    render(<Harness />);
+
+    expect(screen.getByTestId('scroll-edge-shadow').className).toContain(
+      'opacity-0',
+    );
+  });
+
   it('renders drag handles only for non-frozen visible columns', () => {
     render(<Harness />);
 
-    expect(
-      screen.getByRole('button', { name: 'Reorder ID' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reorder ID' })).toBeTruthy();
     expect(
       screen.queryByRole('button', { name: 'Reorder Shelter' }),
     ).toBeNull();
@@ -392,9 +421,30 @@ describe('ShelterTable', () => {
     ).toBeNull();
   });
 
+  it('links the name to the shelter in the same tab', () => {
+    render(<Harness />);
+    const link = screen.getByRole('link', { name: SHELTER.name ?? '' });
+
+    expect(link.getAttribute('href')).toBe(
+      '/operator/shelter/12345/profile/basic-info',
+    );
+    expect(link.getAttribute('target')).toBeNull();
+  });
+
+  it('leaves name link events to the browser, not the row', () => {
+    render(<Harness />);
+    const link = screen.getByRole('link', { name: SHELTER.name ?? '' });
+
+    fireEvent.click(link, { metaKey: true });
+    const enterAllowed = fireEvent.keyDown(link, { key: 'Enter' });
+
+    expect(enterAllowed).toBe(true);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
   it('opens the shelter when the row is clicked', () => {
     render(<Harness />);
-    fireEvent.click(screen.getByText(SHELTER.name ?? ''));
+    fireEvent.click(screen.getByText('Org One'));
 
     expect(onRowClick).toHaveBeenCalledWith(SHELTER, 0);
   });

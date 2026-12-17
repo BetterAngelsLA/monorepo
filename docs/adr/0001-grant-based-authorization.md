@@ -1115,16 +1115,19 @@ phantom-ContentType guard.  The reports slice then mirrors teams:
   ``post_migrate`` (``retire_superseded_phantom_permissions``).
 **Status on main — member management joined (2026-09-09).** The last
 legacy-only org-admin domain flips grant-only.  The org-root bind from the
-seed migration gives the ``organizations.*`` portal codenames a real model —
-the org-root ``Organization`` ContentType — so they can ride scoped Roles:
+seed migration gives the ``organizations.*`` org-root action codenames a real
+model — the org-root ``Organization`` ContentType — so they can ride scoped
+Roles:
 
 - ``ORG_ADMIN``/``ORG_SUPERUSER`` Roles bundle the member-management codenames
   (``organizations.access_org_portal``, ``add_org_member``,
   ``remove_org_member``, ``view_org_member``, and — superuser only —
   ``change_org_member_role``); backfilled org-admin Grants inherit them from the
   Role row on the next ``sync_roles`` (no re-backfill).
-- ``seed_org_portal_permissions`` binds the five codenames to the real org-root
-  ``Organization`` model at ``post_migrate`` (after ``sync_roles``), replacing
+- ``seed_org_root_action_permissions`` binds the six
+  ``UserOrganizationPermissions`` codenames — the five member-management actions
+  plus ``access_betterangels_app`` — to the real org-root ``Organization`` model
+  at ``post_migrate`` (after ``sync_roles``), replacing
   the phantom rows the old last-token resolution synthesized; superseded phantom
   rows are retired idempotently (references re-pointed first) by
   ``retire_superseded_phantom_permissions``.
