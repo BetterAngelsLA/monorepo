@@ -3,30 +3,71 @@
 from django.db import migrations
 
 
-class Migration(migrations.Migration):
+def convert_and_delete_legacy_groups(apps, schema_editor):
+    """Carry any last role-backed legacy memberships forward, then delete the
+    legacy auth.Group rows themselves.
 
+    ``PermissionGroup`` is a multi-table-inheritance child of ``auth.Group``;
+    ``DeleteModel`` drops only the child table and leaves the parent group,
+    its permissions, and its user memberships active in ``has_perm``.  Delete
+    the parent rows explicitly so the teardown does not leave legacy authority
+    behind (or orphan groups in the user-admin picker).
+
+    Role-backed memberships that were not mirrored yet become Grants.  A
+    hand-defined template with no matching ``Role`` has no grant model to
+    convert to; its domain authority was already revoked at cutover (ADR 0001
+    cutover audit), so deleting its group is intentional.
+    """
+    PermissionGroup = apps.get_model("accounts", "PermissionGroup")
+    Role = apps.get_model("accounts", "Role")
+    Grant = apps.get_model("accounts", "Grant")
+    Group = apps.get_model("auth", "Group")
+
+    role_by_name = {role.name: role for role in Role.objects.all()}
+    for permission_group in PermissionGroup.objects.select_related("template").prefetch_related("user_set"):
+        template = permission_group.template
+        role = role_by_name.get(template.name) if template is not None else None
+        if role is None:
+            continue
+        for user in permission_group.user_set.all():
+            if role.is_global:
+                user.groups.add(role.pk)
+            else:
+                Grant.objects.get_or_create(
+                    principal_user=user,
+                    role=role,
+                    scope_org=permission_group.organization,
+                )
+
+    legacy_group_ids = list(PermissionGroup.objects.values_list("pk", flat=True))
+    if legacy_group_ids:
+        Group.objects.filter(pk__in=legacy_group_ids).delete()
+
+
+class Migration(migrations.Migration):
     dependencies = [
-        ('accounts', '0014_drop_legacy_guardian_tables'),
+        ("accounts", "0014_drop_legacy_guardian_tables"),
         ("common", "0005_backfill_attachment_upload_org"),
     ]
 
     operations = [
         migrations.AlterUniqueTogether(
-            name='permissiongroup',
+            name="permissiongroup",
             unique_together=None,
         ),
         migrations.RemoveConstraint(
-            model_name='permissiongroup',
-            name='permission_group_has_template_or_label',
+            model_name="permissiongroup",
+            name="permission_group_has_template_or_label",
         ),
+        migrations.RunPython(convert_and_delete_legacy_groups, migrations.RunPython.noop),
         migrations.RemoveField(
-            model_name='permissiongrouptemplate',
-            name='permissions',
+            model_name="permissiongrouptemplate",
+            name="permissions",
         ),
         migrations.DeleteModel(
-            name='PermissionGroup',
+            name="PermissionGroup",
         ),
         migrations.DeleteModel(
-            name='PermissionGroupTemplate',
+            name="PermissionGroupTemplate",
         ),
     ]
