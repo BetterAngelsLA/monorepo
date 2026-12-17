@@ -226,7 +226,7 @@ def create_organization_with_presets(
     owner: UserModel,
     owner_roles: tuple[TemplateConfig, ...] = (),
 ) -> Organization:
-    """Create an organization preloaded with permission groups and an owner.
+    """Create an organization configured from the org-type presets and an owner.
 
     ``preset_names`` are org-type names from
     :data:`common.org_types.REGISTRY` (e.g. ``["shelter"]``,
@@ -703,10 +703,9 @@ def role_assign(*, user: UserModel, role: Role) -> None:
        in this module — prefer an org-scoped ``Grant`` (via :func:`grant_create`)
        unless the user genuinely needs org-wide access.
 
-       Today the only *intended* writers of the global tier are the Django
-       admin's group picker and provisioning (:func:`backfill_global_role_members`).
-       This service has **no production caller yet** — add one deliberately
-       (e.g. an admin/member-management flow), never "because it is handy".
+       Today's intended writer of the global tier is the Django admin's group
+       picker.  Add a production caller deliberately (e.g. an
+       admin/member-management flow), never "because it is handy".
 
     Constraints:
 

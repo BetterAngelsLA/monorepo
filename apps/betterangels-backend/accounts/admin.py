@@ -805,7 +805,7 @@ class CustomOrganizationUserAdmin(MemberInviteAdminMixin, ModelAdmin[Organizatio
 
     # Excludes django-organizations' own ``is_admin``: nothing in this codebase
     # reads it, so it renders as a checkbox that looks like it grants admin and
-    # does not.  Org Admin is a permission group, shown read-only below.
+    # does not.  Org Admin is a role, shown read-only below.
     fields = ("organization", "user", "roles")
     readonly_fields = ("roles",)
 
@@ -976,7 +976,7 @@ class UserAdmin(BaseUserAdmin):
         """Answer "what can this person do, and where" from the user page.
 
         Read-only: roles are granted per organization, so they are changed from
-        the organization's Add member page or its permission groups.
+        the organization's Add member page or its Grants inline.
         """
         by_organization = role_names_by_organization(user_id=obj.pk)
         if not by_organization:
