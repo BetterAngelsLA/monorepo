@@ -89,7 +89,7 @@ class SyncRolesTestCase(TestCase):
         ``_resolve_permissions`` binds each RoleDef permission to a real model's
         ContentType — the model that declares it in ``Meta.permissions``, or
         (for codenames ending in their model name) the synthesized model — and
-        only falls back to a phantom ContentType for portal codenames no model
+        only falls back to a phantom ContentType for org-root action codenames no model
         declares.  ``sync_roles`` refuses those (see the phantom test below),
         so no provisioned Role can hold an unrunnable permission.
         """
