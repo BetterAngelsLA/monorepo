@@ -140,7 +140,6 @@ const user = {
   firstName: 'Test',
   lastName: 'User',
   email: null,
-  permissions: [],
   organizations: ['org-1', 'org-2'].map((id) => ({
     __typename: 'OrganizationType' as const,
     id,
@@ -151,6 +150,7 @@ const user = {
       ReferralPermissions.Change,
     ],
   })),
+  isOutreachAuthorized: true,
   hasAcceptedTos: true,
   hasAcceptedPrivacyPolicy: true,
   isHmisUser: false,

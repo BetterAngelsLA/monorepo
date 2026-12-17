@@ -820,6 +820,7 @@ type CurrentUserType {
   username: String
   permissions: [String!]!
   isHmisUser: Boolean
+  isOutreachAuthorized: Boolean @deprecated(reason: "Use userPermissions check instead.")
 }
 
 type DailyBedStatusMetricsType {
@@ -3200,6 +3201,7 @@ type UserType {
   hasAcceptedTos: Boolean
   hasAcceptedPrivacyPolicy: Boolean
   username: String
+  isOutreachAuthorized: Boolean @deprecated(reason: "Use userPermissions check instead.")
 }
 
 enum VaccinationRequirementChoices {

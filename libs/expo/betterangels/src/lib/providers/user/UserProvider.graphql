@@ -5,12 +5,12 @@ query currentUser {
     firstName
     lastName
     email
-    permissions
     organizations: organizationsOrganization {
       id
       name
       permissions
     }
+    isOutreachAuthorized
     hasAcceptedTos
     hasAcceptedPrivacyPolicy
     isHmisUser
