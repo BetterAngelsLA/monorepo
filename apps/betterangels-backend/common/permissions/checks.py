@@ -150,7 +150,7 @@ def check_org_via_hops_are_single_valued(app_configs: Any, **kwargs: Any) -> lis
 #: org the action is on).  Any other permission a scoped Role binds to
 #: Organization must declare real org scoping; this allowlist is what keeps
 #: that a loud error, not a silent skip.
-ORG_ROOT_PORTAL_CODENAMES = frozenset(
+ORG_ROOT_ACTION_CODENAMES = frozenset(
     {
         "access_org_portal",
         "access_betterangels_app",
@@ -193,13 +193,13 @@ def check_role_permissions_models_declare_org_scoping(app_configs: Any, **kwargs
                     continue
                 if model._meta.label_lower == "organizations.organization":
                     # Org-root is identity-scoped: a scoped Grant scopes TO an
-                    # organization, so the member-management portal codenames on
-                    # the root are org-level actions on the very row the grant
-                    # scopes to — no org_via hop to resolve.  The exemption is
-                    # the portal allowlist only: any other Organization-bound
+                    # organization, so the org-root action codenames on the root
+                    # are org-level actions on the very row the grant scopes to —
+                    # no org_via hop to resolve.  The exemption is the allowlist
+                    # only: any other Organization-bound
                     # permission a scoped Role grants must declare real org
                     # scoping instead of hiding on the exempted root.
-                    if permission.codename in ORG_ROOT_PORTAL_CODENAMES:
+                    if permission.codename in ORG_ROOT_ACTION_CODENAMES:
                         continue
                 if not issubclass(model, OrgScoped):
                     errors.append(

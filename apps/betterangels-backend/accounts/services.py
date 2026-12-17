@@ -438,7 +438,7 @@ def _raise_on_phantom_role_permissions(role_def: RoleDef, permission_ids: set[in
     :func:`accounts.seed._resolve_permissions` binds a RoleDef permission to a
     real model when one declares it (e.g. ``reports.view_reports`` on
     ``ScheduledReport``) and only falls back to synthesizing a ContentType from
-    the codename's last ``_`` token for portal codenames no model declares (e.g.
+    the codename's last ``_`` token for org-root action codenames no model declares (e.g.
     ``organizations.add_org_member``).  A codename that ends up on a ContentType
     with no model class (``change_shelter_is_reviewed`` → ``"reviewed"``) is a
     typo'd custom codename: ``permissions.E005`` silently skips those

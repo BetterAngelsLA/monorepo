@@ -68,8 +68,8 @@ def test_retire_superseded_phantom_permissions() -> None:
 
     Simulates a DB seeded before real-model binding: synthesized phantom
     ContentType + Permission rows for codenames that now have a real twin —
-    ``reports.view_reports`` on ``ScheduledReport`` and the member-management
-    portal codenames on the org-root ``Organization`` model.  Retiring must drop
+    ``reports.view_reports`` on ``ScheduledReport`` and the org-root action
+    codenames on the ``Organization`` model.  Retiring must drop
     both phantoms (and their ContentTypes), re-point references onto the real
     rows, and keep phantoms that still have no real twin.
     """
@@ -79,7 +79,7 @@ def test_retire_superseded_phantom_permissions() -> None:
 
     from accounts.seed import retire_superseded_phantom_permissions
 
-    # Real twins exist: reports.view_reports on ScheduledReport and the portal
+    # Real twins exist: reports.view_reports on ScheduledReport and the org-root
     # codenames on the Organization ContentType (seeded at post_migrate).
     real = Permission.objects.get(codename="view_reports", content_type__app_label="reports")
     assert real.content_type.model_class() is not None

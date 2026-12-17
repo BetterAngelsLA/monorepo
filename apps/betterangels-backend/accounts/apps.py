@@ -5,15 +5,15 @@ from django.db.models.signals import post_migrate
 def _seed_on_migrate(sender: AppConfig, **kwargs: object) -> None:
     from accounts.seed import (
         retire_superseded_phantom_permissions,
-        seed_org_portal_permissions,
+        seed_org_root_action_permissions,
     )
     from accounts.services import sync_roles
 
-    # Bind the member-management portal codenames to the org-root Organization
-    # ContentType BEFORE sync_roles resolves RoleDef permissions, so they bind
-    # the real rows (and the phantom retirement below can drop the old
-    # synthesized ones).
-    seed_org_portal_permissions()
+    # Bind the org-root action codenames (member management and app entry) to
+    # the Organization ContentType BEFORE sync_roles resolves RoleDef
+    # permissions, so they bind the real rows (and the phantom retirement below
+    # can drop the old synthesized ones).
+    seed_org_root_action_permissions()
     sync_roles()
     # Drop phantom Permission/ContentType rows superseded by real-model binding
     # (reports.view_reports, organizations.*) once roles/backfills have
