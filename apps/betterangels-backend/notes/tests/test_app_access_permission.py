@@ -1,5 +1,13 @@
+from django.test import TestCase
+from model_bakery import baker
+
 from accounts.groups import ORG_ADMIN, ORG_ADMIN_ROLE, ORG_SUPERUSER, ORG_SUPERUSER_ROLE
+from accounts.models import User
 from accounts.permissions import UserOrganizationPermissions
+from accounts.role_manager import OrgRoleManager
+from accounts.selectors import organization_effective_permissions
+from accounts.services import sync_roles
+from accounts.tests.baker_recipes import organization_recipe
 from notes.groups import CASEWORKER, CASEWORKER_ROLE, HMIS_MEMBER, HMIS_MEMBER_ROLE
 from shelters.groups import (
     GLOBAL_SHELTER_OPERATOR,
@@ -34,3 +42,20 @@ def test_non_mobile_roles_do_not_get_betterangels_app_access() -> None:
         GLOBAL_SHELTER_OPERATOR_ROLE,
     ):
         assert APP_ACCESS not in role.permissions
+
+
+class AppAccessEffectivePermissionsTestCase(TestCase):
+    """The Expo gate reads effective permissions, not just role definitions."""
+
+    def setUp(self) -> None:
+        sync_roles()
+
+    def test_hmis_member_effective_permissions_include_app_access(self) -> None:
+        organization = organization_recipe.make(preset_names=["hmis"], owner_roles=())
+        member = baker.make(User)
+        organization.add_user(member)
+        OrgRoleManager(organization).add_roles(member, HMIS_MEMBER)
+
+        effective = organization_effective_permissions(member).get(organization.id, [])
+
+        self.assertIn(APP_ACCESS, effective)

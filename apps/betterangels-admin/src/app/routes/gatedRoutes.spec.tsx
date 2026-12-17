@@ -5,7 +5,11 @@ import {
   Observable,
 } from '@apollo/client';
 import { ApolloProvider } from '@apollo/client/react';
-import { UserProvider } from '@monorepo/ba-platform';
+import {
+  clearActiveOrgId,
+  getActiveOrgId,
+  UserProvider,
+} from '@monorepo/ba-platform';
 import {
   TeamPermissions,
   UserOrganizationPermissions,
@@ -14,7 +18,7 @@ import {
 import { AuthProvider } from '@monorepo/react/betterangels-admin';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { AppLayout } from '../Layout/AppLayout';
 import { PermissionGuard } from './PermissionGuard';
@@ -32,6 +36,23 @@ import { PermissionGuard } from './PermissionGuard';
  * ``user`` is still undefined.
  */
 
+type OrganizationFixture = {
+  __typename: 'OrganizationType';
+  id: string;
+  name: string;
+  permissions: PermissionEnum[];
+};
+
+const DEFAULT_ORGANIZATION: OrganizationFixture = {
+  __typename: 'OrganizationType',
+  id: 'org-1',
+  name: 'Org One',
+  permissions: [
+    TeamPermissions.View,
+    UserOrganizationPermissions.AccessOrgPortal,
+  ],
+};
+
 const USER_RESULT = {
   data: {
     currentUser: {
@@ -41,27 +62,14 @@ const USER_RESULT = {
       firstName: 'Some',
       lastName: 'One',
       email: 'someone@example.com',
-      organizations: [
-        {
-          __typename: 'OrganizationType',
-          id: 'org-1',
-          name: 'Org One',
-          permissions: [
-            TeamPermissions.View,
-            UserOrganizationPermissions.AccessOrgPortal,
-          ],
-        },
-      ],
+      organizations: [DEFAULT_ORGANIZATION],
     },
   },
 };
 
 /** A client whose only operation stays in flight until ``resolve`` is called. */
 function createDeferredClient(
-  organizationPermissions: readonly PermissionEnum[] = [
-    TeamPermissions.View,
-    UserOrganizationPermissions.AccessOrgPortal,
-  ],
+  organizations: readonly OrganizationFixture[] = [DEFAULT_ORGANIZATION],
 ) {
   let emit: (() => void) | undefined;
 
@@ -73,12 +81,10 @@ function createDeferredClient(
             data: {
               currentUser: {
                 ...USER_RESULT.data.currentUser,
-                organizations: USER_RESULT.data.currentUser.organizations.map(
-                  (organization) => ({
-                    ...organization,
-                    permissions: [...organizationPermissions],
-                  }),
-                ),
+                organizations: organizations.map((organization) => ({
+                  ...organization,
+                  permissions: [...organization.permissions],
+                })),
               },
             },
           } as never);
@@ -95,9 +101,9 @@ function createDeferredClient(
 
 function renderAtTeams(
   required: TeamPermissions = TeamPermissions.View,
-  organizationPermissions?: readonly PermissionEnum[],
+  organizations?: readonly OrganizationFixture[],
 ) {
-  const { client, resolve } = createDeferredClient(organizationPermissions);
+  const { client, resolve } = createDeferredClient(organizations);
 
   render(
     <ApolloProvider client={client}>
@@ -127,6 +133,8 @@ function renderAtTeams(
 }
 
 describe('permission-gated routes', () => {
+  beforeEach(() => clearActiveOrgId());
+
   it('are not rendered, or redirected, until the user is known', async () => {
     const { resolve } = renderAtTeams();
 
@@ -149,22 +157,50 @@ describe('permission-gated routes', () => {
 
     // Denied is a redirect, not a blank shell: the guard must not render
     // nothing once the organization is known.
-    await waitFor(() =>
-      expect(screen.getByText('home stand-in')).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText('home stand-in')).toBeTruthy());
     expect(screen.queryByText('teams stand-in')).toBeNull();
   });
 
   it('blocks the portal without the app-entry permission', async () => {
-    const { resolve } = renderAtTeams(TeamPermissions.View, [TeamPermissions.View]);
+    const { resolve } = renderAtTeams(TeamPermissions.View, [
+      { ...DEFAULT_ORGANIZATION, permissions: [TeamPermissions.View] },
+    ]);
 
     resolve();
 
     await waitFor(() =>
       expect(
-        screen.getByText('You do not have access to the organization management portal.'),
+        screen.getByText(
+          'You do not have access to the organization management portal.',
+        ),
       ).toBeTruthy(),
     );
     expect(screen.queryByText('teams stand-in')).toBeNull();
+  });
+
+  it('offers a switch to an organization that has portal access', async () => {
+    const portalOrg: OrganizationFixture = {
+      ...DEFAULT_ORGANIZATION,
+      id: 'org-2',
+      name: 'Org Two',
+    };
+    const { resolve } = renderAtTeams(TeamPermissions.View, [
+      { ...DEFAULT_ORGANIZATION, permissions: [TeamPermissions.View] },
+      portalOrg,
+    ]);
+
+    resolve();
+
+    expect(screen.queryByText('teams stand-in')).toBeNull();
+
+    // Re-query and click inside waitFor: the user state can still be
+    // committing after the button first appears, replacing the DOM node.
+    await waitFor(() => {
+      screen.getByRole('button', { name: 'Switch to Org Two' }).click();
+      expect(getActiveOrgId()).toBe('org-2');
+    });
+    await waitFor(() =>
+      expect(screen.getByText('teams stand-in')).toBeTruthy(),
+    );
   });
 });
