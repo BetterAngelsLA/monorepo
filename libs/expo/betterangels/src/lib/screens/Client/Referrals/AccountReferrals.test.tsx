@@ -150,7 +150,7 @@ const user = {
       ReferralPermissions.Change,
     ],
   })),
-  hasAnyPermission: true,
+  hasBetterAngelsAppAccess: true,
   hasAcceptedTos: true,
   hasAcceptedPrivacyPolicy: true,
   isHmisUser: false,
