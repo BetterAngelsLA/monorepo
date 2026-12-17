@@ -61,20 +61,29 @@ class OrgRoleManager:
 
     # ── Grant helpers ───────────────────────────────────────────────────
 
-    def _role_for(self, template_name: str) -> Role:
-        """The scoped ``Role`` row backing *template_name*.
-
-        A missing Role is a deployment/provisioning error, not a reason to
-        report success without granting anything.
-        """
-        return Role.objects.get(name=template_name, is_global=False)
+    def _role_for(self, template_name: str) -> Role | None:
+        """The scoped ``Role`` row backing *template_name*, if provisioned."""
+        return Role.objects.filter(name=template_name, is_global=False).first()
 
     def _mirror_grant(self, user: User, template_name: str) -> None:
-        """Create the scoped ``Role`` grant for *template_name*."""
+        """Create the scoped ``Role`` grant for *template_name*.
+
+        A missing Role on this grant path is a deployment/provisioning error,
+        not a reason to report success without granting anything.
+        """
         role = self._role_for(template_name)
+        if role is None:
+            raise Role.DoesNotExist(f"Scoped Role for template {template_name!r} does not exist; run sync_roles.")
         Grant.objects.get_or_create(principal_user=user, role=role, scope_org=self.organization)
 
     def _unmirror_grant(self, user: User, template_name: str) -> None:
-        """Drop the scoped ``Role`` grant for *template_name*."""
+        """Drop the scoped ``Role`` grant for *template_name*, if it exists.
+
+        Revocation is deliberately tolerant of a missing Role: a template that
+        exists in config but was never provisioned has no Grant to remove, and
+        a role-editor save must not 500 because of that.
+        """
         role = self._role_for(template_name)
+        if role is None:
+            return
         Grant.objects.filter(principal_user=user, role=role, scope_org=self.organization).delete()

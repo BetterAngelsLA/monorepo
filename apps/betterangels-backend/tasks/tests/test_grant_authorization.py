@@ -379,6 +379,7 @@ class NestedNoteTaskAuthorityTestCase(GraphQLBaseTestCase):
 
         add_only = baker.make(User)
         self.org_1.add_user(add_only)
+        self._grant_permission(add_only, Note.perms.CHANGE, self.org_1, role_name="Note Task Adder")
         self._grant_permission(add_only, Task.perms.ADD, self.org_1, role_name="Note Task Adder")
         with self.assertRaises(PermissionDenied):
             note_update(

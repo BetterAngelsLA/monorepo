@@ -78,3 +78,12 @@ class OrgRoleManagerTestCase(ParametrizedTestCase, TestCase):
             self.omb_2.add_roles(self.user, missing)
 
         self.assertFalse(self.user.grants.filter(scope_org=self.org_2, role__name=missing.name).exists())
+
+    def test_removing_a_missing_scoped_role_is_a_noop(self) -> None:
+        """A stale config entry must not 500 a role-editor save that revokes it."""
+        missing = TemplateConfig(name="Not Provisioned", permissions=[])
+
+        self.omb_2.remove_roles(self.user, missing)
+
+        self.assertTrue(self._has_grant(self.org_2, CASEWORKER.name))
+        self.assertTrue(self._has_grant(self.org_2, ORG_SUPERUSER.name))
