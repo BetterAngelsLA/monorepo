@@ -26,7 +26,7 @@ from .annotations import (
     annotate_membership_id,
     annotate_permission_templates,
 )
-from .models import OrganizationUser, PermissionGroup, User
+from .models import Grant, OrganizationUser, User
 from .services import (
     create_organization_service,
     member_add,
@@ -125,10 +125,10 @@ class Query:
             if org_config:
                 template_names = [t.name for t in org_config.templates]
                 has_org_type_template = Exists(
-                    PermissionGroup.objects.filter(
-                        organization_id=organization_id,
-                        template__name__in=template_names,
-                        user=OuterRef("pk"),
+                    Grant.objects.filter(
+                        scope_org_id=organization_id,
+                        role__name__in=template_names,
+                        principal_user=OuterRef("pk"),
                     )
                 )
                 queryset = queryset.filter(has_org_type_template)
@@ -137,10 +137,10 @@ class Query:
         # that specific template (e.g. only Caseworkers).
         if permission_template is not None:
             has_template = Exists(
-                PermissionGroup.objects.filter(
-                    organization_id=organization_id,
-                    template__name=permission_template.value,
-                    user=OuterRef("pk"),
+                Grant.objects.filter(
+                    scope_org_id=organization_id,
+                    role__name=permission_template.value,
+                    principal_user=OuterRef("pk"),
                 )
             )
             queryset = queryset.filter(has_template)
