@@ -144,11 +144,12 @@ def check_org_via_hops_are_single_valued(app_configs: Any, **kwargs: Any) -> lis
     return errors
 
 
-#: The member-management portal codenames bound to the org-root Organization
-#: model — the only scoped-Role permissions exempt from E005's OrgScoped demand
-#: (a scoped Grant on the root scopes to the very org the action is on).  Any
-#: other permission a scoped Role binds to Organization must declare real org
-#: scoping; this allowlist is what keeps that a loud error, not a silent skip.
+#: Org-root action codenames (app-entry capability and member management)
+#: bound to the Organization model — the only scoped-Role permissions exempt
+#: from E005's OrgScoped demand (a scoped Grant on the root scopes to the very
+#: org the action is on).  Any other permission a scoped Role binds to
+#: Organization must declare real org scoping; this allowlist is what keeps
+#: that a loud error, not a silent skip.
 ORG_ROOT_PORTAL_CODENAMES = frozenset(
     {
         "access_org_portal",

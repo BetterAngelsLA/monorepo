@@ -6,7 +6,11 @@ import {
 } from '@apollo/client';
 import { ApolloProvider } from '@apollo/client/react';
 import { UserProvider } from '@monorepo/ba-platform';
-import { TeamPermissions } from '@monorepo/ba-platform/permissions';
+import {
+  TeamPermissions,
+  UserOrganizationPermissions,
+  type PermissionEnum,
+} from '@monorepo/ba-platform/permissions';
 import { AuthProvider } from '@monorepo/react/betterangels-admin';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -42,7 +46,10 @@ const USER_RESULT = {
           __typename: 'OrganizationType',
           id: 'org-1',
           name: 'Org One',
-          permissions: [TeamPermissions.View],
+          permissions: [
+            TeamPermissions.View,
+            UserOrganizationPermissions.AccessOrgPortal,
+          ],
         },
       ],
     },
@@ -50,14 +57,31 @@ const USER_RESULT = {
 };
 
 /** A client whose only operation stays in flight until ``resolve`` is called. */
-function createDeferredClient() {
+function createDeferredClient(
+  organizationPermissions: readonly PermissionEnum[] = [
+    TeamPermissions.View,
+    UserOrganizationPermissions.AccessOrgPortal,
+  ],
+) {
   let emit: (() => void) | undefined;
 
   const link = new ApolloLink(
     () =>
       new Observable((observer) => {
         emit = () => {
-          observer.next(USER_RESULT as never);
+          observer.next({
+            data: {
+              currentUser: {
+                ...USER_RESULT.data.currentUser,
+                organizations: [
+                  {
+                    ...USER_RESULT.data.currentUser.organizations[0],
+                    permissions: [...organizationPermissions],
+                  },
+                ],
+              },
+            },
+          } as never);
           observer.complete();
         };
       }),
@@ -69,8 +93,11 @@ function createDeferredClient() {
   };
 }
 
-function renderAtTeams(required: TeamPermissions = TeamPermissions.View) {
-  const { client, resolve } = createDeferredClient();
+function renderAtTeams(
+  required: TeamPermissions = TeamPermissions.View,
+  organizationPermissions?: readonly PermissionEnum[],
+) {
+  const { client, resolve } = createDeferredClient(organizationPermissions);
 
   render(
     <ApolloProvider client={client}>
@@ -124,6 +151,19 @@ describe('permission-gated routes', () => {
     // nothing once the organization is known.
     await waitFor(() =>
       expect(screen.getByText('home stand-in')).toBeTruthy(),
+    );
+    expect(screen.queryByText('teams stand-in')).toBeNull();
+  });
+
+  it('blocks the portal without the app-entry permission', async () => {
+    const { resolve } = renderAtTeams(TeamPermissions.View, [TeamPermissions.View]);
+
+    resolve();
+
+    await waitFor(() =>
+      expect(
+        screen.getByText('You do not have access to the organization management portal.'),
+      ).toBeTruthy(),
     );
     expect(screen.queryByText('teams stand-in')).toBeNull();
   });
