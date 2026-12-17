@@ -34,7 +34,7 @@ export type TUser = {
     permissions: readonly PermissionEnum[];
   }[];
   /** Explicit app-entry capability on an effective organization permission list. */
-  hasBetterAngelsAppAccess: boolean;
+  hasAppAccess: boolean;
   hasAcceptedTos?: boolean;
   hasAcceptedPrivacyPolicy?: boolean;
   isHmisUser?: boolean;
@@ -60,7 +60,7 @@ const { UserProvider: BaseUserProvider, useUser } = createUserProvider({
             name: org.name,
             permissions: (org.permissions ?? []).filter(isPermission),
           })),
-          hasBetterAngelsAppAccess: (userData.organizations ?? []).some(
+          hasAppAccess: (userData.organizations ?? []).some(
             (org) =>
               (org.permissions ?? []).includes(
                 UserOrganizationPermissions.AccessBetterangelsApp,
