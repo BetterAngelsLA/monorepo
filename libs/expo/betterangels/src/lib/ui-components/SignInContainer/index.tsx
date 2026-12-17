@@ -1,4 +1,5 @@
 import { useEnvironment } from '@monorepo/ba-platform';
+import { NotePermissions } from '@monorepo/ba-platform/permissions';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import {
   RNKeyboardAwareScrollView,
@@ -48,7 +49,12 @@ export default function SignInContainer({
       if (router.canGoBack?.()) {
         router.dismissAll?.();
       }
-      router.replace(user.isOutreachAuthorized ? '/' : '/welcome');
+      const canAddNote =
+        user.permissions.includes(NotePermissions.Add) ||
+        user.organizations.some((org) =>
+          org.permissions.includes(NotePermissions.Add),
+        );
+      router.replace(canAddNote ? '/' : '/welcome');
     }
     // refetchFeatureFlags is called only when user just became truthy (login).
     // Adding it to deps could cause spurious refetches if not memoized upstream.
