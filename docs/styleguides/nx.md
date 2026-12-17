@@ -497,7 +497,7 @@ From the [NX docs on project size](https://nx.dev/docs/concepts/decisions/projec
 }
 ```
 
-> The ESLint plugin currently uses an `include` list in `nx.json`; add a new project's path there if its `lint` target should be inferred. TypeScript typecheck and Vitest targets are inferred by default. Composite libraries whose code reaches other libraries through path aliases keep `composite` for the editor and provide an explicit `typecheck` target with `--composite false --declaration false` (see `libs/react/shelter-operator/project.json`).
+> The ESLint plugin currently uses an `include` list in `nx.json`; add a new project's path there if its `lint` target should be inferred. TypeScript typecheck and Vitest targets are inferred by default. Typecheck inference requires a project-root `tsconfig.json`; a `tsconfig.lib.json` alone does not opt the project in. The inferred target selects one config (app, then lib), so libraries that also want their tests typechecked keep an explicit `typecheck` target that runs both `tsconfig.lib.json` and `tsconfig.spec.json` (see `libs/expo/betterangels/project.json`). Composite libraries whose code reaches other libraries through path aliases keep `composite` for the editor and provide an explicit `typecheck` target with `--composite false --declaration false` (see `libs/react/shelter-operator/project.json`).
 
 ---
 
