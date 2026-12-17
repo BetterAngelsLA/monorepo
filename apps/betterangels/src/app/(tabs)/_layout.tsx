@@ -86,7 +86,7 @@ export default function TabLayout() {
   // Logging in is always allowed; landing in the app requires the explicit
   // BetterAngels app-entry permission on one of the user's organizations.
   // Backend predicates remain the authority for every query and mutation.
-  if (!user.organizations.length || !user.hasBetterAngelsAppAccess) {
+  if (!user.organizations.length || !user.hasAppAccess) {
     return <Redirect href="/welcome" />;
   }
 
