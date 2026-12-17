@@ -127,7 +127,7 @@ requires-dist = [
     { name = "django-pglock", specifier = ">=1.8,<2" },
     { name = "django-phonenumber-field", extras = ["phonenumbers"], specifier = ">=9.0.0,<10" },
     { name = "django-post-office", specifier = ">=3.13.0,<4" },
-    { name = "django-select2", specifier = ">=8.4.8,<9" },
+    { name = "django-select2", specifier = ">=8.6.1,<9" },
     { name = "django-ses", specifier = ">=4.9.1,<5" },
     { name = "django-storages", extras = ["s3"], specifier = ">=1.14.6,<2" },
     { name = "django-structlog", specifier = ">=11.0.0,<12" },
@@ -823,15 +823,15 @@ wheels = [
 
 [[package]]
 name = "django-select2"
-version = "8.4.8"
+version = "8.6.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
     { name = "django-appconf" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2d/cc/6dc944fd0cdc53f49b532640d3d3bdf194411dc3b086b039994c2760fafd/django_select2-8.4.8.tar.gz", hash = "sha256:592e52effff2b5850cb7c98b265715b6704fb784699c4aedddfdd8ae1ffa1e81", size = 13662, upload-time = "2026-01-07T18:44:17.356Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/09/b3/71ed0c59986b8a8bd3a14fca3539ec3f76d3b65118f70fe0112384e781ab/django_select2-8.6.1.tar.gz", hash = "sha256:8d6ae34cbb027eff8e0ccf1143b4886564e22f6cbbc8c475a3b9dbe05f6966fa", size = 13936, upload-time = "2026-10-15T16:36:29.961Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/93/d5/e84591b966a4af1003944245d950621645cd7d2f4475c491339338849d31/django_select2-8.4.8-py3-none-any.whl", hash = "sha256:a2ce6a4c556dd2d4d57eb3753618d6f31f8d3910e9d9fa1b686d9340f50b14eb", size = 15573, upload-time = "2026-01-07T18:44:15.897Z" },
+    { url = "https://files.pythonhosted.org/packages/e2/a6/410f612e11bc7318bacbf4d1b22f8fdad163d2931f3e58522ec4af139285/django_select2-8.6.1-py3-none-any.whl", hash = "sha256:6914dcb59a4aecb100e9804cc438368dd11be4d5dbfe747cbcd24ce8b9b05e65", size = 15628, upload-time = "2026-10-15T16:36:28.674Z" },
 ]
 
 [[package]]
