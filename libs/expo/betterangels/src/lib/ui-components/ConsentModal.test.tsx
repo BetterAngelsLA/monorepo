@@ -140,14 +140,12 @@ const BASE_USER = {
   firstName: 'Dale',
   lastName: 'Cooper',
   email: 'coop@example.co',
-  permissions: [],
   organizations: [
     {
       __typename: 'CurrentUserOrganizationType',
       id: 'org-1',
       name: "Twin Peaks Sheriff's Department",
-      permissions: [],
-    },
+        },
   ],
   hasAcceptedTos: false,
   hasAcceptedPrivacyPolicy: false,
