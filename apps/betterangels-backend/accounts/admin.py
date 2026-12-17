@@ -498,7 +498,15 @@ class CustomOrganizationAdmin(MemberInviteAdminMixin, admin.ModelAdmin):
         losing = self._losing_template_names(form.instance, request.POST)
         super().save_related(request, form, formsets, change)
         if losing:
-            Grant.objects.filter(scope_org=form.instance, role__name__in=sorted(losing)).delete()
+            # Org-type removal revokes members' template assignments only.
+            # Org-principal delegations are a separate explicit control and
+            # are not counted by the confirmation prompt, so they must not be
+            # silently deleted here.
+            Grant.objects.filter(
+                scope_org=form.instance,
+                principal_user__isnull=False,
+                role__name__in=sorted(losing),
+            ).delete()
 
     def get_inline_instances(self, request: HttpRequest, obj: Any = None) -> list[Any]:
         """Grant inlines are superuser-only (mirrors ``GrantAdmin``).

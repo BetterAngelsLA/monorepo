@@ -24,7 +24,7 @@ from accounts.models import (
     Role,
     User,
 )
-from accounts.services import invitation_role, member_add
+from accounts.services import grant_delegate, invitation_role, member_add
 from common.permissions.config import TemplateConfig
 from notes.groups import CASEWORKER, HMIS_MEMBER
 from shelters.groups import SHELTER_OPERATOR
@@ -522,6 +522,24 @@ class OrganizationRoleLossConfirmationTestCase(TestCase):
             middle_name=None,
             organization=self.organization,
             permission_templates=(template,),
+        )
+
+    def test_dropping_an_org_type_keeps_delegated_org_grants(self) -> None:
+        principal_org = organization_recipe.make(preset_names=["outreach"], owner_roles=())
+        grant_delegate(
+            principal_org=principal_org,
+            role=Role.objects.get(name=CASEWORKER.name),
+            scope_org=self.organization,
+        )
+
+        self.client.post(self.url, self._payload(["shelter"], _confirm_role_loss="1"))
+
+        self.assertTrue(
+            Grant.objects.filter(
+                principal_org=principal_org,
+                scope_org=self.organization,
+                role__name=CASEWORKER.name,
+            ).exists()
         )
 
     def _holds(self, member: User, template: TemplateConfig) -> bool:
