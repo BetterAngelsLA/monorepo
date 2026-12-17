@@ -14,8 +14,6 @@ from accounts.enums import OrgRoleEnum
 from common.constants import HMIS_SESSION_KEY_NAME
 from common.graphql.types import NonBlankString, NonEmptyString
 from common.org_types import REGISTRY
-from common.permissions.selectors import can_anywhere
-from notes.permissions import NotePermissions
 
 from .models import User
 
@@ -161,21 +159,6 @@ class UserType(UserBaseType):
     has_accepted_privacy_policy: Optional[bool]
     username: Optional[str]
 
-    @strawberry_django.field(deprecation_reason="Use userPermissions check instead.")
-    def is_outreach_authorized(self, info: Info) -> Optional[bool]:
-        """Backwards-compatible field for old mobile clients.
-
-        Returns True if the user has a caseworker's note-add authority in any
-        organization (i.e., they are an outreach worker).  Reads the grant
-        predicate.
-
-        TODO: Remove this field once mobile clients have migrated.
-        """
-        user = get_current_user(info)
-        if not user or not user.is_authenticated:
-            return None
-        return can_anywhere(cast(User, user), NotePermissions.ADD)
-
 
 @strawberry_django.type(User)
 class CurrentUserType(UserBaseType):
@@ -209,21 +192,6 @@ class CurrentUserType(UserBaseType):
         session = request.session
 
         return bool(session.get(HMIS_SESSION_KEY_NAME, None))
-
-    @strawberry_django.field(deprecation_reason="Use userPermissions check instead.")
-    def is_outreach_authorized(self, info: Info) -> Optional[bool]:
-        """Backwards-compatible field for old clients.
-
-        Returns True if the user has a caseworker's note-add authority in any
-        organization (i.e., they are an outreach worker).  Reads the grant
-        predicate.
-
-        TODO: Remove this field once mobile clients have migrated.
-        """
-        user = get_current_user(info)
-        if not user or not user.is_authenticated:
-            return None
-        return can_anywhere(cast(User, user), NotePermissions.ADD)
 
 
 @strawberry_django.order_type(User, one_of=False)

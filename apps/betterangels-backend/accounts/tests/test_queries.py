@@ -51,17 +51,16 @@ class CurrentUserGraphQLTests(GraphQLBaseTestCase, ParametrizedTestCase):
         self.assertGraphQLUnauthenticated(response)
 
     @parametrize(
-        ("organization_count, is_outreach_authorized, expected_query_count"),
+        ("organization_count, expected_query_count"),
         [
-            (0, False, 5),
-            (1, False, 5),
-            (2, False, 5),
+            (0, 2),
+            (1, 2),
+            (2, 2),
         ],
     )
     def test_logged_in_user_query(
         self,
         organization_count: int,
-        is_outreach_authorized: bool,
         expected_query_count: int,
     ) -> None:
         """
@@ -95,7 +94,6 @@ class CurrentUserGraphQLTests(GraphQLBaseTestCase, ParametrizedTestCase):
                     hasAcceptedTos
                     hasAcceptedPrivacyPolicy
                     isHmisUser
-                    isOutreachAuthorized
                     organizations: organizationsOrganization {
                         id
                         name
@@ -136,10 +134,6 @@ class CurrentUserGraphQLTests(GraphQLBaseTestCase, ParametrizedTestCase):
             response["data"]["currentUser"]["middleName"],
             user.middle_name,
         )
-        self.assertEqual(
-            response["data"]["currentUser"]["isOutreachAuthorized"],
-            is_outreach_authorized,
-        )
         self.assertFalse(response["data"]["currentUser"]["isHmisUser"])
         self.assertEqual(
             response["data"]["currentUser"]["hasAcceptedTos"],
@@ -154,37 +148,6 @@ class CurrentUserGraphQLTests(GraphQLBaseTestCase, ParametrizedTestCase):
             organization_count,
         )
         self.assertCountEqual(response["data"]["currentUser"]["organizations"], expected_organizations)
-
-    def test_is_outreach_authorized_reads_grants_not_legacy_perm_groups(self) -> None:
-        """The deprecated field follows the grant predicate, not PermissionGroup rows."""
-        legacy_only = make_legacy_only_holder(
-            organization=self.org_1,
-            template_name=CASEWORKER.name,
-            user=baker.make(User),
-        )
-        grant_only = baker.make(User)
-        self.org_1.add_user(grant_only)
-        grant_create(
-            user=grant_only,
-            role=Role.objects.get(name=CASEWORKER_ROLE.name),
-            scope_org=self.org_1,
-        )
-
-        query = """
-            query {
-                currentUser {
-                    isOutreachAuthorized
-                }
-            }
-        """
-
-        self.graphql_client.force_login(legacy_only)
-        legacy_response = self.execute_graphql(query)
-        self.assertFalse(legacy_response["data"]["currentUser"]["isOutreachAuthorized"])
-
-        self.graphql_client.force_login(grant_only)
-        grant_response = self.execute_graphql(query)
-        self.assertTrue(grant_response["data"]["currentUser"]["isOutreachAuthorized"])
 
     def test_logged_in_hmis_user_query(self) -> None:
         self.graphql_client.force_login(self.user_map["org_1_case_manager_1"])
