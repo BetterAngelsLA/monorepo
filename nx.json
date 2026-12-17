@@ -54,7 +54,15 @@
         "preview": {},
         "production": {}
       }
-    }
+    },
+    "*": [
+      {
+        "filter": {
+          "projects": ["betterangels-backend"]
+        },
+        "inputs": ["default", "pythonDependencies", "^production"]
+      }
+    ]
   },
   "namedInputs": {
     "default": [
@@ -81,6 +89,10 @@
       "{workspaceRoot}/package.json",
       "{workspaceRoot}/yarn.lock",
       "{workspaceRoot}/tsconfig.base.json"
+    ],
+    "pythonDependencies": [
+      "{workspaceRoot}/pyproject.toml",
+      "{workspaceRoot}/uv.lock"
     ]
   },
   "pluginsConfig": {
