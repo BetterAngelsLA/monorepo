@@ -14,6 +14,7 @@ import {
   type StatusBadgeVariant,
 } from '../base-ui/status-badge/StatusBadge';
 import { CopyableId } from './CopyableId';
+import { ShelterNameLink } from './ShelterNameLink';
 import { splitAddress } from './splitAddress';
 
 const EMPTY = '—';
@@ -96,7 +97,9 @@ const COLUMN_DEFINITIONS = [
     label: 'Shelter',
     minWidth: 290,
     frozen: true,
-    render: (shelter) => shelter.name ?? 'N/A',
+    render: (shelter) => (
+      <ShelterNameLink id={shelter.id} name={shelter.name ?? 'N/A'} />
+    ),
   },
   {
     key: 'id',

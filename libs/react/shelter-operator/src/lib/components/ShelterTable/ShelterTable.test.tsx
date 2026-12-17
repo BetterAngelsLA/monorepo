@@ -11,6 +11,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Shelter } from '../../types/shelter';
 import { ToastContainer } from '../base-ui/toast';
@@ -74,7 +75,7 @@ function Harness({
     useShelterColumns(userId);
 
   return (
-    <>
+    <MemoryRouter>
       <ShelterColumnsMenu
         columns={columns}
         visibleColumns={visibleColumns}
@@ -89,7 +90,7 @@ function Harness({
         onRowClick={onRowClick}
         onSortChange={onSortChange}
       />
-    </>
+    </MemoryRouter>
   );
 }
 
@@ -97,7 +98,7 @@ function MoveHarness() {
   const { visibleColumns, moveColumn } = useShelterColumns('user-1');
 
   return (
-    <>
+    <MemoryRouter>
       <button type="button" onClick={() => moveColumn('status', 'id')}>
         move status
       </button>
@@ -108,7 +109,7 @@ function MoveHarness() {
         onRowClick={onRowClick}
         onSortChange={onSortChange}
       />
-    </>
+    </MemoryRouter>
   );
 }
 
@@ -300,9 +301,7 @@ describe('ShelterTable', () => {
   it('renders drag handles only for non-frozen visible columns', () => {
     render(<Harness />);
 
-    expect(
-      screen.getByRole('button', { name: 'Reorder ID' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reorder ID' })).toBeTruthy();
     expect(
       screen.queryByRole('button', { name: 'Reorder Shelter' }),
     ).toBeNull();
@@ -392,9 +391,30 @@ describe('ShelterTable', () => {
     ).toBeNull();
   });
 
+  it('links the name to the shelter in the same tab', () => {
+    render(<Harness />);
+    const link = screen.getByRole('link', { name: SHELTER.name ?? '' });
+
+    expect(link.getAttribute('href')).toBe(
+      '/operator/shelter/12345/profile/basic-info',
+    );
+    expect(link.getAttribute('target')).toBeNull();
+  });
+
+  it('leaves name link events to the browser, not the row', () => {
+    render(<Harness />);
+    const link = screen.getByRole('link', { name: SHELTER.name ?? '' });
+
+    fireEvent.click(link, { metaKey: true });
+    const enterAllowed = fireEvent.keyDown(link, { key: 'Enter' });
+
+    expect(enterAllowed).toBe(true);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
   it('opens the shelter when the row is clicked', () => {
     render(<Harness />);
-    fireEvent.click(screen.getByText(SHELTER.name ?? ''));
+    fireEvent.click(screen.getByText('Org One'));
 
     expect(onRowClick).toHaveBeenCalledWith(SHELTER, 0);
   });
