@@ -61,18 +61,20 @@ class OrgRoleManager:
 
     # ── Grant helpers ───────────────────────────────────────────────────
 
-    def _role_for(self, template_name: str) -> Role | None:
-        """The scoped ``Role`` row backing *template_name*, if role-backed."""
-        return Role.objects.filter(name=template_name, is_global=False).first()
+    def _role_for(self, template_name: str) -> Role:
+        """The scoped ``Role`` row backing *template_name*.
+
+        A missing Role is a deployment/provisioning error, not a reason to
+        report success without granting anything.
+        """
+        return Role.objects.get(name=template_name, is_global=False)
 
     def _mirror_grant(self, user: User, template_name: str) -> None:
         """Create the scoped ``Role`` grant for *template_name*."""
         role = self._role_for(template_name)
-        if role is not None:
-            Grant.objects.get_or_create(principal_user=user, role=role, scope_org=self.organization)
+        Grant.objects.get_or_create(principal_user=user, role=role, scope_org=self.organization)
 
     def _unmirror_grant(self, user: User, template_name: str) -> None:
         """Drop the scoped ``Role`` grant for *template_name*."""
         role = self._role_for(template_name)
-        if role is not None:
-            Grant.objects.filter(principal_user=user, role=role, scope_org=self.organization).delete()
+        Grant.objects.filter(principal_user=user, role=role, scope_org=self.organization).delete()

@@ -4,8 +4,9 @@ from organizations.models import Organization
 from unittest_parametrize import ParametrizedTestCase
 
 from accounts.groups import ORG_ADMIN, ORG_SUPERUSER
-from accounts.models import User
+from accounts.models import Role, User
 from accounts.role_manager import OrgRoleManager
+from common.permissions.config import TemplateConfig
 from notes.groups import CASEWORKER
 
 from .baker_recipes import organization_recipe
@@ -68,3 +69,12 @@ class OrgRoleManagerTestCase(ParametrizedTestCase, TestCase):
         self.assertFalse(self._has_grant(self.org_2, CASEWORKER.name))
         self.assertFalse(self._has_grant(self.org_2, ORG_SUPERUSER.name))
         self.assertFalse(self._has_grant(self.org_2, ORG_ADMIN.name))
+
+    def test_missing_scoped_role_fails_loudly(self) -> None:
+        """An unprovisioned role must not make add_roles report success."""
+        missing = TemplateConfig(name="Not Provisioned", permissions=[])
+
+        with self.assertRaises(Role.DoesNotExist):
+            self.omb_2.add_roles(self.user, missing)
+
+        self.assertFalse(self.user.grants.filter(scope_org=self.org_2, role__name=missing.name).exists())
