@@ -1,10 +1,10 @@
-from django.contrib.auth.models import Permission
 from model_bakery import baker
 
-from accounts.models import User
+from accounts.models import Role, User
+from accounts.services import role_assign, sync_roles
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE
 from common.tests.utils import GraphQLBaseTestCase, make_legacy_only_holder
-from notes.groups import CASEWORKER
+from notes.groups import CASEWORKER, DATA_IMPORTER_ROLE
 from notes.models import Note, NoteDataImport, NoteImportRecord
 
 IMPORT_NOTE_MUTATION = """
@@ -24,9 +24,7 @@ IMPORT_NOTE_MUTATION = """
 class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
     def setUp(self) -> None:
         super().setUp()
-        self.import_permission = Permission.objects.get(
-            content_type__app_label="notes", codename="add_noteimportrecord"
-        )
+        sync_roles()
 
     def _import_input(self, user: User, source_id: str) -> dict:
         job = NoteDataImport.objects.create(imported_by=user, source_file="test.csv")
@@ -35,12 +33,13 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
             "sourceId": source_id,
             "sourceName": "SELAH",
             "rawData": {},
+            "organizationId": str(self.org_1.pk),
             "note": {"purpose": "Imported note"},
         }
 
     def test_import_note_passes_with_note_add_grant_at_target_org(self) -> None:
         user = self.org_1_case_manager_1
-        user.user_permissions.add(self.import_permission)
+        role_assign(user=user, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
         user = User.objects.get(pk=user.pk)
         self.graphql_client.force_login(user)
 
@@ -58,7 +57,7 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
             template_name=CASEWORKER.name,
             user=baker.make(User),
         )
-        legacy_only.user_permissions.add(self.import_permission)
+        role_assign(user=legacy_only, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
         legacy_only = User.objects.get(pk=legacy_only.pk)
         self.graphql_client.force_login(legacy_only)
 
@@ -71,10 +70,10 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
         self.assertFalse(NoteImportRecord.objects.filter(source_id="note-2", source_name="SELAH").exists())
 
     def test_import_note_grant_only_importer_gets_standard_refusal(self) -> None:
-        """No legacy Caseworker group is a standard denial, not a raw PermissionError."""
+        """A grant-only Data Importer without note ADD still gets the standard refusal."""
         importer = baker.make(User)
         self.org_1.add_user(importer)
-        importer.user_permissions.add(self.import_permission)
+        role_assign(user=importer, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
         importer = User.objects.get(pk=importer.pk)
         self.graphql_client.force_login(importer)
 

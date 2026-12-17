@@ -365,6 +365,9 @@ class ImportNoteInput:
     source_name: auto
     raw_data: auto
     note: ImportNoteDataInput
+    # The acting org (ADR 0001 §5): the import is creating a note, so it must
+    # name the org whose note-add authority and row scope it uses.
+    organization_id: ID
 
 
 # Output types for note import

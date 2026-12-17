@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, Dict, Iterable, List, Optional, cast
+from typing import Any, Dict, Iterable, List, Optional
 
 import pghistory
 from django.conf import settings
@@ -9,7 +9,7 @@ from django.utils import timezone
 from organizations.models import Organization
 from strawberry import UNSET
 
-from accounts.models import PermissionGroup, User
+from accounts.models import User
 from clients.models import ClientProfile
 from common.constants import DEFAULT_DOCUMENT_CONTENT_TYPES, DEFAULT_IMAGE_CONTENT_TYPES
 from common.models import Attachment, Location
@@ -132,7 +132,6 @@ def note_update(
     note: Note,
     data: Dict[str, Any],
     user: Optional[User] = None,
-    permission_group: Optional[PermissionGroup] = None,
     organization: Optional[Organization] = None,
 ) -> Note:
     """
@@ -166,12 +165,11 @@ def note_update(
         note.save()
 
         # --- Provided services (replace-all) ---
-        if provided_services_data is not None and user and (permission_group or organization):
+        if provided_services_data is not None and user and organization:
             note.provided_services.all().delete()
             if provided_services_data:
                 note_service_request_create(
                     user=user,
-                    permission_group=permission_group,
                     organization=organization,
                     note=note,
                     data=provided_services_data,
@@ -179,12 +177,11 @@ def note_update(
                 )
 
         # --- Requested services (replace-all) ---
-        if requested_services_data is not None and user and (permission_group or organization):
+        if requested_services_data is not None and user and organization:
             note.requested_services.all().delete()
             if requested_services_data:
                 note_service_request_create(
                     user=user,
-                    permission_group=permission_group,
                     organization=organization,
                     note=note,
                     data=requested_services_data,
@@ -192,7 +189,7 @@ def note_update(
                 )
 
         # --- Tasks (diff by id; legacy payloads replace all) ---
-        if tasks_data is not None and user and (permission_group or organization):
+        if tasks_data is not None and user and organization:
             _sync_note_tasks(note=note, tasks_data=tasks_data, user=user)
 
     return note
@@ -225,23 +222,17 @@ def note_update_location(
 def service_request_create(
     *,
     user: User,
-    permission_group: Optional[PermissionGroup] = None,
-    organization: Optional[Organization] = None,
+    organization: Organization,
     data: List[Dict[str, Any]],
     status: ServiceRequestStatusEnum,
     client_profile: Optional[ClientProfile] = None,
 ) -> List[ServiceRequest]:
-    """Create one or more ServiceRequests.
-
-    The org comes from *organization* (grant path) or the legacy
-    ``permission_group``.
-    """
-    org = organization if organization is not None else cast("PermissionGroup", permission_group).organization
+    """Create one or more ServiceRequests in *organization*."""
 
     created: List[ServiceRequest] = []
     for item in data:
         sr = ServiceRequest.objects.create(
-            service=_resolve_service(item, org),
+            service=_resolve_service(item, organization),
             status=status,
             client_profile=client_profile,
             created_by=user,
@@ -270,8 +261,7 @@ def _status_for_sr_type(sr_type: ServiceRequestTypeEnum) -> ServiceRequestStatus
 def note_service_request_create(
     *,
     user: User,
-    permission_group: Optional[PermissionGroup] = None,
-    organization: Optional[Organization] = None,
+    organization: Organization,
     note: Note,
     data: List[Dict[str, Any]],
     sr_type: ServiceRequestTypeEnum,
@@ -280,7 +270,6 @@ def note_service_request_create(
     with pghistory.context(note_id=str(note.id), timestamp=timezone.now(), label="note_service_request_create"):
         service_requests = service_request_create(
             user=user,
-            permission_group=permission_group,
             organization=organization,
             data=data,
             status=_status_for_sr_type(sr_type),
@@ -299,8 +288,7 @@ def note_service_request_create(
 def note_create(
     *,
     user: User,
-    permission_group: Optional[PermissionGroup] = None,
-    organization: Optional[Organization] = None,
+    organization: Organization,
     purpose: Optional[str] = None,
     team_id: Optional[str] = None,
     public_details: str = "",
@@ -324,8 +312,6 @@ def note_create(
     if location_data:
         location = Location.get_or_create_location(location_data)
 
-    org = organization if organization is not None else cast("PermissionGroup", permission_group).organization
-
     note = Note(
         purpose=purpose,
         team_id=team_id,
@@ -336,7 +322,7 @@ def note_create(
         interacted_at=interacted_at or timezone.now(),
         location=location,
         created_by=user,
-        organization=org,
+        organization=organization,
     )
     note.full_clean()
     note.save()
@@ -344,7 +330,6 @@ def note_create(
     if provided_services:
         note_service_request_create(
             user=user,
-            permission_group=permission_group,
             organization=organization,
             note=note,
             data=provided_services,
@@ -354,7 +339,6 @@ def note_create(
     if requested_services:
         note_service_request_create(
             user=user,
-            permission_group=permission_group,
             organization=organization,
             note=note,
             data=requested_services,

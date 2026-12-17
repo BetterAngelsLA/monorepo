@@ -121,8 +121,9 @@ deleted, not merged as separate PRs.
   platform-shared read, SHARED write via `can_anywhere`; owner-tier parked).
   **Client documents cut over** on `ClientDocument` (an `Attachment` proxy with
   `org_via = ("upload_org",)`): SHARED read, uploader-org writes, no guardian
-  rows.  **Imports are not:** they keep their legacy gate until a role carries
-  the import-record permissions.
+  rows.  **Imports cut over** too: the five import fields use the
+  `can_anywhere_checker`, and the global `Data Importer` role carries the
+  import-record permissions.  `importNote` names its target `organizationId`.
 - **Referrals** — cut over (RFC 0003, own-org reach): the scoped `Caseworker` Role
   carries the bundle and the legacy template carries none, so the `PermissionGroup`
   arm is inert.
@@ -134,7 +135,7 @@ deleted, not merged as separate PRs.
   `INSTALLED_APPS`; the per-model and `Big*` object-permission tables are
   dropped, along with its `anonymoususer` bookkeeping account.
 - **Phase-5 teardown** — delete the legacy `PermissionGroup` model and collapse the
-  global-tier helper to `user.has_perm`, once the import surfaces are migrated.
+  global-tier helper to `user.has_perm`.  No legacy consumer is left.
 - **Tier-3 FE surfacing** (§5.2) — `canChange`/`canDelete` per row where node-enabled.
 
 ## Reading order

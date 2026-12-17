@@ -15,7 +15,6 @@ from strawberry_django.permissions import HasPerm
 
 import notes.selectors as note_selectors
 from accounts.models import User
-from accounts.selectors import resolve_permission_group
 from accounts.types import OrganizationFilter, OrganizationOrder, OrganizationType
 from clients.models import ClientProfileImportRecord
 from common.graphql.permission_checkers import can_anywhere_checker
@@ -26,15 +25,9 @@ from common.graphql.types import (
 )
 from common.graphql.utils import org_or_deny
 from common.permissions.selectors import writable
-from common.permissions.utils import (
-    PERMISSION_DENIED_MESSAGE,
-    IsAuthenticated,
-    get_writable_or_deny,
-    require_can,
-)
+from common.permissions.utils import IsAuthenticated, get_writable_or_deny, require_can
 from common.services.types import UploadConfirmation, UploadRequest
 from common.utils import get_or_none
-from notes.groups import CASEWORKER
 from notes.models import Note, NoteDataImport, NoteImportRecord, ServiceRequest
 from notes.permissions import (
     NoteImportRecordPermissions,
@@ -265,7 +258,8 @@ class Mutation:
         return DeletedObjectType(id=deleted_id)
 
     @strawberry_django.mutation(
-        permission_classes=[IsAuthenticated], extensions=[HasPerm(NoteImportRecordPermissions.ADD)]
+        permission_classes=[IsAuthenticated],
+        extensions=[HasPerm(NoteImportRecordPermissions.ADD, perm_checker=can_anywhere_checker)],
     )
     def create_note_data_import(self, info: Info, data: CreateNoteDataImportInput) -> NoteDataImportType:
         user = cast(User, get_current_user(info))
@@ -283,7 +277,8 @@ class Mutation:
         )
 
     @strawberry_django.mutation(
-        permission_classes=[IsAuthenticated], extensions=[HasPerm(NoteImportRecordPermissions.ADD)]
+        permission_classes=[IsAuthenticated],
+        extensions=[HasPerm(NoteImportRecordPermissions.ADD, perm_checker=can_anywhere_checker)],
     )
     def import_note(self, info: Info, data: ImportNoteInput) -> NoteImportRecordType:
         """
@@ -317,18 +312,16 @@ class Mutation:
 
         import_job = NoteDataImport.objects.get(id=data.import_job_id)
         user = cast(User, get_current_user(info))
-        try:
-            permission_group = resolve_permission_group(user, template=CASEWORKER)
-        except PermissionError as exc:
-            raise PermissionDenied(PERMISSION_DENIED_MESSAGE) from exc
-        # Importing a note is creating one; the import-record gate does not
-        # substitute for the note-add authority at the target org.
-        require_can(user, NotePermissions.ADD, org=permission_group.organization)
+        # Importing a note is creating one: the payload names the acting org,
+        # and the note-add authority at it is the write gate.
+        organization = org_or_deny(data.organization_id)
+        require_can(user, NotePermissions.ADD, org=organization)
+
         try:
             with transaction.atomic():
                 note = note_create(
                     user=user,
-                    permission_group=permission_group,
+                    organization=organization,
                     purpose=data.note.purpose if data.note.purpose is not strawberry.UNSET else None,
                     team_id=data.note.team_id.value if data.note.team_id else None,
                     public_details=data.note.public_details if data.note.public_details is not strawberry.UNSET else "",

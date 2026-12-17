@@ -359,8 +359,9 @@ class Query:
     model-level CASEWORKER permission did.  List fields return an empty page on
     denial (``fail_silently=True``) instead of an error; single reads refuse.
     Nested family rows ride the parent profile, as on ``main``.  Client
-    documents now use their own ``ClientDocument.VIEW`` shared-read gate; import
-    surfaces remain on their legacy gates until their own cutovers.
+    documents now use their own ``ClientDocument.VIEW`` shared-read gate; the
+    import lookups also ride the ``can_anywhere_checker`` with the import-record
+    permission.
     """
 
     @strawberry_django.field(
@@ -445,7 +446,8 @@ class Query:
 
     # Data Import
     @strawberry_django.offset_paginated(
-        permission_classes=[IsAuthenticated], extensions=[HasPerm(ClientProfileImportRecord.perms.VIEW)]
+        permission_classes=[IsAuthenticated],
+        extensions=[HasPerm(ClientProfileImportRecord.perms.VIEW, perm_checker=can_anywhere_checker)],
     )
     def bulk_client_profile_import_records(
         self, info: Info, data: ClientProfileImportRecordsBulkInput
@@ -474,8 +476,7 @@ class Mutation:
     the permission only: the client family is SHARED tier (RFC 0002), so holding
     ``CHANGE``/``DELETE`` anywhere authorizes any row and there is no per-row
     predicate to apply.  Nested family writes ride the parent profile.  Document
-    and import surfaces intentionally remain on their legacy gates until their
-    own cutovers.
+    and import surfaces use the same grant predicate.
     """
 
     @strawberry_django.mutation(
@@ -829,7 +830,8 @@ class Mutation:
 
     # Data Import
     @strawberry_django.mutation(
-        permission_classes=[IsAuthenticated], extensions=[HasPerm(ClientProfileImportRecord.perms.ADD)]
+        permission_classes=[IsAuthenticated],
+        extensions=[HasPerm(ClientProfileImportRecord.perms.ADD, perm_checker=can_anywhere_checker)],
     )
     def create_client_profile_data_import(
         self, info: Info, data: CreateProfileDataImportInput
@@ -849,7 +851,8 @@ class Mutation:
         )
 
     @strawberry_django.mutation(
-        permission_classes=[IsAuthenticated], extensions=[HasPerm(ClientProfileImportRecord.perms.ADD)]
+        permission_classes=[IsAuthenticated],
+        extensions=[HasPerm(ClientProfileImportRecord.perms.ADD, perm_checker=can_anywhere_checker)],
     )
     def import_client_profile(self, info: Info, data: ImportClientProfileInput) -> ClientProfileImportRecordType:
         existing = ClientProfileImportRecord.objects.filter(

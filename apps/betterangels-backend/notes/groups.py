@@ -3,12 +3,13 @@ from clients.models import (
     ClientDocument,
     ClientHouseholdMember,
     ClientProfile,
+    ClientProfileImportRecord,
     HmisProfile,
     SocialMediaProfile,
 )
 from common.permissions.config import RoleDef, TemplateConfig
 from notes.models import Note, ServiceRequest
-from notes.permissions import PrivateDetailsPermissions
+from notes.permissions import NoteImportRecordPermissions, PrivateDetailsPermissions
 from referrals.models import Referral
 from tasks.models import Task
 from teams.models import Team
@@ -149,4 +150,19 @@ HMIS_MEMBER_ROLE = RoleDef(
         *TASK_PERMS,
     ],
     is_invitable=HMIS_MEMBER.is_invitable,
+)
+
+
+# The import endpoints write platform-shared records and have no org anchor, so
+# their record-level permissions are global-tier authority.  A dedicated global
+# role keeps them out of the member templates (and out of any org grant).
+DATA_IMPORTER_ROLE = RoleDef(
+    name="Data Importer",
+    permissions=[
+        ClientProfileImportRecord.perms.ADD,
+        ClientProfileImportRecord.perms.VIEW,
+        NoteImportRecordPermissions.ADD,
+    ],
+    is_global=True,
+    is_invitable=False,
 )

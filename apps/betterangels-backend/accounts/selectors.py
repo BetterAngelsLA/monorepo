@@ -294,13 +294,11 @@ def organization_effective_permissions(user: User) -> dict[int, list[str]]:
     domain has cut over grant-only (member management ``organizations.*`` on the
     org root, teams, reports, shelters, the client family, tasks and notes —
     all in ``LEGACY_INERT_APPS``), so the fold carries the full ORG_ADMIN and
-    client bundles.  The import carve-out (``LEGACY_LIVE_PERMISSIONS``) is still
-    reported from the legacy arm even though its app is inert.  Those legacy permissions never consult the global
-    tier — folding their global permissions in would advertise controls
-    the backend refuses (e.g. a superuser with no group at that org, or a
-    ``user_permission`` on a legacy-only perm).  They reach an
-    entry only through the org-scoped legacy arm
-    (``organization_permissions``).
+    client bundles.  Legacy permissions never consult the global tier — folding
+    their global permissions in would advertise controls the backend refuses
+    (e.g. a superuser with no group at that org, or a ``user_permission`` on a
+    legacy-only perm).  They reach an entry only through the org-scoped legacy
+    arm (``organization_permissions``).
 
     The superuser case is therefore NOT short-circuited: a superuser's global
     list carries every product-modeled permission, but only the grant-only
@@ -323,12 +321,6 @@ def organization_effective_permissions(user: User) -> dict[int, list[str]]:
 
     org_ids = set(switchable_orgs(user).values_list("pk", flat=True))
     scoped = organization_permissions(user, org_ids=org_ids)
-    # App-level on purpose: the ``LEGACY_LIVE_PERMISSIONS`` carve-out (the import
-    # surfaces) is still consulted by org-agnostic checks — the import mutations'
-    # default ``HasPerm`` checker — so a global-tier holder can exercise them at
-    # any org and folding them in is accurate.  Filtering them out would
-    # under-report.  If that path ever gains an org filter, start excluding them
-    # here.
     foldable_global = [perm for perm in global_permissions(user) if perm.split(".", 1)[0] in GLOBAL_TIER_ORG_APPS]
     result = {org_id: sorted(set(foldable_global) | set(scoped.get(org_id, []))) for org_id in org_ids}
     user.__dict__["_org_effective_permissions"] = result

@@ -11,8 +11,8 @@ guardian.  Was: Proposed —
 records the per-model
 tiering product rule (2026-09-02) and the client-domain write-tier decision;
 the architectural prerequisite (decoupling read scope from write scope,
-§ Precondition) was the work that gated the cutover.  Remaining: import
-surfaces and the shelter-operator read-surface narrow (dedupe search).
+§ Precondition) was the work that gated the cutover.  Remaining: the
+shelter-operator read-surface narrow (dedupe search).
 **Date:** 2026-09-02 (amended 2026-09-02, 2026-10-27, 2026-12-15)
 **Scope:** Resolves ADR 0001 §7.6 (the §5.1 client-writes design) and establishes the
 per-model read/write-tier vocabulary that the caseworker domains (RFC 0003) inherit.
@@ -327,7 +327,8 @@ domain:
   permissions.**  Both client-document upload inputs carry `organizationId`;
   the mutations require `ClientDocument.ADD` at that org and `resolve_upload`
   writes it to `upload_org`, without consulting a legacy group.  Clients send
-  the active org.  Imports keep their legacy gates.  Historical rows the
+  the active org.  Imports cut over through the global `Data Importer` role
+  (the import-record permissions use the `can_anywhere_checker`).  Historical rows the
   conflict-skipping backfill left with a NULL `upload_org` remain readable but
   are write-refused for non-global users; assigning them is a separate data
   decision.

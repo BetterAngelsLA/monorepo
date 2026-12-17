@@ -1,11 +1,9 @@
 """Which domains the backend enforces via grants vs legacy (ADR 0001 §4.1).
 
-The per-org permission report and its equivalence tests read this to decide (a)
-whether a legacy ``PermissionGroup`` permission is still real for a domain, and
-(b) whether the domain's GLOBAL tier (superuser / global Role /
+The per-org permission report and its equivalence tests read this to decide
+whether the domain's GLOBAL tier (superuser / global Role /
 ``user_permissions``) is enforceable at any org — and may therefore be folded
-into effective per-org entries.  After the org-admin teardown a domain is in
-one of two states:
+into effective per-org entries.  Every domain is now grant-only:
 
 * grant-only — enforced via grants (``can()``/``scopes()``); the global tier is
   enforceable at any org, and legacy ``PermissionGroup`` rows are INERT: not
@@ -13,15 +11,8 @@ one of two states:
   these — shelters, teams, reports, member management (``organizations.*`` on
   the org root), the client family (clients, RFC 0002), referrals, tasks
   (RFC 0003 slice 1), and notes/service requests (RFC 0003 slice 2).  Every
-  permission of those apps is grant-backed by a scoped Role, so the legacy arm
-  is fully redundant — **except the import surfaces**, which still gate through
-  the legacy permission check (``LEGACY_LIVE_PERMISSIONS``).
-
-* legacy-only — enforced via legacy ``PermissionGroup`` rows (no top-level
-  domain is legacy-only today; the import carve-outs below are the remaining
-  live consumers).  Grant rows are irrelevant and the global tier is NOT
-  enforceable per org.  Per-org entries carry these permissions only from the
-  user's org ``PermissionGroup`` rows (the legacy arm).
+  permission of those apps is grant-backed by a Role, so the legacy arm is
+  fully redundant.
 
 The grant-only set is the single source of truth here — it is what the
 :func:`accounts.selectors.organization_effective_permissions` fold may include
@@ -38,39 +29,15 @@ over.
 #: writes ``can_obj`` over the org-scoped Role, reads SHARED), and notes/service
 #: requests (RFC 0003 slice 2 — same shape over the note's org).
 #:
-#: **The import surfaces are the exception.**  They still gate through the
-#: legacy permission check, so their permissions keep a live legacy consumer.
-#: They are named in :data:`LEGACY_LIVE_PERMISSIONS`, which is what the reporting
-#: surfaces consult — don't rely on "inert" for imports.
 LEGACY_INERT_APPS: frozenset[str] = frozenset(
     {"shelters", "teams", "reports", "organizations", "clients", "tasks", "notes", "referrals"}
 )
 
-#: Permissions inside an inert app that still have a live legacy consumer.
-#:
-#: The flag is per app, but the cutover is per permission: these are still
-#: honoured by ``user.has_perm`` paths that have not moved to grants (the import
-#: surfaces), so reporting the whole app as inert would make the per-org report
-#: and ``explain_permission`` understate real authority — a false negative for
-#: exactly the permission those paths check.
-LEGACY_LIVE_PERMISSIONS: frozenset[str] = frozenset(
-    {
-        # the import mutations still gate on the legacy permission
-        "clients.add_clientprofileimportrecord",
-        # ``bulkClientProfileImportRecords`` still gates on the legacy read
-        "clients.view_clientprofileimportrecord",
-    }
-)
-
 
 def is_cut_over(perm: str) -> bool:
-    """Whether *perm* is enforced by grants only (legacy rows are inert).
-
-    App-level for every domain except the ``LEGACY_LIVE_PERMISSIONS`` carve-out,
-    which keeps its legacy consumer until the import surfaces cut over.
-    """
+    """Whether *perm* is enforced by grants only (legacy rows are inert)."""
     app_label = perm.split(".", 1)[0]
-    return app_label in LEGACY_INERT_APPS and perm not in LEGACY_LIVE_PERMISSIONS
+    return app_label in LEGACY_INERT_APPS
 
 
 #: Domains where the global tier is enforceable at any org — exactly the

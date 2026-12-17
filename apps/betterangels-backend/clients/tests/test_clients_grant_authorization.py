@@ -14,13 +14,12 @@ CASEWORKER permissions did.  These tests pin the cutover posture:
 from typing import Any, Tuple
 from unittest.mock import patch
 
-from django.contrib.auth.models import Permission
 from model_bakery import baker
 from organizations.models import Organization
 
-from accounts.models import User
+from accounts.models import Role, User
 from accounts.role_manager import OrgRoleManager
-from accounts.services import sync_roles
+from accounts.services import role_assign, sync_roles
 from clients.enums import ClientDocumentNamespaceEnum
 from clients.models import (
     ClientContact,
@@ -32,7 +31,7 @@ from clients.models import (
 from clients.tests.utils import ClientProfileGraphQLBaseTestCase
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE
 from common.tests.utils import make_legacy_only_holder, make_permission_group
-from notes.groups import CASEWORKER
+from notes.groups import CASEWORKER, DATA_IMPORTER_ROLE
 from shelters.groups import SHELTER_OPERATOR
 
 
@@ -378,9 +377,7 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
     def test_import_client_profile_requires_client_add_anywhere(self) -> None:
         """The import-record gate does not replace the nested client-create gate."""
         importer = baker.make(User)
-        importer.user_permissions.add(
-            Permission.objects.get(content_type__app_label="clients", codename="add_clientprofileimportrecord")
-        )
+        role_assign(user=importer, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
         job = ClientProfileDataImport.objects.create(imported_by=importer, source_file="test.csv")
         self.graphql_client.force_login(importer)
 
@@ -414,9 +411,7 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
         importer = baker.make(User)
         self.org_1.add_user(importer)
         self._grant(importer, self.org_1, "Client Importer", (ClientProfile.perms.ADD,))
-        importer.user_permissions.add(
-            Permission.objects.get(content_type__app_label="clients", codename="add_clientprofileimportrecord")
-        )
+        role_assign(user=importer, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
         job = ClientProfileDataImport.objects.create(imported_by=importer, source_file="test.csv")
         self.graphql_client.force_login(importer)
 
