@@ -1,16 +1,11 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Optional, cast
 
 import strawberry
 import strawberry_django
-from django.db.models import (
-    Exists,
-    OuterRef,
-    Q,
-    QuerySet,
-)
-from organizations.models import OrganizationUser
+from django.db.models import Q, QuerySet
 from strawberry import ID, UNSET, Info, Maybe, auto
+from strawberry_django.auth.utils import get_current_user
 
 from accounts.models import User
 from accounts.types import OrganizationType, UserType
@@ -323,8 +318,21 @@ class InteractionAuthorType:
 
     @classmethod
     def get_queryset(cls, queryset: QuerySet[User], info: Info) -> QuerySet[User]:
-        # Any organization member can be an interaction author.
-        return queryset.filter(Exists(OrganizationUser.objects.filter(user=OuterRef("pk"))))
+        """Active members of the caller's organizations.
+
+        The query itself has no org argument, so without this bound a caller
+        with ``note.add`` anywhere could enumerate every organization's users.
+        Membership is checked per returned row; the write path still enforces
+        authority at the note's org.
+        """
+        current_user = cast(User, get_current_user(info))
+        caller_org_ids = current_user.organizations_organization.values("pk")
+
+        return (
+            queryset.filter(organizations_organization__in=caller_org_ids, is_active=True)
+            .distinct()
+            .order_by("first_name", "last_name", "id")
+        )
 
 
 # Data Import
