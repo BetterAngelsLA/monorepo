@@ -85,11 +85,10 @@ export default function TabLayout() {
 
   // Logging in is always allowed; landing in the app requires at least one
   // effective permission in one of the user's organizations. Backend
-  // predicates remain the authority for every query and mutation.
-  const hasAnyPermission = user.organizations.some(
-    (organization) => organization.permissions.length > 0,
-  );
-  if (!user.organizations.length || !hasAnyPermission) {
+  // predicates remain the authority for every query and mutation. The flag is
+  // computed from the raw backend list, so a permission the FE enum has not
+  // generated yet cannot lock the user out.
+  if (!user.organizations.length || !user.hasAnyPermission) {
     return <Redirect href="/welcome" />;
   }
 
