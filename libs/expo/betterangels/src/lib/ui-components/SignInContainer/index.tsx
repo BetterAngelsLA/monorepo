@@ -48,7 +48,7 @@ export default function SignInContainer({
       if (router.canGoBack?.()) {
         router.dismissAll?.();
       }
-      router.replace('/');
+      router.replace(user.hasBetterAngelsAppAccess ? '/' : '/welcome');
     }
     // refetchFeatureFlags is called only when user just became truthy (login).
     // Adding it to deps could cause spurious refetches if not memoized upstream.
