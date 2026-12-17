@@ -150,6 +150,7 @@ const user = {
       ReferralPermissions.Change,
     ],
   })),
+  hasAnyPermission: true,
   hasAcceptedTos: true,
   hasAcceptedPrivacyPolicy: true,
   isHmisUser: false,

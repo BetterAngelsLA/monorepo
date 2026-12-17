@@ -32,6 +32,8 @@ export type TUser = {
     name: string;
     permissions: readonly PermissionEnum[];
   }[];
+  /** At least one raw effective permission in an organization, before FE enum filtering. */
+  hasAnyPermission: boolean;
   hasAcceptedTos?: boolean;
   hasAcceptedPrivacyPolicy?: boolean;
   isHmisUser?: boolean;
@@ -57,6 +59,9 @@ const { UserProvider: BaseUserProvider, useUser } = createUserProvider({
             name: org.name,
             permissions: (org.permissions ?? []).filter(isPermission),
           })),
+          hasAnyPermission: (userData.organizations ?? []).some(
+            (org) => (org.permissions ?? []).length > 0,
+          ),
           // Accepting the agreements is monotonic *for the lifetime of this
           // provider*. The accept is written as soon as the server confirms it,
           // but this query is re-run on foreground, so a read that was already
