@@ -96,6 +96,7 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
     def test_import_note_requires_note_add_at_the_target_org_not_another_org(self) -> None:
         """Note-add authority at a different org cannot authorize an org_1 import."""
         importer = baker.make(User)
+        self.org_1.add_user(importer)
         self.org_2.add_user(importer)
         grant_create(
             user=importer,
