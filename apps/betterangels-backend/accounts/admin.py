@@ -498,6 +498,15 @@ class CustomOrganizationAdmin(MemberInviteAdminMixin, admin.ModelAdmin):
         losing = self._losing_template_names(form.instance, request.POST)
         super().save_related(request, form, formsets, change)
         if losing:
+            # `super()` has already saved the GrantInlines.  A grant the
+            # superuser deliberately added or changed in this same request is an
+            # explicit assignment, not an org-type mirror, so keep it.
+            inline_grant_ids: set[int] = set()
+            for formset in formsets:
+                if getattr(formset, "model", None) is not Grant:
+                    continue
+                inline_grant_ids.update(obj.pk for obj in getattr(formset, "new_objects", []))
+                inline_grant_ids.update(obj.pk for obj, _ in getattr(formset, "changed_objects", []))
             # Org-type removal revokes members' template assignments only.
             # Org-principal delegations are a separate explicit control and
             # are not counted by the confirmation prompt, so they must not be
@@ -506,7 +515,7 @@ class CustomOrganizationAdmin(MemberInviteAdminMixin, admin.ModelAdmin):
                 scope_org=form.instance,
                 principal_user__isnull=False,
                 role__name__in=sorted(losing),
-            ).delete()
+            ).exclude(pk__in=inline_grant_ids).delete()
 
     def get_inline_instances(self, request: HttpRequest, obj: Any = None) -> list[Any]:
         """Grant inlines are superuser-only (mirrors ``GrantAdmin``).

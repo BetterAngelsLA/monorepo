@@ -515,8 +515,8 @@ class OrganizationMemberQueryTestCase(GraphQLBaseTestCase, ParametrizedTestCase)
         )
         self.assertEqual(response_empty["data"]["organizationMembers"]["totalCount"], 0)
 
-    def test_member_permission_templates_read_grants_not_legacy_perm_groups(self) -> None:
-        """The filter and field read the grant arm, not left-over PermissionGroup rows."""
+    def test_member_permission_templates_read_grants_not_membership(self) -> None:
+        """The filter and field report Grants, not plain organization membership."""
         self.graphql_client.force_login(self.org_admin)
 
         grant_only = baker.make(User, first_name="GrantOnly")
@@ -526,13 +526,13 @@ class OrganizationMemberQueryTestCase(GraphQLBaseTestCase, ParametrizedTestCase)
             role=Role.objects.get(name=CASEWORKER_ROLE.name),
             scope_org=self.org,
         )
-        legacy_only = make_grantless_member(
+        grantless_member = make_grantless_member(
             organization=self.org,
-            user=baker.make(User, first_name="LegacyOnly"),
+            user=baker.make(User, first_name="Grantless"),
         )
 
         query = """
-            query ($organizationId: String!, $legacyId: String!, $grantId: String!) {
+            query ($organizationId: String!, $grantlessId: String!, $grantId: String!) {
                 organizationMembers(
                     organizationId: $organizationId,
                     permissionTemplate: CASEWORKER
@@ -542,7 +542,7 @@ class OrganizationMemberQueryTestCase(GraphQLBaseTestCase, ParametrizedTestCase)
                         permissionTemplates
                     }
                 }
-                legacy: organizationMember(organizationId: $organizationId, userId: $legacyId) {
+                grantless: organizationMember(organizationId: $organizationId, userId: $grantlessId) {
                     permissionTemplates
                 }
                 granted: organizationMember(organizationId: $organizationId, userId: $grantId) {
@@ -555,7 +555,7 @@ class OrganizationMemberQueryTestCase(GraphQLBaseTestCase, ParametrizedTestCase)
             query,
             variables={
                 "organizationId": str(self.org.pk),
-                "legacyId": str(legacy_only.pk),
+                "grantlessId": str(grantless_member.pk),
                 "grantId": str(grant_only.pk),
             },
         )
@@ -564,6 +564,6 @@ class OrganizationMemberQueryTestCase(GraphQLBaseTestCase, ParametrizedTestCase)
         result_ids = {r["id"]: r["permissionTemplates"] for r in results}
         self.assertIn(str(grant_only.pk), result_ids)
         self.assertEqual(result_ids[str(grant_only.pk)], ["CASEWORKER"])
-        self.assertNotIn(str(legacy_only.pk), result_ids)
-        self.assertEqual(response["data"]["legacy"]["permissionTemplates"], [])
+        self.assertNotIn(str(grantless_member.pk), result_ids)
+        self.assertEqual(response["data"]["grantless"]["permissionTemplates"], [])
         self.assertEqual(response["data"]["granted"]["permissionTemplates"], ["CASEWORKER"])

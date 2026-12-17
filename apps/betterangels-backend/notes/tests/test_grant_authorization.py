@@ -8,8 +8,8 @@ service-request delete is gated by the org of its owning note.  These tests pin
 the cutover posture:
 
 * role-backed grants authorize with **no legacy group at all**;
-* stale legacy-only holders are **denied** (the notes legacy rows are inert),
-  and the list gate answers empty-not-error for them;
+* grantless organization members are **denied**, and the list gate answers
+  empty-not-error for them;
 * a holder's grant at another org still reads (SHARED read) but cannot write;
 * a write needs the *exact* permission — ADD alone does not change or delete;
 * the org travels in the payload and unknown/malformed orgs fail closed;
@@ -142,23 +142,18 @@ class NoteGrantAuthorityTestCase(_NoteGrantHelpers, NoteGraphQLBaseTestCase):
 
 
 class NoteGrantAuthorityDeniedTestCase(_NoteGrantHelpers, NoteGraphQLBaseTestCase):
-    """Authority absent: legacy-only holders, ADD-only holders, members, cross-org writes."""
+    """Authority absent: grantless members, ADD-only holders, members, cross-org writes."""
 
     def setUp(self) -> None:
         super().setUp()
         sync_roles()
 
-    def test_legacy_only_caseworker_is_denied_everywhere(self) -> None:
-        """A legacy PermissionGroup CASEWORKER with no Grant holds no note authority.
+    def test_grantless_org_member_is_denied_everywhere(self) -> None:
+        """An organization member with no Grant holds no note authority."""
+        member = make_grantless_member(user=baker.make(User), organization=self.org_1)
+        self.assertFalse(member.grants.filter(scope_org=self.org_1).exists())
 
-        Reconcile converts caseworker rows to grants (ADR 0001 backfills); this
-        simulates a stale leftover row — even if one exists it confers nothing,
-        and the list read answers empty rather than erroring (parity shape).
-        """
-        legacy_holder = make_grantless_member(user=baker.make(User), organization=self.org_1)
-        self.assertFalse(legacy_holder.grants.filter(scope_org=self.org_1).exists())
-
-        self.graphql_client.force_login(legacy_holder)
+        self.graphql_client.force_login(member)
 
         initial_count = Note.objects.count()
         created = self._create_note_fixture(self._create_payload())
@@ -522,7 +517,7 @@ class CaseworkerOrganizationsTestCase(_NoteGrantHelpers, NoteGraphQLBaseTestCase
         self.assertIn(str(self.org_1.pk), ids)
         self.assertNotIn(str(self.org_2.pk), ids)
 
-    def test_a_legacy_only_caseworker_is_not_listed(self) -> None:
+    def test_a_grantless_org_member_is_not_listed(self) -> None:
         sync_roles()
         user = make_grantless_member(user=baker.make(User), organization=self.org_1)
 

@@ -53,7 +53,9 @@ def convert_and_delete_legacy_groups(apps, schema_editor):
     legacy_group_ids = list(PermissionGroup.objects.values_list("pk", flat=True))
     if legacy_group_ids:
         logger.info("Deleting %d legacy PermissionGroup auth.Group rows", len(legacy_group_ids))
-        Group.objects.filter(pk__in=legacy_group_ids).delete()
+        # Role is an MTI child of Group and shares its pk.  Never let a legacy
+        # cleanup cascade into a code-owned Role and its Grant rows.
+        Group.objects.filter(pk__in=legacy_group_ids).exclude(pk__in=Role.objects.values("group_ptr_id")).delete()
 
 
 class Migration(migrations.Migration):

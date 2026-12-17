@@ -83,7 +83,7 @@ class TeamGrantAuthorityTestCase(TeamGraphQLUtilsMixin):
 
 
 class TeamGrantAuthorityDeniedTestCase(TeamGraphQLUtilsMixin):
-    """Authority absent: legacy-only holders, ADD-only holders, members, cross-org."""
+    """Authority absent: grantless members, ADD-only holders, members, cross-org."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -92,16 +92,12 @@ class TeamGrantAuthorityDeniedTestCase(TeamGraphQLUtilsMixin):
     def _login(self, user: User) -> None:
         self.graphql_client.force_login(user)
 
-    def test_legacy_only_org_admin_is_denied(self) -> None:
-        """A legacy PermissionGroup ORG_ADMIN with no Grant has no team authority.
+    def test_grantless_org_member_is_denied(self) -> None:
+        """An organization member with no Grant has no team authority."""
+        member = make_grantless_member(user=baker.make(User), organization=self.org_1)
+        self.assertFalse(member.grants.filter(scope_org=self.org_1).exists())
 
-        Reconcile retires org-admin rows (ADR 0001 teardown), so a legacy row can survive
-        as a stale leftover; even when one exists it confers nothing.
-        """
-        legacy_admin = make_grantless_member(user=baker.make(User), organization=self.org_1)
-        self.assertFalse(legacy_admin.grants.filter(scope_org=self.org_1).exists())
-
-        self._login(legacy_admin)
+        self._login(member)
         initial_count = Team.objects.count()
 
         response = self.create_team_fixture({"name": "should not appear", "organizationId": self.org_1.pk})

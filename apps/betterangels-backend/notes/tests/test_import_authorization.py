@@ -26,8 +26,10 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
         super().setUp()
         sync_roles()
 
-    def _import_input(self, user: User, source_id: str) -> dict:
-        job = NoteDataImport.objects.create(imported_by=user, source_file="test.csv")
+    def _import_input(
+        self, user: User, source_id: str, *, import_job: NoteDataImport | None = None
+    ) -> dict:
+        job = import_job or NoteDataImport.objects.create(imported_by=user, source_file="test.csv")
         return {
             "importJobId": str(job.id),
             "sourceId": source_id,
@@ -55,17 +57,17 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
         self.assertEqual(note.purpose, "Imported note")
 
     def test_import_note_requires_the_note_add_authority_at_that_org(self) -> None:
-        """Import-record permission + legacy group membership do not bypass note ADD."""
-        legacy_only = make_grantless_member(
+        """Import-record permission + membership without a Grant do not bypass note ADD."""
+        grantless_member = make_grantless_member(
             organization=self.org_1,
             user=baker.make(User),
         )
-        role_assign(user=legacy_only, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
-        legacy_only = User.objects.get(pk=legacy_only.pk)
-        self.graphql_client.force_login(legacy_only)
+        role_assign(user=grantless_member, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
+        grantless_member = User.objects.get(pk=grantless_member.pk)
+        self.graphql_client.force_login(grantless_member)
 
         notes_before = Note.objects.count()
-        response = self.execute_graphql(IMPORT_NOTE_MUTATION, {"data": self._import_input(legacy_only, "note-2")})
+        response = self.execute_graphql(IMPORT_NOTE_MUTATION, {"data": self._import_input(grantless_member, "note-2")})
 
         self.assertEqual(
             response["data"]["importNote"]["messages"][0]["message"],
@@ -114,3 +116,47 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
         )
         self.assertFalse(NoteImportRecord.objects.filter(source_id="note-4", source_name="SELAH").exists())
         self.assertEqual(Note.objects.count(), notes_before)
+
+
+    def test_import_note_rejects_another_users_import_job(self) -> None:
+        importer = self.org_1_case_manager_1
+        role_assign(user=importer, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
+        importer = User.objects.get(pk=importer.pk)
+        self.graphql_client.force_login(importer)
+        other_users_job = NoteDataImport.objects.create(imported_by=baker.make(User), source_file="test.csv")
+        notes_before = Note.objects.count()
+
+        response = self.execute_graphql(
+            IMPORT_NOTE_MUTATION,
+            {"data": self._import_input(importer, "note-5", import_job=other_users_job)},
+        )
+
+        self.assertEqual(
+            response["data"]["importNote"]["messages"][0]["message"],
+            PERMISSION_DENIED_MESSAGE,
+        )
+        self.assertFalse(NoteImportRecord.objects.filter(source_id="note-5", source_name="SELAH").exists())
+        self.assertEqual(Note.objects.count(), notes_before)
+
+    def test_import_note_duplicate_check_is_scoped_to_the_target_organization(self) -> None:
+        importer = self.org_1_case_manager_1
+        role_assign(user=importer, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
+        importer = User.objects.get(pk=importer.pk)
+        self.graphql_client.force_login(importer)
+        other_job = NoteDataImport.objects.create(imported_by=baker.make(User), source_file="test.csv")
+        NoteImportRecord.objects.create(
+            import_job=other_job,
+            source_id="note-5",
+            source_name="SELAH",
+            note=baker.make(Note, organization=self.org_2),
+            raw_data={},
+            success=True,
+        )
+
+        response = self.execute_graphql(IMPORT_NOTE_MUTATION, {"data": self._import_input(importer, "note-5")})
+
+        self.assertIsNone(response.get("errors"))
+        self.assertTrue(response["data"]["importNote"]["success"])
+        record = NoteImportRecord.objects.get(source_id="note-5", source_name="SELAH", note__organization=self.org_1)
+        assert record.note is not None
+        self.assertEqual(record.note.organization_id, self.org_1.pk)

@@ -5,7 +5,7 @@ holder of the permission anywhere may act, exactly what the legacy model-level
 CASEWORKER permissions did.  These tests pin the cutover posture:
 
 * role-backed grants authorize with **no legacy group at all**;
-* stale legacy-only holders are **denied** (the clients legacy rows are inert);
+* grantless organization members are **denied** (membership alone is inert);
 * the shelter operator keeps its VIEW slice and no writes;
 * a grant in any org reaches every client (SHARED tier — no org confinement);
 * the global tier still passes.
@@ -36,7 +36,7 @@ from shelters.groups import SHELTER_OPERATOR
 
 
 class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
-    """Grant-only clients — role-backed yes, legacy-only no (RFC 0002)."""
+    """Grant-only clients — role-backed yes, grantless members no (RFC 0002)."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -153,8 +153,8 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
         self.assertIsNone(updated.get("errors"))
         self.assertEqual(updated["data"]["updateClientDocument"]["originalFilename"], "renamed.pdf")
 
-    def test_legacy_only_holder_is_denied(self) -> None:
-        """The pre-cutover state — membership + legacy row, no grant — is authority-less."""
+    def test_grantless_member_is_denied(self) -> None:
+        """Membership without a Grant is authority-less."""
         holder = baker.make(User)
         make_grantless_member(organization=self.org_1, user=holder)
         self.graphql_client.force_login(holder)

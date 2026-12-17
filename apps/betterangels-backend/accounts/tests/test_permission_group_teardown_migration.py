@@ -72,11 +72,37 @@ class PermissionGroupTeardownMigrationTestCase(TransactionTestCase):
         executor = MigrationExecutor(connection)
         executor.migrate([self.migrate_to])
 
-        self.assertTrue(Group.objects.filter(pk__in=[legacy_group.pk, hand_group.pk]).count() == 0)
+        self.assertEqual(Group.objects.filter(pk__in=[legacy_group.pk, hand_group.pk, global_group.pk]).count(), 0)
         self.assertTrue(Group.objects.filter(pk=kept_group.pk).exists())
         self.assertTrue(self._grant_exists(user.pk, role.pk, organization.pk))
         self.assertFalse(Group.objects.filter(user__pk=hand_defined_user.pk).exists())
+        # Role is an MTI subclass of auth.Group: global_role.pk is the pk of its
+        # auth_group row, so this asserts the global membership moved to that Role.
         self.assertTrue(Group.objects.filter(pk=global_role.pk, user__pk=global_user.pk).exists())
+
+    def test_migration_does_not_delete_a_role_that_shares_the_group_pk(self) -> None:
+        old_apps = self.old_apps
+        Organization = old_apps.get_model("organizations", "Organization")
+        PermissionGroup = old_apps.get_model("accounts", "PermissionGroup")
+        PermissionGroupTemplate = old_apps.get_model("accounts", "PermissionGroupTemplate")
+        Role = old_apps.get_model("accounts", "Role")
+        OldGroup = old_apps.get_model("auth", "Group")
+
+        organization = Organization.objects.create(name="Shared PK Org", slug="shared-pk-org")
+        group = OldGroup.objects.create(name="Shared Role")
+        role = Role.objects.create(group_ptr=group, name=group.name, is_global=True)
+        template = PermissionGroupTemplate.objects.create(name=role.name)
+        PermissionGroup.objects.create(
+            group_ptr=group,
+            name=group.name,
+            organization_id=organization.pk,
+            template=template,
+        )
+
+        executor = MigrationExecutor(connection)
+        executor.migrate([self.migrate_to])
+
+        self.assertTrue(Role.objects.filter(pk=role.pk).exists())
 
     @staticmethod
     def _grant_exists(user_id: int, role_id: int, organization_id: int) -> bool:

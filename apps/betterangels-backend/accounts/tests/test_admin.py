@@ -524,6 +524,29 @@ class OrganizationRoleLossConfirmationTestCase(TestCase):
             permission_templates=(template,),
         )
 
+    def test_a_grant_added_in_the_same_request_survives_an_org_type_drop(self) -> None:
+        """An explicit superuser GrantInline assignment is not an org-type mirror."""
+        member = baker.make(User)
+        self.organization.add_user(member)
+        role = Role.objects.get(name=SHELTER_OPERATOR.name)
+        payload = self._payload(["outreach"], _confirm_role_loss="1")
+        payload.update(
+            {
+                "grants-TOTAL_FORMS": "1",
+                "grants-INITIAL_FORMS": "0",
+                "grants-0-principal_user": str(member.pk),
+                "grants-0-principal_org": "",
+                "grants-0-role": str(role.pk),
+                "grants-0-scope_object_type": "",
+                "grants-0-scope_object_id": "",
+            }
+        )
+
+        response = self.client.post(self.url, payload)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(self._holds(member, SHELTER_OPERATOR))
+
     def test_dropping_an_org_type_keeps_delegated_org_grants(self) -> None:
         principal_org = organization_recipe.make(preset_names=["outreach"], owner_roles=())
         grant_delegate(

@@ -7,8 +7,8 @@ payload org, update/delete authorize ``can_obj`` on the row.  These tests pin
 the cutover posture:
 
 * role-backed grants authorize with **no legacy group at all**;
-* stale legacy-only holders are **denied** (the tasks legacy rows are inert),
-  and the list gate answers empty-not-error for them;
+* grantless organization members are **denied**, and the list gate answers
+  empty-not-error for them;
 * a holder's grant at another org still reads (SHARED read) but cannot write;
 * a write needs the *exact* permission — ADD alone does not change or delete;
 * the org travels in the payload and unknown/malformed orgs fail closed;
@@ -116,7 +116,7 @@ class TaskGrantAuthorityTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
 
 
 class TaskGrantAuthorityDeniedTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixin):
-    """Authority absent: legacy-only holders, ADD-only holders, members, cross-org writes."""
+    """Authority absent: grantless members, ADD-only holders, members, cross-org writes."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -133,17 +133,12 @@ class TaskGrantAuthorityDeniedTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixi
         for perm in perms:
             self._grant_permission(user, perm, org, role_name=role_name)
 
-    def test_legacy_only_caseworker_is_denied_everywhere(self) -> None:
-        """A legacy PermissionGroup CASEWORKER with no Grant holds no task authority.
+    def test_grantless_org_member_is_denied_everywhere(self) -> None:
+        """An organization member with no Grant holds no task authority."""
+        member = make_grantless_member(user=baker.make(User), organization=self.org_1)
+        self.assertFalse(member.grants.filter(scope_org=self.org_1).exists())
 
-        Reconcile converts caseworker rows to grants (ADR 0001 backfills); this
-        simulates a stale leftover row — even if one exists it confers nothing,
-        and the list read answers empty rather than erroring (parity shape).
-        """
-        legacy_holder = make_grantless_member(user=baker.make(User), organization=self.org_1)
-        self.assertFalse(legacy_holder.grants.filter(scope_org=self.org_1).exists())
-
-        self._login(legacy_holder)
+        self._login(member)
 
         initial_count = Task.objects.count()
         created = self.create_task_fixture({"summary": "should not appear"})
@@ -351,11 +346,12 @@ class NestedNoteTaskAuthorityTestCase(GraphQLBaseTestCase):
         sync_roles()
 
     def test_note_update_refuses_nested_task_create_without_the_grant(self) -> None:
+        """The service call bypasses the view layer; Task.DELETE is the refusal."""
         note = baker.make(Note, organization=self.org_1)
         # Seed a row so the replace-all delete half is exercised, not just create.
         existing = baker.make(Task, organization=self.org_1, summary="already on the note")
         note.tasks.add(existing)
-        # A leftover legacy group member: can reach the note, holds no Grant.
+        # A grantless org member: can reach the note, holds no Grant.
         stranger = make_grantless_member(organization=self.org_1, user=baker.make(User))
         with self.assertRaises(PermissionDenied):
             note_update(
