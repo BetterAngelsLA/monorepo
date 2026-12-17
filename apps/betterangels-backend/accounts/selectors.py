@@ -7,8 +7,8 @@ import logging
 from typing import Optional, Union
 
 from django.contrib.auth.models import AbstractBaseUser, AnonymousUser
-from django.db.models import QuerySet
-from organizations.models import Organization
+from django.db.models import Exists, OuterRef, QuerySet
+from organizations.models import Organization, OrganizationUser
 
 from .models import Grant, User
 
@@ -141,19 +141,20 @@ def active_members_in_caller_organizations(queryset: QuerySet[User], *, user: Us
     """Active members of the organizations *user* belongs to.
 
     Used by member-picker queries that have no request-scoped active org: the
-    result is the union across the caller's organizations, distinct because
-    a user in several shared orgs matches once per org, and stably ordered for
-    offset pagination.  The write path still enforces authority at the target
-    row's organization.
+    membership test is an EXISTS, so a user in several shared orgs is returned
+    once without DISTINCT over the whole user row, and the ordering is stable
+    for offset pagination.  The write path still enforces authority at the
+    target row's organization.
     """
-    return (
-        queryset.filter(
-            organizations_organization__in=user.organizations_organization.values("pk"),
-            is_active=True,
-        )
-        .distinct()
-        .order_by("first_name", "last_name", "id")
-    )
+    return queryset.filter(
+        Exists(
+            OrganizationUser.objects.filter(
+                user=OuterRef("pk"),
+                organization_id__in=user.organizations_organization.values("pk"),
+            )
+        ),
+        is_active=True,
+    ).order_by("first_name", "last_name", "id")
 
 
 def organization_effective_permissions(user: User) -> dict[int, list[str]]:
