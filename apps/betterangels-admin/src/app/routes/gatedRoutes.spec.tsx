@@ -73,12 +73,12 @@ function createDeferredClient(
             data: {
               currentUser: {
                 ...USER_RESULT.data.currentUser,
-                organizations: [
-                  {
-                    ...USER_RESULT.data.currentUser.organizations[0],
+                organizations: USER_RESULT.data.currentUser.organizations.map(
+                  (organization) => ({
+                    ...organization,
                     permissions: [...organizationPermissions],
-                  },
-                ],
+                  }),
+                ),
               },
             },
           } as never);
