@@ -1,10 +1,10 @@
 from model_bakery import baker
 
 from accounts.models import Role, User
-from accounts.services import role_assign, sync_roles
+from accounts.services import grant_create, role_assign, sync_roles
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE
 from common.tests.utils import GraphQLBaseTestCase, make_legacy_only_holder
-from notes.groups import CASEWORKER, DATA_IMPORTER_ROLE
+from notes.groups import CASEWORKER, CASEWORKER_ROLE, DATA_IMPORTER_ROLE
 from notes.models import Note, NoteDataImport, NoteImportRecord
 
 IMPORT_NOTE_MUTATION = """
@@ -84,3 +84,23 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
             PERMISSION_DENIED_MESSAGE,
         )
         self.assertFalse(NoteImportRecord.objects.filter(source_id="note-3", source_name="SELAH").exists())
+
+    def test_import_note_requires_note_add_at_the_target_org_not_another_org(self) -> None:
+        """Note-add authority at a different org cannot authorize an org_1 import."""
+        importer = baker.make(User)
+        self.org_2.add_user(importer)
+        grant_create(
+            user=importer,
+            role=Role.objects.get(name=CASEWORKER_ROLE.name),
+            scope_org=self.org_2,
+        )
+        role_assign(user=importer, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
+        self.graphql_client.force_login(User.objects.get(pk=importer.pk))
+
+        response = self.execute_graphql(IMPORT_NOTE_MUTATION, {"data": self._import_input(importer, "note-4")})
+
+        self.assertEqual(
+            response["data"]["importNote"]["messages"][0]["message"],
+            PERMISSION_DENIED_MESSAGE,
+        )
+        self.assertFalse(NoteImportRecord.objects.filter(source_id="note-4", source_name="SELAH").exists())
