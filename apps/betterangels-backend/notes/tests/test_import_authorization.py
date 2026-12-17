@@ -69,3 +69,19 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
             PERMISSION_DENIED_MESSAGE,
         )
         self.assertFalse(NoteImportRecord.objects.filter(source_id="note-2", source_name="SELAH").exists())
+
+    def test_import_note_grant_only_importer_gets_standard_refusal(self) -> None:
+        """No legacy Caseworker group is a standard denial, not a raw PermissionError."""
+        importer = baker.make(User)
+        self.org_1.add_user(importer)
+        importer.user_permissions.add(self.import_permission)
+        importer = User.objects.get(pk=importer.pk)
+        self.graphql_client.force_login(importer)
+
+        response = self.execute_graphql(IMPORT_NOTE_MUTATION, {"data": self._import_input(importer, "note-3")})
+
+        self.assertEqual(
+            response["data"]["importNote"]["messages"][0]["message"],
+            PERMISSION_DENIED_MESSAGE,
+        )
+        self.assertFalse(NoteImportRecord.objects.filter(source_id="note-3", source_name="SELAH").exists())

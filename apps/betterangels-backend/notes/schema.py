@@ -26,7 +26,12 @@ from common.graphql.types import (
 )
 from common.graphql.utils import org_or_deny
 from common.permissions.selectors import writable
-from common.permissions.utils import IsAuthenticated, get_writable_or_deny, require_can
+from common.permissions.utils import (
+    PERMISSION_DENIED_MESSAGE,
+    IsAuthenticated,
+    get_writable_or_deny,
+    require_can,
+)
 from common.services.types import UploadConfirmation, UploadRequest
 from common.utils import get_or_none
 from notes.groups import CASEWORKER
@@ -312,7 +317,10 @@ class Mutation:
 
         import_job = NoteDataImport.objects.get(id=data.import_job_id)
         user = cast(User, get_current_user(info))
-        permission_group = resolve_permission_group(user, template=CASEWORKER)
+        try:
+            permission_group = resolve_permission_group(user, template=CASEWORKER)
+        except PermissionError as exc:
+            raise PermissionDenied(PERMISSION_DENIED_MESSAGE) from exc
         # Importing a note is creating one; the import-record gate does not
         # substitute for the note-add authority at the target org.
         require_can(user, NotePermissions.ADD, org=permission_group.organization)
