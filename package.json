@@ -194,7 +194,7 @@
     "@react-native/metro-config": "~0.86.3",
     "@storybook/addon-docs": "^10.1.1",
     "@storybook/addon-react-native-web": "^0.0.29",
-    "@storybook/react-native": "^10.1.1",
+    "@storybook/react-native": "^11.0.1",
     "@storybook/react-native-web-vite": "^10.3.5",
     "@storybook/react-vite": "10.6.9",
     "@storybook/react-webpack5": "10.6.9",

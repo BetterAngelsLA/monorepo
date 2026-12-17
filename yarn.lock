@@ -6347,7 +6347,7 @@ __metadata:
     "@shopify/flash-list": "npm:2.0.2"
     "@storybook/addon-docs": "npm:^10.1.1"
     "@storybook/addon-react-native-web": "npm:^0.0.29"
-    "@storybook/react-native": "npm:^10.1.1"
+    "@storybook/react-native": "npm:^11.0.1"
     "@storybook/react-native-web-vite": "npm:^10.3.5"
     "@storybook/react-vite": "npm:10.6.9"
     "@storybook/react-webpack5": "npm:10.6.9"
@@ -10058,15 +10058,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@storybook/mcp@npm:^0.8.0":
-  version: 0.8.0
-  resolution: "@storybook/mcp@npm:0.8.0"
+"@storybook/mcp@npm:^11.0.0":
+  version: 11.0.7
+  resolution: "@storybook/mcp@npm:11.0.7"
   dependencies:
     "@tmcp/adapter-valibot": "npm:^0.1.5"
-    "@tmcp/transport-http": "npm:^0.8.5"
-    tmcp: "npm:^1.19.4"
-    valibot: "npm:1.2.0"
-  checksum: 10/0bff5e7905bf361ba918f763413e4a677c2378de6b6034da343ac07cd71050a4ef8bdeb6c33ea9be1ad21cf0f043dc7bd02ac004a34d6abd170ae2c8078f968a
+    "@tmcp/transport-http": "npm:^0.9.1"
+    tmcp: "npm:^1.20.1"
+    valibot: "npm:^1.4.0"
+  checksum: 10/34052b09d373340f27f1444e6ad226caa77998b5baaaace1f58950a849e634cc6454ada169d7f1d362a8585446de69a074a3934fd6a29b4070d6ae459ce5e867
   languageName: node
   linkType: hard
 
@@ -10148,56 +10148,56 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@storybook/react-native-theming@npm:^10.5.4":
-  version: 10.5.4
-  resolution: "@storybook/react-native-theming@npm:10.5.4"
+"@storybook/react-native-theming@npm:^11.0.1":
+  version: 11.0.1
+  resolution: "@storybook/react-native-theming@npm:11.0.1"
   dependencies:
     polished: "npm:^4.3.1"
   peerDependencies:
     react: "*"
     react-native: ">=0.57.0"
-  checksum: 10/f6ebfa3db204ac2d6ae0677c71f54c815413f756ee8b649467f21b19ad09d7d0b32d04a8d1c2d74d63717b3c83360c5ad6b1db94a4d8e07898ed198f0c57a31c
+  checksum: 10/f2a9cddd7cdf25c2c421a7e1544e7c49afefce183e698c302c0e88560cb4f7577b294b48de11109afb0640993842919232a688361fffb80d5167c3283c9c7c0b
   languageName: node
   linkType: hard
 
-"@storybook/react-native-ui-common@npm:^10.5.4":
-  version: 10.5.4
-  resolution: "@storybook/react-native-ui-common@npm:10.5.4"
+"@storybook/react-native-ui-common@npm:^11.0.1":
+  version: 11.0.1
+  resolution: "@storybook/react-native-ui-common@npm:11.0.1"
   dependencies:
     "@nozbe/microfuzz": "npm:^1.0.0"
-    "@storybook/react": "npm:^10.5.4"
-    "@storybook/react-native-theming": "npm:^10.5.4"
-    es-toolkit: "npm:^1.49.0"
+    "@storybook/react": "npm:^11.0.0"
+    "@storybook/react-native-theming": "npm:^11.0.1"
+    es-toolkit: "npm:^1.53.2"
     memoizerific: "npm:^1.11.3"
     ts-dedent: "npm:^2.3.0"
   peerDependencies:
     react: "*"
     react-native: ">=0.57.0"
-    storybook: ^10.5.4
-  checksum: 10/ef26f7bdc239d9cc68183c25c48db480e62d82b047e809730c1a794e3febc49cbcf973a54beb36c4528ea44972e47e2d850a5f06e416280b91c0fa27930fc759
+    storybook: ^11.0.0
+  checksum: 10/ecc48b51a54cc4b874b60591cb2cb70adce290e06eef3544121c5fe36960c56f1ca9f22caef0fdd9f19ca62a57b78e3f4fa4713503cabbd6594e427a5ff6491e
   languageName: node
   linkType: hard
 
-"@storybook/react-native-ui@npm:^10.5.4":
-  version: 10.5.4
-  resolution: "@storybook/react-native-ui@npm:10.5.4"
+"@storybook/react-native-ui@npm:^11.0.1":
+  version: 11.0.1
+  resolution: "@storybook/react-native-ui@npm:11.0.1"
   dependencies:
     "@gorhom/portal": "npm:^1.0.14"
     "@nozbe/microfuzz": "npm:^1.0.0"
-    "@storybook/react": "npm:^10.5.4"
-    "@storybook/react-native-theming": "npm:^10.5.4"
-    "@storybook/react-native-ui-common": "npm:^10.5.4"
+    "@storybook/react": "npm:^11.0.0"
+    "@storybook/react-native-theming": "npm:^11.0.1"
+    "@storybook/react-native-ui-common": "npm:^11.0.1"
     polished: "npm:^4.3.1"
   peerDependencies:
     "@gorhom/bottom-sheet": ">=4"
     react: "*"
     react-native: ">=0.57.0"
     react-native-gesture-handler: ">=2"
-    react-native-reanimated: 4.5.1
-    react-native-safe-area-context: 5.8.0
+    react-native-reanimated: ">=3"
+    react-native-safe-area-context: "*"
     react-native-svg: ">=14"
-    storybook: ^10.5.4
-  checksum: 10/9a82dad668108fb8d5a775051292f5b2657b991bdccac99465dc2315392b2cbe1bf772df4a31a1bfca0aa4fc26a9d2d97dd938bf29475faa048c5a588c5ff3d9
+    storybook: ^11.0.0
+  checksum: 10/e552137c2733ca1492152f6ab1ba43ee6ddd064593b850bf55d4ba8cf28d7da662bd4061f2d449b19f40d3eb0ddc99dcebf4bdeee15b3482e9bc3b168f910ebe
   languageName: node
   linkType: hard
 
@@ -10221,37 +10221,49 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@storybook/react-native@npm:^10.1.1":
-  version: 10.5.4
-  resolution: "@storybook/react-native@npm:10.5.4"
+"@storybook/react-native@npm:^11.0.1":
+  version: 11.0.1
+  resolution: "@storybook/react-native@npm:11.0.1"
   dependencies:
-    "@storybook/mcp": "npm:^0.8.0"
-    "@storybook/react": "npm:^10.5.4"
-    "@storybook/react-native-theming": "npm:^10.5.4"
-    "@storybook/react-native-ui": "npm:^10.5.4"
-    "@storybook/react-native-ui-common": "npm:^10.5.4"
-    "@tmcp/adapter-valibot": "npm:^0.1.6"
-    "@tmcp/transport-http": "npm:^0.8.6"
+    "@gorhom/portal": "npm:^1.0.14"
+    "@storybook/mcp": "npm:^11.0.0"
+    "@storybook/react": "npm:^11.0.0"
+    "@storybook/react-native-theming": "npm:^11.0.1"
+    "@storybook/react-native-ui": "npm:^11.0.1"
+    "@storybook/react-native-ui-common": "npm:^11.0.1"
+    "@tmcp/adapter-valibot": "npm:^0.1.7"
+    "@tmcp/transport-http": "npm:^0.9.1"
     commander: "npm:^14.0.2"
     dedent: "npm:^1.7.2"
     deepmerge: "npm:^4.3.1"
     esbuild-register: "npm:^3.6.0"
-    glob: "npm:^13.0.0"
-    react-native-url-polyfill: "npm:^3.0.0"
+    event-target-shim: "npm:^6.0.2"
+    fast-deep-equal: "npm:^3.1.3"
+    glob: "npm:^14.0.5"
+    polished: "npm:^4.3.1"
+    react-native-url-polyfill: "npm:^3.0.0 || ^4.0.0"
     setimmediate: "npm:^1.0.5"
-    tmcp: "npm:^1.19.4"
-    valibot: "npm:^1.4.2"
-    ws: "npm:^8.21.1"
+    tinycolor2: "npm:^1.6.0"
+    tmcp: "npm:^1.20.1"
+    type-fest: "npm:~2.19"
+    valibot: "npm:^1.5.0"
+    ws: "npm:^8.23.0"
   peerDependencies:
     "@gorhom/bottom-sheet": ">=4"
+    "@react-native-community/datetimepicker": ">=8"
+    "@react-native-community/slider": "*"
     react: "*"
     react-native: ">=0.72.0"
     react-native-gesture-handler: ">=2"
-    react-native-reanimated: 4.5.1
-    react-native-safe-area-context: 5.8.0
-    storybook: ^10.5.4
+    react-native-reanimated: ">=3"
+    react-native-safe-area-context: "*"
+    storybook: ^11.0.0
   peerDependenciesMeta:
     "@gorhom/bottom-sheet":
+      optional: true
+    "@react-native-community/datetimepicker":
+      optional: true
+    "@react-native-community/slider":
       optional: true
     react-native-gesture-handler:
       optional: true
@@ -10259,7 +10271,7 @@ __metadata:
       optional: true
   bin:
     sb-rn-get-stories: ./bin/get-stories.js
-  checksum: 10/c1044efbf9339d5f47adbb6333a94c8baf0d2fb1989eebc6223a6086793dff5f128eebd01fd233d75a1172e1111fa7a251110ee6c092cab2e5436e394c41ea38
+  checksum: 10/34e2178d31f8fae071f864adad21b72a629d9a4737d747aafb01cdbc1d1a9440d688d568f0db907092ab1926d764e429fe182fd11ddd50b1ae3098c04162c24c
   languageName: node
   linkType: hard
 
@@ -10334,7 +10346,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@storybook/react@npm:10.5.5, @storybook/react@npm:^10.5.4":
+"@storybook/react@npm:10.5.5":
   version: 10.5.5
   resolution: "@storybook/react@npm:10.5.5"
   dependencies:
@@ -10383,6 +10395,31 @@ __metadata:
     typescript:
       optional: true
   checksum: 10/a8fa007945fbed4ec8d6fc8f9606d83e0982814c53f8b5d64ded41048a792759abb4cbf75b091e923375c7283eabf9ccfbd042fabdc7b57d564c4f4e077b68e3
+  languageName: node
+  linkType: hard
+
+"@storybook/react@npm:^11.0.0":
+  version: 11.0.7
+  resolution: "@storybook/react@npm:11.0.7"
+  peerDependencies:
+    "@types/react": ^18.0.0 || ^19.0.0
+    "@types/react-dom": ^18.0.0 || ^19.0.0
+    react: ^18.0.0 || ^19.0.0
+    react-docgen: ^8.0.2
+    react-docgen-typescript: ^2.2.2
+    react-dom: ^18.0.0 || ^19.0.0
+    storybook: ^11.0.7
+    typescript: ^5.9.0 || ^6.0.0 || ^7.0.0
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+    "@types/react-dom":
+      optional: true
+    react-docgen:
+      optional: true
+    react-docgen-typescript:
+      optional: true
+  checksum: 10/0e6a7bb66b148147be56c58e3aededc0f50e2f294a8b2b460a719ed90efb41831a2ee5151dcd663a6838c350b1c6ebc90ccd1a8401274f5e1841293e814c4e01
   languageName: node
   linkType: hard
 
@@ -11652,7 +11689,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tmcp/adapter-valibot@npm:^0.1.5, @tmcp/adapter-valibot@npm:^0.1.6":
+"@tmcp/adapter-valibot@npm:^0.1.5":
   version: 0.1.6
   resolution: "@tmcp/adapter-valibot@npm:0.1.6"
   dependencies:
@@ -11666,28 +11703,44 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tmcp/session-manager@npm:^0.2.2":
-  version: 0.2.2
-  resolution: "@tmcp/session-manager@npm:0.2.2"
+"@tmcp/adapter-valibot@npm:^0.1.7":
+  version: 0.1.7
+  resolution: "@tmcp/adapter-valibot@npm:0.1.7"
+  dependencies:
+    "@standard-schema/spec": "npm:^1.0.0"
+    "@valibot/to-json-schema": "npm:^1.3.0"
+    valibot: "npm:^1.1.0"
   peerDependencies:
-    tmcp: ^1.16.3
-  checksum: 10/38a87dd91406d36a95cf04b779dfae2866b01b652fd65f92b99cbfeacc6ef14afecbaf787703f1a04f3e05d030b1e7d17e057dfeaa8396ff7d3462c7aaffe47c
+    tmcp: ^1.17.0 || ^1.20.0-next.0
+    valibot: ^1.1.0
+  checksum: 10/6b0eb0da8bf6f95f1d266d682504ef5ec48f3451acbecdeaea90da3fca026c3e0a15434d7a1a0511a6be716b0fd439fd0885a4db4d4288d60dc742b3891506ea
   languageName: node
   linkType: hard
 
-"@tmcp/transport-http@npm:^0.8.5, @tmcp/transport-http@npm:^0.8.6":
-  version: 0.8.6
-  resolution: "@tmcp/transport-http@npm:0.8.6"
+"@tmcp/session-manager@npm:^0.3.1":
+  version: 0.3.1
+  resolution: "@tmcp/session-manager@npm:0.3.1"
   dependencies:
-    "@tmcp/session-manager": "npm:^0.2.2"
+    json-rpc-2.0: "npm:^1.7.1"
+  peerDependencies:
+    tmcp: ^1.20.0-next.0 || ^1.20.0
+  checksum: 10/a0ff499d5842ec6f90d4f19aedd1331856aa1dec12e3b19ebace07504479b3b71bf607f78827e4c9635585deaf38323092af203c90e93a0cb65c33737ef97a92
+  languageName: node
+  linkType: hard
+
+"@tmcp/transport-http@npm:^0.9.1":
+  version: 0.9.3
+  resolution: "@tmcp/transport-http@npm:0.9.3"
+  dependencies:
+    "@tmcp/session-manager": "npm:^0.3.1"
     esm-env: "npm:^1.2.2"
   peerDependencies:
-    "@tmcp/auth": ^0.3.3 || ^0.4.0
-    tmcp: ^1.18.0
+    "@tmcp/auth": ^0.3.3 || ^0.4.0 || ^0.5.0-next.0
+    tmcp: ^1.20.0-next.0 || ^1.20.0
   peerDependenciesMeta:
     "@tmcp/auth":
       optional: true
-  checksum: 10/a2db5df3132dd823df6de4cf7e1074dfed78ef4dbeb6ba594ad72be05204394a91555b220ae2a494aaa87050ad19d1fbf915a1de38a270d2df06e943a349fde1
+  checksum: 10/3173c2c0b1eb8c077ca4afda0fa40d9ad08bdb01ab683799c4b47aa6e8e0f3c1c880f83781866adf300e997b56a10349c798731f0dbb00a02c3250cc8b8bde9a
   languageName: node
   linkType: hard
 
@@ -15319,7 +15372,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"buffer@npm:5.7.1, buffer@npm:^5.2.1, buffer@npm:^5.4.3, buffer@npm:^5.5.0":
+"buffer@npm:5.7.1, buffer@npm:^5.2.1, buffer@npm:^5.5.0":
   version: 5.7.1
   resolution: "buffer@npm:5.7.1"
   dependencies:
@@ -17914,7 +17967,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"es-toolkit@npm:^1.39.7, es-toolkit@npm:^1.49.0":
+"es-toolkit@npm:^1.39.7":
   version: 1.50.0
   resolution: "es-toolkit@npm:1.50.0"
   dependenciesMeta:
@@ -17925,6 +17978,16 @@ __metadata:
     vitepress-plugin-sandpack@1.1.4:
       unplugged: true
   checksum: 10/f072e2242770627024250e7ac5d3642a4f7a9a9faaa1cdba3757e065b0293a682e795189da8e6aa595dcf6c39c58246fffd93f56d8f5ebbdf7a445d3fb1a6268
+  languageName: node
+  linkType: hard
+
+"es-toolkit@npm:^1.53.2":
+  version: 1.54.0
+  resolution: "es-toolkit@npm:1.54.0"
+  dependenciesMeta:
+    vitepress-plugin-sandpack@1.1.4:
+      unplugged: true
+  checksum: 10/0c44538ce3a7ff7706f3da6779281476ac13392ba3374b51945bf4e9346621134f4c126f5d8007cf766dcc1f446bc79ee0b505379e852f75f06106901dc379c0
   languageName: node
   linkType: hard
 
@@ -18617,6 +18680,13 @@ __metadata:
   version: 5.0.1
   resolution: "event-target-shim@npm:5.0.1"
   checksum: 10/49ff46c3a7facbad3decb31f597063e761785d7fdb3920d4989d7b08c97a61c2f51183e2f3a03130c9088df88d4b489b1b79ab632219901f184f85158508f4c8
+  languageName: node
+  linkType: hard
+
+"event-target-shim@npm:^6.0.2":
+  version: 6.0.2
+  resolution: "event-target-shim@npm:6.0.2"
+  checksum: 10/aa69fc4193cad3f1e4dc0c2d3f2689ea2d477f5ff2fbee8b65f866035b15658e1985932b06ba2190c3d2cc9cc6802c26facd6c60487590c1a05f44545ec24f42
   languageName: node
   linkType: hard
 
@@ -20331,6 +20401,17 @@ __metadata:
   bin:
     glob: dist/esm/bin.mjs
   checksum: 10/ab3bccfefcc0afaedbd1f480cd0c4a2c0e322eb3f0aa7ceaa31b3f00b825069f17cf0f1fc8b6f256795074b903f37c0ade37ddda6a176aa57f1c2bbfe7240653
+  languageName: node
+  linkType: hard
+
+"glob@npm:^14.0.5":
+  version: 14.0.9
+  resolution: "glob@npm:14.0.9"
+  dependencies:
+    minimatch: "npm:^11.0.8"
+    minipass: "npm:^7.1.3"
+    path-scurry: "npm:^3.0.0"
+  checksum: 10/4901bf7141a9ffc80d67f0700e74ae2c590aefb0742ff32ef1bd141da09d715be341d9d7d604befe3d2e8cdd83aeb56860b6efc26d79dc9a800c5b8d07025614
   languageName: node
   linkType: hard
 
@@ -24073,7 +24154,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:^11.0.1, minimatch@npm:^9.0.9 || ^10.2.6 || ^11.0.12":
+"minimatch@npm:^11.0.1, minimatch@npm:^11.0.8, minimatch@npm:^9.0.9 || ^10.2.6 || ^11.0.12":
   version: 11.0.13
   resolution: "minimatch@npm:11.0.13"
   dependencies:
@@ -25497,6 +25578,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"path-scurry@npm:^3.0.0":
+  version: 3.0.3
+  resolution: "path-scurry@npm:3.0.3"
+  dependencies:
+    lru-cache: "npm:^11.0.0"
+    minipass: "npm:^7.1.2"
+  checksum: 10/abbed2962f9e3e666c644d8b23d8250bd6a29140e55236f126f95c1d193bab5f949b1bb910712c4cec57ae4d438af7e66daacb119af297f00e44b9e5d77bb6b2
+  languageName: node
+  linkType: hard
+
 "path-type@npm:^4.0.0":
   version: 4.0.0
   resolution: "path-type@npm:4.0.0"
@@ -26778,14 +26869,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-url-polyfill@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "react-native-url-polyfill@npm:3.0.0"
-  dependencies:
-    whatwg-url-without-unicode: "npm:8.0.0-3"
+"react-native-url-polyfill@npm:^3.0.0 || ^4.0.0":
+  version: 4.0.0
+  resolution: "react-native-url-polyfill@npm:4.0.0"
   peerDependencies:
     react-native: "*"
-  checksum: 10/62457a360745bb65fda2349bb95d2a90ad70f87005aa464fa8dd4919fa34bf2007f64bf6bbb1a76b5cdb579e3df9da6a23040a0eddf64456cadf6e766069854f
+  checksum: 10/70975e247710b1b4d68b1e4b35273cc6f22b0d08948fca2d9f04d4d9719bc9b450c514efe1403421c1fb2c12af7636e9597a88d465814b00acbf20ab3d81728a
   languageName: node
   linkType: hard
 
@@ -29190,6 +29279,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"tinycolor2@npm:^1.6.0":
+  version: 1.6.0
+  resolution: "tinycolor2@npm:1.6.0"
+  checksum: 10/066c3acf4f82b81c58a0d3ab85f49407efe95ba87afc3c7a16b1d77625193dfbe10dd46c26d0a263c1137361dd5a6a68bff2fb71def5fb9b9aec940fb030bcd4
+  languageName: node
+  linkType: hard
+
 "tinyexec@npm:1.2.4":
   version: 1.2.4
   resolution: "tinyexec@npm:1.2.4"
@@ -29258,16 +29354,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tmcp@npm:^1.19.4":
-  version: 1.19.4
-  resolution: "tmcp@npm:1.19.4"
+"tmcp@npm:^1.20.1":
+  version: 1.20.1
+  resolution: "tmcp@npm:1.20.1"
   dependencies:
     "@standard-schema/spec": "npm:^1.0.0"
+    "@types/json-schema": "npm:^7.0.15"
     json-rpc-2.0: "npm:^1.7.1"
     sqids: "npm:^0.3.0"
     uri-template-matcher: "npm:^1.1.1"
     valibot: "npm:^1.1.0"
-  checksum: 10/015d42be5696ad6d93111f3a23bcdfc94f5324d5c03c277536cc5589b0093395213828ee88411fa2b8f36c73e806268d086daaa8f0f844c1735d198d755b4df6
+  checksum: 10/b3747ecdddf431865db395db732f27881eb366384b4604d4ab97dbc8bb7538171c7c43815d55b208a8381c44c88a42dbadc56871576fd1ba82440fca668727d7
   languageName: node
   linkType: hard
 
@@ -29580,6 +29677,13 @@ __metadata:
   dependencies:
     tagged-tag: "npm:^1.0.0"
   checksum: 10/4dbe4c78ac6933d3d165b01f9d552991a84d63e5352110e01bebb5c46499fb1f44d199fc88835b18ee5662ee44c73926621f59525e46f7faa031086ac00b2686
+  languageName: node
+  linkType: hard
+
+"type-fest@npm:~2.19":
+  version: 2.19.0
+  resolution: "type-fest@npm:2.19.0"
+  checksum: 10/7bf9e8fdf34f92c8bb364c0af14ca875fac7e0183f2985498b77be129dc1b3b1ad0a6b3281580f19e48c6105c037fb966ad9934520c69c6434d17fd0af4eed78
   languageName: node
   linkType: hard
 
@@ -30207,19 +30311,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"valibot@npm:1.2.0":
-  version: 1.2.0
-  resolution: "valibot@npm:1.2.0"
-  peerDependencies:
-    typescript: ">=5"
-  peerDependenciesMeta:
-    typescript:
-      optional: true
-  checksum: 10/5f9c15e6f5a2b8eae75332a3317e46e995a1763efe1b91e57bc5064e36f0feba734367c88013d53255bdf09fb9204bf3598d2ca0c3f468c8726095b1c3551926
-  languageName: node
-  linkType: hard
-
-"valibot@npm:^1.1.0, valibot@npm:^1.4.2":
+"valibot@npm:^1.1.0":
   version: 1.4.2
   resolution: "valibot@npm:1.4.2"
   peerDependencies:
@@ -30228,6 +30320,18 @@ __metadata:
     typescript:
       optional: true
   checksum: 10/bb88d083a3f8f37a19796cd9c4e06004ad939a1bdb996b77a7246fceb133d5da5d1ba21c89baebaec327f421f23200fea54d1e682de3452a30138e2e70548521
+  languageName: node
+  linkType: hard
+
+"valibot@npm:^1.4.0, valibot@npm:^1.5.0":
+  version: 1.6.0
+  resolution: "valibot@npm:1.6.0"
+  peerDependencies:
+    typescript: ">=5"
+  peerDependenciesMeta:
+    typescript:
+      optional: true
+  checksum: 10/deaaa5b6d7a216accca78d5a0674572fdd43662f3f1ebc7bb522ab181c19bef5bf6028b628b6f217ca2bda3789cca1ef6a94949fdd0bd98a174c04599045a06d
   languageName: node
   linkType: hard
 
@@ -30597,13 +30701,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"webidl-conversions@npm:^5.0.0":
-  version: 5.0.0
-  resolution: "webidl-conversions@npm:5.0.0"
-  checksum: 10/cea864dd9cf1f2133d82169a446fb94427ba089e4676f5895273ea085f165649afe587ae3f19f2f0370751a724bba2d96e9956d652b3e41ac1feaaa4376e2d70
-  languageName: node
-  linkType: hard
-
 "webidl-conversions@npm:^7.0.0":
   version: 7.0.0
   resolution: "webidl-conversions@npm:7.0.0"
@@ -30721,17 +30818,6 @@ __metadata:
   version: 0.1.2
   resolution: "whatwg-url-minimum@npm:0.1.2"
   checksum: 10/190334ec6bc9e3807ff7bd89ca6e7893b8fe8633505f267e094fa9204344d601099644ac42fbf143bf92ea7d943595c4dacdd3981e24c4a4c7e1f0cb8cdb2d19
-  languageName: node
-  linkType: hard
-
-"whatwg-url-without-unicode@npm:8.0.0-3":
-  version: 8.0.0-3
-  resolution: "whatwg-url-without-unicode@npm:8.0.0-3"
-  dependencies:
-    buffer: "npm:^5.4.3"
-    punycode: "npm:^2.1.1"
-    webidl-conversions: "npm:^5.0.0"
-  checksum: 10/aa588b54b75304335c5e189f8572626f989364c2ac5be5a1643ac687c2501f044405e1eb5761d65a826f570befade5fe51a723d917e9ab7672bb65d14065e82f
   languageName: node
   linkType: hard
 
@@ -30977,6 +31063,21 @@ __metadata:
     utf-8-validate:
       optional: true
   checksum: 10/e4f596344d279e391702c541f7ef09d3b4ad3ac10914024d9a21cc8710ee5ca7cff0b9d10cd0b215282c75d0b054d5b2c8fb4d9a4c73f0495b3a15fcbfad76bf
+  languageName: node
+  linkType: hard
+
+"ws@npm:^8.23.0":
+  version: 8.23.3
+  resolution: "ws@npm:8.23.3"
+  peerDependencies:
+    bufferutil: ^4.0.1
+    utf-8-validate: ">=5.0.2"
+  peerDependenciesMeta:
+    bufferutil:
+      optional: true
+    utf-8-validate:
+      optional: true
+  checksum: 10/04230b2a6f93ea0e24fe6b3fc111eb595fa63e968a664c2f6d0eb11da85bdcca88c32ccbd990c2a3b6333fb87829ffbbea1e2b53f718126792761f90930119e5
   languageName: node
   linkType: hard
 
