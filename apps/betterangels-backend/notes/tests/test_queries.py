@@ -557,6 +557,14 @@ class InteractionAuthorQueryTestCase(GraphQLBaseTestCase):
         self.author_org.add_user(self.author_1)
         self.author_org.add_user(self.author_2)
         self.author_org.add_user(self.author_3)
+        # The caller has to be a member of the org whose roster they read.
+        self.author_org.add_user(self.org_1_case_manager_1)
+
+        self.outside_org = organization_recipe.make(name="outside org")
+        self.outsider_author = baker.make(User, first_name="Alex", last_name="Outsider")
+        self.outside_org.add_user(self.outsider_author)
+        self.inactive_author = baker.make(User, first_name="Alex", last_name="Inactive", is_active=False)
+        self.author_org.add_user(self.inactive_author)
 
     def test_interaction_authors(self) -> None:
         query = """
@@ -579,6 +587,8 @@ class InteractionAuthorQueryTestCase(GraphQLBaseTestCase):
 
         self.assertIn(str(self.author_1.pk), author_ids)
         self.assertNotIn(str(self.non_author.pk), author_ids)
+        self.assertNotIn(str(self.outsider_author.pk), author_ids)
+        self.assertNotIn(str(self.inactive_author.pk), author_ids)
 
         returned_author: dict = next((u for u in results if u["id"] == str(self.author_1.pk)))
         self.assertEqual(returned_author["firstName"], "Alexa")
