@@ -612,6 +612,25 @@ class InteractionAuthorQueryTestCase(GraphQLBaseTestCase):
         self.assertIn(str(self.author_1.pk), author_ids)
         self.assertNotIn(str(self.non_author.pk), author_ids)
 
+    def test_interaction_authors_include_members_without_note_add_authority(self) -> None:
+        """The picker is a read filter; candidates need membership, not note.add."""
+        member = baker.make(User, first_name="Plain", last_name="Member")
+        self.author_org.add_user(member)
+
+        response = self.execute_graphql("{ interactionAuthors { results { id } } }")
+
+        author_ids = {u["id"] for u in response["data"]["interactionAuthors"]["results"]}
+        self.assertIn(str(member.pk), author_ids)
+
+    def test_interaction_authors_include_members_of_other_caller_orgs(self) -> None:
+        """The multi-org list can filter by authors from any organization the caller belongs to."""
+        self.outside_org.add_user(self.org_1_case_manager_1)
+
+        response = self.execute_graphql("{ interactionAuthors { results { id } } }")
+
+        author_ids = {u["id"] for u in response["data"]["interactionAuthors"]["results"]}
+        self.assertIn(str(self.outsider_author.pk), author_ids)
+
     @parametrize(
         ("name_search, expected_results_count, expected_authors"),
         [

@@ -319,12 +319,15 @@ class InteractionAuthorType:
 
     @classmethod
     def get_queryset(cls, queryset: QuerySet[User], info: Info) -> QuerySet[User]:
-        """Active members of the caller's organizations.
+        """Active members of the caller's organizations, for read-side author filters.
 
-        The query itself has no org argument, so without this bound a caller
-        with ``note.add`` anywhere could enumerate every organization's users.
-        Membership is checked per returned row; the write path still enforces
-        authority at the note's org.
+        This backs author/assignee filter pickers, not a write field: note
+        creation stamps ``created_by`` from the caller and accepts no author
+        input. Any active member is a valid filter value even without current
+        ``note.add`` authority; the field's ``Note.ADD`` gate still controls
+        who can query the roster. The union across all caller organizations
+        matches lists that filter by several organizations. Non-members remain
+        excluded.
         """
         current_user = cast(User, get_current_user(info))
         caller_org_ids = current_user.organizations_organization.values("pk")
