@@ -31,19 +31,6 @@
       ],
       "cache": true
     },
-    "build-storybook": {
-      "inputs": [
-        "default",
-        "^production",
-        "{projectRoot}/.storybook/**/*",
-        "{projectRoot}/tsconfig.storybook.json"
-      ],
-      "cache": true
-    },
-    "@nx/eslint:lint": {
-      "inputs": ["default", "{workspaceRoot}/eslint.config.mjs"],
-      "cache": true
-    },
     "@nx/js:swc": {
       "cache": true,
       "dependsOn": ["^build"],
@@ -104,29 +91,9 @@
   "plugins": [
     "@nxlv/python",
     {
-      "plugin": "@nx/react/router-plugin",
-      "options": {
-        "buildTargetName": "build",
-        "devTargetName": "dev",
-        "startTargetName": "start",
-        "watchDepsTargetName": "watch-deps",
-        "buildDepsTargetName": "build-deps",
-        "typecheckTargetName": "typecheck"
-      }
-    },
-    {
       "plugin": "@nx/playwright/plugin",
       "options": {
         "targetName": "e2e"
-      }
-    },
-    {
-      "plugin": "@nx/storybook/plugin",
-      "options": {
-        "serveStorybookTargetName": "serve:storybook",
-        "buildStorybookTargetName": "build:storybook",
-        "testStorybookTargetName": "test-storybook",
-        "staticStorybookTargetName": "static-storybook"
       }
     },
     {
@@ -148,15 +115,16 @@
         "apps/shelter-web/**/*",
         "apps/wildfires/**/*",
         "libs/apollo/**/*",
-        "libs/ba-platform/permissions/**/*",
         "libs/ba-platform/**/*",
         "libs/expo/betterangels/**/*",
+        "libs/expo/shared/clients/**/*",
         "libs/expo/shared/icons/**/*",
         "libs/expo/shared/images/**/*",
         "libs/expo/shared/static/**/*",
         "libs/expo/shared/ui-components/**/*",
         "libs/expo/shared/utils/**/*",
         "libs/fetch/**/*",
+        "libs/monitoring/**/*",
         "libs/react/betterangels-admin/**/*",
         "libs/react/components/**/*",
         "libs/react/icons/**/*",
@@ -164,8 +132,22 @@
         "libs/react/shelter/**/*",
         "libs/react/shelter-operator/**/*",
         "libs/shared/places/**/*",
+        "libs/shared/shelter-handoff/**/*",
         "libs/shared/units/**/*",
         "libs/tailwind/**/*"
+      ]
+    },
+    {
+      "plugin": "@nx/js/typescript",
+      "options": {
+        "typecheck": {
+          "targetName": "typecheck"
+        }
+      },
+      "include": [
+        "apps/betterangels-admin/**/*",
+        "apps/shelter-web/**/*",
+        "apps/wildfires/**/*"
       ]
     },
     {
@@ -175,8 +157,7 @@
         "serveTargetName": "serve",
         "previewTargetName": "preview",
         "serveStaticTargetName": "serve-static",
-        "devTargetName": "dev",
-        "typecheckTargetName": "typecheck"
+        "devTargetName": "dev"
       },
       "include": [
         "apps/betterangels-admin/**/*",
@@ -196,6 +177,15 @@
         "serveTargetName": "serve",
         "startTargetName": "start",
         "submitTargetName": "submit"
+      }
+    },
+    {
+      "plugin": "@nx/storybook/plugin",
+      "options": {
+        "buildStorybookTargetName": "build",
+        "serveStorybookTargetName": "storybook",
+        "staticStorybookTargetName": "static-storybook",
+        "testStorybookTargetName": "test-storybook"
       }
     }
   ],
@@ -223,5 +213,8 @@
       "e2eTestRunner": "playwright"
     }
   },
-  "analytics": false
+  "analytics": false,
+  "affected": {
+    "legacy": true
+  }
 }

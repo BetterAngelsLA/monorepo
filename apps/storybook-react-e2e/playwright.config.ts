@@ -35,7 +35,7 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: 'yarn nx run storybook-react:serve-static',
+          command: 'yarn nx run storybook-react:static-storybook',
           url: localBaseURL,
           reuseExistingServer: true,
           cwd: workspaceRoot,

@@ -2,7 +2,7 @@
 
  */
 
-/* eslint-disable import/first */
+/* eslint-disable import-x/first */
 
 import type { FetchInterceptor } from '@monorepo/fetch';
 

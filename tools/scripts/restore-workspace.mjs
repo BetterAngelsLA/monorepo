@@ -6,14 +6,19 @@
  *
  * `eas-build-pre-install.mjs` rewrites the root and app `package.json` so the
  * uploaded archive installs. Restoring the tracked files afterwards keeps that
- * shape from leaking into later steps. It does not un-prune `node_modules`, so
+ * shape from leaking into later steps, and the generated app-local `yarn.lock`
+ * is removed for the same reason. It does not un-prune `node_modules`, so
  * anything that installs still has to run after the EAS build.
  */
 import { execFileSync } from 'child_process';
+import { existsSync, rmSync } from 'fs';
 import { resolve } from 'path';
 import minimist from 'minimist';
 
-import { workspaceMutations } from './workspace-mutation.mjs';
+import {
+  workspaceGeneratedFiles,
+  workspaceMutations,
+} from './workspace-mutation.mjs';
 
 const argv = minimist(process.argv.slice(2));
 const project = argv.project ?? 'betterangels';
@@ -26,7 +31,10 @@ if (!process.env.CI) {
 const paths = workspaceMutations(project);
 
 const git = (args) =>
-  execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  execFileSync('git', args, {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
 
 /**
  * A restore failure must be visible but must not fail the step it runs in: the
@@ -37,6 +45,25 @@ const warn = (message) => {
   console.error(`[restore-workspace] ${message}`);
   if (process.env.CI) console.error(`::warning::${message}`);
 };
+
+// Remove untracked, ignored files the EAS prep generated. These cannot be
+// restored with `git checkout`, and the step's EXIT trap is their last chance.
+const removed = [];
+for (const path of workspaceGeneratedFiles(project)) {
+  const absolute = resolve(path);
+  if (!existsSync(absolute)) continue;
+  try {
+    rmSync(absolute);
+    removed.push(path);
+  } catch (error) {
+    warn(
+      `could not remove ${path}, workspace may keep EAS-only files: ${error?.message ?? error}`,
+    );
+  }
+}
+if (removed.length > 0) {
+  console.log(`[restore-workspace] Removed ${removed.join(', ')}.`);
+}
 
 let dirty;
 try {
@@ -55,7 +82,7 @@ try {
 
 const changed = paths.filter((path) => dirty.has(path));
 if (changed.length === 0) {
-  console.log('[restore-workspace] Workspace is already clean.');
+  console.log('[restore-workspace] Tracked workspace files are already clean.');
   process.exit(0);
 }
 

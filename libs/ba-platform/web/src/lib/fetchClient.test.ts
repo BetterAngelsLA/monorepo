@@ -1,4 +1,4 @@
-/* eslint-disable import/first */
+/* eslint-disable import-x/first */
 
 // jsdom does not provide the ``Response`` global (it is a Node built-in).
 // Define a minimal stub so the mock fetch can resolve.

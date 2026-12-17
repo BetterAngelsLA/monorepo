@@ -16,7 +16,6 @@
       "dependsOn": ["privacy-test"]
     },
     "build": {
-      "executor": "nx:run-commands",
       "inputs": [
         "production",
         "^production",
@@ -57,10 +56,6 @@
         }
       ],
       "outputs": ["{workspaceRoot}/dist/apps/shelter-web"],
-      "options": {
-        "command": "vite build",
-        "cwd": "apps/shelter-web"
-      },
       "configurations": {
         "preview": {
           "env": {

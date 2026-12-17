@@ -6,31 +6,37 @@
   "tags": [],
   "targets": {
     "storybook": {
-      "executor": "@nx/storybook:storybook",
       "options": {
-        "configDir": "apps/storybook-react/.storybook",
-        "port": 4400
+        "port": 4400,
+        "config-dir": ".storybook"
       }
     },
     "build": {
-      "executor": "@nx/storybook:build",
       "inputs": [
         "production",
         "^production",
         "{projectRoot}/.storybook/**/*",
         "{workspaceRoot}/tools/shared/**/*",
-        { "env": "CI" },
-        { "env": "BRANCH_NAME" },
-        { "env": "VITE_APP_BASE_PATH" }
+        {
+          "env": "CI"
+        },
+        {
+          "env": "BRANCH_NAME"
+        },
+        {
+          "env": "VITE_APP_BASE_PATH"
+        },
+        "{workspaceRoot}/{projectRoot}/**/*.stories.@(js|jsx|ts|tsx|mdx)",
+        "^{projectRoot}/**/*.stories.@(js|jsx|ts|tsx|mdx)"
       ],
-      "outputs": ["{workspaceRoot}/dist/apps/storybook-react"],
       "options": {
-        "configDir": "apps/storybook-react/.storybook",
-        "outputDir": "dist/apps/storybook-react"
-      },
-      "configurations": {
-        "preview": {},
-        "production": {}
+        "config-dir": ".storybook",
+        "output-dir": "../../dist/apps/storybook-react"
+      }
+    },
+    "static-storybook": {
+      "options": {
+        "staticFilePath": "dist/apps/storybook-react"
       }
     },
     "deploy": {

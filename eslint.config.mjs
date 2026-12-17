@@ -1,23 +1,32 @@
 /**
  * ESLint 10 flat config — monorepo root.
  *
- * ## Known ESLint 10 type gaps (as of 2026-07)
+ * ## Known ESLint 10 type gaps (as of 2026-12)
  * `defineConfig()` and `// @ts-check` are not usable yet — these plugins
  * export types incompatible with ESLint 10's tightened type system. All run
  * correctly at runtime; the gaps only prevent type-checking the config itself.
  *
- *   @nx/eslint-plugin 23.1.0           — languageOptions type mismatch
+ *   @nx/eslint-plugin 24.1.1           — languageOptions type mismatch
  *   eslint-plugin-react-hooks 7.1.1    — configs.flat incompatible with Plugin
  *   eslint-plugin-react-native-a11y 3.5.1 — fixable: string instead of RuleFixType
  *
  * Once plugins update, wrap the exported array with `defineConfig([...])`.
+ *
+ * ## ESLint 10 peer-range gaps
+ * These plugins pass our lint runs under ESLint 10, but their published peer
+ * ranges still stop before v10:
+ *
+ *   eslint-plugin-jsx-a11y 6.10.2          — peer range ends at ^9
+ *   eslint-plugin-react-native-a11y 3.5.1  — peer range ends at ^8
+ *
+ * Until upstream releases or v10-compatible forks are adopted, this workspace
+ * is intentionally accepting these peer-range warnings.
  */
 
 // @ts-check
 import reactPlugin from '@eslint-react/eslint-plugin';
 import graphqlPlugin from '@graphql-eslint/eslint-plugin';
 import nxPlugin from '@nx/eslint-plugin';
-import importPlugin from 'eslint-plugin-import';
 import webA11yPlugin from 'eslint-plugin-jsx-a11y';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import rnA11yPlugin from 'eslint-plugin-react-native-a11y';
@@ -148,7 +157,7 @@ export default [
   ...nxPlugin.configs['flat/javascript'],
 
   // React / React Native base rules (core JS quality rules: no-throw-literal, eqeqeq, etc.)
-  // Previously provided by plugin:@nx/react. Uses only eslint-plugin-import + core ESLint — no
+  // Previously provided by plugin:@nx/react. Uses only eslint-plugin-import-x + core ESLint — no
   // incompatible plugins.
   ...nxPlugin.configs['flat/react-base'],
   // TS-aware React overrides (no-unused-expressions with shortCircuit/ternary support)
@@ -175,16 +184,15 @@ export default [
   // Module boundaries + import validation (all JS/TS)
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
-    plugins: { import: importPlugin },
     rules: {
       // Reports conflicting named/default exports from the same module
       // good: export const foo = 1; export default bar;
       // bad:  export { foo }; export default foo;
-      'import/export': 'error',
+      'import-x/export': 'error',
       // Reports duplicate imports from the same module
       // good: import { a, b } from './foo';
       // bad:  import { a } from './foo'; import { b } from './foo';
-      'import/no-duplicates': 'warn',
+      'import-x/no-duplicates': 'warn',
       // Prevents projects from importing libs with incompatible tags
       // good: type:feature importing from type:ui (allowed per depConstraints)
       // bad:  type:util importing from type:feature (util → feature is blocked)
