@@ -286,6 +286,12 @@ class Mutation:
         this resolver looks up the corresponding ClientProfileImportRecord (with source "SELAH")
         and injects the internal client ID into the note data before creating the note.
         """
+        user = cast(User, get_current_user(info))
+        # Importing a note is creating one: the payload names the acting org,
+        # and the note-add authority at it is the write gate.
+        organization = org_or_deny(data.organization_id)
+        require_can(user, NotePermissions.ADD, org=organization)
+
         existing = NoteImportRecord.objects.filter(
             source_name=data.source_name,
             source_id=data.source_id,
@@ -311,11 +317,6 @@ class Mutation:
             note_input["client"] = str(cp_record.client_profile.id)
 
         import_job = NoteDataImport.objects.get(id=data.import_job_id)
-        user = cast(User, get_current_user(info))
-        # Importing a note is creating one: the payload names the acting org,
-        # and the note-add authority at it is the write gate.
-        organization = org_or_deny(data.organization_id)
-        require_can(user, NotePermissions.ADD, org=organization)
 
         try:
             with transaction.atomic():

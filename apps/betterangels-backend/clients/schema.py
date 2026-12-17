@@ -855,14 +855,6 @@ class Mutation:
         extensions=[HasPerm(ClientProfileImportRecord.perms.ADD, perm_checker=can_anywhere_checker)],
     )
     def import_client_profile(self, info: Info, data: ImportClientProfileInput) -> ClientProfileImportRecordType:
-        existing = ClientProfileImportRecord.objects.filter(
-            source_id=data.source_id, source_name=data.source_name, success=True
-        ).first()
-        if existing:
-            raise Exception(
-                f"Source ID {data.source_id} with source name '{data.source_name}' has already been imported successfully."
-            )
-
         # The mutation's extension gates the *import* permission; the nested
         # ``create_client_profile`` call below never runs its own extension.
         # Require the client-create authority here and refuse before recording
@@ -870,6 +862,14 @@ class Mutation:
         user = cast(User, get_current_user(info))
         if not can_anywhere(user, ClientProfile.perms.ADD):
             raise PermissionDenied(PERMISSION_DENIED_MESSAGE)
+
+        existing = ClientProfileImportRecord.objects.filter(
+            source_id=data.source_id, source_name=data.source_name, success=True
+        ).first()
+        if existing:
+            raise Exception(
+                f"Source ID {data.source_id} with source name '{data.source_name}' has already been imported successfully."
+            )
 
         import_job = ClientProfileDataImport.objects.get(id=data.import_job_id)
         try:

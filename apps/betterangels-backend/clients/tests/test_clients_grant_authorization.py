@@ -378,6 +378,7 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
         role_assign(user=importer, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
         job = ClientProfileDataImport.objects.create(imported_by=importer, source_file="test.csv")
         self.graphql_client.force_login(importer)
+        profiles_before = ClientProfile.objects.count()
 
         response = self.execute_graphql(
             """
@@ -404,6 +405,7 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
             PERMISSION_DENIED_MESSAGE,
         )
         self.assertFalse(ClientProfileImportRecord.objects.filter(source_id="source-1", source_name="SELAH").exists())
+        self.assertEqual(ClientProfile.objects.count(), profiles_before)
 
     def test_import_client_profile_passes_with_client_add_anywhere(self) -> None:
         importer = baker.make(User)
@@ -435,4 +437,8 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
         self.assertIsNone(response.get("errors"))
         result = response["data"]["importClientProfile"]
         self.assertTrue(result["success"])
-        self.assertTrue(ClientProfileImportRecord.objects.filter(source_id="source-1", source_name="SELAH").exists())
+        record = ClientProfileImportRecord.objects.get(source_id="source-1", source_name="SELAH")
+        self.assertIsNotNone(record.client_profile_id)
+        profile = ClientProfile.objects.get(pk=record.client_profile_id)
+        self.assertEqual(profile.first_name, "Imported")
+        self.assertEqual(profile.last_name, "Person")
