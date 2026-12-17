@@ -9,9 +9,10 @@ from django.db.models import (
     Q,
     QuerySet,
 )
+from organizations.models import OrganizationUser
 from strawberry import ID, UNSET, Info, Maybe, auto
 
-from accounts.models import PermissionGroup, User
+from accounts.models import User
 from accounts.types import OrganizationType, UserType
 from clients.types import ClientProfileType
 from common.graphql.types import (
@@ -22,7 +23,6 @@ from common.graphql.types import (
     make_in_filter,
 )
 from common.models import Attachment
-from common.org_types import REGISTRY
 from notes import selectors as note_selectors
 from notes.enums import ServiceRequestTypeEnum
 from tasks.types import TaskType
@@ -323,17 +323,10 @@ class InteractionAuthorType:
 
     @classmethod
     def get_queryset(cls, queryset: QuerySet[User], info: Info) -> QuerySet[User]:
-        # TODO: Make unit test for this function
-        authorized_permission_groups = REGISTRY.template_names()
-
-        # Subquery to check if the user has any related permission group in an authorized group
-        permission_group_exists = PermissionGroup.objects.filter(
-            organization__users=OuterRef("pk"),  # Matches `User` to `Organization`
-            template__name__in=authorized_permission_groups,
-        )
-
-        # Use Exists to avoid duplicate users without `distinct()`
-        return queryset.filter(Exists(permission_group_exists))
+        # Any organization member can be an interaction author. This used to
+        # check for a PermissionGroup on one of the user's organizations — a
+        # proxy for membership that disappears with the PermissionGroup teardown.
+        return queryset.filter(Exists(OrganizationUser.objects.filter(user=OuterRef("pk"))))
 
 
 # Data Import
