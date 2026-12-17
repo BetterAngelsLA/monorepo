@@ -1,6 +1,7 @@
 import {
   isPermission,
   type PermissionEnum,
+  UserOrganizationPermissions,
 } from '@monorepo/ba-platform/permissions';
 import {
   createUserProvider,
@@ -32,8 +33,8 @@ export type TUser = {
     name: string;
     permissions: readonly PermissionEnum[];
   }[];
-  /** At least one raw effective permission in an organization, before FE enum filtering. */
-  hasAnyPermission: boolean;
+  /** Explicit app-entry capability on an effective organization permission list. */
+  hasBetterAngelsAppAccess: boolean;
   hasAcceptedTos?: boolean;
   hasAcceptedPrivacyPolicy?: boolean;
   isHmisUser?: boolean;
@@ -59,8 +60,11 @@ const { UserProvider: BaseUserProvider, useUser } = createUserProvider({
             name: org.name,
             permissions: (org.permissions ?? []).filter(isPermission),
           })),
-          hasAnyPermission: (userData.organizations ?? []).some(
-            (org) => (org.permissions ?? []).length > 0,
+          hasBetterAngelsAppAccess: (userData.organizations ?? []).some(
+            (org) =>
+              (org.permissions ?? []).includes(
+                UserOrganizationPermissions.AccessBetterangelsApp,
+              ),
           ),
           // Accepting the agreements is monotonic *for the lifetime of this
           // provider*. The accept is written as soon as the server confirms it,

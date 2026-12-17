@@ -150,7 +150,14 @@ def check_org_via_hops_are_single_valued(app_configs: Any, **kwargs: Any) -> lis
 #: other permission a scoped Role binds to Organization must declare real org
 #: scoping; this allowlist is what keeps that a loud error, not a silent skip.
 ORG_ROOT_PORTAL_CODENAMES = frozenset(
-    {"access_org_portal", "add_org_member", "change_org_member_role", "remove_org_member", "view_org_members"}
+    {
+        "access_org_portal",
+        "access_betterangels_app",
+        "add_org_member",
+        "change_org_member_role",
+        "remove_org_member",
+        "view_org_members",
+    }
 )
 
 

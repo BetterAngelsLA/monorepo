@@ -83,12 +83,10 @@ export default function TabLayout() {
 
   if (!user) return <Redirect href="/auth" />;
 
-  // Logging in is always allowed; landing in the app requires at least one
-  // effective permission in one of the user's organizations. Backend
-  // predicates remain the authority for every query and mutation. The flag is
-  // computed from the raw backend list, so a permission the FE enum has not
-  // generated yet cannot lock the user out.
-  if (!user.organizations.length || !user.hasAnyPermission) {
+  // Logging in is always allowed; landing in the app requires the explicit
+  // BetterAngels app-entry permission on one of the user's organizations.
+  // Backend predicates remain the authority for every query and mutation.
+  if (!user.organizations.length || !user.hasBetterAngelsAppAccess) {
     return <Redirect href="/welcome" />;
   }
 
