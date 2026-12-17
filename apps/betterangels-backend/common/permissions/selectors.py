@@ -26,9 +26,10 @@ Read scope and write scope are chosen independently (RFC 0002 §Precondition):
 ``visible`` answers the read rule, ``writable`` the write rule — one is never
 reused for the other (a SHARED-read model still writes org-scoped).
 
-The global tier is read explicitly (superuser, global Role in ``user.groups``,
-``user_permissions``) — not via ``user.has_perm`` — so authority is limited to
-the role tiers, not arbitrary auth groups.
+The global tier is read through Django's permission API
+(``user.get_all_permissions()``): global Roles in ``user.groups`` and direct
+``user_permissions`` (plus superuser).  Scoped Grants are read separately from
+the org-scope tables.
 """
 
 from __future__ import annotations
@@ -100,7 +101,8 @@ def _authority(user: "User") -> dict[str, Any]:
     the same lookups for every distinct permission on the page.  This pays three
     queries for the whole request:
 
-    * global-tier permissions — global Roles plus direct ``user_permissions``;
+    * global-tier permissions — Django's global permission set
+      (global Roles in ``user.groups`` and direct ``user_permissions``);
     * direct scoped Grants, expanded through their role's permissions;
     * org-principal delegations, kept only for a principal org the user is a
       member of and where they already hold the same permission directly
@@ -118,16 +120,11 @@ def _authority(user: "User") -> dict[str, Any]:
     if cache is not None:
         return cache
 
-    from django.contrib.auth.models import Permission
     from organizations.models import Organization
 
     from accounts.models import Grant
 
-    global_perms = set(
-        Permission.objects.filter(Q(group__in=user.groups.filter(role__is_global=True)) | Q(user=user)).values_list(
-            "content_type__app_label", "codename"
-        )
-    )
+    global_perms = {tuple(permission.split(".", 1)) for permission in user.get_all_permissions()}
 
     orgs: dict[str, set[int]] = {}
     direct_orgs: dict[str, set[int]] = {}
@@ -301,6 +298,7 @@ def invalidate_scope_cache(user: "User") -> None:
     user.__dict__.pop("_can_anywhere_cache", None)
     user.__dict__.pop("_global_permissions", None)
     user.__dict__.pop("_org_effective_permissions", None)
+    user.__dict__.pop("_perm_cache", None)
 
 
 def visible(qs: "QuerySet", user: "User", perm: str, *, in_org: int | str | None = None) -> "QuerySet":

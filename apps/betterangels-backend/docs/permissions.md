@@ -194,6 +194,8 @@ Each `OrgTypeConfig` exposes a `member_template` field that identifies the defau
 
 Both use the `UserOrganizationPermissions` enum directly for the org-level codenames — org-level permissions are not tied to a specific model's `model.perms`.  Both are role-backed (`ORG_ADMIN_ROLE` / `ORG_SUPERUSER_ROLE`, built via `RoleDef.from_template`) and grant-only.
 
+**App-entry gates:** `ACCESS_ORG_PORTAL` gates the admin portal; `ACCESS_BETTERANGELS_APP` gates the Expo app and is carried by both `CASEWORKER` and `HMIS_MEMBER`.  These permissions only decide whether the shell opens — every query and mutation still requires its own resource permission.
+
 ### Outreach
 
 | Template       | Config source     | Permissions (via `model.perms`)                   |

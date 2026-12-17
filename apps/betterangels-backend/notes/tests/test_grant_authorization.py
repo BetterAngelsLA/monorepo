@@ -25,7 +25,7 @@ from organizations.models import Organization
 from accounts.models import User
 from accounts.services import sync_roles
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE
-from common.tests.utils import make_legacy_only_holder
+from common.tests.utils import make_grantless_member
 from notes.groups import CASEWORKER
 from notes.models import Note, ServiceRequest
 from notes.tests.utils import NoteGraphQLBaseTestCase
@@ -155,9 +155,7 @@ class NoteGrantAuthorityDeniedTestCase(_NoteGrantHelpers, NoteGraphQLBaseTestCas
         simulates a stale leftover row — even if one exists it confers nothing,
         and the list read answers empty rather than erroring (parity shape).
         """
-        legacy_holder = make_legacy_only_holder(
-            user=baker.make(User), organization=self.org_1, template_name=CASEWORKER.name
-        )
+        legacy_holder = make_grantless_member(user=baker.make(User), organization=self.org_1)
         self.assertFalse(legacy_holder.grants.filter(scope_org=self.org_1).exists())
 
         self.graphql_client.force_login(legacy_holder)
@@ -526,7 +524,7 @@ class CaseworkerOrganizationsTestCase(_NoteGrantHelpers, NoteGraphQLBaseTestCase
 
     def test_a_legacy_only_caseworker_is_not_listed(self) -> None:
         sync_roles()
-        user = make_legacy_only_holder(user=baker.make(User), organization=self.org_1, template_name=CASEWORKER.name)
+        user = make_grantless_member(user=baker.make(User), organization=self.org_1)
 
         self.graphql_client.force_login(user)
         response = self.execute_graphql(self.QUERY)

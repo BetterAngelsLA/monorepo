@@ -22,7 +22,7 @@ from accounts.models import OrganizationProfile, OrgTypeChoices, User
 from accounts.role_manager import OrgRoleManager
 from accounts.services import sync_roles
 from common.models import Location
-from common.tests.utils import GraphQLBaseTestCase, make_legacy_only_holder
+from common.tests.utils import GraphQLBaseTestCase, make_grantless_member
 from notes.groups import CASEWORKER
 from notes.models import Note
 from regions.models import Region, RegionKind
@@ -443,7 +443,7 @@ class InteractionMapPermissionTestCase(InteractionMapBaseTestCase):
         a failed grant backfill show up here instead of reading an empty map
         forever.
         """
-        user = make_legacy_only_holder(user=baker.make(User), organization=self.org_1, template_name=CASEWORKER.name)
+        user = make_grantless_member(user=baker.make(User), organization=self.org_1)
         OrgRoleManager(self.org_1).add_roles(user, ORG_ADMIN)
 
         result = self._map(user)

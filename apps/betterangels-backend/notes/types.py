@@ -325,14 +325,10 @@ class InteractionAuthorType:
         Membership is checked per returned row; the write path still enforces
         authority at the note's org.
         """
-        current_user = cast(User, get_current_user(info))
-        caller_org_ids = current_user.organizations_organization.values("pk")
+        from accounts.selectors import active_members_in_caller_organizations
 
-        return (
-            queryset.filter(organizations_organization__in=caller_org_ids, is_active=True)
-            .distinct()
-            .order_by("first_name", "last_name", "id")
-        )
+        current_user = cast(User, get_current_user(info))
+        return active_members_in_caller_organizations(queryset, user=current_user)
 
 
 # Data Import

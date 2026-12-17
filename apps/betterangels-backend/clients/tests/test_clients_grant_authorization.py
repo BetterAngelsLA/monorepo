@@ -30,8 +30,8 @@ from clients.models import (
 )
 from clients.tests.utils import ClientProfileGraphQLBaseTestCase
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE
-from common.tests.utils import make_legacy_only_holder
-from notes.groups import CASEWORKER, DATA_IMPORTER_ROLE
+from common.tests.utils import make_grantless_member
+from notes.groups import DATA_IMPORTER_ROLE
 from shelters.groups import SHELTER_OPERATOR
 
 
@@ -156,7 +156,7 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
     def test_legacy_only_holder_is_denied(self) -> None:
         """The pre-cutover state — membership + legacy row, no grant — is authority-less."""
         holder = baker.make(User)
-        make_legacy_only_holder(organization=self.org_1, template_name=CASEWORKER.name, user=holder)
+        make_grantless_member(organization=self.org_1, user=holder)
         self.graphql_client.force_login(holder)
 
         read = self._client_profile_query(self.client_profile_1["id"])

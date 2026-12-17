@@ -14,7 +14,7 @@ from accounts.models import User
 from accounts.role_manager import OrgRoleManager
 from accounts.services import sync_roles
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE
-from common.tests.utils import make_legacy_only_holder
+from common.tests.utils import make_grantless_member
 from teams.models import Team
 
 from .utils import TeamGraphQLUtilsMixin
@@ -98,9 +98,7 @@ class TeamGrantAuthorityDeniedTestCase(TeamGraphQLUtilsMixin):
         Reconcile retires org-admin rows (ADR 0001 teardown), so a legacy row can survive
         as a stale leftover; even when one exists it confers nothing.
         """
-        legacy_admin = make_legacy_only_holder(
-            user=baker.make(User), organization=self.org_1, template_name=ORG_ADMIN.name
-        )
+        legacy_admin = make_grantless_member(user=baker.make(User), organization=self.org_1)
         self.assertFalse(legacy_admin.grants.filter(scope_org=self.org_1).exists())
 
         self._login(legacy_admin)

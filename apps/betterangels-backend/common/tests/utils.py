@@ -182,8 +182,8 @@ def revoke_grants(user: User) -> None:
     Grant.objects.filter(principal_user=user).delete()
 
 
-def make_legacy_only_holder(*, organization: Organization, template_name: str, user: User) -> User:
-    """A member with no grants (the legacy PermissionGroup is gone)."""
+def make_grantless_member(*, organization: Organization, user: User) -> User:
+    """Add *user* to *organization* with no Grants; the member has no authority."""
     organization.add_user(user)
     revoke_grants(user)
     return user

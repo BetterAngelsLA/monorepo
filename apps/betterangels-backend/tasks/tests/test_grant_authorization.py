@@ -27,7 +27,7 @@ from accounts.models import User
 from accounts.services import sync_roles
 from clients.models import ClientProfile
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE
-from common.tests.utils import GraphQLBaseTestCase, make_legacy_only_holder
+from common.tests.utils import GraphQLBaseTestCase, make_grantless_member
 from notes.groups import CASEWORKER
 from notes.models import Note
 from notes.services import note_update
@@ -140,9 +140,7 @@ class TaskGrantAuthorityDeniedTestCase(GraphQLBaseTestCase, TaskGraphQLUtilsMixi
         simulates a stale leftover row — even if one exists it confers nothing,
         and the list read answers empty rather than erroring (parity shape).
         """
-        legacy_holder = make_legacy_only_holder(
-            user=baker.make(User), organization=self.org_1, template_name=CASEWORKER.name
-        )
+        legacy_holder = make_grantless_member(user=baker.make(User), organization=self.org_1)
         self.assertFalse(legacy_holder.grants.filter(scope_org=self.org_1).exists())
 
         self._login(legacy_holder)
@@ -358,7 +356,7 @@ class NestedNoteTaskAuthorityTestCase(GraphQLBaseTestCase):
         existing = baker.make(Task, organization=self.org_1, summary="already on the note")
         note.tasks.add(existing)
         # A leftover legacy group member: can reach the note, holds no Grant.
-        stranger = make_legacy_only_holder(organization=self.org_1, template_name="Caseworker", user=baker.make(User))
+        stranger = make_grantless_member(organization=self.org_1, user=baker.make(User))
         with self.assertRaises(PermissionDenied):
             note_update(
                 note=note,

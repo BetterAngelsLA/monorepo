@@ -12,7 +12,7 @@ from accounts.models import Role, User
 from accounts.permissions import UserOrganizationPermissions
 from accounts.role_manager import OrgRoleManager
 from accounts.services import grant_create
-from common.tests.utils import GraphQLBaseTestCase, make_legacy_only_holder
+from common.tests.utils import GraphQLBaseTestCase, make_grantless_member
 from notes.groups import CASEWORKER, CASEWORKER_ROLE
 from shelters.groups import SHELTER_OPERATOR
 
@@ -526,9 +526,8 @@ class OrganizationMemberQueryTestCase(GraphQLBaseTestCase, ParametrizedTestCase)
             role=Role.objects.get(name=CASEWORKER_ROLE.name),
             scope_org=self.org,
         )
-        legacy_only = make_legacy_only_holder(
+        legacy_only = make_grantless_member(
             organization=self.org,
-            template_name=CASEWORKER.name,
             user=baker.make(User, first_name="LegacyOnly"),
         )
 

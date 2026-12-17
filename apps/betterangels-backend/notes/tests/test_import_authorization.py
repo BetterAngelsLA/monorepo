@@ -3,8 +3,8 @@ from model_bakery import baker
 from accounts.models import Role, User
 from accounts.services import grant_create, role_assign, sync_roles
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE
-from common.tests.utils import GraphQLBaseTestCase, make_legacy_only_holder
-from notes.groups import CASEWORKER, CASEWORKER_ROLE, DATA_IMPORTER_ROLE
+from common.tests.utils import GraphQLBaseTestCase, make_grantless_member
+from notes.groups import CASEWORKER_ROLE, DATA_IMPORTER_ROLE
 from notes.models import Note, NoteDataImport, NoteImportRecord
 
 IMPORT_NOTE_MUTATION = """
@@ -56,9 +56,8 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
 
     def test_import_note_requires_the_note_add_authority_at_that_org(self) -> None:
         """Import-record permission + legacy group membership do not bypass note ADD."""
-        legacy_only = make_legacy_only_holder(
+        legacy_only = make_grantless_member(
             organization=self.org_1,
-            template_name=CASEWORKER.name,
             user=baker.make(User),
         )
         role_assign(user=legacy_only, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
