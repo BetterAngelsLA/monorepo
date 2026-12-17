@@ -5,7 +5,7 @@ import strawberry
 import strawberry_django
 from django.contrib.contenttypes.fields import GenericRel
 from django.contrib.contenttypes.models import ContentType
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import ForeignKey, Prefetch
 from graphql import GraphQLError
@@ -41,8 +41,13 @@ from common.graphql.types import (
 )
 from common.graphql.utils import org_or_deny
 from common.models import PhoneNumber
-from common.permissions.selectors import visible
-from common.permissions.utils import IsAuthenticated, get_writable_or_deny, require_can
+from common.permissions.selectors import can_anywhere, visible
+from common.permissions.utils import (
+    PERMISSION_DENIED_MESSAGE,
+    IsAuthenticated,
+    get_writable_or_deny,
+    require_can,
+)
 from common.services.types import UploadConfirmation, UploadRequest
 
 from .enums import RelationshipTypeEnum
@@ -854,6 +859,14 @@ class Mutation:
             raise Exception(
                 f"Source ID {data.source_id} with source name '{data.source_name}' has already been imported successfully."
             )
+
+        # The mutation's extension gates the *import* permission; the nested
+        # ``create_client_profile`` call below never runs its own extension.
+        # Require the client-create authority here and refuse before recording
+        # anything — a denial is a verdict, not an import failure.
+        user = cast(User, get_current_user(info))
+        if not can_anywhere(user, ClientProfile.perms.ADD):
+            raise PermissionDenied(PERMISSION_DENIED_MESSAGE)
 
         import_job = ClientProfileDataImport.objects.get(id=data.import_job_id)
         try:

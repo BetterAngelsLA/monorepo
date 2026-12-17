@@ -1,0 +1,71 @@
+from django.contrib.auth.models import Permission
+from model_bakery import baker
+
+from accounts.models import User
+from common.permissions.utils import PERMISSION_DENIED_MESSAGE
+from common.tests.utils import GraphQLBaseTestCase, make_legacy_only_holder
+from notes.groups import CASEWORKER
+from notes.models import Note, NoteDataImport, NoteImportRecord
+
+IMPORT_NOTE_MUTATION = """
+    mutation ($data: ImportNoteInput!) {
+        importNote(data: $data) {
+            ... on NoteImportRecordType {
+                success
+                errorMessage
+                note { id organization { id } }
+            }
+            ... on OperationInfo { messages { message } }
+        }
+    }
+"""
+
+
+class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.import_permission = Permission.objects.get(
+            content_type__app_label="notes", codename="add_noteimportrecord"
+        )
+
+    def _import_input(self, user: User, source_id: str) -> dict:
+        job = NoteDataImport.objects.create(imported_by=user, source_file="test.csv")
+        return {
+            "importJobId": str(job.id),
+            "sourceId": source_id,
+            "sourceName": "SELAH",
+            "rawData": {},
+            "note": {"purpose": "Imported note"},
+        }
+
+    def test_import_note_passes_with_note_add_grant_at_target_org(self) -> None:
+        user = self.org_1_case_manager_1
+        user.user_permissions.add(self.import_permission)
+        user = User.objects.get(pk=user.pk)
+        self.graphql_client.force_login(user)
+
+        response = self.execute_graphql(IMPORT_NOTE_MUTATION, {"data": self._import_input(user, "note-1")})
+
+        self.assertIsNone(response.get("errors"))
+        result = response["data"]["importNote"]
+        self.assertTrue(result["success"])
+        self.assertEqual(Note.objects.get(id=result["note"]["id"]).organization_id, self.org_1.id)
+
+    def test_import_note_requires_the_note_add_authority_at_that_org(self) -> None:
+        """Import-record permission + legacy group membership do not bypass note ADD."""
+        legacy_only = make_legacy_only_holder(
+            organization=self.org_1,
+            template_name=CASEWORKER.name,
+            user=baker.make(User),
+        )
+        legacy_only.user_permissions.add(self.import_permission)
+        legacy_only = User.objects.get(pk=legacy_only.pk)
+        self.graphql_client.force_login(legacy_only)
+
+        response = self.execute_graphql(IMPORT_NOTE_MUTATION, {"data": self._import_input(legacy_only, "note-2")})
+
+        self.assertEqual(
+            response["data"]["importNote"]["messages"][0]["message"],
+            PERMISSION_DENIED_MESSAGE,
+        )
+        self.assertFalse(NoteImportRecord.objects.filter(source_id="note-2", source_name="SELAH").exists())

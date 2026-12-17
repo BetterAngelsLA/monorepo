@@ -313,6 +313,9 @@ class Mutation:
         import_job = NoteDataImport.objects.get(id=data.import_job_id)
         user = cast(User, get_current_user(info))
         permission_group = resolve_permission_group(user, template=CASEWORKER)
+        # Importing a note is creating one; the import-record gate does not
+        # substitute for the note-add authority at the target org.
+        require_can(user, NotePermissions.ADD, org=permission_group.organization)
         try:
             with transaction.atomic():
                 note = note_create(
