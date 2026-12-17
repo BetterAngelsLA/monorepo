@@ -59,6 +59,8 @@ LEGACY_LIVE_PERMISSIONS: frozenset[str] = frozenset(
         "clients.add_clientprofileimportrecord",
         # ``bulkClientProfileImportRecords`` still gates on the legacy read
         "clients.view_clientprofileimportrecord",
+        # ``createNoteDataImport`` / ``importNote`` still gate on the legacy permission
+        "notes.add_noteimportrecord",
     }
 )
 

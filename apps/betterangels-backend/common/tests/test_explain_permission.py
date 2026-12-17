@@ -26,6 +26,8 @@ from common.permissions.domain import LEGACY_LIVE_PERMISSIONS
 from common.permissions.explain import Arm, Explanation, explain
 from common.permissions.selectors import can, can_anywhere, can_obj
 from common.tests.utils import add_legacy_membership, make_permission_group
+from notes.models import Note
+from notes.permissions import NoteImportRecordPermissions
 from shelters.groups import GLOBAL_SHELTER_OPERATOR_ROLE, SHELTER_OPERATOR_ROLE
 from shelters.models import Shelter
 from shelters.tests.baker_recipes import shelter_recipe
@@ -205,38 +207,40 @@ class ExplainPermissionTestCase(TestCase):
         # lists no rows because grants are the authority there.
         self.assertIn("live", legacy.detail)
 
-    #: The ``clients.*`` permissions with a live legacy consumer today, each with
-    #: the surface that still consults the legacy row.  The test asserts this set
-    #: equals the ``clients.*`` entries of ``LEGACY_LIVE_PERMISSIONS``, so adding
-    #: a carve-out permission without a surface here fails loudly.
-    LEGACY_LIVE_CLIENT_SURFACES: tuple[tuple[str, str], ...] = (
+    #: The permissions with a live legacy consumer today, each with the surface
+    #: that still consults the legacy row.  The test asserts this set equals
+    #: ``LEGACY_LIVE_PERMISSIONS``, so adding a carve-out permission without a
+    #: surface here fails loudly.
+    LEGACY_LIVE_SURFACES: tuple[tuple[str, str], ...] = (
         (ClientProfileImportRecord.perms.ADD, "the import mutations"),
         (ClientProfileImportRecord.perms.VIEW, "bulkClientProfileImportRecords"),
+        (NoteImportRecordPermissions.ADD, "createNoteDataImport / importNote"),
     )
 
     def test_import_carve_out_permissions_stay_live_after_the_cut_over(self) -> None:
-        """The carve-out: ``clients`` is inert per app, but imports still read legacy.
+        """The carve-out: ``clients`` and ``notes`` are inert per app, but imports still read legacy.
 
-        The import pair gates the import mutations and the bulk lookup through the
-        default ``HasPerm`` checker (``user.has_perm``).  A legacy-only holder
-        really does carry both, so reporting them as inert would make both the
-        explanation and the per-org report understate live authority.
+        The import permissions gate the import mutations and the bulk lookup
+        through the default ``HasPerm`` checker (``user.has_perm``).  A
+        legacy-only holder really does carry them, so reporting them as inert
+        would make both the explanation and the per-org report understate live
+        authority.
         """
-        clients_carve_outs = {perm for perm in LEGACY_LIVE_PERMISSIONS if perm.startswith("clients.")}
-        self.assertEqual({perm for perm, _ in self.LEGACY_LIVE_CLIENT_SURFACES}, clients_carve_outs)
+        self.assertEqual({perm for perm, _ in self.LEGACY_LIVE_SURFACES}, LEGACY_LIVE_PERMISSIONS)
 
-        for perm, surface in self.LEGACY_LIVE_CLIENT_SURFACES:
+        for perm, surface in self.LEGACY_LIVE_SURFACES:
             with self.subTest(perm=perm, surface=surface):
+                app_label, codename = str(perm).split(".", 1)
+                # A legacy row for a genuinely inert permission in the same app
+                # rides along as the control, so the family assertions below
+                # fail on absence and inertness alike.
+                control = ClientProfile.perms.VIEW if app_label == "clients" else Note.perms.VIEW
+                _, control_codename = str(control).split(".", 1)
                 group = make_permission_group(organization=self.org_a, template_name="Caseworker")
-                # set() rather than add(): one carve-out permission per iteration,
-                # so a later case cannot pass on an earlier case's row.  VIEW rides
-                # along as the control — a legacy row for a genuinely inert
-                # permission — so the family assertion below fails on absence and
-                # inertness alike.
                 group.permissions.set(
                     [
-                        Permission.objects.get(content_type__app_label="clients", codename=perm.split(".", 1)[1]),
-                        Permission.objects.get(content_type__app_label="clients", codename="view_clientprofile"),
+                        Permission.objects.get(content_type__app_label=app_label, codename=codename),
+                        Permission.objects.get(content_type__app_label=app_label, codename=control_codename),
                     ]
                 )
                 holder = baker.make(User)
@@ -257,13 +261,13 @@ class ExplainPermissionTestCase(TestCase):
 
                 reported = organization_permissions(holder)[self.org_a.pk]
                 self.assertIn(perm, reported)
-                # VIEW is carried by the same legacy row, but it is inert — the
+                # The control is carried by the same legacy row, but it is inert — the
                 # report must not credit it.
-                self.assertNotIn(ClientProfile.perms.VIEW, reported)
+                self.assertNotIn(control, reported)
 
                 # The family permission on the same app is genuinely inert for this
                 # holder: the row exists, so the arm's refusal is inertness.
-                family = explain(holder, ClientProfile.perms.VIEW, org=self.org_a)
+                family = explain(holder, control, org=self.org_a)
                 self.assertTrue(family.cut_over)
                 legacy_family = _arm(family, "legacy rows")
                 self.assertFalse(legacy_family.holds)
