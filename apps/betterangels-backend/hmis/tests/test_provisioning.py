@@ -5,7 +5,7 @@ from django.test import TestCase
 from model_bakery import baker
 from organizations.models import Organization
 
-from accounts.models import OrganizationProfile, PermissionGroup
+from accounts.models import OrganizationProfile
 from accounts.services import (
     create_organization_with_presets,
     get_or_create_user_by_email,
@@ -235,11 +235,7 @@ class EnsureHmisUserTestCase(TestCase):
         second = self._login(102, "member@example.com")
 
         organization = OrganizationProfile.objects.get(hmis_agency_id=AGENCY_ID).organization
-        granted = set(
-            PermissionGroup.objects.filter(organization=organization, user=second.user).values_list(
-                "template__name", flat=True
-            )
-        )
+        granted = set(second.user.grants.filter(scope_org=organization).values_list("role__name", flat=True))
 
         self.assertEqual(granted, {HMIS_MEMBER.name})
 

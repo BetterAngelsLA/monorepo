@@ -16,7 +16,7 @@ from common.tests.utils import GraphQLBaseTestCase, make_legacy_only_holder
 from notes.groups import CASEWORKER, CASEWORKER_ROLE
 from shelters.groups import SHELTER_OPERATOR
 
-from .baker_recipes import organization_recipe, permission_group_recipe
+from .baker_recipes import organization_recipe
 
 
 def _perm_value(p: str) -> str:
@@ -82,7 +82,6 @@ class CurrentUserGraphQLTests(GraphQLBaseTestCase, ParametrizedTestCase):
         for _ in range(organization_count):
             organization = organization_recipe.make()
             baker.make(OrganizationUser, user=user, organization=organization)
-            permission_group_recipe.make(organization=organization)
             expected_organizations.append({"id": str(organization.pk), "name": organization.name})
 
         query = """
@@ -238,7 +237,7 @@ class CurrentUserGraphQLTests(GraphQLBaseTestCase, ParametrizedTestCase):
         # (switchable org_ids materialize + the batched four-query scoped report
         # + the memoized two-query global probe).  Bounded and flat in the org
         # count — computed once per request and memoized on the user instance.
-        expected_query_count = 9
+        expected_query_count = 8
 
         if templates:
             omb.add_roles(user, *templates)

@@ -27,9 +27,8 @@ Read scope and write scope are chosen independently (RFC 0002 §Precondition):
 reused for the other (a SHARED-read model still writes org-scoped).
 
 The global tier is read explicitly (superuser, global Role in ``user.groups``,
-``user_permissions``) — NOT ``user.has_perm`` — until the legacy
-``PermissionGroup`` rows (which pollute ``has_perm``) are gone; it collapses to
-``has_perm`` at teardown.
+``user_permissions``) — not via ``user.has_perm`` — so authority is limited to
+the role tiers, not arbitrary auth groups.
 """
 
 from __future__ import annotations
@@ -77,12 +76,7 @@ def _perm_parts(perm: str) -> tuple[str, str]:
 
 
 def _roles_carrying_perm(perm: str) -> "QuerySet":
-    """Scoped ``Role`` ids that carry *perm* — the legacy matcher's role set.
-
-    Kept for :mod:`common.permissions.explain`, which matches leftover legacy
-    ``PermissionGroup`` rows against the roles that would carry the permission.
-    Authority itself reads :func:`_authority`, not this.
-    """
+    """Scoped ``Role`` ids that carry *perm* — read by :mod:`common.permissions.explain`."""
     app_label, codename = _perm_parts(perm)
     from accounts.models import Role
 

@@ -7,23 +7,19 @@ Replaces RunPython data migrations. Called by:
 
 Uses ``get_or_create`` throughout — idempotent, safe to re-run.
 
-A role's permission set lives in its
-:class:`~common.permissions.config.TemplateConfig` when the code defines the role,
-and on the ``PermissionGroupTemplate`` row itself when someone defined it in the
-admin.  Either way it is written onto the ``auth.Group`` that actually grants it.
+A role's permission set comes from its code-owned
+:class:`~common.permissions.config.RoleDef`; :func:`_resolve_permissions`
+resolves the string catalog to the ``auth.Permission`` rows provisioning binds.
 """
 
 from logging import getLogger
-from typing import Any, cast
+from typing import Any
 
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.db.models import Exists, ForeignKey, OuterRef
 from organizations.models import Organization
-
-from accounts.models import PermissionGroup, PermissionGroupTemplate
-from common.org_types import REGISTRY
 
 logger = getLogger(__name__)
 
@@ -125,66 +121,6 @@ def _resolve_permissions(permission_strings: list[str]) -> list[int]:
     return [id_lookup[(a, c)] for a, c in parsed]
 
 
-def seed_permission_templates() -> None:
-    """Ensure a ``PermissionGroupTemplate`` row exists for every registered role.
-
-    Idempotent — safe to call on every ``migrate`` / test session start.
-    Permissions are not stored here; see :func:`sync_group_permissions`.
-    """
-    for name in REGISTRY.template_names():
-        _, created = PermissionGroupTemplate.objects.get_or_create(name=name)
-        if created:
-            logger.info("Created PermissionGroupTemplate: %s", name)
-
-
-def sync_group_permissions(*, organization: Organization | None = None) -> None:
-    """Apply each role's permissions to the ``auth.Group`` that grants them.
-
-    A role's permissions come from its template, resolved by tier:
-
-    * **Managed** — the template is named in :data:`common.org_types.REGISTRY`, so its
-      ``TemplateConfig`` is authoritative and the template's own ``permissions`` are
-      refreshed to match.  This is what picks up a permission change in code on the
-      next ``migrate``.
-    * **Hand-defined** — the template was created in the admin and the code knows
-      nothing about it, so its ``permissions`` *are* the definition and are read, not
-      written.  This is what lets one admin-defined role reach every organization
-      holding it.
-
-    Pass *organization* to scope the sync to one org, which is how a newly created
-    group gets its permissions without waiting for the next ``migrate``.
-    """
-    configured: dict[str, set[int]] = {}
-    for name in REGISTRY.template_names():
-        template_config = REGISTRY.template(name)
-        if template_config is None:
-            continue
-        configured[name] = set(_resolve_permissions(template_config.permissions))
-
-    with transaction.atomic():
-        templates = PermissionGroupTemplate.objects.prefetch_related("permissions")
-        wanted_by_template: dict[int, set[int]] = {}
-        for template in templates:
-            wanted = configured.get(template.name)
-            if wanted is None:
-                # Hand-defined: the template row is the definition.
-                wanted_by_template[template.pk] = {p.pk for p in template.permissions.all()}
-                continue
-            wanted_by_template[template.pk] = wanted
-            if {p.pk for p in template.permissions.all()} != wanted:
-                template.permissions.set(wanted)
-
-        permission_groups = PermissionGroup.objects.filter(template__isnull=False).prefetch_related("permissions")
-        if organization is not None:
-            permission_groups = permission_groups.filter(organization=organization)
-
-        for permission_group in permission_groups:
-            wanted = wanted_by_template.get(cast(int, permission_group.template_id), set())
-            if {p.pk for p in permission_group.permissions.all()} != wanted:
-                permission_group.permissions.set(wanted)
-                logger.info("Synced permissions for group %s (%d perms)", permission_group.name, len(wanted))
-
-
 def _permission_through_holder_field(through: type[Any]) -> Any:
     """The through table's non-``Permission`` FK — the M2M holder column."""
     return next(
@@ -223,15 +159,15 @@ def retire_superseded_phantom_permissions() -> None:
     from django.contrib.auth import get_user_model
     from django.contrib.auth.models import Group, Permission
 
-    from accounts.models import PermissionGroup, Role
+    from accounts.models import Role
 
     user_cls = get_user_model()
 
     # Every model that has an M2M to ``auth.Permission`` in this codebase —
-    # re-point each before the phantom row is deleted.  Role and PermissionGroup
-    # are MTI subclasses of Group, so their throughs are the same
-    # ``auth_group_permissions`` table; dedupe so it is never processed twice.
-    # If another M2M to Permission is added later, it must join this list.
+    # re-point each before the phantom row is deleted.  Role is an MTI
+    # subclass of Group, so its through is the same ``auth_group_permissions``
+    # table; dedupe so it is never processed twice.  If another M2M to
+    # Permission is added later, it must join this list.
     # ``type[Any]``: django-stubs types ``.through`` as ``type[Model]``, which
     # has no ``.objects``; only the manager column is used below.
     permission_m2m_throughs: tuple[type[Any], ...] = tuple(
@@ -240,8 +176,6 @@ def retire_superseded_phantom_permissions() -> None:
                 user_cls.user_permissions.through,
                 Group.permissions.through,
                 Role.permissions.through,
-                PermissionGroup.permissions.through,
-                PermissionGroupTemplate.permissions.through,
             )
         )
     )
@@ -303,7 +237,6 @@ def seed_org_portal_permissions() -> None:
     synthesized ``(organizations, member/…)`` phantoms now that a real twin
     exists).  Idempotent.
     """
-    from organizations.models import Organization
 
     from accounts.permissions import UserOrganizationPermissions
 

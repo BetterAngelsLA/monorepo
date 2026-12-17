@@ -30,7 +30,7 @@ from clients.models import (
 )
 from clients.tests.utils import ClientProfileGraphQLBaseTestCase
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE
-from common.tests.utils import make_legacy_only_holder, make_permission_group
+from common.tests.utils import make_legacy_only_holder
 from notes.groups import CASEWORKER, DATA_IMPORTER_ROLE
 from shelters.groups import SHELTER_OPERATOR
 
@@ -177,7 +177,6 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
         """Parity: the operator keeps its VIEW slice and has no client writes."""
         operator = baker.make(User)
         self.org_1.add_user(operator)
-        make_permission_group(organization=self.org_1, template_name=SHELTER_OPERATOR.name)
         OrgRoleManager(self.org_1).add_roles(operator, SHELTER_OPERATOR)
         self.graphql_client.force_login(operator)
 
@@ -283,7 +282,6 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
         """
         operator = baker.make(User)
         self.org_1.add_user(operator)
-        make_permission_group(organization=self.org_1, template_name=SHELTER_OPERATOR.name)
         OrgRoleManager(self.org_1).add_roles(operator, SHELTER_OPERATOR)
         self.graphql_client.force_login(operator)
 

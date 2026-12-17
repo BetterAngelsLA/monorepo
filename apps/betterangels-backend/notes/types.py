@@ -323,9 +323,7 @@ class InteractionAuthorType:
 
     @classmethod
     def get_queryset(cls, queryset: QuerySet[User], info: Info) -> QuerySet[User]:
-        # Any organization member can be an interaction author. This used to
-        # check for a PermissionGroup on one of the user's organizations — a
-        # proxy for membership that disappears with the PermissionGroup teardown.
+        # Any organization member can be an interaction author.
         return queryset.filter(Exists(OrganizationUser.objects.filter(user=OuterRef("pk"))))
 
 

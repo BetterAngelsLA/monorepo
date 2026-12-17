@@ -7,7 +7,7 @@ from django.test import ignore_warnings
 from model_bakery import baker
 from unittest_parametrize import parametrize
 
-from accounts.models import PermissionGroup, User
+from accounts.models import User
 from accounts.tests.baker_recipes import organization_recipe
 from common.tests.utils import GraphQLBaseTestCase
 from notes.enums import ServiceRequestStatusEnum
@@ -584,23 +584,6 @@ class InteractionAuthorQueryTestCase(GraphQLBaseTestCase):
         self.assertEqual(returned_author["firstName"], "Alexa")
         self.assertEqual(returned_author["lastName"], "Danvers")
         self.assertEqual(returned_author["middleName"], "J.")
-
-    def test_interaction_authors_are_org_members_not_permission_group_holders(self) -> None:
-        """The picker reads organization membership, not legacy PermissionGroup rows."""
-        PermissionGroup.objects.filter(organization=self.author_org).delete()
-
-        query = """
-            query {
-                interactionAuthors {
-                    results { id }
-                }
-            }
-        """
-
-        response = self.execute_graphql(query)
-        author_ids = {u["id"] for u in response["data"]["interactionAuthors"]["results"]}
-        self.assertIn(str(self.author_1.pk), author_ids)
-        self.assertNotIn(str(self.non_author.pk), author_ids)
 
     @parametrize(
         ("name_search, expected_results_count, expected_authors"),

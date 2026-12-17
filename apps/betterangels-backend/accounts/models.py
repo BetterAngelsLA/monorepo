@@ -1,8 +1,8 @@
-from typing import Any, ClassVar, cast
+from typing import Any, ClassVar
 from zoneinfo import ZoneInfo
 
 import pghistory
-from django.contrib.auth.models import AbstractBaseUser, Group, Permission, PermissionsMixin
+from django.contrib.auth.models import AbstractBaseUser, Group, PermissionsMixin
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import ArrayField
@@ -96,134 +96,6 @@ class ExtendedOrganizationInvitation(OrganizationInvitation):
     )
 
 
-class PermissionGroupTemplate(models.Model):
-    """A role that :class:`PermissionGroup` scopes to an organization.
-
-    Where its permissions come from depends on whether the code knows the role:
-
-    * named in :data:`common.org_types.REGISTRY` — its
-      :class:`~common.permissions.config.TemplateConfig` is authoritative, and
-      ``permissions`` here is kept as a mirror of it.
-    * created by hand in the admin — ``permissions`` here *is* the definition, and
-      is left alone.
-
-    Either way :func:`accounts.seed.sync_group_permissions` is what applies it to
-    the ``auth.Group`` that actually grants the access, so a role defined once
-    reaches every organization holding it.
-    """
-
-    name = models.CharField(max_length=255)
-    permissions = models.ManyToManyField(Permission, blank=True)
-
-    objects = models.Manager()
-
-    def __str__(self) -> str:
-        return self.name
-
-
-class PermissionGroup(Group):
-    """An ``auth.Group`` scoped to one organization and one role.
-
-    It *is* the group rather than pointing at one, so the group cannot outlive
-    it.  That matters because the legacy object-permission rows (now inert, but
-    still retained) cascade from it — an orphaned group would leave those rows
-    with no row to revoke through.  Inheritance makes the teardown a cascade
-    Django's own collector performs, on a direct delete, a queryset delete and an
-    organization cascade alike.
-
-    ``name`` is the group's, and is the unique key built by :meth:`group_name`.
-    The human role label is :attr:`label`.
-    """
-
-    organization = models.ForeignKey(
-        Organization,
-        on_delete=models.CASCADE,
-        related_name="permission_groups",
-    )
-    template = models.ForeignKey(
-        PermissionGroupTemplate,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-    )
-    label = models.CharField(
-        max_length=255,
-        blank=True,
-    )
-
-    # django-stubs types ``Group.objects`` as ``GroupManager``, which is
-    # ``Manager[Group]`` — inheriting it resolves every query on this model
-    # against the parent's fields.  Overriding it is the only way to keep
-    # ``PermissionGroup.objects.filter(organization=…)`` type-checked.
-    objects: ClassVar[models.Manager["PermissionGroup"]] = models.Manager()  # type: ignore[assignment]
-
-    class Meta:
-        unique_together = (("organization", "template"),)
-        constraints = [
-            models.CheckConstraint(
-                condition=Q(template__isnull=False) | ~Q(label=""),
-                name="permission_group_has_template_or_label",
-                violation_error_message="A permission group needs either a template or a label.",
-            )
-        ]
-
-    def __str__(self) -> str:
-        return self.label
-
-    def clean(self) -> None:
-        """Require a template or a label to identify the role.
-
-        Both are optional individually, so the admin inline could otherwise save
-        a row with neither — leaving its role segment empty and colliding with
-        the next such row on the unique ``name``.
-
-        Duplicates the *call* of the constraint above, not the rule: ``clean()``
-        is what words the error on the inline, because ``_post_clean`` runs with
-        ``validate_constraints=False``.  The constraint is the one that holds for
-        ``objects.create()`` and ``get_or_create``, which never reach this.  Delete
-        this method if the admin ever stops needing the field-level message.
-        """
-        if not self.template_id and not self.label:
-            raise ValidationError("A permission group needs either a template or a label.")
-
-    def save(self, *args: Any, **kwargs: Any) -> None:
-        """Name the row on creation, ignoring any name the caller supplied.
-
-        The name is derived, never chosen — :meth:`group_name` is what keeps it
-        unique.  Refreshing it afterwards belongs to
-        :func:`accounts.services.reconcile_org_groups`, the only caller that can
-        keep the name, the permissions and this row consistent.
-        """
-        if self.template and not self.label:
-            self.label = self.template.name
-        if not self.pk:
-            self.name = self.group_name()
-        super().save(*args, **kwargs)
-
-    def group_name(self) -> str:
-        """Return the ``auth.Group`` name for this row, e.g. ``Acme Housing [3] · Caseworker``.
-
-        The pk is what makes the name unique — ``auth.Group.name`` is unique and
-        ``Organization.name`` is not — and the organization's name rides alongside
-        it because this string is the label in the group picker and the
-        ``auth.Group`` changelist.  Organization first so those lists sort
-        alphabetically by organization rather than by pk-as-string.
-
-        Truncated to fit: ``Organization.name`` allows 200 characters and a
-        hand-entered label 255, against ``auth.Group.name``'s 150.
-
-        Nothing reads this as data — every lookup goes through ``PermissionGroup``
-        — so :func:`accounts.services.reconcile_org_groups` refreshing it is
-        enough.  A rename outside that path leaves the label stale until the next
-        reconcile, which is only acceptable while nothing keys off it.
-        """
-        max_length = cast(int, Group._meta.get_field("name").max_length)
-        role = self.template.name if self.template else self.label
-        suffix = f" [{self.organization_id}] · {role}"
-        budget = max(max_length - len(suffix), 0)
-        return f"{self.organization.name[:budget]}{suffix}"[:max_length]
-
-
 class Role(Group):
     """A named role.
 
@@ -242,7 +114,7 @@ class Role(Group):
 
     # django-stubs types ``Group.objects`` as ``GroupManager`` — inheriting it
     # resolves every query on this model against the parent's fields.  Overriding
-    # it keeps ``Role.objects`` type-checked (same reason as ``PermissionGroup``).
+    # it keeps ``Role.objects`` type-checked.
     objects: ClassVar[models.Manager["Role"]] = models.Manager()  # type: ignore[assignment]
 
     def __str__(self) -> str:

@@ -283,28 +283,6 @@ class CurrentUserGrantsBasedOrgListTestCase(GraphQLBaseTestCase):
         self.assertIn("Granted Plus Perm Org", orgs)
         self.assertIn("shelters.change_shelter", orgs["Granted Plus Perm Org"])
 
-    def test_a_legacy_org_role_survives_an_unrelated_user_permission(self) -> None:
-        """Legacy per-org roles are still reported for acts-anywhere holders."""
-        from accounts.models import PermissionGroup
-
-        org = organization_recipe.make(name="Legacy Plus Perm Org")
-        user = baker.make(User)
-        org.add_user(user)
-        group = PermissionGroup.objects.create(organization=org, label="Hand-granted role")
-        app_label, codename = "accounts.view_user".split(".")
-        group.permissions.add(Permission.objects.get(codename=codename, content_type__app_label=app_label))
-        group.user_set.add(user)
-        # An unrelated acts-anywhere permission must not empty the per-org report.
-        app_label, codename = "shelters.view_shelter".split(".")
-        user.user_permissions.add(Permission.objects.get(codename=codename, content_type__app_label=app_label))
-        self.graphql_client.force_login(user)
-
-        orgs = self._orgs()
-        self.assertIn("Legacy Plus Perm Org", orgs)
-        # EFFECTIVE entry: the legacy org role AND the acts-anywhere permission
-        # both show — the global tier is folded into the org's list.
-        self.assertEqual(orgs["Legacy Plus Perm Org"], ["accounts.view_user", "shelters.view_shelter"])
-
     def test_reported_shelter_perms_are_enforceable(self) -> None:
         """Property (domain-aware): the report never claims a grant-only perm
         (``LEGACY_INERT_APPS``) that ``can()`` would deny at that org."""

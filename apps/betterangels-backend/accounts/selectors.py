@@ -7,13 +7,9 @@ import logging
 from typing import Optional, Union
 
 from django.contrib.auth.models import AbstractBaseUser, AnonymousUser
-from django.core.exceptions import ValidationError
-from django.db.models import QuerySet
 from organizations.models import Organization
 
-from common.permissions.config import TemplateConfig
-
-from .models import Grant, PermissionGroup, User
+from .models import Grant, User
 
 logger = logging.getLogger(__name__)
 
@@ -33,143 +29,21 @@ def organization_get_for_member(
         return None
 
 
-def permission_group_for_user(user: User, org_id: str, template_name: str) -> PermissionGroup:
-    """Return the ``PermissionGroup`` matching *template_name* for *user* in org *org_id*.
-
-    Validates that the organization exists, the user is a member, and a
-    ``PermissionGroup`` with the given template name is present.
-
-    Raises :class:`~django.core.exceptions.ValidationError` on any of
-    these conditions.
-    """
-    # Single query to find the PermissionGroup with org + user membership + template
-    # all validated at once. Falls back to disambiguation queries only on failure.
-    try:
-        return PermissionGroup.objects.select_related("organization").get(
-            organization_id=org_id,
-            organization__users=user,
-            template__name=template_name,
-        )
-    except PermissionGroup.DoesNotExist:
-        # Disambiguate which condition failed.
-        if not Organization.objects.filter(pk=org_id).exists():
-            raise ValidationError(f"Organization with id '{org_id}' not found.")
-        if not Organization.objects.filter(pk=org_id, users=user).exists():
-            raise ValidationError(f"User '{user}' is not a member of organization with id '{org_id}'.")
-        raise ValidationError(
-            f"Permission group for template '{template_name}' not found in organization with id '{org_id}'."
-        )
-
-
-def get_permission_groups_for_org(org: Organization) -> QuerySet[PermissionGroup]:
-    """Return all :class:`~accounts.models.PermissionGroup` rows belonging to
-    *org*."""
-    return PermissionGroup.objects.filter(organization=org)
-
-
-def get_permission_group_for_org(
-    user: Union[AbstractBaseUser, AnonymousUser],
-    organization: Organization,
-    *,
-    template: TemplateConfig,
-) -> PermissionGroup:
-    """Return the PermissionGroup for *template* in *organization*
-    that *user* belongs to.
-
-    Validates that the organization has the requested template and that
-    *user* is a member of that group.
-    """
-    template_name = template.name
-    permission_group = (
-        PermissionGroup.objects.select_related("organization")
-        .filter(organization=organization, template__name=template_name)
-        .first()
-    )
-
-    if not permission_group:
-        raise PermissionError(f"Organization does not have a '{template_name}' permission group")
-
-    if not hasattr(user, "groups") or not user.groups.filter(id=permission_group.pk).exists():  # type: ignore[union-attr]
-        raise PermissionError("User is not a member of this organization's permission group")
-
-    return permission_group
-
-
-def resolve_permission_group(
-    user: Union[AbstractBaseUser, AnonymousUser],
-    *,
-    template: TemplateConfig,
-    organization_id: Optional[str] = None,
-) -> PermissionGroup:
-    """Resolve the correct PermissionGroup for a mutation.
-
-    If *organization_id* is provided, validates membership against that org.
-    Otherwise takes the lowest-org-id organization where the user holds a
-    *template* group (deterministic for multi-org callers).
-
-    Callers should always specify *template* explicitly (e.g.
-    ``CASEWORKER`` for outreach operations).
-    """
-    template_name = template.name
-    if organization_id:
-        organization = Organization.objects.get(id=organization_id)
-        return get_permission_group_for_org(user, organization, template=template)
-
-    # No organization_id — take the lowest org id where the user holds this
-    # template.  Ordered so a multi-org caller lands in the same org on every
-    # request: the compat windows fall back to this, and an unordered ``first()``
-    # would let the same build create in a different org after any re-plan.
-    permission_group = (
-        PermissionGroup.objects.select_related("organization")
-        .filter(template__name=template_name, user=user.pk)  # type: ignore[union-attr]
-        .order_by("organization_id")
-        .first()
-    )
-
-    if not permission_group:
-        raise PermissionError(f"User does not hold a '{template_name}' permission group in any organization")
-
-    return permission_group
-
-
 # ── Role reporting ────────────────────────────────────────────────────
 
 
 def member_role_names(*, user_id: int, organization_id: int) -> list[str]:
-    """Names of the roles *user_id* holds in *organization_id*, sorted.
-
-    Post-teardown (ADR 0001) a role is either a dual-write legacy
-    ``PermissionGroup`` (member-level templates still enforced by notes/clients)
-    or a grant-only org-portal role backed by a scoped ``Role`` ``Grant`` (whose
-    legacy rows are retired).  Merge both arms so the Django admin still shows
-    e.g. "Organization Admin" for a grant-only holder.
-    """
-    legacy = set(
-        PermissionGroup.objects.filter(organization_id=organization_id, user=user_id).values_list("label", flat=True)
-    )
-    granted = set(
+    """Names of the roles *user_id* holds in *organization_id*, sorted."""
+    return sorted(
         Grant.objects.filter(principal_user_id=user_id, scope_org_id=organization_id).values_list(
             "role__name", flat=True
         )
     )
-    return sorted(legacy | granted)
 
 
 def role_names_by_organization(*, user_id: int) -> dict[str, list[str]]:
-    """Roles *user_id* holds, grouped by organization name and sorted within each.
-
-    Merges the legacy ``PermissionGroup`` arm with the grant-only scoped ``Role``
-    arm (see :func:`member_role_names`).  Collected in sets because a dual-write
-    role has a membership *and* its mirrored ``Grant``, so both arms report it
-    and a list would name it twice.
-    """
+    """Roles *user_id* holds, grouped by organization name and sorted within each."""
     by_organization: dict[str, set[str]] = {}
-    for organization_name, role_name in (
-        PermissionGroup.objects.filter(user=user_id)
-        .select_related("organization")
-        .values_list("organization__name", "label")
-    ):
-        by_organization.setdefault(organization_name, set()).add(role_name)
     for organization_name, role_name in (
         Grant.objects.filter(principal_user_id=user_id)
         .select_related("scope_org")
@@ -189,16 +63,12 @@ def organization_permissions(user: User, *, org_ids: Optional[set[int]] = None) 
     actually exercise — computed from the same sets the enforcement predicate
     uses, so the report never over-claims what ``scopes``/``can`` would deny:
 
-        perms(O) = legacy(O)                       # non-inert apps only
-                 ∪ perms(user's direct grants at O)
+        perms(O) = perms(user's direct grants at O)
                  ∪ ⋃_{B→O delegation} perms(role_d) ∩ perms(user's grants at B)
 
     The delegated arm intersects the delegated role's permissions with what
     the user actually holds at the acting org B — the permission-matched rule
-    (audit C-1) — mirroring ``scopes``.  Legacy permissions are reported only
-    for domains whose authority is still legacy
-    (``common.permissions.domain.LEGACY_INERT_APPS``); grant-only domains
-    (shelters) never report inert legacy rows.
+    (audit C-1) — mirroring ``scopes``.
 
     ORG-SCOPED ONLY by design: per-permission "acts anywhere" authority
     (superuser, global Role, ``user_permissions``) is NOT included here — the
@@ -221,10 +91,9 @@ def organization_permissions(user: User, *, org_ids: Optional[set[int]] = None) 
     """
     from collections import defaultdict
 
-    from common.permissions.domain import is_cut_over
     from common.permissions.selectors import switchable_orgs
 
-    from .models import Grant, PermissionGroup
+    from .models import Grant
 
     if org_ids is None:
         org_ids = set(switchable_orgs(user).values_list("pk", flat=True))
@@ -257,22 +126,11 @@ def organization_permissions(user: User, *, org_ids: Optional[set[int]] = None) 
         if principal_org_id in member_org_ids and perm in held_in_org.get(principal_org_id, set()):
             inherited_in_org[org_id].add(perm)
 
-    # Legacy PermissionGroup perms, inert domains only (minus the per-permission
-    # carve-out — documents and imports still consult these) — one joined query.
-    legacy_in_org: dict[int, set[str]] = defaultdict(set)
-    for org_id, app, codename in PermissionGroup.objects.filter(user=user, organization_id__in=org_ids).values_list(
-        "organization_id",
-        "permissions__content_type__app_label",
-        "permissions__codename",
-    ):
-        if not is_cut_over(f"{app}.{codename}"):
-            legacy_in_org[org_id].add(f"{app}.{codename}")
-
     # Only orgs with at least one permission are materialized (see the docstring
     # note above): the GraphQL resolver defaults an absent org to ``[]``.
     report: dict[int, list[str]] = {}
     for org_id in org_ids:
-        perms = held_in_org.get(org_id, set()) | inherited_in_org.get(org_id, set()) | legacy_in_org.get(org_id, set())
+        perms = held_in_org.get(org_id, set()) | inherited_in_org.get(org_id, set())
         if perms:
             report[org_id] = sorted(perms)
     return report
@@ -286,25 +144,8 @@ def organization_effective_permissions(user: User) -> dict[int, list[str]]:
     batched per-org report, combined once and memoized on the user instance
     (house pattern: ``scopes``).
 
-    The global fold is DOMAIN-AWARE (:data:`common.permissions.domain.
-    GLOBAL_TIER_ORG_APPS`, the grant-only set): only grant-only domains treat
-    the global tier as enforceable at any org (``can()``/``scopes()`` return
-    ALL), so
-    only their global permissions fold into an org entry.  Every org-admin
-    domain has cut over grant-only (member management ``organizations.*`` on the
-    org root, teams, reports, shelters, the client family, tasks and notes —
-    all in ``LEGACY_INERT_APPS``), so the fold carries the full ORG_ADMIN and
-    client bundles.  Legacy permissions never consult the global tier — folding
-    their global permissions in would advertise controls the backend refuses
-    (e.g. a superuser with no group at that org, or a ``user_permission`` on a
-    legacy-only perm).  They reach an entry only through the org-scoped legacy
-    arm (``organization_permissions``).
-
-    The superuser case is therefore NOT short-circuited: a superuser's global
-    list carries every product-modeled permission, but only the grant-only
-    subset folds, and their org-group (legacy) permissions still come from the
-    scoped report — so an entry can only claim what ``can()`` or the legacy
-    ``organization_permissions`` arm would honor at that org.
+    The global tier is enforceable at any org (``can()``/``scopes()`` return
+    ALL), so every global permission folds into an org entry.
 
     Bounded to the FINITE switchable set (:func:`common.permissions.selectors.
     switchable_orgs`) — the orgs the FE renders — never an all-orgs expansion.
@@ -312,7 +153,6 @@ def organization_effective_permissions(user: User) -> dict[int, list[str]]:
     renders the foldable global tier, possibly ``[]``), so consumers can index
     directly.
     """
-    from common.permissions.domain import GLOBAL_TIER_ORG_APPS
     from common.permissions.selectors import global_permissions, switchable_orgs
 
     cached: Optional[dict[int, list[str]]] = user.__dict__.get("_org_effective_permissions")
@@ -321,7 +161,6 @@ def organization_effective_permissions(user: User) -> dict[int, list[str]]:
 
     org_ids = set(switchable_orgs(user).values_list("pk", flat=True))
     scoped = organization_permissions(user, org_ids=org_ids)
-    foldable_global = [perm for perm in global_permissions(user) if perm.split(".", 1)[0] in GLOBAL_TIER_ORG_APPS]
-    result = {org_id: sorted(set(foldable_global) | set(scoped.get(org_id, []))) for org_id in org_ids}
+    result = {org_id: sorted(set(global_permissions(user)) | set(scoped.get(org_id, []))) for org_id in org_ids}
     user.__dict__["_org_effective_permissions"] = result
     return result

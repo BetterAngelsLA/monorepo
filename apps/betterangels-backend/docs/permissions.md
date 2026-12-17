@@ -131,7 +131,7 @@ The org always travels in the **payload**: query filters and mutation inputs car
 
 - A **`Role`** carries the permission bundle; org-scoped roles are built from a `TemplateConfig` via `RoleDef.from_template()` (e.g. `ORG_ADMIN_ROLE` in `accounts/groups.py`), so the grant bundle cannot drift from the template.
 - A **`Grant`** binds a `principal` (user) to a `Role` at a `scope` (org) — and on the object arm, optionally to a specific row.
-- Dual-write templates keep their legacy `PermissionGroup` membership, and the `User.groups` m2m edge mirrors it to a `Grant` (`accounts/signals.py`) so every writer — the role manager, Django admin, scripts — stays consistent.  `legacy_inert` templates (ORG_ADMIN / ORG_SUPERUSER, whose apps are all in `LEGACY_INERT_APPS`) are grant-only: no `PermissionGroup` row is created, assigned, or consulted.
+- Every org role is a `Grant`; there is no legacy `PermissionGroup` row or dual-write.  `OrgRoleManager` creates and removes scoped Grants directly.
 
 ### Checking authority
 
@@ -168,7 +168,7 @@ equivalence test pins the two to the same predicate, so they cannot drift silent
 
 ### Debugging authority
 
-`manage.py explain_permission` answers "why can/can't this user do P at org O / on object R?".  It re-asks the canonical predicate (`can` / `can_obj` / `can_anywhere`) so it can never disagree with enforcement, then lists the arms behind the answer: global tier, direct grant, delegated grant, object grant (not wired yet), and the legacy `PermissionGroup` rows with the domain's live/inert posture.  Exits 0 on ALLOWED and 1 on DENIED — script-friendly.
+`manage.py explain_permission` answers "why can/can't this user do P at org O / on object R?".  It re-asks the canonical predicate (`can` / `can_obj` / `can_anywhere`) so it can never disagree with enforcement, then lists the arms behind the answer: global tier, direct grant, delegated grant, and object grant (not wired yet).  Exits 0 on ALLOWED and 1 on DENIED — script-friendly.
 
 ```shell
 python manage.py explain_permission --user jane@example.org --perm shelters.change_shelter --org 7
@@ -192,7 +192,7 @@ Each `OrgTypeConfig` exposes a `member_template` field that identifies the defau
 | **Organization Superuser** | `accounts/groups.py` | Org Admin bundle + `CHANGE_ORG_MEMBER_ROLE`                                                                                    |
 | **Organization Admin**     | `accounts/groups.py` | `ACCESS_ORG_PORTAL`, `ADD_ORG_MEMBER`, `REMOVE_ORG_MEMBER`, `VIEW_ORG_MEMBERS`, `reports.view_reports`, `teams.add/change/delete/view` |
 
-Both use the `UserOrganizationPermissions` enum directly for the org-level codenames — org-level permissions are not tied to a specific model's `model.perms`.  Both are also `legacy_inert=True`: role-backed (`ORG_ADMIN_ROLE` / `ORG_SUPERUSER_ROLE`, built via `RoleDef.from_template`) and **grant-only** — no `PermissionGroup` row is created, assigned, or consulted (ADR 0001 §5.3).
+Both use the `UserOrganizationPermissions` enum directly for the org-level codenames — org-level permissions are not tied to a specific model's `model.perms`.  Both are role-backed (`ORG_ADMIN_ROLE` / `ORG_SUPERUSER_ROLE`, built via `RoleDef.from_template`) and grant-only.
 
 ### Outreach
 
@@ -243,7 +243,7 @@ notes/groups.py               — CASEWORKER
 shelters/groups.py            — SHELTER_OPERATOR
 ```
 
-Each `groups.py` imports `TemplateConfig` and defines one or more template configs with a `name` and `permissions` list. The migration imports the config and creates the `PermissionGroupTemplate` in the database.
+Each `groups.py` imports `TemplateConfig` and defines one or more template configs with a `name` and `permissions` list.  `sync_roles` provisions the matching `Role` rows.
 
 ### Permission sources
 
@@ -261,12 +261,10 @@ Each `groups.py` imports `TemplateConfig` and defines one or more template confi
 | `common/permissions/selectors.py`   | `can()`, `scopes()`, `visible()`, `can_obj()`, `switchable_orgs()` — grant authority                  |
 | `common/permissions/utils.py`       | `require_can()`, `IsAuthenticated`, `register_permission()`, `PERMISSION_DENIED_MESSAGE`              |
 | `common/permissions/config.py`      | `TemplateConfig`, `RoleDef` (incl. `from_template()`)                                                 |
-| `common/permissions/domain.py`      | `LEGACY_INERT_APPS` / `GLOBAL_TIER_ORG_APPS` — which domains are grant-only                           |
 | `common/permissions/explain.py`     | `explain()` — arm-by-arm explanation of a verdict; backs `explain_permission`                          |
 | `common/management/commands/explain_permission.py` | `manage.py explain_permission` — the authority debugger                              |
 | `accounts/groups.py`                | `ORG_ADMIN` / `ORG_SUPERUSER` templates + role definitions                                            |
-| `accounts/role_manager.py`          | `OrgRoleManager` — add/remove/clear/replace org roles; grant-only mirroring for `legacy_inert` roles  |
-| `accounts/signals.py`               | `User.groups` m2m edge — mirrors dual-write memberships to `Grant` rows                               |
+| `accounts/role_manager.py`          | `OrgRoleManager` — add/remove/clear/replace org role Grants                                           |
 | `accounts/permissions.py`           | `UserOrganizationPermissions` enum + Django-admin-only `OrganizationAdminPermissions`                 |
 | `shelters/selectors/operator.py`    | `shelter_queryset`, `room_queryset`, `bed_queryset` wrappers; `_get` selectors                        |
 | `shelters/selectors/reports.py`     | Report aggregation functions                                                                          |
@@ -278,13 +276,13 @@ Each `groups.py` imports `TemplateConfig` and defines one or more template confi
 
 ## Testing
 
-Grant authority is pinned per domain in `tests/test_grant_authorization.py` (teams, reports, member management, clients): scoped Grant holders pass, stale legacy-only holders are denied, cross-org grants are denied, and the global tier applies only where `GLOBAL_TIER_ORG_APPS` says so.  The org-admin backfill conversions are covered in `accounts/tests/test_roles.py`.
+Grant authority is pinned per domain in `tests/test_grant_authorization.py` (teams, reports, member management, clients): scoped Grant holders pass, grantless members are denied, cross-org grants are denied, and the global tier is honored.
 
 `GraphQLBaseTestCase` (`common/tests/utils.py`) provides `execute_graphql()`; org-scoped calls carry the org in their own variables/filters.
 
 ## Adding templates or permissions
 
-- **New template**: Add a `TemplateConfig` entry to the relevant app's `groups.py`, write a data migration that creates a `PermissionGroupTemplate`
+- **New template**: Add a `TemplateConfig` entry to the relevant app's `groups.py` and its `RoleDef` to the provisioning list
 - **New model perms for an existing template**: Update the permission list in the app's `groups.py` config
 - **New org type role**: Compose existing templates — no migration needed
 

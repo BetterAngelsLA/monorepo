@@ -8,12 +8,7 @@ that fed it are then walked one by one:
 * **global tier** — superuser / global Role / ``user_permissions``;
 * **direct grant** — a user-principal ``Grant`` at the org;
 * **delegated** — an org-principal delegation the user inherits (permission-matched);
-* **object grant** — rows for the object arm (not wired yet);
-* **legacy rows** — ``PermissionGroup`` membership, with the domain's live/inert
-  posture (``common.permissions.domain``).
-
-Every product domain has cut over; ``cut_over`` still reads per app so an
-app outside the grant-only set reports its legacy posture honestly.
+* **object grant** — rows for the object arm (not wired yet).
 """
 
 from __future__ import annotations
@@ -21,8 +16,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from difflib import get_close_matches
 from typing import TYPE_CHECKING, Any, Optional
-
-from common.permissions.domain import is_cut_over
 
 if TYPE_CHECKING:
     from django.db.models import Model
@@ -50,7 +43,6 @@ class Explanation:
     user: "User"
     perm: str
     mode: str
-    cut_over: bool
     verdict: bool
     org: Optional["Organization"]
     obj: Optional["Model"]
@@ -100,13 +92,6 @@ def _grant_carries(app_label: str, codename: str) -> dict[str, Any]:
     from common.permissions.selectors import _roles_carrying_perm
 
     return {"role__in": _roles_carrying_perm(f"{app_label}.{codename}")}
-
-
-def _legacy_carries(app_label: str, codename: str) -> dict[str, str]:
-    return {
-        "permissions__content_type__app_label": app_label,
-        "permissions__codename": codename,
-    }
 
 
 def _names(names: list[str]) -> str:
@@ -245,38 +230,6 @@ def _object_arm(user: "User", app_label: str, codename: str) -> Arm:
     return Arm("object grant", False, detail)
 
 
-def _legacy_arm(
-    user: "User",
-    perm: str,
-    app_label: str,
-    codename: str,
-    *,
-    org: Optional["Organization"],
-    obj: Optional["Model"],
-    cut_over: bool,
-) -> Arm:
-    from accounts.models import PermissionGroup
-
-    qs = PermissionGroup.objects.filter(user=user, **_legacy_carries(app_label, codename))
-    if org is not None:
-        qs = qs.filter(organization=org)
-    rows = list(qs.select_related("organization").distinct())
-
-    if cut_over:
-        posture = "inert for this domain (grant-only — never consulted)"
-    else:
-        posture = "live for this domain (the current authority — not cut over)"
-    if rows:
-        labels = [f"{row.label} @ {row.organization.name}" for row in rows]
-        detail = f"{_names(labels)} — {posture}"
-    else:
-        detail = f"no PermissionGroup rows carry this permission — {posture}"
-    holds = bool(rows) and not cut_over
-    if obj is not None and not cut_over:
-        detail += f"; legacy object check user.has_perm(perm, obj): {user.has_perm(perm, obj)}"
-    return Arm("legacy rows", holds, detail)
-
-
 def _write_access_note(obj: "Model") -> str:
     from common.models import AccessClass, OrgScoped
 
@@ -304,10 +257,8 @@ def _notes(
     *,
     org: Optional["Organization"],
     obj: Optional["Model"],
-    cut_over: bool,
     verdict: bool,
 ) -> list[str]:
-    from accounts.models import PermissionGroup
     from common.permissions.selectors import ALL, scopes
 
     notes: list[str] = []
@@ -316,19 +267,6 @@ def _notes(
         # says ALLOWED.  The authority is real but unreachable — say so rather
         # than letting the caller read the verdict as "this user can act".
         notes.append("account is inactive — this authority is moot until reactivation")
-
-    if not cut_over:
-        app_label = _split_perm(perm)[0]
-        notes.append(
-            f"domain {app_label!r} has not cut over — enforcement today rides the legacy arm; "
-            "the verdict above is the grant model's (post-cutover) answer"
-        )
-    elif not verdict:
-        app_label, codename = _split_perm(perm)
-        if PermissionGroup.objects.filter(user=user, **_legacy_carries(app_label, codename)).exists():
-            notes.append(
-                "legacy PermissionGroup row(s) exist but are inert for this domain — grants are the only authority"
-            )
 
     s = scopes(user, perm)
     # Only meaningful against a reference org: in anywhere/object mode there is
@@ -359,10 +297,6 @@ def explain(
     for the mode (``can`` / ``can_obj`` / ``can_anywhere``), so it agrees with
     anything already cut over to grants; the arms and notes explain how it got
     there.
-
-    ``Explanation.cut_over`` and the notes flag which world a given call is in;
-    a caller that needs the live answer for a domain outside the grant-only set
-    must consult ``user.has_perm()`` as well.
     """
     from common.permissions.selectors import can, can_anywhere, can_obj
 
@@ -370,7 +304,6 @@ def explain(
     if org is not None and obj is not None:
         raise ValueError("pass at most one of org= / obj=")
     mode = "object" if obj is not None else "org" if org is not None else "anywhere"
-    cut_over = is_cut_over(perm)
 
     if obj is not None:
         verdict = can_obj(user, perm, obj)
@@ -384,14 +317,12 @@ def explain(
         _direct_arm(user, app_label, codename, org=org),
         _delegated_arm(user, app_label, codename, org=org),
         _object_arm(user, app_label, codename),
-        _legacy_arm(user, perm, app_label, codename, org=org, obj=obj, cut_over=cut_over),
     )
-    notes = _notes(user, perm, org=org, obj=obj, cut_over=cut_over, verdict=verdict)
+    notes = _notes(user, perm, org=org, obj=obj, verdict=verdict)
     return Explanation(
         user=user,
         perm=perm,
         mode=mode,
-        cut_over=cut_over,
         verdict=verdict,
         org=org,
         obj=obj,

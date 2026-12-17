@@ -25,10 +25,10 @@ from model_bakery import baker
 from rest_framework.test import APIClient
 
 from accounts.groups import ORG_ADMIN
-from accounts.models import PermissionGroup, User
+from accounts.models import User
 from accounts.role_manager import OrgRoleManager
 from accounts.services import sync_roles
-from common.tests.utils import GraphQLBaseTestCase, make_legacy_only_holder
+from common.tests.utils import GraphQLBaseTestCase
 from notes.models import Note
 
 REPORT_SUMMARY_QUERY = """
@@ -159,29 +159,6 @@ class ReportGrantAuthorityDeniedTestCase(ReportSummaryGraphQLGrantMixin, ReportE
     def setUp(self) -> None:
         super().setUp()
         sync_roles()
-
-    def test_legacy_only_org_admin_is_denied(self) -> None:
-        """A legacy PermissionGroup ORG_ADMIN with no Grant no longer reads reports.
-
-        Reconcile retires org-admin rows (ADR 0001 teardown) — this simulates a
-        stale leftover row; even if one exists it confers no report authority.
-        """
-        legacy_admin = make_legacy_only_holder(
-            user=baker.make(User), organization=self.org_1, template_name=ORG_ADMIN.name
-        )
-        # Pin the premise: the denial below only proves revocation if the legacy
-        # group actually carries the permission it no longer grants.  Reconcile
-        # no longer provisions org-admin rows (teardown), so seed the leftover
-        # row's permission directly to simulate the pre-cutover state.
-        group = PermissionGroup.objects.get(organization=self.org_1, template__name=ORG_ADMIN.name)
-        permission = Permission.objects.get(codename="view_reports", content_type__app_label="reports")
-        group.permissions.add(permission)
-        self.assertTrue(group.permissions.filter(content_type__app_label="reports", codename="view_reports").exists())
-        self.assertFalse(legacy_admin.grants.filter(scope_org=self.org_1).exists())
-
-        self._assert_denied(self._read(legacy_admin, self.org_1))
-        export = self._export(legacy_admin, self.org_1.pk)
-        self.assertEqual(export.status_code, 403)
 
     def test_member_with_no_authority_is_denied(self) -> None:
         member = baker.make(User)

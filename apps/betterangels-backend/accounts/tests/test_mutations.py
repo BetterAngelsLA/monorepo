@@ -1,7 +1,6 @@
 from typing import Any
 from unittest.mock import ANY, patch
 
-from django.contrib.auth.models import Group
 from django.test import TestCase, ignore_warnings
 from model_bakery import baker
 from organizations.models import OrganizationInvitation, OrganizationUser
@@ -9,7 +8,7 @@ from unittest_parametrize import ParametrizedTestCase
 
 from accounts.enums import OrgRoleEnum
 from accounts.groups import ORG_ADMIN, ORG_SUPERUSER
-from accounts.models import PermissionGroup, User
+from accounts.models import User
 from accounts.role_manager import OrgRoleManager
 from accounts.tests.utils import CurrentUserGraphQLBaseTestCase
 from accounts.types import PermissionTemplateEnum
@@ -193,10 +192,8 @@ class OrganizationMemberMutationTestCase(GraphQLBaseTestCase, ParametrizedTestCa
 
         with patch("accounts.backends.CustomInvitations.send_invitation") as mock_send_invitation:
             # Grant-only (ADR 0001 §5.3): require_can at the payload org adds the
-            # org-scoped grant checks; dual-write (ADR 0001 §4) mirrors the
-            # CASEWORKER membership as a Grant at the User.groups m2m edge
-            # (accounts.signals).
-            with self.assertNumQueriesWithoutCache(29):
+            # org-scoped grant checks; the CASEWORKER role is one Grant row.
+            with self.assertNumQueriesWithoutCache(25):
                 response = self.execute_graphql(mutation, {"data": variables})
 
             mock_send_invitation.assert_called_once()
@@ -211,11 +208,7 @@ class OrganizationMemberMutationTestCase(GraphQLBaseTestCase, ParametrizedTestCa
         self.assertEqual(invitation.organization, self.org)
         self.assertEqual(invitation.invited_by, self.org_admin)
 
-        group = Group.objects.get(
-            permissiongroup__organization=self.org,
-            permissiongroup__template__name=CASEWORKER.name,
-        )
-        self.assertIn(group, new_user.groups.all())
+        self.assertTrue(new_user.grants.filter(scope_org=self.org, role__name=CASEWORKER.name).exists())
 
     def test_add_organization_member_rejects_a_role_the_organization_cannot_hold(self) -> None:
         """``PermissionTemplateEnum`` offers every invitable role, not just this org's.
@@ -325,12 +318,8 @@ class OrganizationMemberMutationTestCase(GraphQLBaseTestCase, ParametrizedTestCa
 
         self.execute_graphql(mutation, {"data": variables})
 
-        held = set(
-            PermissionGroup.objects.filter(organization=self.org, user=member).values_list("template__name", flat=True)
-        )
-        self.assertSetEqual(held, {CASEWORKER.name})
-        # The ORG_ADMIN role (grant-only, ADR 0001 teardown) survived as a Grant.
-        self.assertTrue(member.grants.filter(scope_org=self.org, role__name=ORG_ADMIN.name).exists())
+        held = set(member.grants.filter(scope_org=self.org).values_list("role__name", flat=True))
+        self.assertSetEqual(held, {CASEWORKER.name, ORG_ADMIN.name})
 
     def test_add_organization_member_already_member(self) -> None:
         org_member = baker.make(
@@ -594,19 +583,12 @@ class CreateOrganizationMutationTests(GraphQLBaseTestCase):
     def test_naming_an_existing_organization_grants_no_role_on_it(self) -> None:
         self._create("Acme Housing")
 
-        held = set(
-            PermissionGroup.objects.filter(organization=self.organization, user=self.outsider).values_list(
-                "template__name", flat=True
-            )
+        self.assertSetEqual(
+            set(self.outsider.grants.filter(scope_org=self.organization).values_list("role__name", flat=True)), set()
         )
-        self.assertSetEqual(held, set())
 
     def test_naming_an_existing_organization_does_not_revoke_its_members_roles(self) -> None:
         self._create("Acme Housing")
 
-        held = set(
-            PermissionGroup.objects.filter(organization=self.organization, user=self.incumbent).values_list(
-                "template__name", flat=True
-            )
-        )
+        held = set(self.incumbent.grants.filter(scope_org=self.organization).values_list("role__name", flat=True))
         self.assertIn(CASEWORKER.name, held)

@@ -17,10 +17,7 @@ class OrganizationUserTestCase(TestCase):
         self.user = baker.make(User)
 
     def _holds_caseworker(self, organization: Organization) -> bool:
-        return self.user.groups.filter(
-            permissiongroup__organization=organization,
-            permissiongroup__template__name=CASEWORKER.name,
-        ).exists()
+        return self.user.grants.filter(scope_org=organization, role__name=CASEWORKER.name).exists()
 
     def test_add_user_to_organization_with_default_permissions(self) -> None:
         baker.make(

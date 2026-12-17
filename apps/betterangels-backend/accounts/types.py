@@ -167,7 +167,7 @@ class UserType(UserBaseType):
 
         Returns True if the user has a caseworker's note-add authority in any
         organization (i.e., they are an outreach worker).  Reads the grant
-        predicate, not the legacy ``PermissionGroup`` membership.
+        predicate.
 
         TODO: Remove this field once mobile clients have migrated.
         """
@@ -216,7 +216,7 @@ class CurrentUserType(UserBaseType):
 
         Returns True if the user has a caseworker's note-add authority in any
         organization (i.e., they are an outreach worker).  Reads the grant
-        predicate, not the legacy ``PermissionGroup`` membership.
+        predicate.
 
         TODO: Remove this field once mobile clients have migrated.
         """

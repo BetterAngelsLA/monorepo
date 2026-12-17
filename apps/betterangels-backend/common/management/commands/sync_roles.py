@@ -1,30 +1,21 @@
-"""Management command to provision Roles and backfill Grants.
+"""Management command to provision Roles from the code-owned RoleDefs.
 
 Usage:  ``python manage.py sync_roles``
 
-Idempotent — safe to call repeatedly.  Runs what the ``post_migrate`` hook does
-for the grant system (ADR 0001 §4 phase 1): provision ``Role`` rows from the
-code-owned ``RoleDef``s, then backfill ``Grant`` rows from legacy Shelter
-Operator ``PermissionGroup`` memberships and move Global Shelter Operator members
-onto the global Role.
+Idempotent — safe to call repeatedly.  Runs the same Role provisioning the
+``post_migrate`` hook runs: sync each ``RoleDef``'s permissions and ``is_global``
+flag onto its ``Role`` row.
 """
 
 from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):
-    help = "Provision Roles and backfill Grants from legacy PermissionGroups (ADR 0001)"
+    help = "Provision Roles from the code-owned RoleDefs (ADR 0001)"
 
     def handle(self, **options: object) -> None:
-        from accounts.services import backfill_global_role_members, backfill_shelter_grants, sync_roles
+        from accounts.services import sync_roles
 
         sync_roles()
         self.stdout.write("✓ Roles provisioned")
-
-        backfill_shelter_grants()
-        self.stdout.write("✓ Shelter Operator grants backfilled")
-
-        backfill_global_role_members()
-        self.stdout.write("✓ Global Shelter Operator members moved to the global Role")
-
-        self.stdout.write(self.style.SUCCESS("Roles and grants are up to date."))
+        self.stdout.write(self.style.SUCCESS("Roles are up to date."))

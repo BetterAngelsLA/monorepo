@@ -15,10 +15,10 @@ from django.urls import reverse
 from model_bakery import baker
 from organizations.models import Organization
 
-from accounts.models import PermissionGroup, PermissionGroupTemplate, User
-from accounts.seed import sync_group_permissions
+from accounts.models import Role, User
+from accounts.services import role_assign, sync_roles
 from accounts.tests.baker_recipes import organization_recipe
-from shelters.groups import GLOBAL_SHELTER_OPERATOR
+from shelters.groups import GLOBAL_SHELTER_OPERATOR, GLOBAL_SHELTER_OPERATOR_ROLE
 
 ORG_ADMIN_PERMS = {
     "organizations.add_organization",
@@ -33,13 +33,10 @@ ORG_ADMIN_PERMS = {
 
 class GSOCanManageOrgsTestCase(TestCase):
     def setUp(self) -> None:
+        sync_roles()
         self.org = organization_recipe.make(preset_names=["shelter"], owner_roles=())
-        template = PermissionGroupTemplate.objects.get(name="Global Shelter Operator")
-        self.gso_group = PermissionGroup.objects.create(organization=self.org, template=template)
-        sync_group_permissions()
-
         self.staff = baker.make(User, is_staff=True)
-        self.gso_group.user_set.add(self.staff)
+        role_assign(user=self.staff, role=Role.objects.get(name=GLOBAL_SHELTER_OPERATOR_ROLE.name))
         self.client.force_login(self.staff)
 
     def test_template_carries_the_org_admin_perms(self) -> None:
@@ -84,10 +81,7 @@ class GSOCanManageOrgsTestCase(TestCase):
             pathlib.Path("/tmp/gso_add_error.html").write_text(response.content.decode())
             self.fail(f"status {response.status_code}; body written to /tmp/gso_add_error.html")
         organization = Organization.objects.get(name="Data Entry Org")
-        # reconcile_org_groups ran from save_related, so the org is provisioned.
         self.assertEqual(organization.profile.org_types, ["shelter"])
-        names = set(PermissionGroup.objects.filter(organization=organization).values_list("template__name", flat=True))
-        self.assertIn("Shelter Operator", names)
 
     def test_gso_holder_can_open_org_change_page(self) -> None:
         change_url = reverse("admin:organizations_organization_change", args=[self.org.pk])

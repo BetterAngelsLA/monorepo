@@ -67,16 +67,12 @@ class ShelterPrivacyPermissionTestCase(GraphQLBaseTestCase):
         self.assertEqual(response.get("errors") is not None, expect_error)
 
     def _grant_view_private_shelter(self, user: Any) -> None:
-        """Grant view_private_shelter permission to a user via their PermissionGroup."""
+        """Grant the global-tier view_private_shelter permission to a user."""
         from django.contrib.auth.models import Permission
         from django.contrib.contenttypes.models import ContentType
 
-        from accounts.models import PermissionGroup
         from shelters.models import Shelter
 
         ct = ContentType.objects.get_for_model(Shelter)
         perm = Permission.objects.get(codename="view_private_shelter", content_type=ct)
-        # Use the first PermissionGroup for this user
-        pg = PermissionGroup.objects.filter(user=user).first()
-        if pg:
-            pg.permissions.add(perm)
+        user.user_permissions.add(perm)

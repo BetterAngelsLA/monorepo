@@ -5,14 +5,13 @@ from django import forms
 from django.contrib import admin, messages
 from django.contrib.admin import ModelAdmin
 from django.contrib.admin.utils import unquote
-from django.contrib.admin.widgets import ForeignKeyRawIdWidget, RelatedFieldWidgetWrapper
+from django.contrib.admin.widgets import ForeignKeyRawIdWidget
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import Group
 from django.contrib.auth.models import User as DefaultUser
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.db.models import Field, Model, Prefetch, QuerySet
-from django.forms import Field as FormField
+from django.db.models import Model, Prefetch, QuerySet
 from django.forms import ModelMultipleChoiceField
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect
@@ -30,7 +29,6 @@ from .forms import (
     OrganizationMemberRoleForm,
     OrganizationOwnerTransferForm,
     OrganizationProfileForm,
-    PermissionGroupInlineForm,
     UserChangeForm,
     UserCreationForm,
 )
@@ -38,12 +36,9 @@ from .models import (
     ExtendedOrganizationInvitation,
     Grant,
     OrganizationProfile,
-    PermissionGroup,
-    PermissionGroupTemplate,
     Role,
     User,
 )
-from .role_manager import scoped_roles_for_groups, unmirror_group_members
 from .selectors import member_role_names, role_names_by_organization
 from .services import (
     invitation_role,
@@ -51,7 +46,6 @@ from .services import (
     member_roles_replace,
     organization_remove_member,
     organization_transfer_ownership,
-    reconcile_org_groups,
 )
 
 
@@ -89,10 +83,9 @@ def _groups_without_scoped_roles() -> QuerySet:
     Scoped ``Role`` rows (``is_global=False``) are granted through a ``Grant``
     row, never through ``user.groups`` (``permissions.E001``).  Keeping them out
     of the auth-Group surfaces stops a well-meaning admin from picking the bare
-    "Shelter Operator" ``Role`` — which sits in the auth group list right next
-    to the org-scoped ``PermissionGroup`` rows of the same name — and silently
-    making a scoped role global.  Global ``Role`` rows stay: the Django admin is
-    the sanctioned surface for granting them (ADR 0001 §3).
+    "Shelter Operator" ``Role`` and silently making a scoped role global.
+    Global ``Role`` rows stay: the Django admin is the sanctioned surface for
+    granting them (ADR 0001 §3).
     """
     return Group.objects.exclude(role__is_global=False)
 
@@ -103,130 +96,12 @@ class GroupAdmin(BaseGroupAdmin):
 
     ``Role`` rows are code-owned — ``sync_roles`` reconciles them on every
     ``migrate`` — so editing one here is either silently undone or, worse, lets
-    an admin grant a scoped role through ``user.groups``.  Legacy
-    ``PermissionGroup`` rows and raw groups stay manageable here.
+    an admin grant a scoped role through ``user.groups``.  Raw groups stay
+    manageable here.
     """
 
     def get_queryset(self, request: HttpRequest) -> QuerySet:
         return super().get_queryset(request).exclude(role__isnull=False)
-
-
-@admin.register(PermissionGroup)
-class PermissionGroupAdmin(admin.ModelAdmin):
-    list_display = ("label", "organization", "template")
-    list_filter = ("organization", "template")
-    fields = ("organization", "template", "label")
-
-    def get_deleted_objects(
-        self, objs: Any, request: HttpRequest
-    ) -> tuple[list[Any], dict[str, int], set[str], list[str]]:
-        """Say how many people lose the role, which Django never can.
-
-        The collector lists the row and everything cascading from it, but its
-        members are an M2M and never appear — so a delete that strips a role from
-        a dozen people reads exactly like one that strips it from nobody.
-
-        Hooked here because it is what both the delete view and the
-        ``delete_selected`` action call, so one override covers a single delete
-        and a bulk one alike.
-        """
-        deletable, model_count, perms_needed, protected = super().get_deleted_objects(objs, request)
-
-        role_backed = set(scoped_roles_for_groups(objs).keys())
-        losses = []
-        for permission_group in objs:
-            holders = permission_group.user_set.count()
-            losses.append(
-                format_html(
-                    "{} — revoked from {} member{}{}",
-                    permission_group.label,
-                    holders,
-                    "" if holders == 1 else "s",
-                    # Mirrored Grants deliberately survive the delete (they are
-                    # the successor authority, and teardown retires the legacy
-                    # row) — say so, or this reads as revoking the capability.
-                    " (mirrored Grants are NOT revoked — remove them from Grants directly)"
-                    if permission_group.pk in role_backed
-                    else "",
-                )
-            )
-
-        if losses:
-            deletable = [*deletable, *losses]
-            model_count = {**model_count, "revoked roles": len(losses)}
-        return deletable, model_count, perms_needed, protected
-
-
-@admin.register(PermissionGroupTemplate)
-class PermissionGroupTemplateAdmin(admin.ModelAdmin):
-    list_display = [
-        "name",
-    ]
-    search_fields = [
-        "name",
-    ]
-
-    def _is_code_owned(self, obj: PermissionGroupTemplate | None) -> bool:
-        return obj is not None and obj.name in REGISTRY.template_names()
-
-    def get_readonly_fields(self, request: HttpRequest, obj: Any = None) -> tuple[str, ...]:
-        """A role the code names is read here, not written.
-
-        ``sync_group_permissions`` re-applies its ``TemplateConfig`` on every
-        ``migrate`` and every org reconcile, so editing one of these is undone
-        without saying so.  A role created in the admin is the opposite -- its
-        ``permissions`` are the definition -- and stays editable.
-        """
-        if self._is_code_owned(obj):
-            return ("name", "permissions")
-
-        return tuple(super().get_readonly_fields(request, obj))
-
-    def has_delete_permission(self, request: HttpRequest, obj: Any = None) -> bool:
-        """Deleting a code-owned role succeeds quietly and breaks reconciliation.
-
-        ``template`` is ``SET_NULL``, so every organization's row survives the
-        delete holding its label, its members and no template -- indistinguishable
-        from a hand-managed row, so reconciliation stops treating it as derived.
-        ``post_migrate`` then re-seeds the template, and the next reconcile's
-        ``get_or_create`` for that role collides with the orphan's group name:
-        ``duplicate key value violates unique constraint "auth_group_name_key"``.
-        The same failure ``PermissionGroupInlineForm`` refuses a repointed
-        template for, reached by a different route.
-        """
-        if self._is_code_owned(obj):
-            return False
-
-        return super().has_delete_permission(request, obj)
-
-
-class PermissionGroupInline(admin.TabularInline):
-    model = PermissionGroup
-    form = PermissionGroupInlineForm
-    extra = 1
-    fields = ("template", "label")
-
-    def formfield_for_dbfield(self, db_field: Field, request: HttpRequest, **kwargs: Any) -> FormField | None:
-        """Keep the organization page out of the global template admin.
-
-        Django wraps a related field in ``RelatedFieldWidgetWrapper``, whose add,
-        change and delete links open ``PermissionGroupTemplate`` -- one row shared
-        by every organization holding the role.  On this page they read as editing
-        *this* organization's row.  The view link stays: what a role grants is
-        worth being able to look at.
-        """
-        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
-
-        if (
-            formfield is not None
-            and db_field.name == "template"
-            and isinstance(formfield.widget, RelatedFieldWidgetWrapper)
-        ):
-            formfield.widget.can_add_related = False
-            formfield.widget.can_change_related = False
-            formfield.widget.can_delete_related = False
-
-        return formfield
 
 
 class OrganizationMemberInline(admin.TabularInline[OrganizationUser, Organization]):
@@ -264,15 +139,7 @@ class OrganizationMemberInline(admin.TabularInline[OrganizationUser, Organizatio
             super()
             .get_queryset(request)
             .select_related("user", "organization", "organizationowner")
-            .prefetch_related(
-                "user__groups__permissiongroup",
-                # The grant arm: ORG_ADMIN/ORG_SUPERUSER are grant-only (ADR 0001
-                # teardown) — no ``PermissionGroup`` row exists for them, so the
-                # role column would otherwise omit them.  Prefetched unfiltered:
-                # ``get_queryset`` has no reliable parent object, and the display
-                # scopes by ``scope_org_id`` anyway.
-                Prefetch("user__grants", queryset=Grant.objects.select_related("role")),
-            )
+            .prefetch_related(Prefetch("user__grants", queryset=Grant.objects.select_related("role")))
         )
 
     # Django renders a blank row for this formset — its ``empty_form``, and any
@@ -295,25 +162,11 @@ class OrganizationMemberInline(admin.TabularInline[OrganizationUser, Organizatio
         row per member, so a per-row query would be an N+1 — production has an
         organization with 90 members.
 
-        Both arms are read, matching ``member_role_names``: the dual-write
-        ``PermissionGroup`` membership and the grant-only scoped ``Role`` ``Grant``
-        (ORG_ADMIN/ORG_SUPERUSER have no row — ADR 0001 teardown).  The names are
-        de-duplicated because a dual-write role has a membership *and* its mirrored
-        grant, so both arms return it.
+        Reads the scoped ``Role`` ``Grant`` rows.
         """
         if obj.user_id is None:
             return ""
-        names = set()
-        for group in obj.user.groups.all():
-            try:
-                permission_group = group.permissiongroup
-            except ObjectDoesNotExist:
-                continue
-            if permission_group.organization_id == obj.organization_id:
-                names.add(permission_group.label)
-        for grant in obj.user.grants.all():
-            if grant.scope_org_id == obj.organization_id:
-                names.add(grant.role.name)
+        names = {grant.role.name for grant in obj.user.grants.all() if grant.scope_org_id == obj.organization_id}
         return ", ".join(sorted(names)) or "—"
 
     @admin.display(description="Owner", boolean=True)
@@ -625,7 +478,6 @@ class CustomOrganizationAdmin(MemberInviteAdminMixin, admin.ModelAdmin):
     inlines = [
         OrganizationProfileInline,
         OrganizationMemberInline,
-        PermissionGroupInline,
         GrantInline,
         DelegatedGrantInline,
     ]
@@ -642,25 +494,11 @@ class CustomOrganizationAdmin(MemberInviteAdminMixin, admin.ModelAdmin):
     ROLE_LOSS_CONFIRMED = "_confirm_role_loss"
 
     def save_related(self, request: HttpRequest, form: Any, formsets: Any, change: bool) -> None:
-        """Reconcile permission groups once the profile's org types are saved.
-
-        The mirrors are revoked *before* the inlines run: deleting a stale row
-        in this same save removes it from under ``reconcile_org_groups``, which
-        can only unmirror rows it can still see.  The change view is atomic, so
-        a failed save rolls these revocations back.
-        """
+        """Revoke grants for roles the profile's org types stop granting."""
         losing = self._losing_template_names(form.instance, request.POST)
-        if losing:
-            unmirror_group_members(
-                PermissionGroup.objects.filter(
-                    organization=form.instance,
-                    template__name__in=sorted(losing),
-                )
-                .select_related("template", "organization")
-                .prefetch_related("user_set")
-            )
         super().save_related(request, form, formsets, change)
-        reconcile_org_groups(form.instance)
+        if losing:
+            Grant.objects.filter(scope_org=form.instance, role__name__in=sorted(losing)).delete()
 
     def get_inline_instances(self, request: HttpRequest, obj: Any = None) -> list[Any]:
         """Grant inlines are superuser-only (mirrors ``GrantAdmin``).
@@ -689,15 +527,8 @@ class CustomOrganizationAdmin(MemberInviteAdminMixin, admin.ModelAdmin):
     ) -> HttpResponse:
         """Confirm before a save takes a role away from the people holding it.
 
-        Two edits on this page do that, and neither shows it: unchecking an org
-        type, and ticking Delete on a permission group row.  Both delete
-        ``PermissionGroup`` rows, and the delete tears out each row's
-        ``auth.Group`` — the structural MTI cascade — dropping its memberships
-        with it.  The org-type route also revokes the members' Grants — before
-        the inline delete, so deleting the row in the same save cannot hide it
-        from reconciliation.  A plain row delete leaves Grants standing, per the
-        teardown asymmetry.  Either way a Grant is one row whether it came from
-        the membership or was granted directly, so both go together.
+        Unchecking an org type does that, and the page does not show it: the
+        roles that type contributed are revoked on save.
 
         Interposed here rather than in the form because the form cannot re-render
         the whole change view, and because a ``clean()`` error would be the wrong
@@ -709,10 +540,8 @@ class CustomOrganizationAdmin(MemberInviteAdminMixin, admin.ModelAdmin):
             organization = self.get_object(request, unquote(object_id))
             if organization is not None and self.has_change_permission(request, organization):
                 by_type = self._roles_lost_to_org_type_removal(organization, request.POST)
-                by_delete = self._roles_lost_to_row_deletion(organization, request.POST)
-                losses = sorted(set(by_type) | set(by_delete))
-                if losses:
-                    return self._confirm_role_loss_response(request, organization, losses, revokes_grants=bool(by_type))
+                if by_type:
+                    return self._confirm_role_loss_response(request, organization, by_type, revokes_grants=True)
         return super().change_view(request, object_id, form_url, extra_context)
 
     def _confirm_role_loss_response(
@@ -784,45 +613,22 @@ class CustomOrganizationAdmin(MemberInviteAdminMixin, admin.ModelAdmin):
 
     @classmethod
     def _roles_lost_to_org_type_removal(cls, organization: Organization, posted: Any) -> list[tuple[str, int]]:
-        """Roles reconciliation will delete because the type granting them is dropped."""
+        """Role names and holder counts that the org-type removal revokes."""
         losing = cls._losing_template_names(organization, posted)
         if not losing:
             return []
-        return cls._held_by(
-            PermissionGroup.objects.filter(organization=organization, template__name__in=sorted(losing))
-        )
-
-    @classmethod
-    def _roles_lost_to_row_deletion(cls, organization: Organization, posted: Any) -> list[tuple[str, int]]:
-        """Roles whose row is ticked for deletion on the Permission groups inline.
-
-        The quieter of the two routes: reconciliation recreates a derived row on
-        the same save, with a fresh and empty ``auth.Group``, so the page comes
-        back looking untouched while everyone who held the role has lost it.
-        """
-        # The inline names its pk field after the model's pk, which for a subclass
-        # of ``auth.Group`` is ``group_ptr``.  Hardcoding ``-id`` would stop
-        # matching and report no losses rather than failing.
-        pk_field = PermissionGroup._meta.pk.name
-        deleted_row_ids = [
-            posted.get(f"{key.rsplit('-', 1)[0]}-{pk_field}")
-            for key in posted
-            if key.startswith("permission_groups-") and key.endswith("-DELETE") and posted.get(key)
-        ]
-        return cls._held_by(
-            PermissionGroup.objects.filter(
-                organization=organization, pk__in=[row_id for row_id in deleted_row_ids if row_id]
+        holders: dict[str, set[int]] = {}
+        for role_name, user_id in (
+            Grant.objects.filter(
+                scope_org=organization,
+                principal_user__isnull=False,
+                role__name__in=losing,
             )
-        )
-
-    @staticmethod
-    def _held_by(permission_groups: QuerySet[PermissionGroup]) -> list[tuple[str, int]]:
-        """Name each group and how many hold it, dropping the ones nobody does."""
-        return [
-            (permission_group.label, holders)
-            for permission_group in permission_groups.select_related("template")
-            if (holders := permission_group.user_set.count())
-        ]
+            .values_list("role__name", "principal_user_id")
+            .distinct()
+        ):
+            holders.setdefault(role_name, set()).add(user_id)
+        return sorted((name, len(users)) for name, users in holders.items())
 
     def get_urls(self) -> list[URLPattern]:
         custom_urls = [
@@ -1150,13 +956,10 @@ class UserAdmin(BaseUserAdmin):
         groups_field = form.base_fields.get("groups")
         if isinstance(groups_field, ModelMultipleChoiceField):
             # Scoped Roles are granted through a Grant row, never through
-            # user.groups (permissions.E001).  Keep them out of the picker: the
-            # bare "Shelter Operator" Role sits right next to the org-scoped
-            # PermissionGroup rows of the same name, and picking it would make a
-            # scoped role global.  Global Roles stay — the Django admin is the
-            # sanctioned surface for granting those (ADR 0001 §3).  Membership
-            # edits here still mirror Grants (``User.groups`` m2m edge,
-            # ``accounts.signals``).
+            # user.groups (permissions.E001).  Keep them out of the picker:
+            # picking the bare "Shelter Operator" Role would make a scoped role
+            # global.  Global Roles stay — the Django admin is the sanctioned
+            # surface for granting those (ADR 0001 §3).
             groups_field.queryset = _groups_without_scoped_roles()
         return form
 
