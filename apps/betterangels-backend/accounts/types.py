@@ -174,7 +174,7 @@ class UserType(UserBaseType):
         user = get_current_user(info)
         if not user or not user.is_authenticated:
             return None
-        return can_anywhere(user, NotePermissions.ADD)
+        return can_anywhere(cast(User, user), NotePermissions.ADD)
 
 
 @strawberry_django.type(User)
@@ -223,7 +223,7 @@ class CurrentUserType(UserBaseType):
         user = get_current_user(info)
         if not user or not user.is_authenticated:
             return None
-        return can_anywhere(user, NotePermissions.ADD)
+        return can_anywhere(cast(User, user), NotePermissions.ADD)
 
 
 @strawberry_django.order_type(User, one_of=False)
