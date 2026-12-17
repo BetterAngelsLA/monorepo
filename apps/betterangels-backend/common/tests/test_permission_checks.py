@@ -158,6 +158,36 @@ class GrantSystemChecksTestCase(TestCase):
             [],
         )
 
+    def test_e005_is_quiet_for_the_betterangels_app_access_org_root_permission(self) -> None:
+        from organizations.models import Organization
+
+        role = Role.objects.create(name="Scoped App User")
+        permission, _ = Permission.objects.get_or_create(
+            content_type=ContentType.objects.get_for_model(Organization),
+            codename="access_betterangels_app",
+            defaults={"name": "Can access the BetterAngels app"},
+        )
+        role.permissions.add(permission)
+
+        self.assertEqual(
+            _errors_with(check_role_permissions_models_declare_org_scoping(None), "permissions.E005"),
+            [],
+        )
+
+    def test_e005_fires_for_an_org_root_permission_outside_the_portal_allowlist(self) -> None:
+        from organizations.models import Organization
+
+        role = Role.objects.create(name="Scoped Disallowed Root Action")
+        permission, _ = Permission.objects.get_or_create(
+            content_type=ContentType.objects.get_for_model(Organization),
+            codename="view_organization",
+            defaults={"name": "Can view organization"},
+        )
+        role.permissions.add(permission)
+
+        errors = _errors_with(check_role_permissions_models_declare_org_scoping(None), "permissions.E005")
+        self.assertTrue(any("view_organization" in error.msg for error in errors))
+
     def test_e005_is_quiet_for_global_roles_on_unscoped_models(self) -> None:
         """Global roles are never org-filtered, so their models need no declaration yet."""
         role = Role.objects.create(name="Global Ops", is_global=True)
