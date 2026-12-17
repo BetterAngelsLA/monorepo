@@ -1,10 +1,10 @@
 import { LocationPinIcon, SearchIcon } from '@monorepo/expo/shared/icons';
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
+import { openMapLink } from '@monorepo/expo/shared/utils';
 import { LocationObject } from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import type { MapPressEvent, PoiClickEvent } from 'react-native-maps';
-import openMap from 'react-native-open-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BasicInput from '../../BasicInput';
 import TextRegular from '../../TextRegular';
@@ -172,7 +172,7 @@ export function MapLocationPicker({
   const openDirections = useCallback(
     (provider: 'apple' | 'google') => {
       if (location) {
-        openMap({
+        openMapLink({
           end: `${location.latitude},${location.longitude}`,
           query: location.address,
           provider,

@@ -1,0 +1,1 @@
+export { openMapLink } from './openMapLink';

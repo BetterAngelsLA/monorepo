@@ -66,7 +66,6 @@
     "react-native-webview": "*",
     "expo-clipboard": "*",
     "@react-native-community/datetimepicker": "*",
-    "react-native-open-maps": "*",
     "expo-font": "*",
     "react-native-keyboard-controller": "*",
     "@likashefqet/react-native-image-zoom": "*",

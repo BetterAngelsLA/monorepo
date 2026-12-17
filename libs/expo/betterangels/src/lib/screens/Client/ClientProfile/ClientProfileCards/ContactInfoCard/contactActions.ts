@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { Linking } from 'react-native';
-import openMap from 'react-native-open-maps';
+import { openMapLink } from '@monorepo/expo/shared/utils';
 import { TContactActionItem } from './ContactActionMenu';
 
 type TAddress = {
@@ -65,7 +65,7 @@ export function getAddressActions(
       action: 'openInAppleMaps',
       label: 'Open in Apple Maps',
       onPress: () =>
-        openMap({
+        openMapLink({
           query: fullAddress,
           provider: 'apple',
           travelType: 'drive',
@@ -75,7 +75,7 @@ export function getAddressActions(
       action: 'openInGoogleMaps',
       label: 'Open in Google Maps',
       onPress: () =>
-        openMap({
+        openMapLink({
           query: fullAddress,
           provider: 'google',
           travelType: 'drive',
