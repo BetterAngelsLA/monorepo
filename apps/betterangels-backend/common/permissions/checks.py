@@ -174,8 +174,8 @@ def check_role_permissions_models_declare_org_scoping(app_configs: Any, **kwargs
     The org-root ``Organization`` model is exempt as **identity-scoped**: a scoped
     Grant scopes to an organization, so a permission bound to ``Organization`` is
     an org-level action on the very row the grant scopes to — there is no
-    ``org_via`` hop to resolve.  This is where the member-management
-    ``organizations.*`` portal codenames live (ADR 0001 §5.3).
+    ``org_via`` hop to resolve.  This is where the member-management and
+    app-entry ``organizations.*`` codenames live (ADR 0001 §5.3).
     """
     from django.apps import apps
     from django.db.utils import DatabaseError
