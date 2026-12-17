@@ -32,7 +32,16 @@ appId: ${MAESTRO_APP_ID}
     commands:
       - tapOn: 'See Details'
 
-# the tab strip scrolls horizontally; Referrals sits after Docs
+# On iOS, start the swipe on the tab row to reveal Referrals after Docs.
+- runFlow:
+    when:
+      platform: ios
+    commands:
+      - swipe:
+          from:
+            id: client-tab-tasks
+          direction: LEFT
+
 - scrollUntilVisible:
     element:
       id: client-tab-referrals
