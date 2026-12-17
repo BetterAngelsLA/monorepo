@@ -57,7 +57,7 @@ const { UserProvider: BaseUserProvider, useUser } = createUserProvider({
           organizations: (userData.organizations ?? []).map((org) => ({
             id: org.id,
             name: org.name,
-            permissions: (org.permissions ?? []) as PermissionEnum[],
+            permissions: (org.permissions ?? []).filter(isPermission),
           })),
           // Accepting the agreements is monotonic *for the lifetime of this
           // provider*. The accept is written as soon as the server confirms it,
