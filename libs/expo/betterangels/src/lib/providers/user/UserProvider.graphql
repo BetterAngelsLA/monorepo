@@ -5,7 +5,6 @@ query currentUser {
     firstName
     lastName
     email
-    permissions
     organizations: organizationsOrganization {
       id
       name

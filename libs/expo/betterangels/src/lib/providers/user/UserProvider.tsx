@@ -27,7 +27,6 @@ export type TUser = {
   firstName?: string;
   lastName?: string;
   email?: string | null;
-  permissions: readonly PermissionEnum[];
   organizations: {
     id: string;
     name: string;
@@ -53,7 +52,6 @@ const { UserProvider: BaseUserProvider, useUser } = createUserProvider({
           firstName: userData.firstName ?? undefined,
           lastName: userData.lastName ?? undefined,
           email: userData.email,
-          permissions: (userData.permissions ?? []).filter(isPermission),
           organizations: (userData.organizations ?? []).map((org) => ({
             id: org.id,
             name: org.name,
