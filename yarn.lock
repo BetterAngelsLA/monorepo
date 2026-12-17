@@ -6468,6 +6468,7 @@ __metadata:
     "@react-native-picker/picker": "npm:2.11.4"
     "@react-native-vector-icons/ant-design": "npm:^13.1.2"
     "@react-native-vector-icons/material-design-icons": "npm:^13.1.2"
+    "@react-native/assets-registry": "npm:0.88.1"
     "@react-native/babel-preset": "npm:0.88.1"
     "@react-native/jest-preset": "npm:0.88.1"
     "@react-native/metro-config": "npm:~0.88.1"
@@ -9375,6 +9376,15 @@ __metadata:
   version: 0.88.2
   resolution: "@react-native/asset-utils@npm:0.88.2"
   checksum: 10/0c2d8e3204cee18643ac94bdbdf3a0b528d2379edc53c6c92fa75a7e4e7ed14f607824aee7692b2299ace2a7cea365b0ac48c93a7717bd6aa3e3cc0963134be2
+  languageName: node
+  linkType: hard
+
+"@react-native/assets-registry@npm:0.88.1":
+  version: 0.88.1
+  resolution: "@react-native/assets-registry@npm:0.88.1"
+  peerDependencies:
+    react-native: "*"
+  checksum: 10/9a32a56ed0958778dd004fe5536290bb41917f570a41506cb87682726435a3a7db370230d165c1dfbe730a73d7beb49b41f67e68735120fb528c04463f197bfb
   languageName: node
   linkType: hard
 
