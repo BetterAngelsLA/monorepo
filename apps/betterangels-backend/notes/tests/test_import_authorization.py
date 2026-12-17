@@ -49,7 +49,7 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
         result = response["data"]["importNote"]
         self.assertTrue(result["success"])
         record = NoteImportRecord.objects.get(source_id="note-1", source_name="SELAH")
-        self.assertIsNotNone(record.note_id)
+        assert record.note_id is not None
         note = Note.objects.get(id=record.note_id)
         self.assertEqual(note.organization_id, self.org_1.id)
         self.assertEqual(note.purpose, "Imported note")
