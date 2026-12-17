@@ -1,4 +1,4 @@
-import { replayUnmaskProps } from '@monorepo/expo/shared/static';
+import { getReplayUnmaskProps } from '@monorepo/expo/shared/static';
 import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 type TIconProps = {
@@ -11,7 +11,7 @@ const common = (size = 22) => ({
   height: size,
   viewBox: '0 0 24 24',
   fill: 'none' as const,
-  ...replayUnmaskProps,
+  ...getReplayUnmaskProps(),
 });
 
 export function FormatBoldIcon({ color, size }: TIconProps) {

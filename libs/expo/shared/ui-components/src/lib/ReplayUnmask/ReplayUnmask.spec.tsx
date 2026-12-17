@@ -1,3 +1,4 @@
+import { getReplayUnmaskProps } from '@monorepo/expo/shared/static';
 import { render, screen } from '@testing-library/react-native';
 import { Platform, Text } from 'react-native';
 import { ReplayUnmask } from './ReplayUnmask';
@@ -45,6 +46,31 @@ describe('ReplayUnmask', () => {
     );
 
     expect(screen.getByTestId('unmask').props.style).toEqual({ marginTop: 8 });
+  });
+
+  it('recomputes the marker when the platform changes', () => {
+    const original = Platform.OS;
+
+    try {
+      Object.defineProperty(Platform, 'OS', {
+        value: 'web',
+        configurable: true,
+      });
+      expect(getReplayUnmaskProps()).toEqual({});
+
+      Object.defineProperty(Platform, 'OS', {
+        value: 'ios',
+        configurable: true,
+      });
+      expect(getReplayUnmaskProps()).toMatchObject({
+        accessibilityLabel: 'ph-no-mask',
+      });
+    } finally {
+      Object.defineProperty(Platform, 'OS', {
+        value: original,
+        configurable: true,
+      });
+    }
   });
 
   it('adds no marker on web, where nothing is recorded', async () => {

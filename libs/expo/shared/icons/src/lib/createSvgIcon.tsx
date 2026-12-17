@@ -1,7 +1,7 @@
 import {
   Colors,
   Spacings,
-  replayUnmaskProps,
+  getReplayUnmaskProps,
 } from '@monorepo/expo/shared/static';
 import { memo } from 'react';
 import { View } from 'react-native';
@@ -50,7 +50,7 @@ const createSvgIcon = (
 
     return (
       <SvgComponent
-        {...replayUnmaskProps}
+        {...getReplayUnmaskProps()}
         style={{
           transform: [{ rotate }],
           marginBottom: mb && Spacings[mb],

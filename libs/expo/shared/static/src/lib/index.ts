@@ -9,7 +9,7 @@ export {
 export { MimeTypes, type TMimeType } from './mimeTypes';
 export { Radiuses, type TRadius, type TRadiusKey } from './radiuses';
 export { Regex } from './regex';
-export { REPLAY_UNMASK_TOKEN, replayUnmaskProps } from './replay';
+export { getReplayUnmaskProps, REPLAY_UNMASK_TOKEN } from './replay';
 export { Shadow } from './shadow';
 export { Spacings } from './spacings';
 export {

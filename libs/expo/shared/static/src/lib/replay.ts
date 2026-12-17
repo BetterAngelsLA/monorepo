@@ -21,12 +21,17 @@ export const REPLAY_UNMASK_TOKEN = 'ph-no-mask';
  *
  * Web has no native session replay in this app, and React Native Web would
  * turn the label into a real `aria-label` that changes the accessible name.
+ * Read the platform at call time so the wrapper and the icon marker cannot
+ * disagree if the platform changes after this module was imported.
  */
-export const replayUnmaskProps =
-  Platform.OS === 'web'
-    ? {}
-    : {
-        accessibilityLabel: REPLAY_UNMASK_TOKEN,
-        accessible: false,
-        importantForAccessibility: 'no' as const,
-      };
+export function getReplayUnmaskProps() {
+  if (Platform.OS === 'web') {
+    return {};
+  }
+
+  return {
+    accessibilityLabel: REPLAY_UNMASK_TOKEN,
+    accessible: false,
+    importantForAccessibility: 'no' as const,
+  };
+}

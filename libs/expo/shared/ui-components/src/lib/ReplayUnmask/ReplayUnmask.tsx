@@ -1,4 +1,4 @@
-import { replayUnmaskProps } from '@monorepo/expo/shared/static';
+import { getReplayUnmaskProps } from '@monorepo/expo/shared/static';
 import { ReactNode } from 'react';
 import { Platform, View, ViewProps } from 'react-native';
 
@@ -35,7 +35,7 @@ export function ReplayUnmask({ children, ...viewProps }: TProps) {
     // A machine token for PostHog, not a label for assistive tech: the wrapper
     // is kept out of the accessibility tree just below.
     // eslint-disable-next-line react-native-a11y/has-accessibility-hint
-    <View {...viewProps} {...replayUnmaskProps} collapsable={false}>
+    <View {...viewProps} {...getReplayUnmaskProps()} collapsable={false}>
       {children}
     </View>
   );
