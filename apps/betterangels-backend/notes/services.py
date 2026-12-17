@@ -131,8 +131,8 @@ def note_update(
     *,
     note: Note,
     data: Dict[str, Any],
-    user: Optional[User] = None,
-    organization: Optional[Organization] = None,
+    user: User,
+    organization: Organization,
 ) -> Note:
     """
     Update a Note, including nested relations.
@@ -165,7 +165,7 @@ def note_update(
         note.save()
 
         # --- Provided services (replace-all) ---
-        if provided_services_data is not None and user and organization:
+        if provided_services_data is not None:
             note.provided_services.all().delete()
             if provided_services_data:
                 note_service_request_create(
@@ -177,7 +177,7 @@ def note_update(
                 )
 
         # --- Requested services (replace-all) ---
-        if requested_services_data is not None and user and organization:
+        if requested_services_data is not None:
             note.requested_services.all().delete()
             if requested_services_data:
                 note_service_request_create(
@@ -189,7 +189,7 @@ def note_update(
                 )
 
         # --- Tasks (diff by id; legacy payloads replace all) ---
-        if tasks_data is not None and user and organization:
+        if tasks_data is not None:
             _sync_note_tasks(note=note, tasks_data=tasks_data, user=user)
 
     return note

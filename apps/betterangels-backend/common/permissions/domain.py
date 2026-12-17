@@ -17,8 +17,8 @@ into effective per-org entries.  Every domain is now grant-only:
 The grant-only set is the single source of truth here — it is what the
 :func:`accounts.selectors.organization_effective_permissions` fold may include
 from the global tier (``GLOBAL_TIER_ORG_APPS`` is that same set, named for what
-it drives).  Keep it in step with the ADR §4.1 migration matrix as domains cut
-over.
+it drives).  Every product domain is in the set; add a new app here when it
+cuts over.
 """
 
 #: Grant-only domains — legacy ``PermissionGroup`` rows are inert: not reported
@@ -28,7 +28,6 @@ over.
 #: bundle rides the scoped ``Caseworker`` Role), tasks (RFC 0003 slice 1 —
 #: writes ``can_obj`` over the org-scoped Role, reads SHARED), and notes/service
 #: requests (RFC 0003 slice 2 — same shape over the note's org).
-#:
 LEGACY_INERT_APPS: frozenset[str] = frozenset(
     {"shelters", "teams", "reports", "organizations", "clients", "tasks", "notes", "referrals"}
 )
