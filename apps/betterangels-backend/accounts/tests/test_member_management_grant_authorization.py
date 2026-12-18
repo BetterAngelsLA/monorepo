@@ -292,7 +292,7 @@ class MemberManagementGrantAuthorityTestCase(GraphQLBaseTestCase, MemberManageme
 
 
 class MemberManagementGrantAuthorityDeniedTestCase(GraphQLBaseTestCase, MemberManagementGraphQLMixin):
-    """Authority absent: legacy-only holders, partial holders, members, cross-org."""
+    """Authority absent: grantless members, partial holders, members, cross-org."""
 
     def setUp(self) -> None:
         super().setUp()

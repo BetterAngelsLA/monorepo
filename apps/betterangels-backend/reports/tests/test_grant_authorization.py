@@ -154,7 +154,7 @@ class ReportGrantAuthorityTestCase(ReportSummaryGraphQLGrantMixin, ReportExportD
 
 
 class ReportGrantAuthorityDeniedTestCase(ReportSummaryGraphQLGrantMixin, ReportExportDRFGrantMixin):
-    """Authority absent: legacy-only holders, members, cross-org."""
+    """Authority absent: grantless members, members, cross-org."""
 
     def setUp(self) -> None:
         super().setUp()
