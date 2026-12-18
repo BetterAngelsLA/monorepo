@@ -9,7 +9,9 @@ from unittest_parametrize import parametrize
 
 from accounts.models import User
 from accounts.tests.baker_recipes import organization_recipe
+from common.permissions.selectors import can
 from common.tests.utils import GraphQLBaseTestCase
+from notes.permissions import NotePermissions
 from notes.enums import ServiceRequestStatusEnum
 from notes.models import (
     Note,
@@ -599,6 +601,7 @@ class InteractionAuthorQueryTestCase(GraphQLBaseTestCase):
         """The picker is a read filter; candidates need membership, not note.add."""
         member = baker.make(User, first_name="Plain", last_name="Member")
         self.author_org.add_user(member)
+        self.assertFalse(can(member, NotePermissions.ADD, org=self.author_org))
 
         response = self.execute_graphql("{ interactionAuthors { results { id } } }")
 
