@@ -8,7 +8,11 @@
  * Exports mirror `Keyboard.tsx` one-for-one; keep them in step.
  */
 import { forwardRef, type ReactNode } from 'react';
-import { ScrollView, type ScrollViewProps } from 'react-native';
+import {
+  ScrollView,
+  type ScrollViewInstance,
+  type ScrollViewProps,
+} from 'react-native';
 
 type TKeyboardAwareScrollViewProps = ScrollViewProps & {
   /** Native-only: how far above the keyboard to keep the focused input. */
@@ -19,7 +23,7 @@ type TKeyboardAwareScrollViewProps = ScrollViewProps & {
 
 /** `KeyboardAwareScrollView` degrades to a plain `ScrollView`. */
 export const RNKeyboardAwareScrollView = forwardRef<
-  ScrollView,
+  ScrollViewInstance,
   TKeyboardAwareScrollViewProps
 >(function RNKeyboardAwareScrollView(
   { bottomOffset: _bottomOffset, extraKeyboardSpace: _extra, ...props },
@@ -33,7 +37,7 @@ export const RNKeyboardAwareScrollView = forwardRef<
  * scrolls to the focused field on its own. Nothing in the app calls it, so a
  * plain `ScrollView` ref satisfies the same call sites.
  */
-export type KeyboardAwareScrollViewRef = ScrollView;
+export type KeyboardAwareScrollViewRef = ScrollViewInstance;
 
 /** No native keyboard module to install, so this is a pass-through. */
 export function KeyboardProvider({ children }: { children?: ReactNode }) {

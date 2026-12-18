@@ -3,7 +3,7 @@ import { ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
-  TextInput,
+  TextInputInstance,
   View,
   ViewStyle,
 } from 'react-native';
@@ -21,7 +21,7 @@ export type TInputSlot = {
 interface TProps extends TInputSlot {
   placement: 'left' | 'right';
   disabled?: boolean;
-  inputRef?: React.RefObject<TextInput | null>;
+  inputRef?: React.RefObject<TextInputInstance | null>;
 }
 
 export function InputSlot(props: TProps) {

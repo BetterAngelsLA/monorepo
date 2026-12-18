@@ -34,7 +34,10 @@ vi.mock('../../../hooks/referral/useReferralGates', () => ({
 vi.mock('@monorepo/expo/shared/icons', () => icons());
 vi.mock('react-native-svg', () => svg());
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
-vi.mock('expo-router', () => ({ useRouter: () => ({ navigate: vi.fn() }) }));
+vi.mock('expo-router', () => ({
+  useRouter: () => ({ navigate: vi.fn() }),
+  useIsFocused: () => true,
+}));
 const { showModalScreen } = vi.hoisted(() => ({ showModalScreen: vi.fn() }));
 vi.mock('../../../providers', () => ({
   useModalScreen: () => ({ showModalScreen, closeModalScreen: vi.fn() }),

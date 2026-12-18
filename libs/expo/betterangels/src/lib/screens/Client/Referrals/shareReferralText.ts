@@ -143,7 +143,9 @@ async function shareReferralFile(
   const file = new File(directory, `referral-${randomUUID()}.${format}`);
   try {
     file.create();
-    file.write(data, { encoding: format === 'png' ? 'base64' : 'utf8' });
+    await file.write(data, {
+      encoding: format === 'png' ? 'base64' : 'utf8',
+    });
     await Sharing.shareAsync(file.uri, {
       mimeType: format === 'png' ? 'image/png' : 'text/plain',
       UTI: format === 'png' ? 'public.png' : 'public.plain-text',

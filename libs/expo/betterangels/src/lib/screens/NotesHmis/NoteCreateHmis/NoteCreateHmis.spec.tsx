@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Alert, Pressable, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { useFormContext, useFormState } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clientDetailRouteHmis } from '../../../hmisDirect/clientDetailRouteHmis';
@@ -9,21 +9,37 @@ import { NoteCreateHmis } from './NoteCreateHmis';
 const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   back: vi.fn(),
-  addListener: vi.fn(),
-  dispatch: vi.fn(),
+  setOptions: vi.fn(),
+  disablePrevention: vi.fn(),
   invalidateQueries: vi.fn(),
   showSnackbar: vi.fn(),
   applyTasks: vi.fn(),
   submitCreateNoteHmis: vi.fn(),
+  preventRemove: {
+    prevented: false,
+    callback: null as
+      | null
+      | ((options: { data: { action: unknown }; repeat: () => void }) => void),
+  },
 }));
 
 vi.mock('expo-router', () => ({
   useRouter: () => ({ replace: mocks.replace, back: mocks.back }),
   useNavigation: () => ({
-    addListener: mocks.addListener,
-    dispatch: mocks.dispatch,
-    setOptions: vi.fn(),
+    setOptions: mocks.setOptions,
   }),
+  usePreventRemove: (
+    prevented: boolean,
+    callback: (options: {
+      data: { action: unknown };
+      repeat: () => void;
+    }) => void,
+  ) => {
+    mocks.preventRemove.prevented = prevented;
+    mocks.preventRemove.callback = callback;
+
+    return mocks.disablePrevention;
+  },
 }));
 
 vi.mock('@apollo/client/react', () => ({
@@ -170,39 +186,46 @@ vi.mock('../NoteFormHmis', async () => {
   };
 });
 
+/** Simulate the router asking to pop this screen. */
+const attemptLeave = async () => {
+  expect(mocks.preventRemove.callback).not.toBeNull();
+
+  const repeat = vi.fn();
+
+  await act(async () => {
+    mocks.preventRemove.callback?.({
+      data: { action: { type: 'POP' } },
+      repeat,
+    });
+  });
+
+  return repeat;
+};
+
+const renderDirty = async () => {
+  const view = await render(<NoteCreateHmis clientHmisId="client-1" />);
+
+  fireEvent.press(view.getByText('fill'));
+  await waitFor(() => expect(view.getByText('dirty')).toBeTruthy());
+
+  return view;
+};
+
 describe('NoteCreateHmis discard guard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.addListener.mockReturnValue(vi.fn());
+    mocks.preventRemove.prevented = false;
+    mocks.preventRemove.callback = null;
     mocks.applyTasks.mockResolvedValue(undefined);
     mocks.submitCreateNoteHmis.mockImplementation(
       async ({ onSaved }: { onSaved: () => void }) => onSaved(),
     );
-    vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   });
 
   it('lets the saved note navigate away without a discard prompt', async () => {
-    const onBeforeRemove = vi.fn();
-    mocks.addListener.mockImplementation((_event: string, handler: unknown) => {
-      onBeforeRemove.mockImplementation(handler as () => void);
-      return vi.fn();
-    });
-    mocks.replace.mockImplementation(() => {
-      // Clarity's `replace` is what fires `beforeRemove`; the guard must
-      // already know the note is saved by this point.
-      const navigationEvent = { preventDefault: vi.fn(), data: { action: {} } };
-      onBeforeRemove(navigationEvent);
-      expect(navigationEvent.preventDefault).not.toHaveBeenCalled();
-    });
+    const view = await renderDirty();
 
-    const view = await render(<NoteCreateHmis clientHmisId="client-1" />);
-
-    fireEvent.press(view.getByText('fill'));
-    await waitFor(() => expect(view.getByText('dirty')).toBeTruthy());
-
-    const dirtyEvent = { preventDefault: vi.fn(), data: { action: {} } };
-    onBeforeRemove(dirtyEvent);
-    expect(dirtyEvent.preventDefault).toHaveBeenCalledTimes(1);
+    expect(mocks.preventRemove.prevented).toBe(true);
 
     fireEvent.press(view.getByText('submit'));
 
@@ -211,131 +234,86 @@ describe('NoteCreateHmis discard guard', () => {
         clientDetailRouteHmis('client-1'),
       ),
     );
-
-    const savedEvent = { preventDefault: vi.fn(), data: { action: {} } };
-    onBeforeRemove(savedEvent);
-    expect(savedEvent.preventDefault).not.toHaveBeenCalled();
-  });
-});
-
-it('does not let a native back abandon an in-flight create', async () => {
-  mocks.submitCreateNoteHmis.mockImplementation(
-    () => new Promise<void>(() => undefined),
-  );
-  const onBeforeRemove = vi.fn();
-  mocks.addListener.mockImplementation((_event: string, handler: unknown) => {
-    onBeforeRemove.mockImplementation(handler as () => void);
-    return vi.fn();
+    await waitFor(() => expect(mocks.preventRemove.prevented).toBe(false));
+    expect(mocks.disablePrevention.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.replace.mock.invocationCallOrder[0],
+    );
   });
 
-  const view = await render(<NoteCreateHmis clientHmisId="client-1" />);
+  it('blocks a dirty form and offers the discard prompt', async () => {
+    const view = await renderDirty();
 
-  fireEvent.press(view.getByText('fill'));
-  await waitFor(() => expect(view.getByText('dirty')).toBeTruthy());
-  fireEvent.press(view.getByText('submit'));
+    const repeat = await attemptLeave();
+    await waitFor(() => view.getByLabelText('keep-editing'));
 
-  const event = { preventDefault: vi.fn(), data: { action: {} } };
-  onBeforeRemove(event);
-  expect(event.preventDefault).toHaveBeenCalledTimes(1);
-});
+    const discardButtons = view.getAllByLabelText('discard');
+    fireEvent.press(discardButtons[discardButtons.length - 1]);
 
-it('does not prompt when a partial save is taking the user to the note', async () => {
-  mocks.submitCreateNoteHmis.mockImplementation(
-    async ({ state }: { state: { noteHmisId: string | null } }) => {
-      state.noteHmisId = 'note-1';
-      throw new Error('partial');
-    },
-  );
-  const onBeforeRemove = vi.fn();
-  mocks.addListener.mockImplementation((_event: string, handler: unknown) => {
-    onBeforeRemove.mockImplementation(handler as () => void);
-    return vi.fn();
+    expect(repeat).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mocks.preventRemove.prevented).toBe(false));
   });
 
-  const view = await render(<NoteCreateHmis clientHmisId="client-1" />);
+  it('does not let a native back abandon an in-flight create', async () => {
+    mocks.submitCreateNoteHmis.mockImplementation(
+      () => new Promise<void>(() => undefined),
+    );
 
-  fireEvent.press(view.getByText('fill'));
-  await waitFor(() => expect(view.getByText('dirty')).toBeTruthy());
-  fireEvent.press(view.getByText('submit'));
+    const view = await renderDirty();
 
-  await waitFor(() =>
-    expect(mocks.replace).toHaveBeenCalledWith({
-      pathname: '/notes-hmis/[id]',
-      params: { id: 'note-1', clientHmisId: 'client-1' },
-    }),
-  );
+    fireEvent.press(view.getByText('submit'));
+    await waitFor(() => expect(mocks.preventRemove.prevented).toBe(true));
 
-  const event = { preventDefault: vi.fn(), data: { action: {} } };
-  onBeforeRemove(event);
-  expect(event.preventDefault).not.toHaveBeenCalled();
-});
+    const repeat = await attemptLeave();
 
-it('clears the pending action when the discard prompt is cancelled', async () => {
-  const onBeforeRemove = vi.fn();
-  mocks.addListener.mockImplementation((_event: string, handler: unknown) => {
-    onBeforeRemove.mockImplementation(handler as () => void);
-    return vi.fn();
+    expect(repeat).not.toHaveBeenCalled();
+    expect(view.queryByLabelText('keep-editing')).toBeNull();
   });
 
-  const view = await render(<NoteCreateHmis clientHmisId="client-1" />);
+  it('does not prompt when a partial save is taking the user to the note', async () => {
+    mocks.submitCreateNoteHmis.mockImplementation(
+      async ({ state }: { state: { noteHmisId: string | null } }) => {
+        state.noteHmisId = 'note-1';
+        throw new Error('partial');
+      },
+    );
 
-  fireEvent.press(view.getByText('fill'));
-  await waitFor(() => expect(view.getByText('dirty')).toBeTruthy());
+    const view = await renderDirty();
 
-  const event = { preventDefault: vi.fn(), data: { action: {} } };
-  await act(async () => {
-    onBeforeRemove(event);
+    fireEvent.press(view.getByText('submit'));
+
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledWith({
+        pathname: '/notes-hmis/[id]',
+        params: { id: 'note-1', clientHmisId: 'client-1' },
+      }),
+    );
+    await waitFor(() => expect(mocks.preventRemove.prevented).toBe(false));
+    expect(mocks.disablePrevention.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.replace.mock.invocationCallOrder[0],
+    );
   });
 
-  await waitFor(() => view.getByLabelText('keep-editing'));
-  fireEvent.press(view.getByLabelText('keep-editing'));
+  it('clears the pending action when the discard prompt is cancelled', async () => {
+    const view = await renderDirty();
 
-  expect(mocks.dispatch).not.toHaveBeenCalled();
-  expect(mocks.back).not.toHaveBeenCalled();
-});
+    await attemptLeave();
+    await waitFor(() => view.getByLabelText('keep-editing'));
 
-it('prompts again when a confirmed discard does not leave the screen', async () => {
-  const onBeforeRemove = vi.fn();
-  mocks.addListener.mockImplementation((_event: string, handler: unknown) => {
-    onBeforeRemove.mockImplementation(handler as () => void);
-    return vi.fn();
+    fireEvent.press(view.getByLabelText('keep-editing'));
+
+    expect(mocks.back).not.toHaveBeenCalled();
+    expect(mocks.preventRemove.prevented).toBe(true);
   });
 
-  const view = await render(<NoteCreateHmis clientHmisId="client-1" />);
+  it('marks the custom discard as confirmed before navigating back', async () => {
+    const view = await renderDirty();
 
-  fireEvent.press(view.getByText('fill'));
-  await waitFor(() => expect(view.getByText('dirty')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('discard'));
 
-  const first = { preventDefault: vi.fn(), data: { action: {} } };
-  await act(async () => {
-    onBeforeRemove(first);
+    expect(mocks.back).toHaveBeenCalled();
+    expect(mocks.disablePrevention.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.back.mock.invocationCallOrder[0],
+    );
+    await waitFor(() => expect(mocks.preventRemove.prevented).toBe(false));
   });
-
-  const discardButtons = view.getAllByLabelText('discard');
-  fireEvent.press(discardButtons[discardButtons.length - 1]);
-
-  await waitFor(() => expect(mocks.dispatch).toHaveBeenCalledTimes(1));
-
-  const second = { preventDefault: vi.fn(), data: { action: {} } };
-  onBeforeRemove(second);
-  expect(second.preventDefault).toHaveBeenCalledTimes(1);
-});
-
-it('marks the custom discard as confirmed before navigating back', async () => {
-  const onBeforeRemove = vi.fn();
-  mocks.addListener.mockImplementation((_event: string, handler: unknown) => {
-    onBeforeRemove.mockImplementation(handler as () => void);
-    return vi.fn();
-  });
-
-  const view = await render(<NoteCreateHmis clientHmisId="client-1" />);
-
-  fireEvent.press(view.getByText('fill'));
-  await waitFor(() => expect(view.getByText('dirty')).toBeTruthy());
-  fireEvent.press(view.getByText('discard'));
-
-  expect(mocks.back).toHaveBeenCalled();
-  const event = { preventDefault: vi.fn(), data: { action: {} } };
-  onBeforeRemove(event);
-  expect(event.preventDefault).not.toHaveBeenCalled();
 });

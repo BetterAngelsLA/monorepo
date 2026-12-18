@@ -6,7 +6,7 @@ import { TPlacePrediction } from '@monorepo/shared/places';
 import { debounce } from 'lodash';
 import { RefObject, useMemo, useRef, useState } from 'react';
 import { Control, Controller, FieldValues, Path } from 'react-hook-form';
-import { ScrollView, View } from 'react-native';
+import { ScrollViewInstance, View, ViewInstance } from 'react-native';
 import { useScrollToScreenTop } from '../../hooks';
 import { AddressOption } from './AddressOption';
 
@@ -22,8 +22,8 @@ type TAddressAutocomplete<TForm extends FieldValues> = {
   onFocus?: () => void;
   onBlur?: () => void;
   focusScroll?: {
-    scrollViewRef: RefObject<ScrollView | null>;
-    targetRef?: RefObject<View | null>;
+    scrollViewRef: RefObject<ScrollViewInstance | null>;
+    targetRef?: RefObject<ViewInstance | null>;
   };
 };
 
@@ -46,7 +46,7 @@ export function AddressAutocomplete<TForm extends FieldValues>(
 
   const { scrollToTop } = useScrollToScreenTop(scrollViewRef);
 
-  const addressViewRef = useRef<View>(null);
+  const addressViewRef = useRef<ViewInstance>(null);
 
   const places = useGooglePlaces();
 

@@ -1,7 +1,7 @@
 import { Spacings } from '@monorepo/expo/shared/static';
 import { FieldCard, Pill } from '@monorepo/expo/shared/ui-components';
 import { RefObject } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollViewInstance, View } from 'react-native';
 import { ServiceRequestTypeEnum, ViewNoteQuery } from '../../apollo';
 import { normalizeService } from '../../helpers';
 import { useModalScreen } from '../../providers';
@@ -11,7 +11,7 @@ import ServicesModal from './ServicesModal';
 
 interface IRequestedServicesProps {
   noteId?: string;
-  scrollRef: RefObject<ScrollView | null>;
+  scrollRef: RefObject<ScrollViewInstance | null>;
   services:
     | NoteFormServiceItem[]
     | ViewNoteQuery['note']['requestedServices']

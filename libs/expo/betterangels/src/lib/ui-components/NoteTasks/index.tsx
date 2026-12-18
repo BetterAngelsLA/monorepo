@@ -7,7 +7,7 @@ import {
   TextButton,
 } from '@monorepo/expo/shared/ui-components';
 import { RefObject } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollViewInstance, View } from 'react-native';
 import { TaskStatusEnum, UpdateTaskInput } from '../../apollo';
 import {
   AnalyticsEvent,
@@ -42,7 +42,7 @@ interface INoteTasksProps {
   clientHmisId?: string;
   noteId?: string;
   hmisNoteId?: string;
-  scrollRef: RefObject<ScrollView | null>;
+  scrollRef: RefObject<ScrollViewInstance | null>;
 
   // Mode Props
   isDraftMode?: boolean;

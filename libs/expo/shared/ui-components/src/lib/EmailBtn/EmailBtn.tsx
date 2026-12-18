@@ -15,7 +15,6 @@ export function EmailBtn(props: IEmailBtnProps) {
       accessibilityHint="Opens your email client to send an email"
       accessibilityLabel={`Email ${text}`}
       onPress={() => Linking.openURL(`mailto:${text}`)}
-      android_ripple={null}
     >
       {({ pressed }) => (
         <TextBold

@@ -2,7 +2,7 @@ import {
   InfiniteList as InfiniteListBase,
   type TInfiniteListProps,
 } from '@monorepo/expo/shared/ui-components';
-import { useScreenFocused } from './useScreenFocused';
+import { useIsFocused } from 'expo-router';
 
 /**
  * The design system's `InfiniteList` with paging gated on whether the list's own
@@ -13,11 +13,9 @@ import { useScreenFocused } from './useScreenFocused';
  * Why the gate lives here and not in the shared component: the only focus signal
  * available is the router's, and a design system should not require its consumers to
  * have a navigation container. `useIsFocused` reaches `useNavigation`, which throws
- * "Couldn't find a navigation object. Is your component inside NavigationContainer?"
  * when there is none, so reading it inside the design system would make that a
  * requirement of every component in the barrel. The shared list therefore takes
- * `isFocused` as a prop; `useScreenFocused` reads the router here, at the app's edge,
- * and needs no substitution in specs.
+ * `isFocused` as a prop; this adapter reads the router at the app's edge.
  *
  * Caveat: this gates *route-level* occlusion. An in-screen `react-native` `Modal`
  * (`ClientCardModal`, `MainPlusModal`) does not drop focus, so a list under one
@@ -37,5 +35,5 @@ import { useScreenFocused } from './useScreenFocused';
 export function FocusedInfiniteList<T>({
   ...props
 }: Omit<TInfiniteListProps<T>, 'isFocused'>) {
-  return <InfiniteListBase<T> {...props} isFocused={useScreenFocused()} />;
+  return <InfiniteListBase<T> {...props} isFocused={useIsFocused()} />;
 }

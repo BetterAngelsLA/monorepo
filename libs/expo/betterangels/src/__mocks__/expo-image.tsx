@@ -8,9 +8,9 @@
 //
 // Wired in via the resolve alias in vite.config.mts, like expo-file-system.
 import { Ref } from 'react';
-import { View, ViewProps } from 'react-native';
+import { View, ViewInstance, ViewProps } from 'react-native';
 
-type Props = ViewProps & { ref?: Ref<View> };
+type Props = ViewProps & { ref?: Ref<ViewInstance> };
 
 export const Image = ({ ref, ...props }: Props) => (
   <View ref={ref} {...props} />

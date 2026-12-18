@@ -1,6 +1,12 @@
 import { Colors, FontSizes, Spacings } from '@monorepo/expo/shared/static';
 import { ReactNode } from 'react';
-import { StyleSheet, Text, TextProps, TextStyle } from 'react-native';
+import {
+  StyleProp,
+  StyleSheet,
+  Text,
+  TextProps,
+  TextStyle,
+} from 'react-native';
 
 type TSpacing = 'xxs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
@@ -22,7 +28,7 @@ interface ITextRegularProps extends TextProps {
   color?: string;
   // libs/expo/shared/static/src/lib/fontSizes.ts
   size?: 'xxs' | 'xs' | 'xsm' | 'sm' | 'md' | 'ms' | 'lg' | 'xl' | '2xl';
-  style?: TextStyle;
+  style?: StyleProp<TextStyle>;
   textAlign?: 'auto' | 'left' | 'right' | 'center' | 'justify';
 }
 
