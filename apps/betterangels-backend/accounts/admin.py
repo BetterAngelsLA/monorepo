@@ -641,9 +641,7 @@ class CustomOrganizationAdmin(MemberInviteAdminMixin, admin.ModelAdmin):
             return []
         holders: dict[str, set[int]] = {}
         for role_name, user_id in (
-            cls._losing_member_grants(organization, losing)
-            .values_list("role__name", "principal_user_id")
-            .distinct()
+            cls._losing_member_grants(organization, losing).values_list("role__name", "principal_user_id").distinct()
         ):
             holders.setdefault(role_name, set()).add(user_id)
         return sorted((name, len(users)) for name, users in holders.items())
