@@ -84,7 +84,8 @@ export default function TabLayout() {
   if (!user) return <Redirect href="/auth" />;
 
   // The app-entry permission grants the shell only; backend predicates remain
-  // the authority for every query and mutation.
+  // the authority for every query and mutation.  Deliberately no org-membership
+  // fallback: org admins are members too, but app access is explicit.
   if (!user.hasAppAccess) return <Redirect href="/welcome" />;
 
   const screenOptions = {

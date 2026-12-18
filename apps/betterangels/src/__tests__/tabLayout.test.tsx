@@ -69,6 +69,7 @@ const appUser = {
   hasAcceptedPrivacyPolicy: true,
   isHmisUser: false,
   hasAppAccess: true,
+  organizations: [{ id: 'org-1', name: 'Org', permissions: [] }],
 };
 
 describe('TabLayout', () => {
@@ -83,7 +84,7 @@ describe('TabLayout', () => {
     expect(view.queryByTestId('redirect')).toBeNull();
   });
 
-  it('redirects to welcome when the user has no app access', async () => {
+  it('redirects to welcome for an org member without app access', async () => {
     mocks.user = { ...appUser, hasAppAccess: false };
 
     const view = await render(<TabLayout />);
