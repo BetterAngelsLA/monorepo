@@ -19,12 +19,14 @@ class OrganizationUserTestCase(TestCase):
     def _holds_caseworker(self, organization: Organization) -> bool:
         return self.user.grants.filter(scope_org=organization, role__name=CASEWORKER.name).exists()
 
-    def test_add_user_to_organization_with_default_permissions(self) -> None:
+    def test_add_roles_grants_caseworker_at_the_organization(self) -> None:
         baker.make(
             OrganizationUser,
             user=self.user,
             organization=self.organization1,
         )
+        self.assertFalse(self._holds_caseworker(self.organization1))
+
         OrgRoleManager(self.organization1).add_roles(self.user, CASEWORKER)
 
         self.assertTrue(self._holds_caseworker(self.organization1))
