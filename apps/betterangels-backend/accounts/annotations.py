@@ -5,7 +5,7 @@ from accounts.enums import OrgRoleEnum
 from accounts.groups import ORG_ADMIN, ORG_SUPERUSER
 from common.org_types import REGISTRY
 
-from .models import Grant, PermissionGroup
+from .models import Grant
 
 
 def annotate_member_role(org_id: str) -> Case:
@@ -56,17 +56,19 @@ def annotate_permission_templates(org_id: str) -> Subquery:
     ``PermissionTemplateEnum``), excluding org-level templates like
     Org Admin / Org Superuser which are surfaced via ``member_role``.
 
-    Uses ``Subquery`` + ``StringAgg`` because ``User`` has no direct FK
-    to ``PermissionGroup`` — the path is ``User ↔ Group ↔ PermissionGroup``.
+    Reads directly assigned, org-scoped ``Grant``s — the member-level
+    template assignments.  Delegated (org-principal) Grants are not template
+    assignments to this member and are intentionally not listed.
     """
     return Subquery(
-        PermissionGroup.objects.filter(
-            organization_id=org_id,
-            user=OuterRef("pk"),
-            template__name__in=REGISTRY.invitable_template_names(),
+        Grant.objects.filter(
+            scope_org_id=org_id,
+            scope_object_type__isnull=True,
+            principal_user=OuterRef("pk"),
+            role__name__in=REGISTRY.invitable_template_names(),
         )
-        .values("user")
-        .annotate(names=StringAgg("template__name", Value(", "), distinct=True, order_by="template__name"))
+        .values("principal_user")
+        .annotate(names=StringAgg("role__name", Value(", "), distinct=True, order_by="role__name"))
         .values("names")
     )
 
