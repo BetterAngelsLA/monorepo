@@ -3,14 +3,5 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/react/icons/src",
   "projectType": "library",
-  "tags": ["type:ui", "scope:shared"],
-  "targets": {
-    "typecheck": {
-      "executor": "nx:run-commands",
-      "options": {
-        "cwd": "libs/react/icons",
-        "command": "tsc --noEmit -p tsconfig.lib.json"
-      }
-    }
-  }
+  "tags": ["type:ui", "scope:shared"]
 }

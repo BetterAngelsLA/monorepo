@@ -20,6 +20,13 @@
         "cwd": "libs/react/shelter",
         "command": "graphql-codegen --config codegen.ts"
       }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "libs/react/shelter",
+        "command": "tsc --noEmit --composite false --declaration false -p tsconfig.lib.json"
+      }
     }
   }
 }
