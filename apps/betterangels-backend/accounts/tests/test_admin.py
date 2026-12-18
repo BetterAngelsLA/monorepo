@@ -545,6 +545,8 @@ class OrganizationRoleLossConfirmationTestCase(TestCase):
         response = self.client.post(self.url, payload)
 
         self.assertEqual(response.status_code, 302)
+        self.organization.profile.refresh_from_db()
+        self.assertEqual([t.value for t in self.organization.profile.org_types], ["outreach"])
         self.assertTrue(self._holds(member, SHELTER_OPERATOR))
 
     def test_dropping_an_org_type_keeps_delegated_org_grants(self) -> None:

@@ -32,6 +32,9 @@ def convert_and_delete_legacy_groups(apps, schema_editor):
     Grant = apps.get_model("accounts", "Grant")
     Group = apps.get_model("auth", "Group")
 
+    # The code-owned Role's is_global is the authoritative tier. Template and
+    # Role share a name; role sync owns the flag, so a global Role moves its
+    # legacy holders into user.groups while a scoped Role produces a Grant.
     role_by_name = {role.name: role for role in Role.objects.all()}
     for permission_group in PermissionGroup.objects.select_related("template", "organization").prefetch_related("user_set"):
         template = permission_group.template
