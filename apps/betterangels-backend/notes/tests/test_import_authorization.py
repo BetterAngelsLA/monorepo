@@ -140,9 +140,9 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
         role_assign(user=importer, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
         importer = User.objects.get(pk=importer.pk)
         self.graphql_client.force_login(importer)
-        other_job = NoteDataImport.objects.create(imported_by=baker.make(User), source_file="test.csv")
+        same_importer_job = NoteDataImport.objects.create(imported_by=importer, source_file="test.csv")
         NoteImportRecord.objects.create(
-            import_job=other_job,
+            import_job=same_importer_job,
             source_id="note-5",
             source_name="SELAH",
             note=baker.make(Note, organization=self.org_2),
@@ -157,3 +157,26 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
         record = NoteImportRecord.objects.get(source_id="note-5", source_name="SELAH", note__organization=self.org_1)
         assert record.note is not None
         self.assertEqual(record.note.organization_id, self.org_1.pk)
+
+    def test_import_note_rejects_duplicate_in_target_organization(self) -> None:
+        importer = self.org_1_case_manager_1
+        role_assign(user=importer, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
+        importer = User.objects.get(pk=importer.pk)
+        self.graphql_client.force_login(importer)
+        import_job = NoteDataImport.objects.create(imported_by=importer, source_file="test.csv")
+        NoteImportRecord.objects.create(
+            import_job=import_job,
+            source_id="note-5",
+            source_name="SELAH",
+            note=baker.make(Note, organization=self.org_1),
+            raw_data={},
+            success=True,
+        )
+        records_before = NoteImportRecord.objects.count()
+        notes_before = Note.objects.count()
+
+        response = self.execute_graphql(IMPORT_NOTE_MUTATION, {"data": self._import_input(importer, "note-5")})
+
+        self.assertIn("has already been imported successfully", response["errors"][0]["message"])
+        self.assertEqual(NoteImportRecord.objects.count(), records_before)
+        self.assertEqual(Note.objects.count(), notes_before)
