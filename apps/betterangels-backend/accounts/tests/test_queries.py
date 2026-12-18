@@ -51,16 +51,17 @@ class CurrentUserGraphQLTests(GraphQLBaseTestCase, ParametrizedTestCase):
         self.assertGraphQLUnauthenticated(response)
 
     @parametrize(
-        ("organization_count, expected_query_count"),
+        ("organization_count, is_outreach_authorized, expected_query_count"),
         [
-            (0, 2),
-            (1, 2),
-            (2, 2),
+            (0, False, 5),
+            (1, False, 5),
+            (2, False, 5),
         ],
     )
     def test_logged_in_user_query(
         self,
         organization_count: int,
+        is_outreach_authorized: bool,
         expected_query_count: int,
     ) -> None:
         """
@@ -94,6 +95,7 @@ class CurrentUserGraphQLTests(GraphQLBaseTestCase, ParametrizedTestCase):
                     hasAcceptedTos
                     hasAcceptedPrivacyPolicy
                     isHmisUser
+                    isOutreachAuthorized
                     organizations: organizationsOrganization {
                         id
                         name
@@ -134,6 +136,10 @@ class CurrentUserGraphQLTests(GraphQLBaseTestCase, ParametrizedTestCase):
             response["data"]["currentUser"]["middleName"],
             user.middle_name,
         )
+        self.assertEqual(
+            response["data"]["currentUser"]["isOutreachAuthorized"],
+            is_outreach_authorized,
+        )
         self.assertFalse(response["data"]["currentUser"]["isHmisUser"])
         self.assertEqual(
             response["data"]["currentUser"]["hasAcceptedTos"],
@@ -148,6 +154,24 @@ class CurrentUserGraphQLTests(GraphQLBaseTestCase, ParametrizedTestCase):
             organization_count,
         )
         self.assertCountEqual(response["data"]["currentUser"]["organizations"], expected_organizations)
+
+    def test_logged_in_user_is_outreach_authorized_query(self) -> None:
+        """The legacy field mirrors app access from the grant model."""
+        query = """
+            query {
+                currentUser {
+                    isOutreachAuthorized
+                }
+            }
+        """
+
+        self.graphql_client.force_login(self.user_map["org_1_case_manager_1"])
+        response = self.execute_graphql(query)
+        self.assertTrue(response["data"]["currentUser"]["isOutreachAuthorized"])
+
+        self.graphql_client.force_login(self.user_map["non_case_manager_user"])
+        response = self.execute_graphql(query)
+        self.assertFalse(response["data"]["currentUser"]["isOutreachAuthorized"])
 
     def test_logged_in_hmis_user_query(self) -> None:
         self.graphql_client.force_login(self.user_map["org_1_case_manager_1"])

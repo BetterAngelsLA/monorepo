@@ -159,6 +159,17 @@ class UserType(UserBaseType):
     has_accepted_privacy_policy: Optional[bool]
     username: Optional[str]
 
+    @strawberry_django.field(deprecation_reason="Use userPermissions check instead.")
+    def is_outreach_authorized(self, info: Info) -> Optional[bool]:
+        """Backwards-compatible app-entry field for old mobile clients.
+
+        Returns True when the effective permissions for any switchable
+        organization include the explicit BetterAngels app access permission.
+
+        TODO: Remove this field once mobile clients have migrated (#2851).
+        """
+        return _has_betterangels_app_access(info)
+
 
 @strawberry_django.type(User)
 class CurrentUserType(UserBaseType):
@@ -192,6 +203,38 @@ class CurrentUserType(UserBaseType):
         session = request.session
 
         return bool(session.get(HMIS_SESSION_KEY_NAME, None))
+
+    @strawberry_django.field(deprecation_reason="Use userPermissions check instead.")
+    def is_outreach_authorized(self, info: Info) -> Optional[bool]:
+        """Backwards-compatible app-entry field for old clients.
+
+        Returns True when the effective permissions for any switchable
+        organization include the explicit BetterAngels app access permission.
+
+        TODO: Remove this field once mobile clients have migrated (#2851).
+        """
+        return _has_betterangels_app_access(info)
+
+
+def _has_betterangels_app_access(info: Info) -> Optional[bool]:
+    """The old ``isOutreachAuthorized`` gate, read from the grant model.
+
+    Mirrors the mobile client's ``hasAppAccess`` predicate: any organization's
+    effective permission list contains ``ACCESS_BETTERANGELS_APP``.
+    """
+    from accounts.permissions import UserOrganizationPermissions
+    from common.permissions.selectors import ALL, scopes, switchable_orgs
+
+    user = cast(User, get_current_user(info))
+    if not user or not user.is_authenticated:
+        return None
+    app_access = UserOrganizationPermissions.ACCESS_BETTERANGELS_APP.value
+    access_orgs = scopes(user, app_access)
+    if access_orgs is ALL:
+        # The mobile gate reads effective permissions from the switchable-org
+        # list, so a global grant still needs at least one switchable org.
+        return switchable_orgs(user).exists()
+    return bool(access_orgs)
 
 
 @strawberry_django.order_type(User, one_of=False)
