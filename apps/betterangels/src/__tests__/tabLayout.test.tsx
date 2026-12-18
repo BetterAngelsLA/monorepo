@@ -1,5 +1,4 @@
 import { render } from '@testing-library/react-native';
-import { ReactNode } from 'react';
 import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -41,12 +40,9 @@ vi.mock('@monorepo/expo/shared/ui-components', () => ({
 
 vi.mock('expo-router', () => {
   const Screen = () => null;
-  const Tabs = Object.assign(
-    ({ children }: { children?: ReactNode }) => (
-      <Text testID="tabs-root">tabs</Text>
-    ),
-    { Screen },
-  );
+  const Tabs = Object.assign(() => <Text testID="tabs-root">tabs</Text>, {
+    Screen,
+  });
 
   return {
     Redirect: ({ href }: { href: string }) => (
