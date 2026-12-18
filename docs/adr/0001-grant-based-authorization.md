@@ -51,7 +51,7 @@ row filters stop filtering. The consequences, all present in the codebase:
   `Organization → PermissionGroup → Permission` join and ignores the Django path —
   two answers to one question.
 - `X-Organization-ID` appeared because the join needs an org id; first-match
-  `resolve_permission_group` guesses it where the header isn't plumbed.
+  permission-group lookup guesses it where the header isn't plumbed.
 - Cross-org is structurally impossible and *global* is inexpressible:
   `PermissionGroup.organization` is non-null, so `GLOBAL_SHELTER_OPERATOR` is a
   126-permission template pinned to one arbitrary org, with `reconcile_org_groups`
@@ -762,7 +762,7 @@ still needs at its cutover:
 | **Reports** | report row `.organization` | `()` | legacy `ORG_ADMIN`/`ORG_SUPERUSER` template — role-backed as of §5.3 | **Cut over (§5.3)** — DRF + GraphQL reads authorize through the grant predicate | None (after §5.3) |
 | **Notes** | `Note.organization` | `()` | legacy template + guardian rows at creation | org-owned writes on the role; shared/foreign notes via the object arm | **Not mechanical** — §5 design |
 | **Clients** | `ClientProfile` (no org FK) | `None` (platform-shared) | **Cut over** — grant-only, SHARED tier (RFC 0002); documents and imports cut over | parity-first: SHARED write via `can_anywhere` (RFC 0002); owner-tier (`created_by_org`) parked | §5.1 / RFC 0002 |
-| **HMIS** | `HmisProfile` → `ClientProfile` | `None` (platform-shared) | legacy `resolve_permission_group` | rides the clients cutover | rides clients |
+| **HMIS** | `HmisProfile` → `ClientProfile` | `None` (platform-shared) | **Cut over** — grant-only via `can_anywhere_checker` | rides the clients cutover | rides clients |
 | **Reference data** (City, SPA, lookups, media) | global data, no org | n/a | legacy GSO `PermissionGroup` template (global tier) | stays on the global tier — never org-scoped | None — by design |
 
 > **Update (2026-12-15) — tasks, notes and client documents cut over; guardian removed.**
