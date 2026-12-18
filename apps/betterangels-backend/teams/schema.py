@@ -50,8 +50,7 @@ class Mutation:
 
     Each authorizes via :func:`common.permissions.utils.require_can` at the org
     resolved from the payload: ``createTeam`` carries ``organizationId`` (no
-    row exists to scope by yet); update/delete use the team row's org.  The
-    legacy ``PermissionGroup`` arm is not consulted.
+    row exists to scope by yet); update/delete use the team row's org.
     """
 
     @strawberry_django.mutation(permission_classes=[IsAuthenticated])

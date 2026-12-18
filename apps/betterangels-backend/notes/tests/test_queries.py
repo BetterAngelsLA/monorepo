@@ -7,8 +7,9 @@ from django.test import ignore_warnings
 from model_bakery import baker
 from unittest_parametrize import parametrize
 
-from accounts.models import PermissionGroup, User
+from accounts.models import User
 from accounts.tests.baker_recipes import organization_recipe
+from common.permissions.selectors import can
 from common.tests.utils import GraphQLBaseTestCase
 from notes.enums import ServiceRequestStatusEnum
 from notes.models import (
@@ -17,6 +18,7 @@ from notes.models import (
     OrganizationServiceCategory,
     ServiceRequest,
 )
+from notes.permissions import NotePermissions
 from notes.tests.utils import NoteGraphQLBaseTestCase
 from tasks.tests.utils import TaskGraphQLUtilsMixin
 
@@ -595,27 +597,11 @@ class InteractionAuthorQueryTestCase(GraphQLBaseTestCase):
         self.assertEqual(returned_author["lastName"], "Danvers")
         self.assertEqual(returned_author["middleName"], "J.")
 
-    def test_interaction_authors_are_org_members_not_permission_group_holders(self) -> None:
-        """The picker reads organization membership, not legacy PermissionGroup rows."""
-        PermissionGroup.objects.filter(organization=self.author_org).delete()
-
-        query = """
-            query {
-                interactionAuthors {
-                    results { id }
-                }
-            }
-        """
-
-        response = self.execute_graphql(query)
-        author_ids = {u["id"] for u in response["data"]["interactionAuthors"]["results"]}
-        self.assertIn(str(self.author_1.pk), author_ids)
-        self.assertNotIn(str(self.non_author.pk), author_ids)
-
     def test_interaction_authors_include_members_without_note_add_authority(self) -> None:
         """The picker is a read filter; candidates need membership, not note.add."""
         member = baker.make(User, first_name="Plain", last_name="Member")
         self.author_org.add_user(member)
+        self.assertFalse(can(member, NotePermissions.ADD, org=self.author_org))
 
         response = self.execute_graphql("{ interactionAuthors { results { id } } }")
 

@@ -10,15 +10,11 @@ from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):
-    help = "Seed all required data (PermissionGroupTemplates, SPAs, services, etc.)"
+    help = "Seed all required data (SPAs, services, etc.)"
 
     def handle(self, **options: object) -> None:
-        from accounts.seed import seed_permission_templates
         from notes.seed import seed_organization_services
         from shelters.seed import seed_shelter_lookups
-
-        seed_permission_templates()
-        self.stdout.write("✓ PermissionGroupTemplates seeded")
 
         seed_shelter_lookups()
         self.stdout.write("✓ Shelter lookups + services + groups seeded")

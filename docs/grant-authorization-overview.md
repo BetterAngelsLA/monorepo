@@ -134,8 +134,9 @@ deleted, not merged as separate PRs.
 - **Guardian teardown** — django-guardian is out of the package and
   `INSTALLED_APPS`; the per-model and `Big*` object-permission tables are
   dropped, along with its `anonymoususer` bookkeeping account.
-- **Phase-5 teardown** — delete the legacy `PermissionGroup` model and collapse the
-  global-tier helper to `user.has_perm`.  No legacy consumer is left.
+- **Phase-5 teardown** — done: `PermissionGroup` / `PermissionGroupTemplate`, the
+  dual-write, and its reconcile/backfill machinery are removed.  Every role is a
+  `Role` reached through a `Grant` (global roles via `user.groups`).
 - **Tier-3 FE surfacing** (§5.2) — `canChange`/`canDelete` per row where node-enabled.
 
 ## Reading order

@@ -2,10 +2,8 @@ from typing import Any, Optional, Union, overload
 
 from django.contrib.auth.models import Group
 from model_bakery.random_gen import gen_string
-from model_bakery.recipe import Recipe, foreign_key
+from model_bakery.recipe import Recipe
 from organizations.models import Organization
-
-from accounts.models import PermissionGroup, PermissionGroupTemplate
 
 from .helpers import make_org_with_presets
 
@@ -59,18 +57,7 @@ class OrgRecipe(Recipe[Organization]):
 
 organization_recipe = OrgRecipe(Organization)
 
-permission_group_template_recipe = Recipe(
-    PermissionGroupTemplate,
-    name=lambda: gen_string(50),
-)
-
 group_recipe = Recipe(
     Group,
     name=lambda: gen_string(50),
-)
-
-permission_group_recipe = Recipe(
-    PermissionGroup,
-    label=lambda: gen_string(50),
-    organization=foreign_key(organization_recipe),
 )

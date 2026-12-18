@@ -60,11 +60,10 @@ const { UserProvider: BaseUserProvider, useUser } = createUserProvider({
             name: org.name,
             permissions: (org.permissions ?? []).filter(isPermission),
           })),
-          hasAppAccess: (userData.organizations ?? []).some(
-            (org) =>
-              (org.permissions ?? []).includes(
-                UserOrganizationPermissions.AccessBetterangelsApp,
-              ),
+          hasAppAccess: (userData.organizations ?? []).some((org) =>
+            (org.permissions ?? []).includes(
+              UserOrganizationPermissions.AccessBetterangelsApp,
+            ),
           ),
           // Accepting the agreements is monotonic *for the lifetime of this
           // provider*. The accept is written as soon as the server confirms it,

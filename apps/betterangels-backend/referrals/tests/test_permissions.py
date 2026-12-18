@@ -8,16 +8,13 @@ only through a ``Grant``.  These tests pin that split so a template edit cannot
 silently re-create the crossing capability.
 """
 
-from django.contrib.auth.models import Permission
 from django.test import TestCase
 from model_bakery import baker
 
 from accounts.models import Role, User
-from accounts.seed import sync_group_permissions
 from accounts.selectors import organization_effective_permissions
-from accounts.services import sync_roles
+from accounts.services import grant_create, sync_roles
 from accounts.tests.baker_recipes import organization_recipe
-from common.tests.utils import make_permission_group
 from notes.groups import CASEWORKER, CASEWORKER_ROLE
 from referrals.models import Referral
 from shelters.groups import SHELTER_OPERATOR
@@ -72,21 +69,6 @@ class ReferralRoleSyncTests(TestCase):
         )
         self.assertEqual(codenames, {"add_referral", "change_referral", "view_referral", "delete_referral"})
 
-    def test_sync_group_permissions_strips_referrals_from_the_legacy_group(self) -> None:
-        org = organization_recipe.make(preset_names=["shelter"], owner_roles=(SHELTER_OPERATOR,))
-        group = make_permission_group(organization=org, template_name=CASEWORKER.name)
-        # Seed the group with the referral bundle so the assertion is not
-        # empty == empty: sync_group_permissions must strip it.
-        group.permissions.add(*Permission.objects.filter(content_type__app_label="referrals"))
-        self.assertTrue(group.permissions.filter(content_type__app_label="referrals").exists())
-
-        sync_group_permissions(organization=org)
-
-        codenames = set(
-            group.permissions.filter(content_type__app_label="referrals").values_list("codename", flat=True)
-        )
-        self.assertEqual(codenames, set())
-
 
 class ReferralEffectivePermissionTests(TestCase):
     def setUp(self) -> None:
@@ -97,7 +79,7 @@ class ReferralEffectivePermissionTests(TestCase):
         user = baker.make(User)
         org = organization_recipe.make(preset_names=["shelter"], owner_roles=(SHELTER_OPERATOR,))
         org.add_user(user)
-        user.groups.add(make_permission_group(organization=org, template_name=CASEWORKER.name))
+        grant_create(user=user, role=Role.objects.get(name=CASEWORKER_ROLE.name), scope_org=org)
 
         effective = set(organization_effective_permissions(user)[org.id])
 

@@ -25,7 +25,7 @@ from common.graphql.types import (
 )
 from common.graphql.utils import org_or_deny
 from common.permissions.selectors import writable
-from common.permissions.utils import IsAuthenticated, get_writable_or_deny, require_can
+from common.permissions.utils import PERMISSION_DENIED_MESSAGE, IsAuthenticated, get_writable_or_deny, require_can
 from common.services.types import UploadConfirmation, UploadRequest
 from common.utils import get_or_none
 from notes.models import Note, NoteDataImport, NoteImportRecord, ServiceRequest
@@ -292,10 +292,15 @@ class Mutation:
         organization = org_or_deny(data.organization_id)
         require_can(user, NotePermissions.ADD, org=organization)
 
+        import_job = get_or_none(NoteDataImport.objects.filter(imported_by=user), data.import_job_id)
+        if import_job is None:
+            raise PermissionDenied(PERMISSION_DENIED_MESSAGE)
+
         existing = NoteImportRecord.objects.filter(
             source_name=data.source_name,
             source_id=data.source_id,
             success=True,
+            note__organization=organization,
         ).first()
         if existing:
             raise Exception(
@@ -311,12 +316,11 @@ class Mutation:
                 source_id=parent_id,
                 source_name="SELAH",
                 success=True,
+                import_job__imported_by=user,
             ).first()
             if cp_record is None or cp_record.client_profile is None:
                 raise Exception(f"Client lookup failed for parentId '{parent_id}'")
             note_input["client"] = str(cp_record.client_profile.id)
-
-        import_job = NoteDataImport.objects.get(id=data.import_job_id)
 
         try:
             with transaction.atomic():

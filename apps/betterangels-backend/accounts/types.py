@@ -11,11 +11,9 @@ from strawberry import ID, Info, auto
 from strawberry_django.auth.utils import get_current_user
 
 from accounts.enums import OrgRoleEnum
-from accounts.models import PermissionGroup
 from common.constants import HMIS_SESSION_KEY_NAME
 from common.graphql.types import NonBlankString, NonEmptyString
 from common.org_types import REGISTRY
-from notes.groups import CASEWORKER
 
 from .models import User
 
@@ -163,20 +161,14 @@ class UserType(UserBaseType):
 
     @strawberry_django.field(deprecation_reason="Use userPermissions check instead.")
     def is_outreach_authorized(self, info: Info) -> Optional[bool]:
-        """Backwards-compatible field for old mobile clients.
+        """Backwards-compatible app-entry field for old mobile clients.
 
-        Returns True if the user belongs to a Caseworker permission group
-        in any organization (i.e., they are an outreach worker).
+        Returns True when the effective permissions for any switchable
+        organization include the explicit BetterAngels app access permission.
 
-        TODO: Remove this field once mobile clients have migrated.
+        TODO: Remove this field once mobile clients have migrated (#2851).
         """
-        user = get_current_user(info)
-        if not user or not user.is_authenticated:
-            return None
-        return PermissionGroup.objects.filter(
-            user=user.pk,
-            template__name=CASEWORKER.name,
-        ).exists()
+        return _has_betterangels_app_access(info)
 
 
 @strawberry_django.type(User)
@@ -214,20 +206,39 @@ class CurrentUserType(UserBaseType):
 
     @strawberry_django.field(deprecation_reason="Use userPermissions check instead.")
     def is_outreach_authorized(self, info: Info) -> Optional[bool]:
-        """Backwards-compatible field for old clients.
+        """Backwards-compatible app-entry field for old clients.
 
-        Returns True if the user belongs to a Caseworker permission group
-        in any organization (i.e., they are an outreach worker).
+        Returns True when the effective permissions for any switchable
+        organization include the explicit BetterAngels app access permission.
 
-        TODO: Remove this field once mobile clients have migrated.
+        TODO: Remove this field once mobile clients have migrated (#2851).
         """
-        user = get_current_user(info)
-        if not user or not user.is_authenticated:
-            return None
-        return PermissionGroup.objects.filter(
-            user=user.pk,
-            template__name=CASEWORKER.name,
-        ).exists()
+        return _has_betterangels_app_access(info)
+
+
+def _has_betterangels_app_access(info: Info) -> Optional[bool]:
+    """The old ``isOutreachAuthorized`` gate, read from the grant model.
+
+    Mirrors the mobile client's ``hasAppAccess`` predicate: any organization's
+    effective permission list contains ``ACCESS_BETTERANGELS_APP``.
+    """
+    from accounts.permissions import UserOrganizationPermissions
+    from common.permissions.selectors import ALL, scopes, switchable_orgs
+
+    user = cast(User, get_current_user(info))
+    if not user or not user.is_authenticated:
+        return None
+    app_access = UserOrganizationPermissions.ACCESS_BETTERANGELS_APP.value
+    cache: dict[str, bool] = user.__dict__.setdefault("_betterangels_app_access_cache", {})
+    if app_access not in cache:
+        access_orgs = scopes(user, app_access)
+        if access_orgs is ALL:
+            # The mobile gate reads effective permissions from the switchable-org
+            # list, so a global grant still needs at least one switchable org.
+            cache[app_access] = switchable_orgs(user).exists()
+        else:
+            cache[app_access] = bool(access_orgs)
+    return cache[app_access]
 
 
 @strawberry_django.order_type(User, one_of=False)

@@ -51,7 +51,7 @@ row filters stop filtering. The consequences, all present in the codebase:
   `Organization → PermissionGroup → Permission` join and ignores the Django path —
   two answers to one question.
 - `X-Organization-ID` appeared because the join needs an org id; first-match
-  permission-group lookup guesses it where the header isn't plumbed.
+  `resolve_permission_group` guesses it where the header isn't plumbed.
 - Cross-org is structurally impossible and *global* is inexpressible:
   `PermissionGroup.organization` is non-null, so `GLOBAL_SHELTER_OPERATOR` is a
   126-permission template pinned to one arbitrary org, with `reconcile_org_groups`

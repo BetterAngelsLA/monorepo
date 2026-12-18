@@ -63,9 +63,8 @@ class Registry:
     """Templates that belong to no org type.
 
     These are granted by hand (via the Django admin) rather than derived from
-    ``profile.org_types``, so :func:`accounts.services.reconcile_org_groups`
-    must leave their ``PermissionGroup`` rows alone.  They are still listed
-    here so that :meth:`template_names` knows every template that exists.
+    ``profile.org_types``.  They are still listed here so that
+    :meth:`template_names` knows every template that exists.
     """
 
     _by_name: dict[str, OrgTypeConfig] = field(init=False, repr=False)
@@ -129,9 +128,7 @@ class Registry:
         Validates against the invitable templates *org*'s org types actually allow,
         not merely against the registry.  Resolving *name* globally would accept a
         role the organization cannot hold — ``Caseworker`` for a shelter-only org —
-        which then failed downstream in
-        :meth:`accounts.role_manager.OrgRoleManager.add_roles` with
-        ``PermissionGroup.DoesNotExist`` instead of a validation error.
+        instead of rejecting it here.
 
         Callers pass a ``PermissionTemplateEnum`` value, which is built from
         :meth:`invitable_template_names`, so restricting to invitable roles here

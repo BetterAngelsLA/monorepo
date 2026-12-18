@@ -117,7 +117,7 @@ class DensityTileBaseTestCase(TestCase):
 
         Both are grants now — the note scope has not come from the legacy group since
         RFC 0003 slice 2, so a legacy-only reader is denied (pinned in
-        ``test_schema.py::test_a_legacy_only_caseworker_is_withheld``).
+        ``test_schema.py::test_a_grantless_org_member_is_withheld``).
         """
         user = baker.make(User)
         organization.add_user(user)

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 from django.contrib.auth.models import Group
@@ -22,10 +21,10 @@ from common.permissions.config import RoleDef, TemplateConfig
 
 from .emails import base_url_for
 from .groups import ORG_ADMIN
-from .models import Grant, OrganizationProfile, OrgTypeChoices, PermissionGroup, PermissionGroupTemplate, Role
+from .models import Grant, OrganizationProfile, OrgTypeChoices, Role
 from .models import User as UserModel
-from .role_manager import OrgRoleManager, unmirror_group_members
-from .seed import _resolve_permissions, sync_group_permissions
+from .role_manager import OrgRoleManager
+from .seed import _resolve_permissions
 
 if TYPE_CHECKING:
     from .models import User
@@ -132,7 +131,6 @@ def member_add(
     is_existing_member = organization.users.filter(pk=user.pk).exists()
 
     if not is_existing_member:
-        # Fast path: new user — avoid the PermissionGroup query below.
         try:
             organization.add_user(user)
         except IntegrityError:
@@ -142,11 +140,11 @@ def member_add(
 
     # Existing member: only assign templates they do not already hold.
     existing_template_names: set[str] = set(
-        PermissionGroup.objects.filter(
-            organization=organization,
-            user=user,
-            template__name__in=[t.name for t in permission_templates],
-        ).values_list("template__name", flat=True)
+        Grant.objects.filter(
+            principal_user=user,
+            scope_org=organization,
+            role__name__in=[t.name for t in permission_templates],
+        ).values_list("role__name", flat=True)
     )
 
     new_templates = tuple(t for t in permission_templates if t.name not in existing_template_names)
@@ -228,7 +226,7 @@ def create_organization_with_presets(
     owner: UserModel,
     owner_roles: tuple[TemplateConfig, ...] = (),
 ) -> Organization:
-    """Create an organization preloaded with permission groups and an owner.
+    """Create an organization configured from the org-type presets and an owner.
 
     ``preset_names`` are org-type names from
     :data:`common.org_types.REGISTRY` (e.g. ``["shelter"]``,
@@ -261,9 +259,6 @@ def create_organization_with_presets(
         org_types=[OrgTypeChoices(org_type) for org_type in org_types],
     )
 
-    # Create PermissionGroup per template for this org.
-    reconcile_org_groups(org)
-
     # Link the owner (django-organizations auto-creates OrganizationOwner).
     org.add_user(owner)
 
@@ -271,166 +266,6 @@ def create_organization_with_presets(
         OrgRoleManager(org).add_roles(owner, *owner_roles)
 
     return org
-
-
-# ── Group reconciliation ──────────────────────────────────────────────
-
-
-def derived_template_names() -> set[str]:
-    """Template names reconciliation considers (everything except hand-managed)."""
-    unscoped = {template_config.name for template_config in REGISTRY.unscoped}
-    return {name for name in REGISTRY.template_names() if name not in unscoped}
-
-
-def dual_write_template_names() -> set[str]:
-    """Template names whose Grants mirror a membership (excludes grant-only roles).
-
-    ``legacy_inert`` roles (ORG_ADMIN/ORG_SUPERUSER) are granted directly, not
-    derived from a group, so config cleanup must not treat their Grants as
-    stale mirrors.
-    """
-    return {
-        name
-        for name in derived_template_names()
-        if (template := REGISTRY.template(name)) is not None and not template.legacy_inert
-    }
-
-
-def expected_template_names(org_types: Iterable[Any]) -> set[str]:
-    """Template names the given org types grant, excluding grant-only roles."""
-    expected: set[str] = set()
-    for org_type_value in org_types:
-        org_config = REGISTRY.org_type(org_type_value.value)
-        if org_config is None:
-            continue
-        for template_config in org_config.templates:
-            if template_config.legacy_inert:
-                continue
-            expected.add(template_config.name)
-    return expected
-
-
-@transaction.atomic
-def reconcile_org_groups(org: Organization) -> None:
-    """Create missing and delete stale ``PermissionGroup`` records for *org*.
-
-    Expected templates are derived from the org's ``profile.org_types`` via
-    :data:`common.org_types.REGISTRY`.
-
-    Only *derived* groups are reconciled — those whose template belongs to an
-    org type.  Hand-managed groups are left untouched: templates outside any org
-    type (``REGISTRY.unscoped``, e.g. Global Shelter Operator) and rows with no
-    template at all, both of which are granted through the Django admin and
-    would otherwise be destroyed on the next reconcile.
-
-    An organization with no profile has no derived groups to reconcile, so none
-    are created or deleted — unconfigured is not the same as having no roles.  Its
-    permissions are still applied, so this function always leaves *org*
-    consistent with config and is the only pass any caller needs to make.
-
-    Group names are refreshed from the organization's current name, each removed
-    row's ``auth.Group`` is torn down structurally (the MTI cascade on
-    ``PermissionGroup`` delete — migration 0007), and the surviving groups have
-    their permissions applied by :func:`accounts.seed.sync_group_permissions` —
-    without this a newly created group would grant nothing until the next
-    ``migrate``.
-
-    ``legacy_inert`` templates (ORG_ADMIN/ORG_SUPERUSER — grant-only, ADR 0001
-    teardown) never get a row here: they are excluded from the expected set and
-    any leftover row is retired unconditionally, so orgs migrated from before
-    the cutover lose their inert org-admin rows on the next reconcile.
-
-    Safe to call repeatedly — all operations are idempotent.
-    """
-    _retire_legacy_inert_rows(org)
-
-    org_types = OrganizationProfile.objects.values_list("org_types", flat=True).filter(organization=org).first()
-
-    if org_types is not None:
-        expected = expected_template_names(org_types)
-
-        for template_name in expected:
-            permission_group_template, _ = PermissionGroupTemplate.objects.get_or_create(
-                name=template_name,
-            )
-            PermissionGroup.objects.get_or_create(
-                organization=org,
-                template=permission_group_template,
-            )
-
-        # Config cleanup revokes the mirrored authority (finding F1): the org's
-        # current types no longer grant this role, so its Grant goes with the
-        # row.  Unlike a teardown delete — which deliberately leaves Grants
-        # standing — reconcile knows these are stale derived rows, so their
-        # members are unmirrored before the delete.
-        #
-        # The locked query joins the MTI parent (``auth_group``), so ``FOR
-        # UPDATE`` covers the row a membership insert's foreign key must
-        # key-share: an insert either commits before the prefetch (and is
-        # unmirrored) or blocks until the group is gone.  Locking the through
-        # rows instead would not help — row locks do not block new inserts.
-        #
-        # ``OF`` keeps the lock to those two tables: the template and
-        # organization joins are read-only here, and templates are shared by
-        # every org, so locking them would serialise reconciles across orgs.
-        # ``select_related`` covers what ``unmirror_group_members`` reads, so a
-        # stale set costs one query per group (the DELETE) rather than three.
-        stale = list(
-            PermissionGroup.objects.filter(
-                organization=org,
-                template__name__in=dual_write_template_names() - expected,
-            )
-            .select_for_update(of=("self", "group_ptr"))
-            .select_related("organization", "template")
-            .prefetch_related("user_set")
-        )
-        if stale:
-            labels = sorted(permission_group.label for permission_group in stale)
-            revoked = unmirror_group_members(stale)
-            logger.warning(
-                "reconcile_org_groups(%s): retiring %d stale role group(s) %s; revoked %d mirrored grant(s)",
-                org.pk,
-                len(stale),
-                labels,
-                revoked,
-            )
-        PermissionGroup.objects.filter(pk__in=[permission_group.pk for permission_group in stale]).delete()
-
-    _refresh_group_names(org)
-    sync_group_permissions(organization=org)
-
-
-def _retire_legacy_inert_rows(org: Organization) -> None:
-    """Delete every ``PermissionGroup`` row of *org* for a ``legacy_inert`` template.
-
-    The org-admin org-portal roles are grant-only (ADR 0001 teardown): their
-    legacy rows are inert and redundant with the mirrored ``Grant`` rows, so
-    they are retired idempotently wherever reconcile runs.  Deleting the row
-    tears down its ``auth.Group`` (structural MTI cascade) and drops the
-    group memberships — authority and member-role reporting now read the grant
-    arm only.
-    """
-    grant_only_names = {
-        name
-        for name in REGISTRY.template_names()
-        if (template := REGISTRY.template(name)) is not None and template.legacy_inert
-    }
-    if grant_only_names:
-        PermissionGroup.objects.filter(organization=org, template__name__in=grant_only_names).delete()
-
-
-def _refresh_group_names(org: Organization) -> None:
-    """Re-label *org*'s groups, so a renamed organization is not left stale.
-
-    ``PermissionGroup.group_name`` carries the organization's name, which is a
-    copy — this is what keeps it current.  Runs for hand-managed groups too: the
-    label is wrong for them in exactly the same way.
-    """
-    for permission_group in PermissionGroup.objects.filter(organization=org).select_related("template", "organization"):
-        wanted = permission_group.group_name()
-        if permission_group.name != wanted:
-            permission_group.name = wanted
-            permission_group.save(update_fields=["name"])
 
 
 # ── Member removal ───────────────────────────────────────────────────
@@ -527,15 +362,11 @@ def member_roles_replace(
     An invitable role not listed is revoked, which makes this a single edit of
     "what this person can do here" rather than an additive grant.
 
-    Every other org-scoped group is left alone: ``Organization Admin`` and
-    ``Organization Superuser``, the ``REGISTRY.unscoped`` templates, and rows
-    created by hand in the admin with a name and no template.  None of those are
-    offered by the surfaces that call this, so clearing every group and re-adding
-    the listed ones would revoke them invisibly — and a template-less row could
-    not be re-added at all, since
-    :meth:`accounts.role_manager.OrgRoleManager.add_roles` resolves a
-    ``PermissionGroup`` by template name.  They are granted and revoked from the
-    user page's group picker.
+    Every other org-scoped grant is left alone: ``Organization Admin`` and
+    ``Organization Superuser``, the ``REGISTRY.unscoped`` templates, and direct
+    grants.  None of those are offered by the surfaces that call this, so
+    clearing every grant and re-adding the listed ones would revoke them
+    invisibly.
 
     Raises :class:`~django.core.exceptions.ValidationError` if the user is not a
     member of *organization*.
@@ -550,8 +381,6 @@ def member_roles_replace(
 
     member: UserModel = org_user.user
     granted = {template.name for template in permission_templates}
-    # reconcile_org_groups creates a PermissionGroup for every template the org's
-    # org types name, so remove_roles' lookup of each of these resolves.
     revoked = tuple(
         template
         for name in REGISTRY.invitable_template_names_for(organization)
@@ -689,11 +518,11 @@ def _adopt_bare_group_as_role(group: Group, role_def: RoleDef) -> Role:
 def _provision_role(role_def: RoleDef) -> tuple[Role, bool]:
     """Return ``(role, created)`` for *role_def*, resolving name collisions.
 
-    ``Role`` and ``PermissionGroup`` are MTI subclasses of ``auth.Group``, so
-    all three share the ``auth_group`` name namespace.  A plain
+    ``Role`` is an MTI subclass of ``auth.Group``, so it shares the
+    ``auth_group`` name namespace with every bare ``Group``.  A plain
     ``get_or_create`` inserts the parent row first, which means a legacy *bare*
-    ``Group`` holding a ``RoleDef``'s name — no ``Role``/``PermissionGroup``
-    child, so it grants no org-scoped authority — aborts the whole
+    ``Group`` holding a ``RoleDef``'s name — no ``Role`` child, so it grants no
+    org-scoped authority — aborts the whole
     ``sync_roles`` transaction on ``auth_group_name_key`` (2026-09-11 incident:
     a bare ``Caseworker`` group rolled back Role provisioning, every grant
     backfill and the phantom retire, denying reports/teams to legacy holders).
@@ -706,10 +535,7 @@ def _provision_role(role_def: RoleDef) -> tuple[Role, bool]:
     * a bare ``Group`` **with members** cannot be adopted: a scoped ``Role`` in
       ``user.groups`` is a ``permissions.E001`` error, so it is renamed (see
       :func:`_rename_legacy_group`) and a fresh ``Role`` created.  The members
-      stay on the renamed group, untouched;
-    * a ``PermissionGroup`` is never touched — its names are generated
-      (``"<organization> [<pk>] · <template>"``), so an exact match is a
-      hand-made row a human must resolve; the error names it.
+      stay on the renamed group, untouched.
 
     Idempotent: after the first run the name is held by a ``Role``, so later
     runs take the first branch and touch nothing.
@@ -721,14 +547,6 @@ def _provision_role(role_def: RoleDef) -> tuple[Role, bool]:
     group = Group.objects.filter(name=role_def.name).first()
     if group is None:
         return Role.objects.create(name=role_def.name), True
-
-    if PermissionGroup.objects.filter(pk=group.pk).exists():
-        raise RuntimeError(
-            f"auth.Group name {role_def.name!r} is held by a PermissionGroup.  Roles are "
-            "code-owned and never adopt or rename one; PermissionGroup names are generated "
-            '("<organization> [<pk>] · <template>"), so this is a hand-made row — rename it '
-            "before roles can be provisioned."
-        )
 
     if group.user_set.exists():
         renamed = _rename_legacy_group(group)
@@ -770,70 +588,6 @@ def sync_roles() -> None:
                 role.save(update_fields=["is_global"])
             if created or perms_changed or global_changed:
                 logger.info("Synced Role %s (%d perms, global=%s)", role.name, len(wanted), role.is_global)
-
-
-def _backfill_role_grants(role_defs: tuple[RoleDef, ...] | list[RoleDef]) -> None:
-    """Backfill ``Grant`` rows from legacy memberships of the given templates.
-
-    One ``Grant(user, role=<template role>, scope=org)`` per member of an org's
-    ``PermissionGroup`` for each template.  Idempotent (``get_or_create``).
-    Runs after :func:`sync_roles` so the Role rows exist, and before any
-    reconcile that would retire the legacy groups.
-    """
-    from accounts.models import Grant, PermissionGroup, Role
-
-    for role_def in role_defs:
-        role = Role.objects.get(name=role_def.name)
-        groups = PermissionGroup.objects.filter(template__name=role_def.name).select_related("organization")
-        for group in groups.prefetch_related("user_set"):
-            for user in group.user_set.all():
-                grant, created = Grant.objects.get_or_create(
-                    principal_user=user, role=role, scope_org=group.organization
-                )
-                if created:
-                    logger.info("Backfilled Grant %s", grant)
-
-
-def backfill_shelter_grants() -> None:
-    """Backfill ``Grant`` rows from legacy Shelter Operator memberships.
-
-    Only the scoped shelter role is converted here — every other role keeps its
-    ``PermissionGroup`` until its domain cutover (ADR 0001 §4).
-    """
-    from shelters.groups import SHELTER_OPERATOR_ROLE
-
-    _backfill_role_grants((SHELTER_OPERATOR_ROLE,))
-
-
-def backfill_org_admin_grants() -> None:
-    """Backfill ``Grant`` rows from legacy ORG_ADMIN / ORG_SUPERUSER memberships."""
-    from accounts.groups import ORG_ADMIN_ROLES
-
-    _backfill_role_grants(ORG_ADMIN_ROLES)
-
-
-def backfill_caseworker_grants() -> None:
-    """Backfill ``Grant`` rows from legacy CASEWORKER memberships."""
-    from notes.groups import CASEWORKER_ROLE
-
-    _backfill_role_grants((CASEWORKER_ROLE,))
-
-
-def backfill_global_role_members() -> None:
-    """Move Global Shelter Operator members onto the global Role group.
-
-    The GSO ``PermissionGroup`` was pinned to one arbitrary org; its members now
-    belong on the global Role's group, which is the global tier (ADR 0001 §2.1).
-    Idempotent (``user.groups.add``).
-    """
-    from accounts.models import PermissionGroup, Role
-    from shelters.groups import GLOBAL_SHELTER_OPERATOR_ROLE
-
-    role = Role.objects.get(name=GLOBAL_SHELTER_OPERATOR_ROLE.name)
-    groups = PermissionGroup.objects.filter(template__name=GLOBAL_SHELTER_OPERATOR_ROLE.name)
-    for group in groups.prefetch_related("user_set"):
-        for user in group.user_set.all():
-            user.groups.add(role)
 
 
 # ── Grant write services (ADR 0001 §2.10) ────────────────────────────────
@@ -949,10 +703,9 @@ def role_assign(*, user: UserModel, role: Role) -> None:
        in this module — prefer an org-scoped ``Grant`` (via :func:`grant_create`)
        unless the user genuinely needs org-wide access.
 
-       Today the only *intended* writers of the global tier are the Django
-       admin's group picker and provisioning (:func:`backfill_global_role_members`).
-       This service has **no production caller yet** — add one deliberately
-       (e.g. an admin/member-management flow), never "because it is handy".
+       Today's intended writer of the global tier is the Django admin's group
+       picker.  Add a production caller deliberately (e.g. an
+       admin/member-management flow), never "because it is handy".
 
     Constraints:
 

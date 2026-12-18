@@ -12,9 +12,8 @@ def annotate_member_role(org_id: str) -> Case:
     """The member's role at *org_id* — grant-only (ADR 0001 teardown).
 
     The ORG_ADMIN/ORG_SUPERUSER org-portal roles are read from their scoped
-    ``Role`` ``Grant``s: their legacy ``PermissionGroup`` rows are retired, so a
-    legacy membership can no longer report (or confer) admin.  A holder with no
-    grant at the org reports MEMBER — matching what the backend enforces.
+    ``Role`` ``Grant``s.  A holder with no grant at the org reports MEMBER —
+    matching what the backend enforces.
     """
     is_superuser = Exists(
         Grant.objects.filter(

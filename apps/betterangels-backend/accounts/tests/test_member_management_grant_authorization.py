@@ -24,16 +24,15 @@ These tests pin the flipped contract:
 
 from typing import Any
 
-from django.contrib.auth.models import Group
 from model_bakery import baker
 from organizations.models import Organization, OrganizationUser
 
 from accounts.groups import ORG_ADMIN, ORG_SUPERUSER
-from accounts.models import PermissionGroup, User
+from accounts.models import User
 from accounts.role_manager import OrgRoleManager
 from accounts.services import sync_roles
 from accounts.types import PermissionTemplateEnum
-from common.tests.utils import GraphQLBaseTestCase, make_legacy_only_holder
+from common.tests.utils import GraphQLBaseTestCase
 from notes.groups import CASEWORKER
 from test_utils.mixins import HasGraphQLProtocol
 
@@ -226,12 +225,7 @@ class MemberManagementGrantAuthorityTestCase(GraphQLBaseTestCase, MemberManageme
         response = self._change_role(superuser, self.org_1, member)
         self.assertIsNone(response.get("errors"))
         self.assertEqual(response["data"]["changeOrganizationMemberRole"]["id"], str(member.pk))
-        # Dual-write: the invitation role is mirrored as a PermissionGroup.
-        group = Group.objects.get(
-            permissiongroup__organization=self.org_1,
-            permissiongroup__template__name=CASEWORKER.name,
-        )
-        self.assertIn(group, member.groups.all())
+        self.assertTrue(member.grants.filter(scope_org=self.org_1, role__name=CASEWORKER.name).exists())
 
     def test_org_admin_cannot_change_member_roles(self) -> None:
         """ORG_ADMIN bundles member mgmt except CHANGE_ORG_MEMBER_ROLE."""
@@ -256,7 +250,6 @@ class MemberManagementGrantAuthorityTestCase(GraphQLBaseTestCase, MemberManageme
             "organizations.remove_org_member",
         ):
             self._grant_permission(grant_user, perm, self.org_1, role_name="Member Manager")
-        self.assertFalse(PermissionGroup.objects.filter(organization=self.org_1, user=grant_user).exists())
 
         response = self._view_members(grant_user, self.org_1)
         self.assertIsNone(response.get("errors"))
@@ -299,38 +292,11 @@ class MemberManagementGrantAuthorityTestCase(GraphQLBaseTestCase, MemberManageme
 
 
 class MemberManagementGrantAuthorityDeniedTestCase(GraphQLBaseTestCase, MemberManagementGraphQLMixin):
-    """Authority absent: legacy-only holders, partial holders, members, cross-org."""
+    """Authority absent: grantless members, partial holders, members, cross-org."""
 
     def setUp(self) -> None:
         super().setUp()
         sync_roles()
-
-    def test_legacy_only_org_admin_is_denied(self) -> None:
-        """A legacy PermissionGroup ORG_ADMIN with no Grant no longer manages members.
-
-        Reconcile retires org-admin rows (ADR 0001 teardown) — this simulates a
-        stale leftover row; even if one exists it confers no member-management
-        authority.
-        """
-        legacy_admin = make_legacy_only_holder(
-            user=baker.make(User, email="legacy-admin@example.com"),
-            organization=self.org_1,
-            template_name=ORG_ADMIN.name,
-        )
-        removable = baker.make(User, email="removable@example.com")
-        self.org_1.add_user(removable)
-        self.assertFalse(legacy_admin.grants.filter(scope_org=self.org_1).exists())
-
-        response = self._view_members(legacy_admin, self.org_1)
-        self.assertGraphQLError(response, PERMISSION_DENIED, exact=True)
-
-        response = self._add_member(legacy_admin, self.org_1, email="should-not@example.com")
-        self.assertGraphQLOperationInfo(response, "addOrganizationMember", PERMISSION_DENIED, kind="PERMISSION")
-        self.assertFalse(User.objects.filter(email="should-not@example.com").exists())
-
-        response = self._remove_member(legacy_admin, self.org_1, removable)
-        self.assertGraphQLOperationInfo(response, "removeOrganizationMember", PERMISSION_DENIED, kind="PERMISSION")
-        self.assertTrue(self.org_1.users.filter(pk=removable.pk).exists())
 
     def test_grant_holder_with_only_view_cannot_add_or_remove(self) -> None:
         """Mutations thread the exact permission — ADD/REMOVE, not just VIEW."""

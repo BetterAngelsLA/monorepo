@@ -22,7 +22,6 @@ from accounts.tests.baker_recipes import organization_recipe
 from clients.models import ClientProfile
 from common.permissions.explain import Arm, Explanation, explain
 from common.permissions.selectors import can, can_anywhere, can_obj
-from common.tests.utils import add_legacy_membership, make_permission_group
 from shelters.groups import GLOBAL_SHELTER_OPERATOR_ROLE, SHELTER_OPERATOR_ROLE
 from shelters.models import Shelter
 from shelters.tests.baker_recipes import shelter_recipe
@@ -52,11 +51,9 @@ class ExplainPermissionTestCase(TestCase):
 
         self.assertTrue(result.verdict)
         self.assertEqual(result.verdict, can(alice, Shelter.perms.VIEW, org=self.org_a))
-        self.assertTrue(result.cut_over)
         self.assertTrue(_arm(result, "direct grant").holds)
         self.assertFalse(_arm(result, "global tier").holds)
         self.assertFalse(_arm(result, "delegated").holds)
-        self.assertFalse(_arm(result, "legacy rows").holds)
 
     def test_no_authority_denies_every_arm(self) -> None:
         stranger = baker.make(User)
@@ -139,81 +136,6 @@ class ExplainPermissionTestCase(TestCase):
 
     # ── legacy arm posture ────────────────────────────────────────────────
 
-    def test_legacy_only_holder_denied_for_cut_over_domain(self) -> None:
-        group = make_permission_group(organization=self.org_a, template_name=SHELTER_OPERATOR_ROLE.name)
-        group.permissions.add(Permission.objects.get(content_type__app_label="shelters", codename="view_shelter"))
-        holder = baker.make(User)
-        self.org_a.add_user(holder)
-        add_legacy_membership(holder, group=group)
-
-        result = explain(holder, Shelter.perms.VIEW, org=self.org_a)
-
-        self.assertFalse(result.verdict)
-        self.assertEqual(result.verdict, can(holder, Shelter.perms.VIEW, org=self.org_a))
-        legacy = _arm(result, "legacy rows")
-        self.assertFalse(legacy.holds)
-        self.assertIn("inert", legacy.detail)
-        self.assertTrue(any("inert" in note for note in result.notes))
-
-    def test_cut_over_domain_legacy_rows_are_reported_inert(self) -> None:
-        """A domain that has cut over reports its legacy rows as inert, not live.
-
-        ``notes`` joined ``LEGACY_INERT_APPS`` with its cutover (RFC 0003 slice
-        2): the legacy ``PermissionGroup`` row is no longer authority, so the
-        explanation must say so rather than advertise a control the grant
-        predicates would refuse.
-        """
-        group = make_permission_group(organization=self.org_a, template_name="Caseworker")
-        group.permissions.add(Permission.objects.get(content_type__app_label="notes", codename="view_note"))
-        holder = baker.make(User)
-        self.org_a.add_user(holder)
-        add_legacy_membership(holder, group=group)
-
-        result = explain(holder, "notes.view_note", org=self.org_a)
-
-        self.assertTrue(result.cut_over)
-        self.assertFalse(result.verdict)
-        self.assertEqual(result.verdict, can(holder, "notes.view_note", org=self.org_a))
-        legacy = _arm(result, "legacy rows")
-        self.assertFalse(legacy.holds)
-        self.assertIn("inert", legacy.detail)
-
-    def test_import_permissions_are_cut_over(self) -> None:
-        """The former carve-out is gone: legacy import grants are inert and a role is credited."""
-        from clients.models import ClientProfileImportRecord
-        from common.permissions.domain import is_cut_over
-        from notes.groups import DATA_IMPORTER_ROLE
-        from notes.permissions import NoteImportRecordPermissions
-
-        self.assertTrue(is_cut_over(ClientProfileImportRecord.perms.ADD))
-        self.assertTrue(is_cut_over(ClientProfileImportRecord.perms.VIEW))
-        self.assertTrue(is_cut_over(NoteImportRecordPermissions.ADD))
-
-        group = make_permission_group(organization=self.org_a, template_name="Caseworker")
-        group.permissions.add(
-            Permission.objects.get(content_type__app_label="clients", codename="add_clientprofileimportrecord")
-        )
-        legacy_holder = baker.make(User)
-        self.org_a.add_user(legacy_holder)
-        add_legacy_membership(legacy_holder, group=group)
-
-        legacy_result = explain(legacy_holder, ClientProfileImportRecord.perms.ADD, org=self.org_a)
-
-        self.assertTrue(legacy_result.cut_over)
-        self.assertFalse(legacy_result.verdict)
-        self.assertEqual(legacy_result.verdict, can(legacy_holder, ClientProfileImportRecord.perms.ADD, org=self.org_a))
-        legacy = _arm(legacy_result, "legacy rows")
-        self.assertFalse(legacy.holds)
-        self.assertIn("inert", legacy.detail)
-
-        grantee = baker.make(User)
-        role_assign(user=grantee, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
-        granted_result = explain(grantee, ClientProfileImportRecord.perms.ADD, org=self.org_a)
-
-        self.assertTrue(granted_result.verdict)
-        self.assertEqual(granted_result.verdict, can(grantee, ClientProfileImportRecord.perms.ADD, org=self.org_a))
-        self.assertTrue(_arm(granted_result, "global tier").holds)
-
     def test_other_orgs_note_names_the_reference_org(self) -> None:
         alice = baker.make(User)
         grant_create(user=alice, role=self.shelter_role, scope_org=self.org_a)
@@ -238,15 +160,6 @@ class ExplainPermissionTestCase(TestCase):
         self.assertFalse(any("other org(s)" in note for note in anywhere.notes))
         self.assertTrue(on_object.verdict)
         self.assertFalse(any("other org(s)" in note for note in on_object.notes))
-
-    def test_cut_over_domain_has_no_posture_banner(self) -> None:
-        alice = baker.make(User)
-        grant_create(user=alice, role=self.shelter_role, scope_org=self.org_a)
-
-        result = explain(alice, Shelter.perms.VIEW, org=self.org_a)
-
-        self.assertTrue(result.cut_over)
-        self.assertFalse(any("has not cut over" in note for note in result.notes))
 
     def test_explain_accepts_a_meta_only_permission(self) -> None:
         """FAILS until ``_split_perm`` checks the same catalog as ``_perm_parts``.
@@ -550,9 +463,3 @@ class ExplainPermissionCommandTestCase(TestCase):
             self._run("--user", self.username, "--perm", "shelters.view_shelterx", "--org", str(self.org.pk))
 
         self.assertIn("unknown permission", str(ctx.exception))
-
-    def test_cut_over_run_has_no_posture_banner(self) -> None:
-        output = self._run("--user", str(self.granted.pk), "--perm", Shelter.perms.VIEW, "--org", str(self.org.pk))
-
-        self.assertIn("grant-only domain", output)
-        self.assertNotIn("^ grant-model answer", output)

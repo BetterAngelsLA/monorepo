@@ -6,7 +6,7 @@ from organizations.models import OrganizationUser
 from accounts.models import User
 from common.tests.utils import GraphQLBaseTestCase
 
-from .baker_recipes import organization_recipe, permission_group_recipe
+from .baker_recipes import organization_recipe
 
 
 class CurrentUserGraphQLBaseTestCase(GraphQLBaseTestCase):
@@ -39,7 +39,6 @@ class CurrentUserGraphQLBaseTestCase(GraphQLBaseTestCase):
             has_accepted_privacy_policy=False,
         )
         self.user_organization = organization_recipe.make(name="Twin Peaks Sheriff's Department")
-        permission_group_recipe.make(organization=self.user_organization)
         baker.make(OrganizationUser, user=self.user, organization=self.user_organization)
 
     def _update_current_user_fixture(self, variables: Dict[str, Any]) -> Dict[str, Any]:

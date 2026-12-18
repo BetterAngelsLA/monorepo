@@ -3,8 +3,7 @@ from typing import List, Optional, cast
 
 import strawberry
 import strawberry_django
-from django.db.models import Exists, OuterRef, Q, QuerySet
-from organizations.models import OrganizationUser
+from django.db.models import Q, QuerySet
 from strawberry import ID, UNSET, Info, Maybe, auto
 from strawberry_django.auth.utils import get_current_user
 
@@ -329,18 +328,10 @@ class InteractionAuthorType:
         matches lists that filter by several organizations. Non-members remain
         excluded.
         """
-        current_user = cast(User, get_current_user(info))
-        caller_org_ids = current_user.organizations_organization.values("pk")
+        from accounts.selectors import active_members_in_caller_organizations
 
-        return queryset.filter(
-            Exists(
-                OrganizationUser.objects.filter(
-                    user=OuterRef("pk"),
-                    organization_id__in=caller_org_ids,
-                )
-            ),
-            is_active=True,
-        ).order_by("first_name", "last_name", "id")
+        current_user = cast(User, get_current_user(info))
+        return active_members_in_caller_organizations(queryset, user=current_user)
 
 
 # Data Import

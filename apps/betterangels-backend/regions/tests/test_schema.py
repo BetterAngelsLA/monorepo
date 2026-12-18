@@ -22,7 +22,7 @@ from accounts.models import OrganizationProfile, OrgTypeChoices, User
 from accounts.role_manager import OrgRoleManager
 from accounts.services import sync_roles
 from common.models import Location
-from common.tests.utils import GraphQLBaseTestCase, make_legacy_only_holder
+from common.tests.utils import GraphQLBaseTestCase, make_grantless_member
 from notes.groups import CASEWORKER
 from notes.models import Note
 from regions.models import Region, RegionKind
@@ -434,16 +434,9 @@ class InteractionMapPermissionTestCase(InteractionMapBaseTestCase):
         # payload must not claim one was applied.
         self.assertFalse(result["withheld"], "a reader who can see notes was told the payload was withheld")
 
-    def test_a_legacy_only_caseworker_is_withheld(self) -> None:
-        """The cutover boundary: a legacy ``Caseworker`` group no longer reads notes.
-
-        Before RFC 0003 slice 2 the note scope ran through ``filter_for_user``,
-        which honoured the model-level ``notes.view_note`` that group carries, so
-        this reader saw pins.  The grant predicate does not — which is what makes
-        a failed grant backfill show up here instead of reading an empty map
-        forever.
-        """
-        user = make_legacy_only_holder(user=baker.make(User), organization=self.org_1, template_name=CASEWORKER.name)
+    def test_a_grantless_org_member_is_withheld(self) -> None:
+        """A member with no note Grant sees no notes and reports the scope withheld."""
+        user = make_grantless_member(user=baker.make(User), organization=self.org_1)
         OrgRoleManager(self.org_1).add_roles(user, ORG_ADMIN)
 
         result = self._map(user)

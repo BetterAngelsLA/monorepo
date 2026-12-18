@@ -3,7 +3,6 @@ Integration tests for ``accounts.services`` and ``accounts.selectors``.
 """
 
 import pytest
-from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from model_bakery import baker
 from organizations.models import Organization, OrganizationOwner, OrganizationUser
@@ -12,12 +11,9 @@ from accounts.groups import ORG_ADMIN, ORG_SUPERUSER
 from accounts.models import (
     Grant,
     OrganizationProfile,
-    PermissionGroup,
-    PermissionGroupTemplate,
     Role,
     User,
 )
-from accounts.selectors import permission_group_for_user
 from accounts.services import (
     create_organization_service,
     create_organization_with_presets,
@@ -46,11 +42,6 @@ def test_create_outreach_org() -> None:
     profile = OrganizationProfile.objects.get(organization=org)
     assert [t.value for t in profile.org_types] == ["outreach"]
 
-    names = set(
-        PermissionGroupTemplate.objects.filter(permissiongroup__organization=org).values_list("name", flat=True)
-    )
-    assert names == {CASEWORKER.name}
-
 
 @pytest.mark.django_db
 def test_create_shelter_org() -> None:
@@ -60,11 +51,6 @@ def test_create_shelter_org() -> None:
     profile = OrganizationProfile.objects.get(organization=org)
     assert [t.value for t in profile.org_types] == ["shelter"]
 
-    names = set(
-        PermissionGroupTemplate.objects.filter(permissiongroup__organization=org).values_list("name", flat=True)
-    )
-    assert names == {SHELTER_OPERATOR.name}
-
 
 @pytest.mark.django_db
 def test_create_dual_type_org() -> None:
@@ -73,11 +59,6 @@ def test_create_dual_type_org() -> None:
 
     profile = OrganizationProfile.objects.get(organization=org)
     assert set(t.value for t in profile.org_types) == {"outreach", "shelter"}
-
-    names = set(
-        PermissionGroupTemplate.objects.filter(permissiongroup__organization=org).values_list("name", flat=True)
-    )
-    assert names == {CASEWORKER.name, SHELTER_OPERATOR.name}
 
 
 @pytest.mark.django_db
@@ -111,11 +92,7 @@ def test_create_org_with_owner_roles() -> None:
     # Owner should be a member and own the org.
     assert OrganizationUser.objects.filter(user=owner, organization=org).exists()
 
-    caseworker_group = Group.objects.get(
-        permissiongroup__organization=org, permissiongroup__template__name=CASEWORKER.name
-    )
-
-    assert caseworker_group in owner.groups.all()
+    assert owner.grants.filter(scope_org=org, role__name=CASEWORKER.name).exists()
     assert owner.grants.filter(scope_org=org, role__name=ORG_ADMIN.name).exists()
     assert not owner.grants.filter(scope_org=org, role__name=ORG_SUPERUSER.name).exists()
 
@@ -206,10 +183,7 @@ def test_member_add_new_user() -> None:
     assert not user.has_usable_password()
     assert OrganizationUser.objects.filter(user=user, organization=org).exists()
 
-    caseworker_group = Group.objects.get(
-        permissiongroup__organization=org, permissiongroup__template__name=CASEWORKER.name
-    )
-    assert caseworker_group in user.groups.all()
+    assert user.grants.filter(scope_org=org, role__name=CASEWORKER.name).exists()
 
 
 @pytest.mark.django_db
@@ -230,8 +204,7 @@ def test_member_add_existing_user_different_org() -> None:
         permission_templates=(CASEWORKER,),
     )
 
-    cw_org1 = Group.objects.get(permissiongroup__organization=org_1, permissiongroup__template__name=CASEWORKER.name)
-    assert cw_org1 in user.groups.all()
+    assert user.grants.filter(scope_org=org_1, role__name=CASEWORKER.name).exists()
 
     assert user.email is not None
     # Add to second org — should not duplicate the User record.
@@ -245,8 +218,7 @@ def test_member_add_existing_user_different_org() -> None:
     )
 
     assert User.objects.filter(email=user.email).count() == 1
-    cw_org2 = Group.objects.get(permissiongroup__organization=org_2, permissiongroup__template__name=CASEWORKER.name)
-    assert cw_org2 in user.groups.all()
+    assert user.grants.filter(scope_org=org_2, role__name=CASEWORKER.name).exists()
 
 
 @pytest.mark.django_db
@@ -341,8 +313,7 @@ def test_member_add_cross_portal_reinvite() -> None:
         permission_templates=(CASEWORKER,),
     )
     assert OrganizationUser.objects.filter(user=user, organization=org).exists()
-    cw_group = Group.objects.get(permissiongroup__organization=org, permissiongroup__template__name=CASEWORKER.name)
-    assert cw_group in user.groups.all()
+    assert user.grants.filter(scope_org=org, role__name=CASEWORKER.name).exists()
 
     # Second call — shelter portal adds Shelter Operator for same user.
     user2 = member_add(
@@ -354,12 +325,8 @@ def test_member_add_cross_portal_reinvite() -> None:
         permission_templates=(SHELTER_OPERATOR,),
     )
     assert user2.pk == user.pk  # same user, no duplicate
-    so_group = Group.objects.get(
-        permissiongroup__organization=org,
-        permissiongroup__template__name=SHELTER_OPERATOR.name,
-    )
-    assert so_group in user2.groups.all()
-    assert cw_group in user2.groups.all()  # still has original role
+    assert user2.grants.filter(scope_org=org, role__name=SHELTER_OPERATOR.name).exists()
+    assert user2.grants.filter(scope_org=org, role__name=CASEWORKER.name).exists()  # still has original role
 
 
 @pytest.mark.django_db
@@ -377,9 +344,7 @@ def test_member_add_multiple_templates() -> None:
         permission_templates=(CASEWORKER, ORG_ADMIN),
     )
 
-    cw = Group.objects.get(permissiongroup__organization=org, permissiongroup__template__name=CASEWORKER.name)
-
-    assert cw in user.groups.all()
+    assert user.grants.filter(scope_org=org, role__name=CASEWORKER.name).exists()
     assert user.grants.filter(scope_org=org, role__name=ORG_ADMIN.name).exists()
 
 
@@ -402,80 +367,6 @@ def test_member_add_persists_new_name() -> None:
     # Name should stay as the original (existing user is reused, new data not applied).
     assert user.first_name == "Original"
     assert user.last_name == "Name"
-
-
-# ── permission_group_for_user ─────────────────────────────────────────
-
-
-@pytest.mark.django_db
-def test_permission_group_caseworker() -> None:
-    """Returns the Caseworker PermissionGroup for a user in their outreach org."""
-    org = create_organization_with_presets("Outreach PM", ["outreach"], owner=baker.make(User))
-    user = baker.make(User, username="pmuser", email="pm@example.com")
-    baker.make(OrganizationUser, user=user, organization=org)
-
-    pg = permission_group_for_user(user, str(org.pk), CASEWORKER.name)
-    assert pg.template is not None
-    assert pg.template.name == CASEWORKER.name
-    assert pg.organization == org
-
-
-@pytest.mark.django_db
-def test_permission_group_shelter_operator() -> None:
-    """Returns the Shelter Operator PermissionGroup for a user in their shelter org."""
-    org = create_organization_with_presets("Shelter PM", ["shelter"], owner=baker.make(User))
-    user = baker.make(User, username="spmuser", email="spm@example.com")
-    baker.make(OrganizationUser, user=user, organization=org)
-
-    pg = permission_group_for_user(user, str(org.pk), SHELTER_OPERATOR.name)
-    assert pg.template is not None
-    assert pg.template.name == SHELTER_OPERATOR.name
-    assert pg.organization == org
-
-
-@pytest.mark.django_db
-def test_permission_group_dual_type() -> None:
-    """User in a dual-type org can look up both member templates."""
-    org = create_organization_with_presets("Dual PM", ["outreach", "shelter"], owner=baker.make(User))
-    user = baker.make(User, username="dualuser", email="dual@example.com")
-    baker.make(OrganizationUser, user=user, organization=org)
-
-    pg = permission_group_for_user(user, str(org.pk), CASEWORKER.name)
-    assert pg.template is not None
-    assert pg.template.name == CASEWORKER.name
-
-    pg2 = permission_group_for_user(user, str(org.pk), SHELTER_OPERATOR.name)
-    assert pg2.template is not None
-    assert pg2.template.name == SHELTER_OPERATOR.name
-
-
-@pytest.mark.django_db
-def test_permission_group_org_not_found() -> None:
-    """Raises ValidationError if org_id doesn't exist."""
-    user = baker.make(User, username="ghost", email="ghost@example.com")
-    with pytest.raises(ValidationError, match="not found"):
-        permission_group_for_user(user, "99999", CASEWORKER.name)
-
-
-@pytest.mark.django_db
-def test_permission_group_user_not_member() -> None:
-    """Raises ValidationError if user doesn't belong to the org."""
-    org = create_organization_with_presets("Not Member Org", ["outreach"], owner=baker.make(User))
-    user = baker.make(User, username="outsider", email="outsider@example.com")
-
-    with pytest.raises(ValidationError, match="is not a member"):
-        permission_group_for_user(user, str(org.pk), CASEWORKER.name)
-
-
-@pytest.mark.django_db
-def test_permission_group_template_not_found() -> None:
-    """Raises ValidationError if the requested template doesn't exist on the org."""
-    org = create_organization_with_presets("Outreach Only", ["outreach"], owner=baker.make(User))
-    user = baker.make(User, username="oo_user", email="oo@example.com")
-    baker.make(OrganizationUser, user=user, organization=org)
-
-    with pytest.raises(ValidationError, match="not found"):
-        permission_group_for_user(user, str(org.pk), SHELTER_OPERATOR.name)
 
 
 # ── organization_remove_member ────────────────────────────────────────
@@ -501,17 +392,13 @@ class TestOrganizationRemoveMember:
 
         assert OrganizationUser.objects.filter(user=member, organization=org).exists()
 
-        cw_group = Group.objects.get(
-            permissiongroup__organization=org,
-            permissiongroup__template__name=CASEWORKER.name,
-        )
-        assert cw_group in member.groups.all()
+        assert member.grants.filter(scope_org=org, role__name=CASEWORKER.name).exists()
 
         removed_id = organization_remove_member(organization=org, user_id=member.pk, removed_by=owner)
 
         assert removed_id == member.pk
         assert not OrganizationUser.objects.filter(user=member, organization=org).exists()
-        assert cw_group not in member.groups.all()
+        assert not member.grants.filter(scope_org=org).exists()
 
     def test_cannot_remove_owner(self) -> None:
         """Raises ValidationError when trying to remove the org owner."""
@@ -631,11 +518,8 @@ class TestMemberRolesReplace:
 
 
 def _role_names(org: Organization, member: User) -> set[str]:
-    """The member's role names at *org*: dual-write PermissionGroup rows merged
-    with grant-only scoped Role Grants (ORG_ADMIN/ORG_SUPERUSER have no rows)."""
-    legacy = set(PermissionGroup.objects.filter(organization=org, user=member).values_list("template__name", flat=True))
-    granted = set(member.grants.filter(scope_org=org).values_list("role__name", flat=True))
-    return legacy | granted
+    """The member's role names at *org*."""
+    return set(member.grants.filter(scope_org=org).values_list("role__name", flat=True))
 
 
 # ── create_organization_service: no implicit join ─────────────────────
@@ -677,8 +561,7 @@ def test_creating_an_org_by_an_existing_name_leaves_its_members_roles_alone() ->
 
     create_organization_service(user=outsider, organization_name="Acme Housing", org_type_name="shelter")
 
-    caseworker = Group.objects.get(permissiongroup__organization=org, permissiongroup__template__name=CASEWORKER.name)
-    assert caseworker in incumbent.groups.all()
+    assert incumbent.grants.filter(scope_org=org, role__name=CASEWORKER.name).exists()
 
 
 @pytest.mark.django_db
@@ -689,7 +572,7 @@ def test_creating_an_org_by_an_existing_name_grants_no_role_on_it() -> None:
 
     create_organization_service(user=outsider, organization_name="Acme Housing", org_type_name="shelter")
 
-    held = set(PermissionGroup.objects.filter(organization=org, user=outsider).values_list("template__name", flat=True))
+    held = set(outsider.grants.filter(scope_org=org).values_list("role__name", flat=True))
     assert held == set(), f"outsider holds {held} on an organization they never joined"
 
 
@@ -721,11 +604,9 @@ def test_same_named_organizations_keep_separate_members_and_roles() -> None:
     )
 
     assert not OrganizationUser.objects.filter(user=first_owner, organization=second).exists()
-    assert not PermissionGroup.objects.filter(organization=second, user=first_owner).exists()
-
-    first_group = PermissionGroup.objects.get(organization=first, template__name=CASEWORKER.name)
-    second_group = PermissionGroup.objects.get(organization=second, template__name=CASEWORKER.name)
-    assert first_group.name != second_group.name, "the pk segment must disambiguate"
+    assert not first_owner.grants.filter(scope_org=second).exists()
+    assert first_owner.grants.filter(scope_org=first, role__name=CASEWORKER.name).exists()
+    assert second_owner.grants.filter(scope_org=second, role__name=CASEWORKER.name).exists()
 
 
 @pytest.mark.django_db
@@ -755,16 +636,12 @@ class TestOrganizationTransferOwnership:
 
     def test_the_previous_owner_keeps_membership_and_roles(self) -> None:
         owner, member, org = self._org_with_member("Keeps Org")
-        before = set(
-            PermissionGroup.objects.filter(organization=org, user=owner).values_list("template__name", flat=True)
-        )
+        before = set(owner.grants.filter(scope_org=org).values_list("role__name", flat=True))
 
         organization_transfer_ownership(organization=org, new_owner_user_id=member.pk)
 
         assert OrganizationUser.objects.filter(organization=org, user=owner).exists()
-        after = set(
-            PermissionGroup.objects.filter(organization=org, user=owner).values_list("template__name", flat=True)
-        )
+        after = set(owner.grants.filter(scope_org=org).values_list("role__name", flat=True))
         assert after == before
 
     def test_the_previous_owner_can_then_be_removed(self) -> None:

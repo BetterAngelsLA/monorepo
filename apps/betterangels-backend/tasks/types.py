@@ -202,21 +202,7 @@ class TaskAssigneeType:
         is not in the *task's* org. ``distinct()`` because a user in several of
         the caller's orgs matches once per shared org.
         """
-        current_user = cast(User, get_current_user(info))
-        caller_org_ids = current_user.organizations_organization.values("pk")
+        from accounts.selectors import active_members_in_caller_organizations
 
-        # `is_active`: an offboarded caseworker must not be offered as an
-        # assignee — they cannot log in to act on the task.
-        #
-        # The explicit `order_by` gives the offset-paginated list a stable
-        # default; without it the sort is whatever the database returns and
-        # paging can skip or repeat rows. A client-supplied `ordering` replaces
-        # it.
-        return (
-            queryset.filter(
-                organizations_organization__in=caller_org_ids,
-                is_active=True,
-            )
-            .distinct()
-            .order_by("first_name", "last_name", "id")
-        )
+        current_user = cast(User, get_current_user(info))
+        return active_members_in_caller_organizations(queryset, user=current_user)

@@ -390,8 +390,7 @@ def resolve_note_file_uploads(
     """Validate tokens + S3 → create Attachment rows for a note (Phase 3).
 
     Authority is the caller's note gate (``get_writable_or_deny``); the
-    attachment rows carry no per-record permissions.  Nothing consults guardian
-    or the legacy caseworker group for them.
+    attachment rows carry no per-record permissions.
     """
     return file_upload.create_attachment_records(
         user=user,
