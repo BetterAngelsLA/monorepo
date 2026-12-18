@@ -3,7 +3,7 @@ import { ReactNode } from 'react';
 import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import TabLayout from './_layout';
+import TabLayout from '../app/(tabs)/_layout';
 
 const mocks = vi.hoisted(() => ({
   user: null as Record<string, unknown> | null,
@@ -61,7 +61,7 @@ vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ bottom: 0, top: 0, left: 0, right: 0 }),
 }));
 
-vi.mock('../../../config', () => ({
+vi.mock('../../config', () => ({
   privacyPolicyUrl: 'https://example.com/privacy',
   termsOfServiceUrl: 'https://example.com/terms',
 }));
