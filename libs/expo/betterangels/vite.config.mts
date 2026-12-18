@@ -28,18 +28,6 @@ export default defineConfig({
         ),
       },
       {
-        // tslib's `exports` map sends ESM imports to its CommonJS wrapper
-        // (modules/index.js), whose `import tslib from '../tslib.js'` default
-        // import resolves to undefined under the native engine — every consumer
-        // then throws "Cannot read properties of undefined (reading
-        // '__extends')". Point both resolvers at the real ESM build.
-        find: /^tslib$/,
-        replacement: path.resolve(
-          import.meta.dirname,
-          '../../../node_modules/tslib/tslib.es6.mjs',
-        ),
-      },
-      {
         find: /^expo-image(?:\/.*)?$/,
         replacement: path.resolve(
           import.meta.dirname,

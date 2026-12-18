@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import openMap from 'react-native-open-maps';
+import { openMapLink } from '@monorepo/expo/shared/utils';
 import TextRegular from '../TextRegular';
 import { MapDirectionsActionSheet } from '../Map/MapDirectionsActionSheet';
 
@@ -60,14 +60,14 @@ export function DirectionsPopup(props: IDirectionsPopupProps) {
             />
             <MapDirectionsActionSheet
               onSelectApple={() =>
-                openMap({
+                openMapLink({
                   query: fullAddress,
                   provider: 'apple',
                   travelType: 'drive',
                 })
               }
               onSelectGoogle={() =>
-                openMap({
+                openMapLink({
                   query: fullAddress,
                   provider: 'google',
                   travelType: 'drive',

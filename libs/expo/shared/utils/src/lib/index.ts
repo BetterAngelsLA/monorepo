@@ -5,6 +5,7 @@ export * from './file';
 export { default as hexToRGBA } from './HexToRGBA';
 export * from './html';
 export * from './image';
+export * from './maps';
 export { showOpenSettingsAlert } from './showOpenSettingsAlert';
 export * from './storage';
 export * from './string';

@@ -1,5 +1,5 @@
 import type { ReactNativeFile } from '@monorepo/expo/shared/clients';
-import { readFileAsBase64 } from '@monorepo/expo/shared/utils';
+import { File } from 'expo-file-system';
 import { getDefaultStore } from 'jotai';
 import { randomUUID } from 'expo-crypto';
 import { useQueryClient } from '@tanstack/react-query';
@@ -86,7 +86,7 @@ export function useHmisDocumentUpload(clientHmisId?: string) {
       });
 
       try {
-        const base64 = await readFileAsBase64(document.uri);
+        const base64 = await new File(document.uri).base64();
         const payload = buildPayload(document, selection, base64);
 
         await apiClient.uploadClientFile(hmisId.trim(), payload, {
