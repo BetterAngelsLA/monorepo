@@ -1224,6 +1224,7 @@ input ImportNoteInput {
   sourceName: String!
   rawData: JSON!
   note: ImportNoteDataInput!
+  organizationId: ID!
 }
 
 union ImportNotePayload = NoteImportRecordType | OperationInfo

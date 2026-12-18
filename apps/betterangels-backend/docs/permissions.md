@@ -177,7 +177,7 @@ python manage.py explain_permission --user 42 --perm shelters.view_shelter --obj
 
 ## Overview
 
-Permission group templates define a **set of Django permissions** that can be assigned to users within an organization. A user's effective authority is the **union of the roles/Grants** they hold at that org — the template defines the bundle (mirrored by `RoleDef.from_template()`), and cut-over domains read the `Grant` arm; after the document and notes cutovers the only legacy consumers left are the import surfaces (`LEGACY_LIVE_PERMISSIONS`).
+Permission group templates define a **set of Django permissions** that can be assigned to users within an organization. A user's effective authority is the **union of the roles/Grants** they hold at that org — the template defines the bundle (mirrored by `RoleDef.from_template()`), and every product domain now reads the `Grant` arm.  Import-record permissions are global-tier authority carried by the `Data Importer` role and evaluated with `can_anywhere_checker`.
 
 This composable model means you never need a single monolithic role — you combine templates to build the desired access level.
 

@@ -67,16 +67,6 @@ GATE_EXEMPT = {
     ("accounts.schema", "create_organization"): (
         "org creation itself — no org authority exists yet; eligibility lives in create_organization_service"
     ),
-    ("clients.schema", "create_client_profile_data_import"): (
-        "import surfaces remain legacy until a role carries the import-record perms"
-    ),
-    ("clients.schema", "import_client_profile"): (
-        "import surfaces remain legacy until a role carries the import-record perms"
-    ),
-    ("notes.schema", "create_note_data_import"): (
-        "import surfaces remain legacy until a role carries the import-record perms"
-    ),
-    ("notes.schema", "import_note"): ("import surfaces remain legacy until a role carries the import-record perms"),
 }
 
 #: Raw ``get_or_none(<Model>.objects.all(), …)`` fetches allowed inside a gated

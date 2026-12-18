@@ -1246,6 +1246,7 @@ export type ImportNoteDataInput = {
 export type ImportNoteInput = {
   importJobId: Scalars['UUID']['input'];
   note: ImportNoteDataInput;
+  organizationId: Scalars['ID']['input'];
   rawData: Scalars['JSON']['input'];
   sourceId: Scalars['String']['input'];
   sourceName: Scalars['String']['input'];

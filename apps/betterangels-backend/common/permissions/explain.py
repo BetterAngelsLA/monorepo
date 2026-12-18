@@ -12,9 +12,8 @@ that fed it are then walked one by one:
 * **legacy rows** — ``PermissionGroup`` membership, with the domain's live/inert
   posture (``common.permissions.domain``).
 
-No top-level domain is legacy-only today; the import permissions listed in
-``LEGACY_LIVE_PERMISSIONS`` keep their legacy consumer, so ``cut_over`` is per
-permission, not per app.
+Every product domain has cut over; ``cut_over`` still reads per app so an
+app outside the grant-only set reports its legacy posture honestly.
 """
 
 from __future__ import annotations
@@ -23,7 +22,7 @@ from dataclasses import dataclass
 from difflib import get_close_matches
 from typing import TYPE_CHECKING, Any, Optional
 
-from common.permissions.domain import LEGACY_LIVE_PERMISSIONS, is_cut_over
+from common.permissions.domain import is_cut_over
 
 if TYPE_CHECKING:
     from django.db.models import Model
@@ -265,11 +264,6 @@ def _legacy_arm(
 
     if cut_over:
         posture = "inert for this domain (grant-only — never consulted)"
-    elif perm in LEGACY_LIVE_PERMISSIONS:
-        posture = (
-            "live for the import path only — the profile/family surfaces "
-            "are grant-only (this permission is shared by both)"
-        )
     else:
         posture = "live for this domain (the current authority — not cut over)"
     if rows:
@@ -325,17 +319,10 @@ def _notes(
 
     if not cut_over:
         app_label = _split_perm(perm)[0]
-        if perm in LEGACY_LIVE_PERMISSIONS:
-            notes.append(
-                f"{app_label!r} is cut over for the profile/family surfaces (grants are the authority); "
-                "this permission still has a legacy consumer — the import surfaces use the legacy check "
-                "— so the legacy row(s) below stay live for that path, not for profile/family writes"
-            )
-        else:
-            notes.append(
-                f"domain {app_label!r} has not cut over — enforcement today rides the legacy arm; "
-                "the verdict above is the grant model's (post-cutover) answer"
-            )
+        notes.append(
+            f"domain {app_label!r} has not cut over — enforcement today rides the legacy arm; "
+            "the verdict above is the grant model's (post-cutover) answer"
+        )
     elif not verdict:
         app_label, codename = _split_perm(perm)
         if PermissionGroup.objects.filter(user=user, **_legacy_carries(app_label, codename)).exists():
@@ -373,12 +360,9 @@ def explain(
     anything already cut over to grants; the arms and notes explain how it got
     there.
 
-    Read the caveat for the ``LEGACY_LIVE_PERMISSIONS`` carve-out in ``clients``
-    from the module docstring — it is not repeated here in full.  The grant
-    verdict covers the profile/family surfaces while the import surfaces still
-    consult the legacy row.  ``Explanation.cut_over`` and the notes flag which
-    world a given call is in; a caller that needs the live answer must consult
-    ``user.has_perm()`` as well.
+    ``Explanation.cut_over`` and the notes flag which world a given call is in;
+    a caller that needs the live answer for a domain outside the grant-only set
+    must consult ``user.has_perm()`` as well.
     """
     from common.permissions.selectors import can, can_anywhere, can_obj
 
