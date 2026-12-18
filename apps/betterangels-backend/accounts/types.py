@@ -229,12 +229,16 @@ def _has_betterangels_app_access(info: Info) -> Optional[bool]:
     if not user or not user.is_authenticated:
         return None
     app_access = UserOrganizationPermissions.ACCESS_BETTERANGELS_APP.value
-    access_orgs = scopes(user, app_access)
-    if access_orgs is ALL:
-        # The mobile gate reads effective permissions from the switchable-org
-        # list, so a global grant still needs at least one switchable org.
-        return switchable_orgs(user).exists()
-    return bool(access_orgs)
+    cache: dict[str, bool] = user.__dict__.setdefault("_betterangels_app_access_cache", {})
+    if app_access not in cache:
+        access_orgs = scopes(user, app_access)
+        if access_orgs is ALL:
+            # The mobile gate reads effective permissions from the switchable-org
+            # list, so a global grant still needs at least one switchable org.
+            cache[app_access] = switchable_orgs(user).exists()
+        else:
+            cache[app_access] = bool(access_orgs)
+    return cache[app_access]
 
 
 @strawberry_django.order_type(User, one_of=False)

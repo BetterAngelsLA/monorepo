@@ -301,6 +301,7 @@ def invalidate_scope_cache(user: "User") -> None:
     user.__dict__.pop("_can_anywhere_cache", None)
     user.__dict__.pop("_global_permissions", None)
     user.__dict__.pop("_org_effective_permissions", None)
+    user.__dict__.pop("_betterangels_app_access_cache", None)
 
 
 def visible(qs: "QuerySet", user: "User", perm: str, *, in_org: int | str | None = None) -> "QuerySet":
