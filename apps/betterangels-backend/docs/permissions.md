@@ -196,8 +196,6 @@ Both use the `UserOrganizationPermissions` enum directly for the org-level coden
 
 **App-entry gates:** `ACCESS_ORG_PORTAL` gates the admin portal; `ACCESS_BETTERANGELS_APP` gates the Expo app and is carried by both `CASEWORKER` and `HMIS_MEMBER`.  These permissions only decide whether the shell opens — every query and mutation still requires its own resource permission.
 
-**App-entry gates:** `ACCESS_ORG_PORTAL` gates the admin portal; `ACCESS_BETTERANGELS_APP` gates the Expo app and is carried by both `CASEWORKER` and `HMIS_MEMBER`.  These permissions only decide whether the shell opens — every query and mutation still requires its own resource permission.
-
 ### Outreach
 
 | Template       | Config source     | Permissions (via `model.perms`)                   |
