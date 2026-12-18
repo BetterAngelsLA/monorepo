@@ -182,6 +182,7 @@ def organization_effective_permissions(user: User) -> dict[int, list[str]]:
 
     org_ids = set(switchable_orgs(user).values_list("pk", flat=True))
     scoped = organization_permissions(user, org_ids=org_ids)
-    result = {org_id: sorted(set(global_permissions(user)) | set(scoped.get(org_id, []))) for org_id in org_ids}
+    global_perms = set(global_permissions(user))
+    result = {org_id: sorted(global_perms | set(scoped.get(org_id, []))) for org_id in org_ids}
     user.__dict__["_org_effective_permissions"] = result
     return result
