@@ -26,9 +26,7 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
         super().setUp()
         sync_roles()
 
-    def _import_input(
-        self, user: User, source_id: str, *, import_job: NoteDataImport | None = None
-    ) -> dict:
+    def _import_input(self, user: User, source_id: str, *, import_job: NoteDataImport | None = None) -> dict:
         job = import_job or NoteDataImport.objects.create(imported_by=user, source_file="test.csv")
         return {
             "importJobId": str(job.id),
@@ -116,7 +114,6 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
         )
         self.assertFalse(NoteImportRecord.objects.filter(source_id="note-4", source_name="SELAH").exists())
         self.assertEqual(Note.objects.count(), notes_before)
-
 
     def test_import_note_rejects_another_users_import_job(self) -> None:
         importer = self.org_1_case_manager_1
