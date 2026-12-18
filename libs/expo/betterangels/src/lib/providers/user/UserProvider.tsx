@@ -1,4 +1,8 @@
-import type { PermissionEnum } from '@monorepo/ba-platform/permissions';
+import {
+  isPermission,
+  type PermissionEnum,
+  UserOrganizationPermissions,
+} from '@monorepo/ba-platform/permissions';
 import {
   createUserProvider,
   useActiveOrg,
@@ -29,7 +33,8 @@ export type TUser = {
     name: string;
     permissions: readonly PermissionEnum[];
   }[];
-  isOutreachAuthorized?: boolean;
+  /** Explicit app-entry capability on an effective organization permission list. */
+  hasAppAccess: boolean;
   hasAcceptedTos?: boolean;
   hasAcceptedPrivacyPolicy?: boolean;
   isHmisUser?: boolean;
@@ -53,9 +58,14 @@ const { UserProvider: BaseUserProvider, useUser } = createUserProvider({
           organizations: (userData.organizations ?? []).map((org) => ({
             id: org.id,
             name: org.name,
-            permissions: (org.permissions ?? []) as PermissionEnum[],
+            permissions: (org.permissions ?? []).filter(isPermission),
           })),
-          isOutreachAuthorized: userData.isOutreachAuthorized ?? false,
+          hasAppAccess: (userData.organizations ?? []).some(
+            (org) =>
+              (org.permissions ?? []).includes(
+                UserOrganizationPermissions.AccessBetterangelsApp,
+              ),
+          ),
           // Accepting the agreements is monotonic *for the lifetime of this
           // provider*. The accept is written as soon as the server confirms it,
           // but this query is re-run on foreground, so a read that was already

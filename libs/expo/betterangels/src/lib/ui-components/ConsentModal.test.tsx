@@ -148,7 +148,6 @@ const BASE_USER = {
       permissions: [],
     },
   ],
-  isOutreachAuthorized: true,
   hasAcceptedTos: false,
   hasAcceptedPrivacyPolicy: false,
   isHmisUser: false,
