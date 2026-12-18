@@ -11,7 +11,6 @@ from accounts.models import User
 from accounts.tests.baker_recipes import organization_recipe
 from common.permissions.selectors import can
 from common.tests.utils import GraphQLBaseTestCase
-from notes.permissions import NotePermissions
 from notes.enums import ServiceRequestStatusEnum
 from notes.models import (
     Note,
@@ -19,6 +18,7 @@ from notes.models import (
     OrganizationServiceCategory,
     ServiceRequest,
 )
+from notes.permissions import NotePermissions
 from notes.tests.utils import NoteGraphQLBaseTestCase
 from tasks.tests.utils import TaskGraphQLUtilsMixin
 
