@@ -179,14 +179,40 @@ class ExplainPermissionTestCase(TestCase):
         self.assertIn("inert", legacy.detail)
 
     def test_import_permissions_are_cut_over(self) -> None:
-        """The former carve-out is gone: imports evaluate through the grant checker."""
+        """The former carve-out is gone: legacy import grants are inert and a role is credited."""
         from clients.models import ClientProfileImportRecord
         from common.permissions.domain import is_cut_over
+        from notes.groups import DATA_IMPORTER_ROLE
         from notes.permissions import NoteImportRecordPermissions
 
         self.assertTrue(is_cut_over(ClientProfileImportRecord.perms.ADD))
         self.assertTrue(is_cut_over(ClientProfileImportRecord.perms.VIEW))
         self.assertTrue(is_cut_over(NoteImportRecordPermissions.ADD))
+
+        group = make_permission_group(organization=self.org_a, template_name="Caseworker")
+        group.permissions.add(
+            Permission.objects.get(content_type__app_label="clients", codename="add_clientprofileimportrecord")
+        )
+        legacy_holder = baker.make(User)
+        self.org_a.add_user(legacy_holder)
+        add_legacy_membership(legacy_holder, group=group)
+
+        legacy_result = explain(legacy_holder, ClientProfileImportRecord.perms.ADD, org=self.org_a)
+
+        self.assertTrue(legacy_result.cut_over)
+        self.assertFalse(legacy_result.verdict)
+        self.assertEqual(legacy_result.verdict, can(legacy_holder, ClientProfileImportRecord.perms.ADD, org=self.org_a))
+        legacy = _arm(legacy_result, "legacy rows")
+        self.assertFalse(legacy.holds)
+        self.assertIn("inert", legacy.detail)
+
+        grantee = baker.make(User)
+        role_assign(user=grantee, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
+        granted_result = explain(grantee, ClientProfileImportRecord.perms.ADD, org=self.org_a)
+
+        self.assertTrue(granted_result.verdict)
+        self.assertEqual(granted_result.verdict, can(grantee, ClientProfileImportRecord.perms.ADD, org=self.org_a))
+        self.assertTrue(_arm(granted_result, "global tier").holds)
 
     def test_other_orgs_note_names_the_reference_org(self) -> None:
         alice = baker.make(User)

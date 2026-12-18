@@ -1,9 +1,15 @@
+from django.contrib.auth.models import Permission
 from model_bakery import baker
 
 from accounts.models import Role, User
 from accounts.services import grant_create, role_assign, sync_roles
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE
-from common.tests.utils import GraphQLBaseTestCase, make_legacy_only_holder
+from common.tests.utils import (
+    GraphQLBaseTestCase,
+    add_legacy_membership,
+    make_legacy_only_holder,
+    make_permission_group,
+)
 from notes.groups import CASEWORKER, CASEWORKER_ROLE, DATA_IMPORTER_ROLE
 from notes.models import Note, NoteDataImport, NoteImportRecord
 
@@ -53,6 +59,29 @@ class ImportNoteAuthorizationTestCase(GraphQLBaseTestCase):
         note = Note.objects.get(id=record.note_id)
         self.assertEqual(note.organization_id, self.org_1.id)
         self.assertEqual(note.purpose, "Imported note")
+
+    def test_import_note_does_not_honor_a_legacy_import_permission(self) -> None:
+        """The former import carve-out is inert: a legacy row cannot open the import gate."""
+        holder = baker.make(User)
+        self.org_1.add_user(holder)
+        legacy_group = make_permission_group(organization=self.org_1, template_name=CASEWORKER.name)
+        legacy_group.permissions.add(
+            Permission.objects.get(content_type__app_label="notes", codename="add_noteimportrecord")
+        )
+        add_legacy_membership(holder, group=legacy_group)
+        grant_create(user=holder, role=Role.objects.get(name=CASEWORKER_ROLE.name), scope_org=self.org_1)
+        holder = User.objects.get(pk=holder.pk)
+        self.graphql_client.force_login(holder)
+
+        notes_before = Note.objects.count()
+        response = self.execute_graphql(IMPORT_NOTE_MUTATION, {"data": self._import_input(holder, "legacy-1")})
+
+        self.assertEqual(
+            response["data"]["importNote"]["messages"][0]["message"],
+            "You don't have permission to access this app.",
+        )
+        self.assertFalse(NoteImportRecord.objects.filter(source_id="legacy-1", source_name="SELAH").exists())
+        self.assertEqual(Note.objects.count(), notes_before)
 
     def test_import_note_requires_the_note_add_authority_at_that_org(self) -> None:
         """Import-record permission + legacy group membership do not bypass note ADD."""

@@ -14,6 +14,7 @@ CASEWORKER permissions did.  These tests pin the cutover posture:
 from typing import Any, Tuple
 from unittest.mock import patch
 
+from django.contrib.auth.models import Permission
 from model_bakery import baker
 from organizations.models import Organization
 
@@ -30,7 +31,7 @@ from clients.models import (
 )
 from clients.tests.utils import ClientProfileGraphQLBaseTestCase
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE
-from common.tests.utils import make_legacy_only_holder, make_permission_group
+from common.tests.utils import add_legacy_membership, make_legacy_only_holder, make_permission_group
 from notes.groups import CASEWORKER, DATA_IMPORTER_ROLE
 from shelters.groups import SHELTER_OPERATOR
 
@@ -407,6 +408,47 @@ class ClientsGrantAuthorityTestCase(ClientProfileGraphQLBaseTestCase):
             PERMISSION_DENIED_MESSAGE,
         )
         self.assertFalse(ClientProfileImportRecord.objects.filter(source_id="source-1", source_name="SELAH").exists())
+        self.assertEqual(ClientProfile.objects.count(), profiles_before)
+
+    def test_import_client_profile_does_not_honor_a_legacy_import_permission(self) -> None:
+        """The former import carve-out is inert: a legacy row cannot open the import gate."""
+        importer = baker.make(User)
+        self.org_1.add_user(importer)
+        legacy_group = make_permission_group(organization=self.org_1, template_name=CASEWORKER.name)
+        legacy_group.permissions.add(
+            Permission.objects.get(content_type__app_label="clients", codename="add_clientprofileimportrecord")
+        )
+        add_legacy_membership(importer, group=legacy_group)
+        self._grant(importer, self.org_1, "Client Importer", (ClientProfile.perms.ADD,))
+        job = ClientProfileDataImport.objects.create(imported_by=importer, source_file="test.csv")
+        self.graphql_client.force_login(importer)
+        profiles_before = ClientProfile.objects.count()
+
+        response = self.execute_graphql(
+            """
+            mutation ($data: ImportClientProfileInput!) {
+              importClientProfile(data: $data) {
+                ... on ClientProfileImportRecordType { success errorMessage }
+                ... on OperationInfo { messages { message } }
+              }
+            }
+            """,
+            {
+                "data": {
+                    "importJobId": str(job.id),
+                    "sourceId": "legacy-1",
+                    "sourceName": "SELAH",
+                    "rawData": {},
+                    "clientProfile": {"firstName": "Imported", "lastName": "Person"},
+                }
+            },
+        )
+
+        self.assertEqual(
+            response["data"]["importClientProfile"]["messages"][0]["message"],
+            "You don't have permission to access this app.",
+        )
+        self.assertFalse(ClientProfileImportRecord.objects.filter(source_id="legacy-1", source_name="SELAH").exists())
         self.assertEqual(ClientProfile.objects.count(), profiles_before)
 
     def test_import_client_profile_passes_with_client_add_anywhere(self) -> None:
