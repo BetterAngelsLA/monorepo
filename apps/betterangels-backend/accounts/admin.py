@@ -511,11 +511,7 @@ class CustomOrganizationAdmin(MemberInviteAdminMixin, admin.ModelAdmin):
             # Org-principal delegations are a separate explicit control and
             # are not counted by the confirmation prompt, so they must not be
             # silently deleted here.
-            Grant.objects.filter(
-                scope_org=form.instance,
-                principal_user__isnull=False,
-                role__name__in=sorted(losing),
-            ).exclude(pk__in=inline_grant_ids).delete()
+            self._losing_member_grants(form.instance, losing).exclude(pk__in=inline_grant_ids).delete()
 
     def get_inline_instances(self, request: HttpRequest, obj: Any = None) -> list[Any]:
         """Grant inlines are superuser-only (mirrors ``GrantAdmin``).
@@ -629,6 +625,15 @@ class CustomOrganizationAdmin(MemberInviteAdminMixin, admin.ModelAdmin):
         return losing - kept_templates
 
     @classmethod
+    def _losing_member_grants(cls, organization: Organization, losing: set[str]) -> QuerySet:
+        """User-principal Grants for the roles an org-type removal revokes."""
+        return Grant.objects.filter(
+            scope_org=organization,
+            principal_user__isnull=False,
+            role__name__in=sorted(losing),
+        )
+
+    @classmethod
     def _roles_lost_to_org_type_removal(cls, organization: Organization, posted: Any) -> list[tuple[str, int]]:
         """Role names and holder counts that the org-type removal revokes."""
         losing = cls._losing_template_names(organization, posted)
@@ -636,11 +641,7 @@ class CustomOrganizationAdmin(MemberInviteAdminMixin, admin.ModelAdmin):
             return []
         holders: dict[str, set[int]] = {}
         for role_name, user_id in (
-            Grant.objects.filter(
-                scope_org=organization,
-                principal_user__isnull=False,
-                role__name__in=losing,
-            )
+            cls._losing_member_grants(organization, losing)
             .values_list("role__name", "principal_user_id")
             .distinct()
         ):
