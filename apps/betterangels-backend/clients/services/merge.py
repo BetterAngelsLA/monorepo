@@ -8,10 +8,8 @@ Selectors (clients/selectors/merge.py) handle database reads per Hacksoft patter
 from __future__ import annotations
 
 import json
-import logging
 from dataclasses import dataclass, field
 from datetime import datetime
-from functools import lru_cache
 from typing import Any, cast
 
 from django.contrib.contenttypes.models import ContentType
@@ -32,8 +30,6 @@ from clients.selectors.merge import (
     get_scalar_fields,
     get_unique_fields,
 )
-
-logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # JSON Encoder
@@ -69,6 +65,10 @@ class FieldChange:
     source_values: list[Any]
     target_value: Any
     resolution: str  # "target_wins" | "filled_from_source" | "conflict"
+
+    @property
+    def differs_from_target(self) -> bool:
+        return any(sv is not None and sv != self.target_value for sv in self.source_values)
 
 
 @dataclass
@@ -207,7 +207,6 @@ def merge_preview(*, source_ids: list[int], target_id: int) -> MergePreview:
             )
         )
 
-    _append_guardian_permission_changes(sources, content_type, related_changes)
     related_changes.sort(key=lambda rc: rc.will_move, reverse=True)
 
     return MergePreview(
@@ -319,9 +318,6 @@ def merge_execute(
                 object_id=target.pk
             )
 
-        # ---- Re-point guardian permissions ----
-        _merge_guardian_permissions(sources, target, content_type, source_snapshots)
-
         # ---- Mark sources as merged ----
         now = timezone.now()
         for source in sources:
@@ -360,7 +356,6 @@ def merge_undo(
         if not sources:
             raise MergeValidationError("No merged sources to undo.")
 
-        content_type = ContentType.objects.get_for_model(ClientProfile)
         scalar_fields = get_scalar_fields(ClientProfile)
         restored: list[ClientProfile] = []
 
@@ -376,7 +371,6 @@ def merge_undo(
             _check_unique_field_conflicts(source)
             _restore_fk_relations(source, snapshot)
             _restore_gfk_relations(source, snapshot)
-            _restore_guardian_permissions(source, content_type, snapshot)
             _clear_merge_markers(source)
             restored.append(source)
 
@@ -384,7 +378,7 @@ def merge_undo(
 
 
 # ---------------------------------------------------------------------------
-# Helpers (guardian, ReservationClient dedup)
+# Helpers
 # ---------------------------------------------------------------------------
 
 
@@ -399,80 +393,6 @@ def _dedup_reservation_clients(sources: list[ClientProfile], target: ClientProfi
             client_profile_id__in=[s.pk for s in sources],
             reservation_id__in=target_reservation_ids,
         ).delete()
-
-
-@lru_cache(maxsize=1)
-def _get_guardian_perm_models() -> list[type[models.Model]]:
-    """Return guardian permission models, or empty list if guardian not installed."""
-    from django.conf import settings
-
-    if "guardian" not in settings.INSTALLED_APPS:
-        return []
-    try:
-        from accounts.models import BigGroupObjectPermission, BigUserObjectPermission
-
-        return [BigUserObjectPermission, BigGroupObjectPermission]
-    except ImportError:
-        logger.warning("Guardian permission models not importable — skipping permission merge.")
-        return []
-
-
-def _append_guardian_permission_changes(
-    sources: list[ClientProfile],
-    content_type: ContentType,
-    related_changes: list[RelatedChange],
-) -> None:
-    for perm_model in _get_guardian_perm_models():
-        manager = perm_model._default_manager
-        per_source: dict[int, list[int]] = {}
-        total = 0
-        for source in sources:
-            ids = list(manager.filter(content_type=content_type, object_pk=str(source.pk)).values_list("pk", flat=True))
-            per_source[source.pk] = ids
-            total += len(ids)
-        if total > 0:
-            related_changes.append(
-                RelatedChange(
-                    relation_name=str(perm_model._meta.verbose_name_plural).replace(" ", "_"),
-                    model_label=f"{perm_model._meta.app_label}.{perm_model._meta.model_name}",
-                    field_name="object_pk",
-                    will_move=total,
-                    per_source=per_source,
-                )
-            )
-
-
-def _merge_guardian_permissions(
-    sources: list[ClientProfile],
-    target: ClientProfile,
-    content_type: ContentType,
-    source_snapshots: dict[int, dict[str, Any]],
-) -> None:
-    for perm_model in _get_guardian_perm_models():
-        manager = perm_model._default_manager
-        for source in sources:
-            source_snapshots[source.pk][f"_moved_{perm_model._meta.app_label}.{perm_model._meta.model_name}"] = list(
-                manager.filter(content_type=content_type, object_pk=str(source.pk)).values_list("pk", flat=True)
-            )
-        manager.filter(
-            content_type=content_type,
-            object_pk__in=[str(s.pk) for s in sources],
-        ).update(object_pk=str(target.pk))
-
-
-def _restore_guardian_permissions(
-    source: ClientProfile,
-    content_type: ContentType,
-    snapshot: dict[str, Any],
-) -> None:
-    for perm_model in _get_guardian_perm_models():
-        manager = perm_model._default_manager
-        key = f"_moved_{perm_model._meta.app_label}.{perm_model._meta.model_name}"
-        moved_ids = snapshot.get(key, [])
-        if moved_ids:
-            existing = set(manager.filter(pk__in=moved_ids).values_list("pk", flat=True))
-            if existing:
-                manager.filter(pk__in=existing).update(object_pk=str(source.pk))
 
 
 def _check_unique_field_conflicts(source: ClientProfile) -> None:

@@ -1,10 +1,10 @@
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
 import { TextRegular } from '@monorepo/expo/shared/ui-components';
+import NoteCardByline from '../NoteCard/NoteCardByline';
 import NoteCardFooter from '../NoteCard/NoteCardFooter';
+import NoteCardHeader from '../NoteCard/NoteCardHeader';
+import NoteCardServices from '../NoteCard/NoteCardServices';
 import { Pressable, StyleSheet } from 'react-native';
-import NoteCardBylineHmis from './NoteCardBylineHmis';
-import NoteCardHeaderHmis from './NoteCardHeaderHmis';
-import NoteCardServicesHmis from './NoteCardServicesHmis';
 import { THmisNoteCard } from './types';
 
 interface INoteCardProps {
@@ -31,13 +31,21 @@ export default function NoteCardHmis(props: INoteCardProps) {
         },
       ]}
     >
-      {!!hmisNote.title && <NoteCardHeaderHmis purpose={hmisNote.title} />}
+      {!!hmisNote.title && <NoteCardHeader purpose={hmisNote.title} />}
       {!!hmisNote.createdBy && (
-        <NoteCardBylineHmis createdBy={hmisNote.createdBy} />
+        <NoteCardByline
+          createdBy={hmisNote.createdBy}
+          organization={hmisNote.organization}
+        />
       )}
       {(!!hmisNote.providedServices?.length ||
         !!hmisNote.requestedServices?.length) && (
-        <NoteCardServicesHmis note={hmisNote} />
+        <NoteCardServices
+          note={{
+            providedServices: hmisNote.providedServices ?? [],
+            requestedServices: hmisNote.requestedServices ?? [],
+          }}
+        />
       )}
       {!!hmisNote.bodyText && (
         <TextRegular size="sm" numberOfLines={3}>

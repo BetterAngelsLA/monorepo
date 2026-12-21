@@ -786,7 +786,7 @@ class ClientDocumentQueryTestCase(ClientProfileGraphQLBaseTestCase):
         """
         variables = {"id": client_doc["id"]}
 
-        expected_query_count = 3
+        expected_query_count = 5
         with self.assertNumQueriesWithoutCache(expected_query_count):
             response = self.execute_graphql(query, variables)
 
@@ -814,7 +814,7 @@ class ClientDocumentQueryTestCase(ClientProfileGraphQLBaseTestCase):
         """
         variables = {"clientId": str(self.client_profile.pk)}
 
-        expected_query_count = 5
+        expected_query_count = 6
         with self.assertNumQueriesWithoutCache(expected_query_count):
             response = self.execute_graphql(query, variables)
 
@@ -875,7 +875,7 @@ class ClientDocumentQueryTestCase(ClientProfileGraphQLBaseTestCase):
         filters = {"documentGroups": doc_groups}
         variables = {"clientId": str(self.client_profile.pk), "filters": filters}
 
-        expected_query_count = 5
+        expected_query_count = 6
         with self.assertNumQueriesWithoutCache(expected_query_count):
             response = self.execute_graphql(query, variables)
 
@@ -902,7 +902,7 @@ class ClientDocumentQueryTestCase(ClientProfileGraphQLBaseTestCase):
         """
         variables = {"clientId": "999999"}
 
-        expected_query_count = 5
+        expected_query_count = 6
         with self.assertNumQueriesWithoutCache(expected_query_count):
             response = self.execute_graphql(query, variables)
 

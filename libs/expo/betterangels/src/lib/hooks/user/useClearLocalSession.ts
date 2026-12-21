@@ -28,51 +28,54 @@ export default function useClearLocalSession() {
   const queryClient = useQueryClient();
   const { setUser } = useUser();
 
-  return useCallback(async ({ keepDeviceTrust = false } = {}) => {
-    // Uploads outlive the screens that started them, so nothing else would
-    // stop them — and finishing one after the session ended would write to a
-    // client record this session no longer has any business touching.
-    cancelAllUploadRunners();
+  return useCallback(
+    async ({ keepDeviceTrust = false } = {}) => {
+      // Uploads outlive the screens that started them, so nothing else would
+      // stop them — and finishing one after the session ended would write to a
+      // client record this session no longer has any business touching.
+      cancelAllUploadRunners();
 
-    await clearSessionCookies({ keepDeviceTrust });
+      await clearSessionCookies({ keepDeviceTrust });
 
-    // Pending note attachments hold the worker's location/task text in the
-    // keychain; they must not survive the session that wrote them.
-    await clearAllPendingAttachHmis();
+      // Pending note attachments hold the worker's location/task text in the
+      // keychain; they must not survive the session that wrote them.
+      await clearAllPendingAttachHmis();
 
-    // The HMIS session pointers live in AsyncStorage, not the cookie jar —
-    // without removing them the next login could inherit a stale HMIS host
-    // mapping (e.g. an old sandbox domain).
-    try {
-      await Promise.all([
-        AsyncStorage.removeItem(HMIS_API_URL_STORAGE_KEY),
-        AsyncStorage.removeItem(HMIS_AUTH_DOMAIN_STORAGE_KEY),
-      ]);
-    } catch (err) {
-      console.error(err);
-    }
+      // The HMIS session pointers live in AsyncStorage, not the cookie jar —
+      // without removing them the next login could inherit a stale HMIS host
+      // mapping (e.g. an old sandbox domain).
+      try {
+        await Promise.all([
+          AsyncStorage.removeItem(HMIS_API_URL_STORAGE_KEY),
+          AsyncStorage.removeItem(HMIS_AUTH_DOMAIN_STORAGE_KEY),
+        ]);
+      } catch (err) {
+        console.error(err);
+      }
 
-    try {
-      await client.clearStore();
-    } catch (err) {
-      console.error(err);
-    }
+      try {
+        await client.clearStore();
+      } catch (err) {
+        console.error(err);
+      }
 
-    // Cached query data (e.g. direct-HMIS client search/detail responses)
-    // would otherwise surface for the next user on this device.
-    queryClient.clear();
+      // Cached query data (e.g. direct-HMIS client search/detail responses)
+      // would otherwise surface for the next user on this device.
+      queryClient.clear();
 
-    // Exported referral summaries are the most sensitive artifact the app
-    // writes to disk, so they do not survive the session either.
-    clearReferralExportCache();
+      // Exported referral summaries are the most sensitive artifact the app
+      // writes to disk, so they do not survive the session either.
+      clearReferralExportCache();
 
-    // The next user must not inherit this one's organization.
-    clearActiveOrgId();
-    setUser(undefined);
+      // The next user must not inherit this one's organization.
+      clearActiveOrgId();
+      setUser(undefined);
 
-    // Nor this one's analytics identity: a shared tablet would otherwise merge
-    // two workers into one person. Here rather than in `useSignOut`, because the
-    // `/auth` screen clears the session without a sign-out.
-    getAnalyticsClient()?.reset();
-  }, [client, queryClient, setUser]);
+      // Nor this one's analytics identity: a shared tablet would otherwise merge
+      // two workers into one person. Here rather than in `useSignOut`, because the
+      // `/auth` screen clears the session without a sign-out.
+      getAnalyticsClient()?.reset();
+    },
+    [client, queryClient, setUser],
+  );
 }

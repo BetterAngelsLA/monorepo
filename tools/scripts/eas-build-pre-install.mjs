@@ -1,35 +1,56 @@
 /**
- * EAS pre-install hook — resolves star (*) deps for EAS Build.
+ * Prepare the workspace for EAS Build — resolves star (*) deps and marks the app
+ * as the root Yarn workspace. When run by the `copy-lockfile` target outside
+ * EAS, it also copies the root lockfile next to the app.
  *
- * EAS Build runs `yarn install` from the app directory and doesn't
- * understand Yarn workspaces, so `*` placeholders must be resolved to
- * real versions. Uses the same canonical star-resolution logic as
- * expo-doctor (fill-star-deps.mjs), plus copies EAS-required fields
- * (packageManager, resolutions/overrides) and configures the root
- * package.json as a single-package workspace.
+ * EAS also runs this as the `eas-build-pre-install` package.json hook, so builds
+ * started directly from a commit (for example GitHub App production builds) get
+ * the same workspace configuration. Inside EAS (`EAS_BUILD=true` on cloud,
+ * `EAS_BUILD=1` for local builds), the app-level lockfile copy is skipped: the
+ * root lockfile is already available, and leaving another yarn.lock in
+ * apps/betterangels makes Expo prebuild treat the app as workspace `.` and fail
+ * with a workspace/lockfile mismatch. A pre-existing app-local lockfile is
+ * removed for the same reason.
  *
- * No-op outside CI — `sync-deps` handles local resolution.
+ * Nx 24's `@nx/expo` migration generates its own `eas-build-pre-install.mjs` for
+ * workspaces without package-manager workspaces. This repo keeps this
+ * workspace-based script (also used by `copy-lockfile`) so its EAS build and
+ * fingerprint workflow stays consistent.
+ *
+ * No-op outside CI and EAS Build. Local EAS builds run this hook without CI.
  */
-import { readFileSync, writeFileSync } from 'fs';
+import { readFileSync, rmSync, writeFileSync } from 'fs';
 import { join, resolve } from 'path';
 import { resolveStarDeps } from './fill-star-deps.mjs';
 import { workspaceMutations } from './workspace-mutation.mjs';
 
-if (!process.env.CI) {
-  console.log('[eas-build-pre-install] Skipping — not in CI.');
+const easBuildValue = (process.env.EAS_BUILD ?? '').trim().toLowerCase();
+const isEasBuild = easBuildValue === 'true' || easBuildValue === '1';
+
+if (!process.env.CI && !isEasBuild) {
+  console.log('[eas-build-pre-install] Skipping — not in CI or EAS Build.');
   process.exit(0);
 }
 
 const [workspaceRoot, projectRoot] = process.argv.slice(2);
 const appDir = resolve(workspaceRoot, projectRoot);
-// Same list `restore-workspace.mjs` undoes.
+// Same tracked-file list `restore-workspace.mjs` undoes.
 const [rootPkgPath, appPkgPath] = workspaceMutations(
   projectRoot.replace(/^apps\//, ''),
 ).map((path) => join(workspaceRoot, path));
 const rootPkg = JSON.parse(readFileSync(rootPkgPath, 'utf-8'));
 
-// Resolve * deps using the canonical implementation (shared with expo-doctor)
-const { unresolved } = resolveStarDeps(workspaceRoot, appDir);
+// EAS uses the root lockfile; an app-local copy makes Expo prebuild treat the
+// app as workspace `.`. The root lockfile is uploaded for cloud builds and
+// already exists locally for local builds.
+if (isEasBuild) {
+  rmSync(join(appDir, 'yarn.lock'), { force: true });
+}
+
+// Resolve * deps using the canonical implementation (shared with expo-doctor).
+const { unresolved } = resolveStarDeps(workspaceRoot, appDir, {
+  copyLockfile: !isEasBuild,
+});
 
 if (unresolved.length > 0) {
   console.error(

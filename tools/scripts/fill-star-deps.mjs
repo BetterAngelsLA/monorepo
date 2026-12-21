@@ -16,17 +16,17 @@ import { resolve } from 'path';
 /**
  * Resolves all `*` dependency versions in the app's package.json to
  * their actual versions from the root package.json. Copies the root
- * lockfile into the app directory.
+ * lockfile into the app directory unless `copyLockfile` is false.
  *
  * @param {string} workspaceRoot - absolute path to the monorepo root
  * @param {string} appDir - absolute path to the Expo app directory
- * @param {{ silent?: boolean }} [options]
+ * @param {{ silent?: boolean, copyLockfile?: boolean }} [options]
  * @returns {{ appPkg: object, rootPkg: object }} the parsed package.json objects
  */
 export function resolveStarDeps(
   workspaceRoot,
   appDir,
-  { silent = false } = {},
+  { silent = false, copyLockfile = true } = {},
 ) {
   const log = silent ? () => {} : console.log;
 
@@ -69,9 +69,11 @@ export function resolveStarDeps(
     JSON.stringify(appPkg, null, 2) + '\n',
   );
 
-  const lockfileSrc = resolve(workspaceRoot, 'yarn.lock');
-  const lockfileDst = resolve(appDir, 'yarn.lock');
-  copyFileSync(lockfileSrc, lockfileDst);
+  if (copyLockfile) {
+    const lockfileSrc = resolve(workspaceRoot, 'yarn.lock');
+    const lockfileDst = resolve(appDir, 'yarn.lock');
+    copyFileSync(lockfileSrc, lockfileDst);
+  }
 
   if (resolved > 0) {
     log(`  ✓ ${resolved} star dep(s) filled in ${appDir}/package.json`);
@@ -82,7 +84,7 @@ export function resolveStarDeps(
     );
     log(`  → Add them to root package.json dependencies or devDependencies.`);
   }
-  log(`  ✓ Lockfile copied to ${appDir}/yarn.lock`);
+  if (copyLockfile) log(`  ✓ Lockfile copied to ${appDir}/yarn.lock`);
 
   return { appPkg, rootPkg, unresolved };
 }

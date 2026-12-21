@@ -1,14 +1,10 @@
-from typing import Iterable
+from typing import Iterable, cast
 
 from django.conf import settings
-from django.db import transaction
 
 from accounts.models import User
-from accounts.selectors import resolve_permission_group
-from clients.models import ClientProfile
+from clients.models import ClientDocument, ClientProfile
 from common.constants import DEFAULT_DOCUMENT_CONTENT_TYPES, DEFAULT_IMAGE_CONTENT_TYPES
-from common.models import Attachment
-from common.permissions.utils import assign_object_permissions
 from common.services import file_upload
 from common.services.file_upload import (
     AttachmentUploadConfig,
@@ -16,7 +12,6 @@ from common.services.file_upload import (
     UploadRequest,
 )
 from common.services.types import AuthorizedPresignedUploadBatch
-from notes.groups import CASEWORKER
 
 # TODO: upload_path="attachments" is too generic — it dates from before the
 # shared pipeline existed.  It should be "client_documents" for consistency
@@ -48,35 +43,22 @@ def resolve_upload(
     user: User,
     client_profile: ClientProfile,
     documents: Iterable[UploadConfirmation],
-) -> list[Attachment]:
-    """Validate tokens + S3 → create Attachment rows for a client profile (Phase 3).
+    upload_org_id: int,
+) -> list[ClientDocument]:
+    """Validate tokens + S3 → create client-document rows for a client profile.
 
-    Assigns object-level CHANGE + DELETE permissions to the caseworker
-    permission group so the uploader's org can manage the resulting attachments,
-    and records that same org on ``Attachment.upload_org`` — the anchor the grant
-    cutover will check instead of guardian rows (RFC 0002 / ADR 0002, decision 2).
-
-    Resolution is unchanged from ``main``: ``resolve_permission_group`` alone, so
-    the anchor is by construction the org that receives the object permissions.
-    The caller does not name it, which is what makes this a pure data capture —
-    there is no input that changes who can do what.
+    The caller names the upload organization; ``upload_org`` is the write anchor
+    the grant predicate reads.  No per-record permission rows are written.
+    Reads stay SHARED; update and delete are gated on the upload org by
+    ``ClientDocument.org_via``.
     """
-    permission_group = resolve_permission_group(user, template=CASEWORKER)
+    attached = file_upload.create_attachment_records(
+        user=user,
+        content_object=client_profile,
+        uploads=documents,
+        config=CLIENT_DOCUMENT_CONFIG,
+        upload_org_id=upload_org_id,
+        attachment_model=ClientDocument,
+    )
 
-    with transaction.atomic():
-        attached = file_upload.create_attachment_records(
-            user=user,
-            content_object=client_profile,
-            uploads=documents,
-            config=CLIENT_DOCUMENT_CONFIG,
-            upload_org_id=permission_group.organization_id,
-        )
-
-        for att in attached:
-            assign_object_permissions(
-                permission_group,
-                att,
-                [Attachment.perms.DELETE, Attachment.perms.CHANGE],
-            )
-
-    return attached
+    return cast(list[ClientDocument], attached)

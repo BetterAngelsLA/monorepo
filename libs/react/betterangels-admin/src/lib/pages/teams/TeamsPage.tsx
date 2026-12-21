@@ -17,6 +17,7 @@ import { useOutsideClick } from '../../hooks';
 import {
   AdminTeamsDocument,
   DeleteTeamDocument,
+  UpdateTeamDocument,
 } from './__generated__/teams.generated';
 import { TeamFormDrawer } from './TeamFormDrawer';
 import { ThreeDotMenu } from './ThreeDotMenu';
@@ -63,6 +64,10 @@ export function TeamsPage(props: IProps) {
   }>({ field: 'name', direction: Ordering.Asc });
   const [openMenuRowId, setOpenMenuRowId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  // Apollo's loading flag only disables the buttons after a render commits.
+  // Guard the async handlers synchronously so a rapid double click cannot send
+  // two mutations before that render.
+  const actionInFlight = useRef(false);
 
   useOutsideClick(
     menuRef,
@@ -92,6 +97,9 @@ export function TeamsPage(props: IProps) {
   );
 
   const [deleteTeam, { loading: deleting }] = useMutation(DeleteTeamDocument);
+  const [updateTeam, { loading: deactivating }] =
+    useMutation(UpdateTeamDocument);
+  const busy = deleting || deactivating;
 
   const activeData = data ?? previousData;
   const teams = activeData?.teams?.results ?? [];
@@ -127,7 +135,9 @@ export function TeamsPage(props: IProps) {
   };
 
   const handleDelete = async (team: TeamType) => {
+    if (actionInFlight.current || busy) return;
     if (!window.confirm('Are you sure you want to delete this team?')) return;
+    actionInFlight.current = true;
     try {
       const response = await deleteTeam({
         variables: { data: { id: team.id } },
@@ -153,6 +163,40 @@ export function TeamsPage(props: IProps) {
         content: 'Sorry, something went wrong. Please try again.',
       });
     } finally {
+      actionInFlight.current = false;
+      setOpenMenuRowId(null);
+    }
+  };
+
+  const handleDeactivate = async (team: TeamType) => {
+    if (actionInFlight.current || busy) return;
+    actionInFlight.current = true;
+    try {
+      const response = await updateTeam({
+        variables: { data: { id: team.id, isActive: false } },
+      });
+      const rejection = extractOperationInfoMessage(response, 'updateTeam');
+
+      if (rejection) {
+        showAlert({ type: 'error', content: rejection });
+
+        return;
+      }
+
+      showAlert({
+        type: 'success',
+        content: `${team.name} deactivated. Its notes and tasks keep it.`,
+      });
+      refetch();
+    } catch (err) {
+      console.error(`[updateTeam error]: ${toError(err).message}`);
+
+      showAlert({
+        type: 'error',
+        content: 'Sorry, something went wrong. Please try again.',
+      });
+    } finally {
+      actionInFlight.current = false;
       setOpenMenuRowId(null);
     }
   };
@@ -302,7 +346,8 @@ export function TeamsPage(props: IProps) {
                         menuRef={menuRef}
                         onEdit={handleEdit}
                         onDelete={handleDelete}
-                        deleting={deleting}
+                        onDeactivate={handleDeactivate}
+                        busy={busy}
                         canEdit={canEdit}
                         canDelete={canDelete}
                       />
@@ -325,7 +370,8 @@ export function TeamsPage(props: IProps) {
                           menuRef={menuRef}
                           onEdit={handleEdit}
                           onDelete={handleDelete}
-                          deleting={deleting}
+                          onDeactivate={handleDeactivate}
+                          busy={busy}
                           canEdit={canEdit}
                           canDelete={canDelete}
                         />

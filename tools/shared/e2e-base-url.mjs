@@ -12,34 +12,12 @@
  * It must never throw: the Nx Playwright plugin imports every config to infer
  * targets, so an exception here fails the project graph, not one suite.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { workspaceRoot } from '@nx/devkit';
 
 import { getBranchBasePath } from './get-base-path.mjs';
-
-/**
- * Find the workspace root by walking up from the working directory.
- *
- * Not `import.meta.url`: Playwright loads the config through its own TS
- * transform, which can inline this module as CommonJS, where `import.meta` is a
- * syntax error. Every Nx target runs with a project directory as cwd, so walking
- * up until `nx.json` is both cwd-agnostic and loader-agnostic.
- */
-function findWorkspaceRoot(start) {
-  let dir = resolve(start);
-  for (;;) {
-    if (existsSync(resolve(dir, 'nx.json'))) return dir;
-    const parent = dirname(dir);
-    if (parent === dir) {
-      throw new Error(
-        `Could not find the workspace root (nx.json) walking up from ${start}.`,
-      );
-    }
-    dir = parent;
-  }
-}
-
-const workspaceRoot = findWorkspaceRoot(process.cwd());
 
 const withTrailingSlash = (url) => (url.endsWith('/') ? url : `${url}/`);
 

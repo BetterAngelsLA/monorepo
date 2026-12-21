@@ -2,7 +2,7 @@ import { ViewIcon, WFEdit } from '@monorepo/expo/shared/icons';
 import { Colors } from '@monorepo/expo/shared/static';
 import { BaseModal, ImageViewer } from '@monorepo/expo/shared/ui-components';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { InteractionManager, StyleSheet, View } from 'react-native';
 import {
   MainModal,
   MainModalActionBtn,
@@ -11,7 +11,7 @@ import {
 interface ProfilePhotoModalHmisProps {
   closeModal: () => void;
   isModalVisible: boolean;
-  imageUrl: string;
+  imageUrl: string | null;
   headers?: Record<string, string> | null;
   onAddOrChangePhoto?: () => void;
 }
@@ -37,18 +37,18 @@ export function ProfilePhotoModalHmis({
 
   const handleAddOrChangePhoto = () => {
     closeModal();
-    // Defer opening the picker so the profile modal can finish closing first (avoids stacking/z-order issues).
-    setTimeout(() => onAddOrChangePhoto?.(), 300);
+    // Wait for the modal dismissal animation instead of guessing a delay.
+    InteractionManager.runAfterInteractions(() => onAddOrChangePhoto?.());
   };
 
-  const viewActionNode = (
+  const viewActionNode = imageUrl ? (
     <MainModalActionBtn
       key="view-action"
       title="View image"
       Icon={ViewIcon}
       onPress={handleViewImagePress}
     />
-  );
+  ) : null;
 
   const addOrChangeActionNode = onAddOrChangePhoto ? (
     <MainModalActionBtn

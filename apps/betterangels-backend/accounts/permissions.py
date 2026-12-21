@@ -11,6 +11,7 @@ from common.permissions.utils import register_permission
 @register_permission
 class UserOrganizationPermissions(models.TextChoices):
     ACCESS_ORG_PORTAL = "organizations.access_org_portal", _("Can access organization management portal")
+    ACCESS_BETTERANGELS_APP = "organizations.access_betterangels_app", _("Can access the BetterAngels app")
     ADD_ORG_MEMBER = "organizations.add_org_member", _("Can add organization member")
     CHANGE_ORG_MEMBER_ROLE = "organizations.change_org_member_role", _("Can change organization member role")
     REMOVE_ORG_MEMBER = "organizations.remove_org_member", _("Can remove organization member")

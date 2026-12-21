@@ -8,7 +8,8 @@ interface ThreeDotMenuProps {
   menuRef: React.RefObject<HTMLDivElement | null>;
   onEdit: (team: TeamType) => void;
   onDelete: (team: TeamType) => Promise<void>;
-  deleting: boolean;
+  onDeactivate: (team: TeamType) => Promise<void>;
+  busy: boolean;
   canEdit: boolean;
   canDelete: boolean;
 }
@@ -20,11 +21,17 @@ export function ThreeDotMenu({
   menuRef,
   onEdit,
   onDelete,
-  deleting,
+  onDeactivate,
+  busy,
   canEdit,
   canDelete,
 }: ThreeDotMenuProps) {
   const isOpen = openMenuRowId === team.id;
+  const inUse = Boolean(team.isInUse);
+  const canDeactivate = inUse && team.isActive !== false && canEdit;
+  const canDeleteNow = !inUse && canDelete;
+
+  if (!canEdit && !canDeactivate && !canDeleteNow) return null;
 
   return (
     <div className="relative">
@@ -54,11 +61,20 @@ export function ThreeDotMenu({
               Edit
             </button>
           )}
-          {canDelete && (
+          {canDeactivate && (
+            <button
+              className="py-2 px-4 hover:bg-neutral-98 rounded-lg w-full text-left whitespace-nowrap"
+              onClick={() => void onDeactivate(team)}
+              disabled={busy}
+            >
+              Deactivate
+            </button>
+          )}
+          {canDeleteNow && (
             <button
               className="py-2 px-4 hover:bg-neutral-98 rounded-lg w-full text-left text-alert-60"
               onClick={() => void onDelete(team)}
-              disabled={deleting}
+              disabled={busy}
             >
               Delete
             </button>

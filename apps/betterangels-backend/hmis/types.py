@@ -54,6 +54,7 @@ class HmisNoteLinkagesType:
     tasks that hang off it.
     """
 
+    note_hmis_id: str
     location: Optional[LocationType]
     provided_services: list[ServiceRequestType]
     requested_services: list[ServiceRequestType]
@@ -71,6 +72,8 @@ class CreateHmisNoteServiceRequestInput:
 
 @strawberry.input
 class RemoveHmisNoteServiceRequestInput:
+    # Optional for older app builds; when present the link must match it.
+    client_hmis_id: Optional[str] = None
     note_hmis_id: str
     service_request_id: ID
 

@@ -5,6 +5,7 @@ import {
   UserAddIcon,
 } from '@monorepo/expo/shared/icons';
 import { Colors, Radiuses, Spacings } from '@monorepo/expo/shared/static';
+import { useFeatureFlagActive } from '@monorepo/react/shared';
 import { useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -18,6 +19,7 @@ import {
 } from '../analytics';
 import { useUser } from '../hooks';
 import { useShelterHomeUrl } from '../shelter/useOpenShelterSearch';
+import { FeatureFlags } from '../static';
 import { MainModal, TMainModalAction } from './MainModal';
 
 interface IMainPlusModalProps {
@@ -48,9 +50,16 @@ export default function MainPlusModal(props: IMainPlusModalProps) {
     }
   }, [isModalVisible]);
 
-  // HMIS sessions see HMIS clients, whose profile has no shelter button of its
-  // own, so this entry would lead to a list they are not shown anywhere else.
-  const showFindShelter = Boolean(shelterUrl) && user?.isHmisUser !== true;
+  // The same rollout flag as the client profile's pill (`ffClientFindShelterButton`),
+  // so the entry is hidden with it until the shelter handoff is on for an
+  // account. HMIS sessions see HMIS clients, whose profile has no shelter button
+  // of its own, so this entry would lead to a list they are not shown anywhere
+  // else.
+  const findShelterEnabled = useFeatureFlagActive(
+    FeatureFlags.CLIENT_FIND_SHELTER_BUTTON,
+  );
+  const showFindShelter =
+    findShelterEnabled && Boolean(shelterUrl) && user?.isHmisUser !== true;
 
   const isHmis = user?.isHmisUser === true;
 

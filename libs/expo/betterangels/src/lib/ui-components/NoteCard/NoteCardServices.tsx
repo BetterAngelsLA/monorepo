@@ -1,10 +1,15 @@
 import { Spacings } from '@monorepo/expo/shared/static';
 import { PillContainer } from '@monorepo/expo/shared/ui-components';
 import { View } from 'react-native';
-import { NotesQuery } from '../../apollo';
+interface INoteCardService {
+  service?: { label?: string | null } | null;
+}
 
 interface INoteCardServicesProps {
-  note: NotesQuery['notes']['results'][0];
+  note: {
+    requestedServices: INoteCardService[];
+    providedServices: INoteCardService[];
+  };
 }
 
 export default function NoteCardServices(props: INoteCardServicesProps) {

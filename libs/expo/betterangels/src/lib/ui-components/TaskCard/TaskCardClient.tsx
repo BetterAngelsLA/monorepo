@@ -5,12 +5,20 @@ type TaskCardClientProps = {
   firstName?: string | null;
   lastName?: string | null;
   profilePhotoUrl?: string | null;
+  profilePhotoHeaders?: Record<string, string> | null;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
 export default function TaskCardClient(props: TaskCardClientProps) {
-  const { firstName, lastName, profilePhotoUrl, onPress, style } = props;
+  const {
+    firstName,
+    lastName,
+    profilePhotoUrl,
+    profilePhotoHeaders,
+    onPress,
+    style,
+  } = props;
 
   if (!firstName && !lastName && !profilePhotoUrl) {
     return null;
@@ -23,6 +31,7 @@ export default function TaskCardClient(props: TaskCardClientProps) {
       label="Client"
       name={fullName}
       avatarUrl={profilePhotoUrl}
+      avatarHeaders={profilePhotoHeaders}
       onPress={onPress}
       style={style}
       accessibilityLabel={

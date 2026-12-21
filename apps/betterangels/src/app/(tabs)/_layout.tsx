@@ -82,7 +82,10 @@ export default function TabLayout() {
   }
 
   if (!user) return <Redirect href="/auth" />;
-  if (!user.organizations?.length) return <Redirect href="/welcome" />;
+
+  // The app-entry permission grants the shell only; backend predicates remain
+  // the authority for every query and mutation.
+  if (!user.hasAppAccess) return <Redirect href="/welcome" />;
 
   const screenOptions = {
     tabBarShowLabel: false,

@@ -9,21 +9,17 @@ from __future__ import annotations
 
 import contextlib
 from io import StringIO
-from typing import Any
 
 from django.contrib.auth.models import Permission
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 from model_bakery import baker
-from strawberry_django.utils.query import filter_for_user
 
 from accounts.models import Grant, Role, User
-from accounts.selectors import organization_effective_permissions, organization_permissions
 from accounts.services import grant_create, grant_delegate, role_assign, sync_roles
 from accounts.tests.baker_recipes import organization_recipe
-from clients.models import ClientProfile, ClientProfileImportRecord
-from common.permissions.domain import LEGACY_LIVE_PERMISSIONS
+from clients.models import ClientProfile
 from common.permissions.explain import Arm, Explanation, explain
 from common.permissions.selectors import can, can_anywhere, can_obj
 from common.tests.utils import add_legacy_membership, make_permission_group
@@ -182,159 +178,41 @@ class ExplainPermissionTestCase(TestCase):
         self.assertFalse(legacy.holds)
         self.assertIn("inert", legacy.detail)
 
-    def test_carve_out_rows_are_reported_live(self) -> None:
-        """The ``LEGACY_LIVE_PERMISSIONS`` carve-out still reports live rows.
+    def test_import_permissions_are_cut_over(self) -> None:
+        """The former carve-out is gone: legacy import grants are inert and a role is credited."""
+        from clients.models import ClientProfileImportRecord
+        from common.permissions.domain import is_cut_over
+        from notes.groups import DATA_IMPORTER_ROLE
+        from notes.permissions import NoteImportRecordPermissions
 
-        After the notes cutover every app is grant-only, but client-document and
-        import permissions keep a live legacy consumer, so ``is_cut_over`` is
-        False for them and the explanation must keep saying "live".
-        """
+        self.assertTrue(is_cut_over(ClientProfileImportRecord.perms.ADD))
+        self.assertTrue(is_cut_over(ClientProfileImportRecord.perms.VIEW))
+        self.assertTrue(is_cut_over(NoteImportRecordPermissions.ADD))
+
         group = make_permission_group(organization=self.org_a, template_name="Caseworker")
         group.permissions.add(
-            Permission.objects.get(content_type__app_label="clients", codename="change_clientprofile")
+            Permission.objects.get(content_type__app_label="clients", codename="add_clientprofileimportrecord")
         )
-        holder = baker.make(User)
-        self.org_a.add_user(holder)
-        add_legacy_membership(holder, group=group)
+        legacy_holder = baker.make(User)
+        self.org_a.add_user(legacy_holder)
+        add_legacy_membership(legacy_holder, group=group)
 
-        result = explain(holder, "clients.change_clientprofile", org=self.org_a)
+        legacy_result = explain(legacy_holder, ClientProfileImportRecord.perms.ADD, org=self.org_a)
 
-        self.assertFalse(result.cut_over)
-        self.assertEqual(result.verdict, can(holder, "clients.change_clientprofile", org=self.org_a))
-        legacy = _arm(result, "legacy rows")
-        # The carve-out is reported as live *for its own path*; the profile arm
-        # lists no rows because grants are the authority there.
-        self.assertIn("live", legacy.detail)
+        self.assertTrue(legacy_result.cut_over)
+        self.assertFalse(legacy_result.verdict)
+        self.assertEqual(legacy_result.verdict, can(legacy_holder, ClientProfileImportRecord.perms.ADD, org=self.org_a))
+        legacy = _arm(legacy_result, "legacy rows")
+        self.assertFalse(legacy.holds)
+        self.assertIn("inert", legacy.detail)
 
-    #: The ``clients.*`` permissions with a live legacy consumer today, each with
-    #: the surface that still consults the legacy row.  The test asserts this set
-    #: equals the ``clients.*`` entries of ``LEGACY_LIVE_PERMISSIONS``, so adding
-    #: a carve-out permission without a surface here fails loudly.
-    LEGACY_LIVE_CLIENT_SURFACES: tuple[tuple[str, str], ...] = (
-        (ClientProfile.perms.CHANGE, "document uploads (filter_for_user)"),
-        (ClientProfileImportRecord.perms.ADD, "the import mutations"),
-        (ClientProfileImportRecord.perms.VIEW, "bulkClientProfileImportRecords"),
-    )
+        grantee = baker.make(User)
+        role_assign(user=grantee, role=Role.objects.get(name=DATA_IMPORTER_ROLE.name))
+        granted_result = explain(grantee, ClientProfileImportRecord.perms.ADD, org=self.org_a)
 
-    def test_client_document_and_import_permissions_stay_live_after_the_cut_over(self) -> None:
-        """The carve-out: ``clients`` is inert per app, but docs and imports still read legacy.
-
-        ``change_clientprofile`` is the parent-load permission the two document
-        upload mutations check through ``filter_for_user``; the import pair gates
-        the import mutations and the bulk lookup through the default ``HasPerm``
-        checker (``user.has_perm``).  A legacy-only holder really does carry all
-        three, so reporting them as inert would make both the explanation and
-        the per-org report understate live authority.
-        """
-        clients_carve_outs = {perm for perm in LEGACY_LIVE_PERMISSIONS if perm.startswith("clients.")}
-        self.assertEqual({perm for perm, _ in self.LEGACY_LIVE_CLIENT_SURFACES}, clients_carve_outs)
-
-        for perm, surface in self.LEGACY_LIVE_CLIENT_SURFACES:
-            with self.subTest(perm=perm, surface=surface):
-                group = make_permission_group(organization=self.org_a, template_name="Caseworker")
-                # set() rather than add(): one carve-out permission per iteration,
-                # so a later case cannot pass on an earlier case's row.  VIEW rides
-                # along as the control — a legacy row for a genuinely inert
-                # permission — so the family assertion below fails on absence and
-                # inertness alike.
-                group.permissions.set(
-                    [
-                        Permission.objects.get(content_type__app_label="clients", codename=perm.split(".", 1)[1]),
-                        Permission.objects.get(content_type__app_label="clients", codename="view_clientprofile"),
-                    ]
-                )
-                holder = baker.make(User)
-                self.org_a.add_user(holder)
-                add_legacy_membership(holder, group=group)
-
-                result = explain(holder, perm, org=self.org_a)
-
-                self.assertFalse(result.cut_over, f"{perm} must not read as inert")
-                self.assertFalse(result.verdict)  # grant model: no Grant, so no grant verdict
-                legacy = _arm(result, "legacy rows")
-                self.assertTrue(legacy.holds, surface)
-                self.assertIn("document/import path only", legacy.detail)
-                # The caveat names the surface, not "this domain has not cut over" —
-                # the profile/family writes on these apps are grant-enforced.
-                self.assertTrue(any("legacy consumer" in note for note in result.notes))
-                self.assertFalse(any("has not cut over" in note for note in result.notes))
-
-                reported = organization_permissions(holder)[self.org_a.pk]
-                self.assertIn(perm, reported)
-                # VIEW is carried by the same legacy row, but it is inert — the
-                # report must not credit it.
-                self.assertNotIn(ClientProfile.perms.VIEW, reported)
-
-                # The family permission on the same app is genuinely inert for this
-                # holder: the row exists, so the arm's refusal is inertness.
-                family = explain(holder, ClientProfile.perms.VIEW, org=self.org_a)
-                self.assertTrue(family.cut_over)
-                legacy_family = _arm(family, "legacy rows")
-                self.assertFalse(legacy_family.holds)
-                self.assertIn("inert for this domain", legacy_family.detail)
-                self.assertTrue(any("inert for this domain" in note for note in family.notes))
-
-    def test_global_tier_carve_out_permission_folds_into_an_org_without_a_group(self) -> None:
-        """A carve-out permission held globally is folded into every org entry.
-
-        Neither live legacy path consults the organization: the import mutations
-        go through the default ``HasPerm`` checker (``user.has_perm``), and the
-        document uploads' ``filter_for_user`` filters on global/object permission
-        with no org notion at all.  So a global-tier holder really can exercise
-        both at an org where they hold no ``PermissionGroup``, and the fold must
-        keep advertising that — filtering ``LEGACY_LIVE_PERMISSIONS`` out of it
-        would under-report authority the backend honours.
-        """
-        profile = baker.make(ClientProfile, first_name="Fold")
-        holder = baker.make(User)
-        self.org_a.add_user(holder)
-        holder.user_permissions.add(
-            Permission.objects.get(content_type__app_label="clients", codename="change_clientprofile")
-        )
-        # Re-read so ``has_perm`` sees the new row rather than a warm perm cache.
-        holder = User.objects.get(pk=holder.pk)
-
-        # Both paths the carve-out exists for, exercised at an org with no group.
-        self.assertTrue(holder.has_perm(ClientProfile.perms.CHANGE))
-        self.assertEqual(
-            list(
-                filter_for_user(ClientProfile.objects.all(), holder, [ClientProfile.perms.CHANGE]).values_list(
-                    "pk", flat=True
-                )
-            ),
-            [profile.pk],
-        )
-        self.assertIn(ClientProfile.perms.CHANGE, organization_effective_permissions(holder)[self.org_a.pk])
-
-    def test_legacy_only_holder_denied_in_object_mode(self) -> None:
-        """The divergence that makes the caveat load-bearing.
-
-        A client-document holder carries real authority through the legacy arm,
-        but that permission is a ``LEGACY_LIVE_PERMISSIONS`` carve-out, so
-        ``can_obj`` — the grant model — denies.  The tool reports the grant
-        model's answer and must say so, because here it is the opposite of what
-        enforcement would decide.
-        """
-        group = make_permission_group(organization=self.org_a, template_name="Caseworker")
-        group.permissions.add(
-            Permission.objects.get(content_type__app_label="clients", codename="change_clientprofile")
-        )
-        holder = baker.make(User)
-        self.org_a.add_user(holder)
-        add_legacy_membership(holder, group=group)
-        note: Any = baker.make(ClientProfile)
-
-        result = explain(holder, "clients.change_clientprofile", obj=note)
-
-        # The premise.  Without it this test is green even when the carve-out is
-        # inert, because both arms denying satisfies the assertions below.
-        self.assertTrue(_arm(result, "legacy rows").holds)
-
-        self.assertFalse(result.cut_over)
-        self.assertFalse(result.verdict)
-        self.assertEqual(result.verdict, can_obj(holder, "clients.change_clientprofile", note))
-
-    # ── notes ─────────────────────────────────────────────────────────────
+        self.assertTrue(granted_result.verdict)
+        self.assertEqual(granted_result.verdict, can(grantee, ClientProfileImportRecord.perms.ADD, org=self.org_a))
+        self.assertTrue(_arm(granted_result, "global tier").holds)
 
     def test_other_orgs_note_names_the_reference_org(self) -> None:
         alice = baker.make(User)
@@ -501,12 +379,10 @@ class ExplainPermissionTestCase(TestCase):
         self.assertIn("shelters.view_shelter", message)  # the close match it suggests
 
     def test_non_canonical_permission_spelling_is_rejected(self) -> None:
-        """Validation runs first, so a differently-cased carve-out perm never reaches an arm.
+        """Validation runs first, so a differently-cased permission never reaches an arm.
 
-        ``_split_perm`` rejects anything outside the modeled registry, so the
-        raw-string ``LEGACY_LIVE_PERMISSIONS`` membership tests in ``_legacy_arm``
-        and ``_notes`` cannot be bypassed with a re-typed spelling: the call
-        fails as an unknown permission rather than misreporting the surface.
+        ``_split_perm`` rejects anything outside the modeled registry, so a
+        re-typed spelling fails as an unknown permission rather than reaching an arm.
         """
         user = baker.make(User)
 
@@ -674,14 +550,6 @@ class ExplainPermissionCommandTestCase(TestCase):
             self._run("--user", self.username, "--perm", "shelters.view_shelterx", "--org", str(self.org.pk))
 
         self.assertIn("unknown permission", str(ctx.exception))
-
-    def test_carve_out_run_carries_the_posture_banner(self) -> None:
-        """The exit code follows the grant model, so the divergence has to be visible."""
-        output = self._run("--user", self.username, "--perm", "clients.change_clientprofile", "--org", str(self.org.pk))
-
-        self.assertIn("legacy domain — NOT cut over yet", output)
-        self.assertIn("^ grant-model answer", output)
-        self.assertIn("live enforcement may differ", output)
 
     def test_cut_over_run_has_no_posture_banner(self) -> None:
         output = self._run("--user", str(self.granted.pk), "--perm", Shelter.perms.VIEW, "--org", str(self.org.pk))

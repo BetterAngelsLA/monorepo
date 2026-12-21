@@ -67,10 +67,10 @@ Notes:
   correct in both. A container run gets a container server, a host run gets a
   host server.
 - The server command is `npx nx run shelter-web:dev`, which is the form
-  `@nx/playwright` recognises: Nx runs that target as a dependency and infers
-  the `e2e--wait-for-webserver` gate, so Playwright waits on the port Nx's own
-  `vite` process serves. The target carries the port, so no arguments are passed
-  and there is no separate `vite` binary path to keep in sync.
+  `@nx/playwright` recognises: Nx runs that target as a dependency and waits for
+  it to be ready, so Playwright waits on the port Nx's own `vite` process serves.
+  The target carries the port, so no arguments are passed and there is no
+  separate `vite` binary path to keep in sync.
 - Setting `BASE_URL` targets a deployed environment. It is used verbatim apart
   from the trailing slash, so provide the full URL including any
   `/branches/<branch>/` segment (e.g. the preview link from the PR comment). CI
@@ -177,7 +177,7 @@ Environment notes for the home specs:
 | `Executable doesn't exist...` for the browser                                             | `yarn playwright install chromium`.                                                                                                                                      |
 | Chromium sandbox errors in the container                                                  | Fallback: add `--no-sandbox` (or `chromiumSandbox: false`) — container-only; prefer fixing the container instead.                                                        |
 | Firefox/WebKit runs fail                                                                  | They are not provisioned locally yet (other suites list them in their configs). Use CI for cross-browser runs, or add their image deps + binaries using the same recipe. |
-| `e2e--wait-for-webserver` times out, or `Timed out waiting 60000ms from config.webServer` | The dev server didn't come up. Run `yarn shelter` on its own to see its error — usually a port clash or a missing `apps/shelter-web/.env.local`.                         |
+| The e2e server dependency times out, or `Timed out waiting 60000ms from config.webServer` | The dev server didn't come up. Run `yarn shelter` on its own to see its error — usually a port clash or a missing `apps/shelter-web/.env.local`.                         |
 | Page shows "The server is configured with a public base URL of /branches/..."             | A deployed `BASE_URL` missed the branch-scoped base path — include the full `/branches/<branch>/` segment.                                                               |
 
 ## CI

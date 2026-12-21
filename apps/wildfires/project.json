@@ -19,7 +19,6 @@
       "options": {}
     },
     "build": {
-      "executor": "nx:run-commands",
       "inputs": [
         "production",
         "^production",
@@ -29,10 +28,6 @@
         { "env": "VITE_APP_BASE_PATH" }
       ],
       "outputs": ["{workspaceRoot}/dist/apps/wildfires"],
-      "options": {
-        "command": "vite build",
-        "cwd": "apps/wildfires"
-      },
       "configurations": {
         "preview": {},
         "production": {

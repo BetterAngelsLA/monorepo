@@ -15,7 +15,6 @@ from strawberry_django.permissions import HasPerm
 
 import notes.selectors as note_selectors
 from accounts.models import User
-from accounts.selectors import resolve_permission_group
 from accounts.types import OrganizationFilter, OrganizationOrder, OrganizationType
 from clients.models import ClientProfileImportRecord
 from common.graphql.permission_checkers import can_anywhere_checker
@@ -29,7 +28,6 @@ from common.permissions.selectors import writable
 from common.permissions.utils import IsAuthenticated, get_writable_or_deny, require_can
 from common.services.types import UploadConfirmation, UploadRequest
 from common.utils import get_or_none
-from notes.groups import CASEWORKER
 from notes.models import Note, NoteDataImport, NoteImportRecord, ServiceRequest
 from notes.permissions import (
     NoteImportRecordPermissions,
@@ -260,7 +258,8 @@ class Mutation:
         return DeletedObjectType(id=deleted_id)
 
     @strawberry_django.mutation(
-        permission_classes=[IsAuthenticated], extensions=[HasPerm(NoteImportRecordPermissions.ADD)]
+        permission_classes=[IsAuthenticated],
+        extensions=[HasPerm(NoteImportRecordPermissions.ADD, perm_checker=can_anywhere_checker)],
     )
     def create_note_data_import(self, info: Info, data: CreateNoteDataImportInput) -> NoteDataImportType:
         user = cast(User, get_current_user(info))
@@ -278,7 +277,8 @@ class Mutation:
         )
 
     @strawberry_django.mutation(
-        permission_classes=[IsAuthenticated], extensions=[HasPerm(NoteImportRecordPermissions.ADD)]
+        permission_classes=[IsAuthenticated],
+        extensions=[HasPerm(NoteImportRecordPermissions.ADD, perm_checker=can_anywhere_checker)],
     )
     def import_note(self, info: Info, data: ImportNoteInput) -> NoteImportRecordType:
         """
@@ -286,6 +286,12 @@ class Mutation:
         this resolver looks up the corresponding ClientProfileImportRecord (with source "SELAH")
         and injects the internal client ID into the note data before creating the note.
         """
+        user = cast(User, get_current_user(info))
+        # Importing a note is creating one: the payload names the acting org,
+        # and the note-add authority at it is the write gate.
+        organization = org_or_deny(data.organization_id)
+        require_can(user, NotePermissions.ADD, org=organization)
+
         existing = NoteImportRecord.objects.filter(
             source_name=data.source_name,
             source_id=data.source_id,
@@ -311,13 +317,12 @@ class Mutation:
             note_input["client"] = str(cp_record.client_profile.id)
 
         import_job = NoteDataImport.objects.get(id=data.import_job_id)
-        user = cast(User, get_current_user(info))
-        permission_group = resolve_permission_group(user, template=CASEWORKER)
+
         try:
             with transaction.atomic():
                 note = note_create(
                     user=user,
-                    permission_group=permission_group,
+                    organization=organization,
                     purpose=data.note.purpose if data.note.purpose is not strawberry.UNSET else None,
                     team_id=data.note.team_id.value if data.note.team_id else None,
                     public_details=data.note.public_details if data.note.public_details is not strawberry.UNSET else "",
@@ -389,17 +394,6 @@ class Mutation:
 
         note = get_writable_or_deny(Note.objects.all(), data.note_id, user, NotePermissions.CHANGE)
 
-        # Authority is the note gate above.  A grant-only holder has no legacy
-        # group to mirror onto, so that lookup must not refuse them —
-        # ``resolve_permission_group`` raises ``PermissionError``, which would
-        # otherwise escape as an unhandled error.
-        try:
-            permission_group = resolve_permission_group(
-                user, template=CASEWORKER, organization_id=str(note.organization_id)
-            )
-        except PermissionError:
-            permission_group = None
-
         attachment_list = [
             UploadConfirmation(
                 presigned_key=a.presigned_key,
@@ -409,8 +403,6 @@ class Mutation:
             )
             for a in data.attachments
         ]
-        attachments = resolve_note_file_uploads(
-            user=user, note=note, attachments=attachment_list, permission_group=permission_group
-        )
+        attachments = resolve_note_file_uploads(user=user, note=note, attachments=attachment_list)
 
         return NoteAttachmentUploadsType(attachments=cast(list[NoteAttachmentType], attachments))

@@ -14,42 +14,6 @@
           "coverage": true
         }
       }
-    },
-    "storybook": {
-      "executor": "@nx/storybook:storybook",
-      "options": {
-        "port": 4400,
-        "configDir": "libs/expo/shared/ui-components/.storybook"
-      },
-      "configurations": {
-        "ci": {
-          "quiet": true
-        }
-      }
-    },
-    "build-storybook": {
-      "executor": "@nx/storybook:build",
-      "outputs": ["{options.outputDir}"],
-      "options": {
-        "outputDir": "dist/storybook/expo-ui-components",
-        "configDir": "libs/expo/shared/ui-components/.storybook"
-      },
-      "configurations": {
-        "ci": {
-          "quiet": true
-        }
-      }
-    },
-    "typecheck": {
-      "executor": "nx:run-commands",
-      "options": {
-        "cwd": "libs/expo/shared/ui-components",
-        "commands": [
-          {
-            "command": "tsc --noEmit -p tsconfig.lib.json"
-          }
-        ]
-      }
     }
   }
 }

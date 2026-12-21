@@ -42,10 +42,11 @@ MUTATION_AUTHZ_ROUTES: dict[str, str] = {
         "(owning note's org; detached SRs fail closed)"
     ),
     "create_note_data_import": (
-        "extension -> HasPerm(NoteImportRecord ADD) (import surface; GATE_EXEMPT until a role carries import perms)"
+        "extension -> HasPerm(NoteImportRecord ADD) + can_anywhere_checker (global-tier grant)"
     ),
     "import_note": (
-        "extension -> HasPerm(NoteImportRecord ADD) (import surface; GATE_EXEMPT until a role carries import perms)"
+        "extension -> HasPerm(NoteImportRecord ADD) + can_anywhere_checker (global-tier grant); "
+        "resolver -> org_or_deny(organizationId) + require_can(Note ADD, org)"
     ),
     "generate_note_file_uploads": ("resolver -> get_writable_or_deny(Note CHANGE) — attachments ride the note gate"),
     "resolve_note_file_uploads": ("resolver -> get_writable_or_deny(Note CHANGE) — attachments ride the note gate"),

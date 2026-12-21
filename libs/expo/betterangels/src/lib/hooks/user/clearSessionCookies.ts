@@ -16,17 +16,13 @@ type ClearOptions = {
   /**
    * Keep the identity provider's cookies, dropping everything else.
    *
-   * Used by the `/auth` screen, which runs on every cold start. Wiping that
-   * host there made Clarity ask for a password and an MFA code on every
-   * launch, so "Remember this device" never worked.
+   * Used by `/auth` and explicit sign-out to keep the remembered device while
+   * clearing the Auth0 SSO session. A password may still be required on a cold
+   * start; skipping MFA is what "Remember this device" promises.
    *
    * What this does *not* keep is the Clarity session itself: the HMIS host's
    * cookies (`clarity_session` and friends) are cleared either way, so opening
-   * the sign-in page cannot relink as the previous worker. The window in which
-   * the WebView can re-authenticate silently is therefore the identity
-   * provider's SSO session — about a day — not the 30-day device cookie.
-   *
-   * An explicit sign-out clears this host too: "sign out" means forget it.
+   * the sign-in page cannot relink as the previous worker.
    */
   keepDeviceTrust?: boolean;
 };
@@ -49,6 +45,9 @@ const isIdentityProviderCookie = (domain: string | undefined): boolean =>
  * session survived it — so the wipe below is a full `clearAllStores` and these
  * are put back afterwards.
  */
+const isDeviceTrustCookie = (name: string): boolean =>
+  name === 'did' || name === 'did_compat' || name.startsWith('auth0-mf');
+
 const readIdentityProviderCookies = async (): Promise<StoredDeviceCookie[]> => {
   const found: StoredDeviceCookie[] = [];
 
@@ -56,9 +55,9 @@ const readIdentityProviderCookies = async (): Promise<StoredDeviceCookie[]> => {
     const cookies = await CookieManager.getAllAsArray(useWebKit);
 
     for (const cookie of cookies) {
-      if (isIdentityProviderCookie(cookie.domain)) {
-        found.push({ cookie, useWebKit });
-      }
+      if (!isIdentityProviderCookie(cookie.domain)) continue;
+      if (!isDeviceTrustCookie(cookie.name)) continue;
+      found.push({ cookie, useWebKit });
     }
   }
 

@@ -5,7 +5,7 @@ export default [
   {
     files: ['src/**/*.{ts,tsx,js,jsx}'],
     rules: {
-      'import/export': 'off', // barrel file re-exports trigger this
+      'import-x/export': 'off', // barrel file re-exports trigger this
     },
   },
 ];

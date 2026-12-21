@@ -46,8 +46,8 @@ def _resolve_permissions(permission_strings: list[str]) -> list[int]:
        (``post_migrate`` fires per-app, and roles are synced from the accounts
        handler);
     3. a ContentType synthesized from the codename's last ``_`` token — the
-       member-management portal codenames (``organizations.add_org_member``,
-       …), which no model declares, keep this fallback for legacy provisioning.
+       org-root action codenames (``organizations.add_org_member``, …), which
+       no model declares, keep this fallback for legacy provisioning.
 
     Binding a scoped ``Role`` permission to a real model (1–2) is what lets it
     past ``sync_roles``' phantom-ContentType guard
@@ -287,9 +287,10 @@ def retire_superseded_phantom_permissions() -> None:
             logger.info("Retired %d phantom ContentTypes", len(orphaned))
 
 
-def seed_org_portal_permissions() -> None:
-    """Bind the member-management portal codenames to the org-root ContentType.
+def seed_org_root_action_permissions() -> None:
+    """Bind org-root action codenames to the organization ContentType.
 
+    Covers member-management actions and the BetterAngels app-entry capability.
     ``UserOrganizationPermissions`` (``organizations.add_org_member``, …) are
     org-level *actions* — there is no monorepo-owned row model to hang them on;
     the natural host is the org-root ``Organization`` model they act on (a Grant
@@ -316,4 +317,4 @@ def seed_org_portal_permissions() -> None:
     ]
     if missing:
         Permission.objects.bulk_create(missing)
-        logger.info("Bound %d member-management codenames to the Organization ContentType", len(missing))
+        logger.info("Bound %d org-root action codenames to the Organization ContentType", len(missing))

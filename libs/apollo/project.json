@@ -5,6 +5,16 @@
   "projectType": "library",
   "tags": ["type:util", "scope:shared"],
   "targets": {
+    "build": {
+      "executor": "@nx/js:swc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/libs/apollo",
+        "main": "libs/apollo/src/index.ts",
+        "tsConfig": "libs/apollo/tsconfig.lib.json",
+        "assets": ["libs/apollo/*.md"]
+      }
+    },
     "typecheck": {
       "executor": "nx:run-commands",
       "options": {
@@ -14,16 +24,6 @@
             "command": "tsc --noEmit -p tsconfig.lib.json"
           }
         ]
-      }
-    },
-    "build": {
-      "executor": "@nx/js:swc",
-      "outputs": ["{options.outputPath}"],
-      "options": {
-        "outputPath": "dist/libs/apollo",
-        "main": "libs/apollo/src/index.ts",
-        "tsConfig": "libs/apollo/tsconfig.lib.json",
-        "assets": ["libs/apollo/*.md"]
       }
     }
   }

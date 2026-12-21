@@ -145,12 +145,6 @@
         ]
       }
     },
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "options": {
-        "lintFilePatterns": ["apps/betterangels/**/*.{ts,tsx,js,jsx}"]
-      }
-    },
     "e2e": {
       "executor": "nx:run-commands",
       "defaultConfiguration": "ios",

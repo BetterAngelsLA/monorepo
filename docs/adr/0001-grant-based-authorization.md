@@ -51,7 +51,7 @@ row filters stop filtering. The consequences, all present in the codebase:
   `Organization → PermissionGroup → Permission` join and ignores the Django path —
   two answers to one question.
 - `X-Organization-ID` appeared because the join needs an org id; first-match
-  `resolve_permission_group` guesses it where the header isn't plumbed.
+  permission-group lookup guesses it where the header isn't plumbed.
 - Cross-org is structurally impossible and *global* is inexpressible:
   `PermissionGroup.organization` is non-null, so `GLOBAL_SHELTER_OPERATOR` is a
   126-permission template pinned to one arbitrary org, with `reconcile_org_groups`
@@ -502,7 +502,7 @@ The mechanics in §2.4–§2.6 are traced concretely for real people and orgs in
 | Org grants (org→org view/edit) | `Grant(principal_org, role, scope_org)` + delegation arm | ✅ (granularity limits, §3) |
 | Object grants | `Grant(…, scope_object_*)` + ancestor cascade | ✅ schema / ⚠️ wired at clients cutover |
 | Cross-org grants | delegation + multi-scope rows | ✅ |
-| Outreach app (notes/clients/…) | `org_via` on each model + §2.4 tiers | ⚠️ notes §5 · ✅ tasks §5 slice 1 (strict flip #2459) · ✅ clients §5.1 profile + family (documents/imports still legacy) |
+| Outreach app (notes/clients/…) | `org_via` on each model + §2.4 tiers | ✅ notes §5 · ✅ tasks §5 slice 1 (strict flip #2459) · ✅ clients §5.1 profile + family (documents/imports cut over) |
 | Shelter-first isolation | phased cutover, §4 | ✅ |
 | Client sharing (future) | data edge feeding `org_paths()`; object arm for per-record | ✅ v1 decided (2026-09-02) — BA-created person object grants; org-level edge future (§7.4) |
 
@@ -761,9 +761,16 @@ still needs at its cutover:
 | **Teams** | `Team.organization` | `()` | legacy `ORG_ADMIN`/`ORG_SUPERUSER` template — no scoped `Role` row yet | **Cut over (§5.3)** — no guardian rows; org reads/writes via `can()`/`can_obj` on the role-backed admin roles | None (after §5.3) |
 | **Reports** | report row `.organization` | `()` | legacy `ORG_ADMIN`/`ORG_SUPERUSER` template — role-backed as of §5.3 | **Cut over (§5.3)** — DRF + GraphQL reads authorize through the grant predicate | None (after §5.3) |
 | **Notes** | `Note.organization` | `()` | legacy template + guardian rows at creation | org-owned writes on the role; shared/foreign notes via the object arm | **Not mechanical** — §5 design |
-| **Clients** | `ClientProfile` (no org FK) | `None` (platform-shared) | **Cut over** — grant-only, SHARED tier (RFC 0002); documents/imports remain legacy (`LEGACY_LIVE_PERMISSIONS`) | parity-first: SHARED write via `can_anywhere` (RFC 0002); owner-tier (`created_by_org`) parked | §5.1 / RFC 0002 |
-| **HMIS** | `HmisProfile` → `ClientProfile` | `None` (platform-shared) | legacy `resolve_permission_group` | rides the clients cutover | rides clients |
+| **Clients** | `ClientProfile` (no org FK) | `None` (platform-shared) | **Cut over** — grant-only, SHARED tier (RFC 0002); documents and imports cut over | parity-first: SHARED write via `can_anywhere` (RFC 0002); owner-tier (`created_by_org`) parked | §5.1 / RFC 0002 |
+| **HMIS** | `HmisProfile` → `ClientProfile` | `None` (platform-shared) | **Cut over** — grant-only via `can_anywhere_checker` | rides the clients cutover | rides clients |
 | **Reference data** (City, SPA, lookups, media) | global data, no org | n/a | legacy GSO `PermissionGroup` template (global tier) | stays on the global tier — never org-scoped | None — by design |
+
+> **Update (2026-12-15) — tasks, notes and client documents cut over; guardian removed.**
+> The rows above describe the state when the ADR was written.  Tasks and notes are
+> grant-only (RFC 0003), the client family is grant-only, client documents carry their
+> own `ClientDocument` proxy anchored on `upload_org`, and the import surfaces also use
+> the grant checker through the global `Data Importer` role.  django-guardian is no longer installed and
+> its per-model object-permission tables are dropped.
 
 > **`org_via` cells are `()` for every org-owning domain.** A model with its own
 > `organization` FK declares `org_via = ()`; the `("organization",)` form hops
@@ -1108,16 +1115,19 @@ phantom-ContentType guard.  The reports slice then mirrors teams:
   ``post_migrate`` (``retire_superseded_phantom_permissions``).
 **Status on main — member management joined (2026-09-09).** The last
 legacy-only org-admin domain flips grant-only.  The org-root bind from the
-seed migration gives the ``organizations.*`` portal codenames a real model —
-the org-root ``Organization`` ContentType — so they can ride scoped Roles:
+seed migration gives the ``organizations.*`` org-root action codenames a real
+model — the org-root ``Organization`` ContentType — so they can ride scoped
+Roles:
 
 - ``ORG_ADMIN``/``ORG_SUPERUSER`` Roles bundle the member-management codenames
   (``organizations.access_org_portal``, ``add_org_member``,
   ``remove_org_member``, ``view_org_member``, and — superuser only —
   ``change_org_member_role``); backfilled org-admin Grants inherit them from the
   Role row on the next ``sync_roles`` (no re-backfill).
-- ``seed_org_portal_permissions`` binds the five codenames to the real org-root
-  ``Organization`` model at ``post_migrate`` (after ``sync_roles``), replacing
+- ``seed_org_root_action_permissions`` binds the six
+  ``UserOrganizationPermissions`` codenames — the five member-management actions
+  plus ``access_betterangels_app`` — to the real org-root ``Organization`` model
+  at ``post_migrate`` (after ``sync_roles``), replacing
   the phantom rows the old last-token resolution synthesized; superseded phantom
   rows are retired idempotently (references re-pointed first) by
   ``retire_superseded_phantom_permissions``.

@@ -67,28 +67,6 @@ GATE_EXEMPT = {
     ("accounts.schema", "create_organization"): (
         "org creation itself — no org authority exists yet; eligibility lives in create_organization_service"
     ),
-    ("clients.schema", "delete_client_document"): (
-        "attachment-domain gate (PermissionedQuerySet) — documents cut over with the CREATOR/UPLOADER tier (RFC 0002)"
-    ),
-    ("clients.schema", "update_client_document"): (
-        "attachment-domain gate — documents cut over with the CREATOR/UPLOADER tier (RFC 0002)"
-    ),
-    ("clients.schema", "generate_client_document_uploads"): (
-        "attachment perms + legacy client CHANGE load — documents cut over with the CREATOR/UPLOADER tier (RFC 0002)"
-    ),
-    ("clients.schema", "resolve_client_document_uploads"): (
-        "attachment perms + legacy client CHANGE load — documents cut over with the CREATOR/UPLOADER tier (RFC 0002)"
-    ),
-    ("clients.schema", "create_client_profile_data_import"): (
-        "import surfaces remain legacy until a role carries the import-record perms"
-    ),
-    ("clients.schema", "import_client_profile"): (
-        "import surfaces remain legacy until a role carries the import-record perms"
-    ),
-    ("notes.schema", "create_note_data_import"): (
-        "import surfaces remain legacy until a role carries the import-record perms"
-    ),
-    ("notes.schema", "import_note"): ("import surfaces remain legacy until a role carries the import-record perms"),
 }
 
 #: Raw ``get_or_none(<Model>.objects.all(), …)`` fetches allowed inside a gated
