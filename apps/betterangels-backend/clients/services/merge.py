@@ -302,7 +302,9 @@ def merge_execute(
                     rel_model.objects.filter(**{field_name: source.pk}).values_list("pk", flat=True)
                 )
 
-            rel_model.objects.filter(**{f"{field_name}__in": all_source_ids}).update(**{field_name: target.pk})
+            rel_model.objects.filter(**{f"{field_name}__in": all_source_ids}).update(
+                **{field_name: target.pk}, **_updated_at_kwargs(rel_model)
+            )
 
         # ---- Re-point GFK relations ----
         for gfk_info in get_gfk_relations():
@@ -315,7 +317,7 @@ def merge_execute(
                 )
 
             gfk_model.objects.filter(content_type=content_type, object_id__in=all_source_ids).update(
-                object_id=target.pk
+                object_id=target.pk, **_updated_at_kwargs(gfk_model)
             )
 
         # ---- Mark sources as merged ----
@@ -382,6 +384,17 @@ def merge_undo(
 # ---------------------------------------------------------------------------
 
 
+def _updated_at_kwargs(model: type[models.Model]) -> dict[str, Any]:
+    """Bump updated_at when the model has one.
+
+    QuerySet.update() bypasses auto_now, so a re-pointed child row keeps its old
+    timestamp and incremental analytics cursors never re-read it.
+    """
+    if any(f.name == "updated_at" for f in model._meta.concrete_fields):
+        return {"updated_at": timezone.now()}
+    return {}
+
+
 def _dedup_reservation_clients(sources: list[ClientProfile], target: ClientProfile) -> None:
     from shelters.models.reservation import ReservationClient
 
@@ -434,7 +447,10 @@ def _restore_fk_relations(
         if moved_ids:
             existing = set(rel_info["model"].objects.filter(pk__in=moved_ids).values_list("pk", flat=True))
             if existing:
-                rel_info["model"].objects.filter(pk__in=existing).update(**{rel_info["field_name"]: source.pk})
+                rel_model = rel_info["model"]
+                rel_model.objects.filter(pk__in=existing).update(
+                    **{rel_info["field_name"]: source.pk}, **_updated_at_kwargs(rel_model)
+                )
 
 
 def _restore_gfk_relations(
@@ -448,7 +464,8 @@ def _restore_gfk_relations(
         if moved_ids:
             existing = set(gfk_info["model"].objects.filter(pk__in=moved_ids).values_list("pk", flat=True))
             if existing:
-                gfk_info["model"].objects.filter(pk__in=existing).update(object_id=source.pk)
+                gfk_model = gfk_info["model"]
+                gfk_model.objects.filter(pk__in=existing).update(object_id=source.pk, **_updated_at_kwargs(gfk_model))
 
 
 def _clear_merge_markers(source: ClientProfile) -> None:
