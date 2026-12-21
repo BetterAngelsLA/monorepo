@@ -94,6 +94,7 @@ def test_adding_a_service_moves_the_interaction_cursor(attribute: str, count_col
 
     before = rows_of("client_interaction")[0]
     watermark = before["note_cursor_ts"]
+    assert isinstance(watermark, datetime)
 
     catalogue = baker.make(OrganizationService, organization=org, label="Tarp")
     service_request = baker.make(ServiceRequest, service=catalogue, client_profile=client)
@@ -131,6 +132,7 @@ def test_removing_a_service_moves_the_interaction_cursor() -> None:
     before = rows_of("client_interaction")[0]
     assert before["note_provided_service_count"] == 1
     watermark = before["note_cursor_ts"]
+    assert isinstance(watermark, datetime)
 
     service_request_delete(service_request=service_request)
 
@@ -169,6 +171,7 @@ def test_a_delete_marker_is_visible_to_a_sync_that_already_saw_the_row() -> None
     (before,) = rows_of("client_task")
     assert before["is_deleted"] is False
     watermark = before["task_cursor_ts"]
+    assert isinstance(watermark, datetime)
 
     task.delete()
 
