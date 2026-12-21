@@ -27,8 +27,10 @@ export default function useSignOut() {
     }
 
     // Local teardown is shared with the /auth screen — see
-    // `useClearLocalSession`.
-    await clearLocalSession();
+    // `useClearLocalSession`. Explicit sign-out ends the session but keeps
+    // Auth0's device-trust cookie, matching /auth and Auth0's remembered-device
+    // semantics; a shared-device "forget this device" action can revoke it.
+    await clearLocalSession({ keepDeviceTrust: true });
   }, [logout, clearLocalSession]);
 
   return { signOut, loading, error };

@@ -58,15 +58,15 @@ export const CLIENT_SEARCH_FIELDS_DEFAULT = [
   'first_name',
   'fullName',
   'id',
+  'image',
   'last_name',
   'name_suffix',
   'unique_identifier',
 ];
 
 export const DEFAULT_SEARCH_PAYLOAD = {
-  expand: 'userCreated,userUpdated',
   page: 1,
-  per_page: 50, // pagination not implemented, so setting this high
+  per_page: 25,
   sort: '-last_updated',
 } as const;
 
@@ -81,6 +81,7 @@ export const DEFAULT_SEARCH_PAYLOAD = {
  */
 export const CLIENT_DETAIL_FIELDS_DEFAULT = [
   'id',
+  'image',
   'personal_id',
   'unique_identifier',
   'alias',
@@ -122,6 +123,9 @@ export const CLIENT_PROGRAMS_FIELDS_DEFAULT = [
   'agency.name',
   'agencySearch',
   'end_date',
+  'enrollment.id',
+  'enrollment.screenId',
+  'enrollment.screenValues.*',
   'homeAgency.name',
   'id',
   'private',
@@ -129,6 +133,8 @@ export const CLIENT_PROGRAMS_FIELDS_DEFAULT = [
   'program.category.value_name',
   'program.enable_notes',
   'program.name',
+  'program.template.enroll_screen',
+  'program.template.exit_screen',
   'programSearch',
   'referralNotDeleted.activeOccupancy.bed.name',
   'referralNotDeleted.activeOccupancy.unit.name',
@@ -170,6 +176,12 @@ export const CLIENT_NOTES_DEFAULT_QUERY = {
   page: '1',
   per_page: '50', // first page; `useInfiniteQuery` follows `_links.next`.
   sort: '-date',
+  // `ref_user` is only an id; the note endpoint returns the author object when
+  // asked to expand it and the name is a requested field.
+  expand: 'user,agency',
+  // Only what the cards render; the single-note read still asks for `*`.
+  fields:
+    'id,title,date,note,ref_user,agency.id,agency.name,user.id,user.first_name,user.last_name',
 } as const;
 
 /**

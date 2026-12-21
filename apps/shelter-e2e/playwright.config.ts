@@ -17,9 +17,9 @@ const baseURL = previewBaseURL ?? LOCAL_DEV_SERVER_URL;
 
 /**
  * Started by the run itself unless a deployed URL is the target. `nx run
- * <project>:<target>` is the form @nx/playwright recognises: it supplies the
- * `e2e--wait-for-webserver` gate, and Nx starts the server in the same
- * environment as the browser, so `localhost` holds either way.
+ * <project>:<target>` is the form @nx/playwright recognises: it makes the e2e
+ * target depend on that target and wait for it to be ready, and Nx starts the
+ * server in the same environment as the browser, so `localhost` holds either way.
  */
 const webServer = previewBaseURL
   ? undefined

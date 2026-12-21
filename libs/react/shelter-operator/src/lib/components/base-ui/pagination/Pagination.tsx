@@ -4,6 +4,7 @@ interface PaginationProps {
   page: number;
   totalPages: number;
   resultCount?: number;
+  disabled?: boolean;
   onPageChange: (p: number) => void;
 }
 
@@ -11,6 +12,7 @@ export function Pagination({
   page,
   totalPages,
   resultCount,
+  disabled = false,
   onPageChange,
 }: PaginationProps) {
   return (
@@ -24,7 +26,7 @@ export function Pagination({
       <Button
         variant="primary-sm"
         onClick={() => onPageChange(Math.max(1, page - 1))}
-        disabled={page === 1}
+        disabled={disabled || page === 1}
       >
         ‹ Prev
       </Button>
@@ -34,7 +36,7 @@ export function Pagination({
       <Button
         variant="primary-sm"
         onClick={() => onPageChange(Math.min(totalPages, page + 1))}
-        disabled={page === totalPages}
+        disabled={disabled || page === totalPages}
       >
         Next ›
       </Button>

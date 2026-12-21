@@ -361,6 +361,7 @@ export const TeamPermissions = {
 
 export const UserOrganizationPermissions = {
   AccessOrgPortal: 'organizations.access_org_portal',
+  AccessBetterangelsApp: 'organizations.access_betterangels_app',
   AddOrgMember: 'organizations.add_org_member',
   ChangeOrgMemberRole: 'organizations.change_org_member_role',
   RemoveOrgMember: 'organizations.remove_org_member',

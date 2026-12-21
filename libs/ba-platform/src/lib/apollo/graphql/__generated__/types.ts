@@ -1070,6 +1070,7 @@ export enum GenderEnum {
 
 export type GenerateClientDocumentUploadsInput = {
   clientProfileId: Scalars['ID']['input'];
+  organizationId: Scalars['ID']['input'];
   uploads: Array<ClientDocumentUploadsInputItem>;
 };
 
@@ -1144,6 +1145,7 @@ export type HmisNoteLinkInput = {
 export type HmisNoteLinkagesType = {
   __typename: 'HmisNoteLinkagesType';
   location?: Maybe<LocationType>;
+  noteHmisId: Scalars['String']['output'];
   providedServices: Array<ServiceRequestType>;
   requestedServices: Array<ServiceRequestType>;
   tasks: Array<TaskType>;
@@ -1244,6 +1246,7 @@ export type ImportNoteDataInput = {
 export type ImportNoteInput = {
   importJobId: Scalars['UUID']['input'];
   note: ImportNoteDataInput;
+  organizationId: Scalars['ID']['input'];
   rawData: Scalars['JSON']['input'];
   sourceId: Scalars['String']['input'];
   sourceName: Scalars['String']['input'];
@@ -2414,6 +2417,7 @@ export type Query = {
   densityScale?: Maybe<DensityScaleType>;
   featureControls: FeatureControlData;
   hmisNoteLinkages: HmisNoteLinkagesType;
+  hmisNoteLinkagesBulk: Array<HmisNoteLinkagesType>;
   hmisNoteLocations: Array<HmisNoteLocationType>;
   hmisNoteLocationsCount: Scalars['Int']['output'];
   hmisProfile: HmisProfileType;
@@ -2542,6 +2546,12 @@ export type QueryDensityScaleArgs = {
 export type QueryHmisNoteLinkagesArgs = {
   clientHmisId: Scalars['String']['input'];
   noteHmisId: Scalars['String']['input'];
+};
+
+
+export type QueryHmisNoteLinkagesBulkArgs = {
+  clientHmisId: Scalars['String']['input'];
+  noteHmisIds: Array<Scalars['String']['input']>;
 };
 
 
@@ -2899,6 +2909,7 @@ export enum RelationshipTypeEnum {
 }
 
 export type RemoveHmisNoteServiceRequestInput = {
+  clientHmisId?: InputMaybe<Scalars['String']['input']>;
   noteHmisId: Scalars['String']['input'];
   serviceRequestId: Scalars['ID']['input'];
 };
@@ -3001,6 +3012,7 @@ export type ReservationTypeOffsetPaginated = {
 export type ResolveClientDocumentUploadsInput = {
   clientProfileId: Scalars['ID']['input'];
   documents: Array<ClientDocumentFromUploadsInput>;
+  organizationId: Scalars['ID']['input'];
 };
 
 export type ResolveClientDocumentUploadsPayload = ClientDocumentUploadsType | OperationInfo;
@@ -3316,9 +3328,11 @@ export type ShelterOccupancyMetricsType = {
 export type ShelterOrder = {
   bedCount?: InputMaybe<Ordering>;
   createdAt?: InputMaybe<Ordering>;
+  id?: InputMaybe<Ordering>;
   name?: InputMaybe<Ordering>;
   organization?: InputMaybe<Ordering>;
   status?: InputMaybe<Ordering>;
+  updatedAt?: InputMaybe<Ordering>;
 };
 
 export type ShelterPhotoFromUploadInput = {
@@ -3668,6 +3682,7 @@ export type TeamType = {
   createdAt: Scalars['DateTime']['output'];
   id: Scalars['ID']['output'];
   isActive?: Maybe<Scalars['Boolean']['output']>;
+  isInUse: Scalars['Boolean']['output'];
   name: Scalars['String']['output'];
   /** @deprecated Always null. Team.name is the only identifier. */
   slug?: Maybe<Scalars['String']['output']>;

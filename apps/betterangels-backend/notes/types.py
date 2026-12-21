@@ -1,17 +1,14 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Optional, cast
 
 import strawberry
 import strawberry_django
-from django.db.models import (
-    Exists,
-    OuterRef,
-    Q,
-    QuerySet,
-)
+from django.db.models import Exists, OuterRef, Q, QuerySet
+from organizations.models import OrganizationUser
 from strawberry import ID, UNSET, Info, Maybe, auto
+from strawberry_django.auth.utils import get_current_user
 
-from accounts.models import PermissionGroup, User
+from accounts.models import User
 from accounts.types import OrganizationType, UserType
 from clients.types import ClientProfileType
 from common.graphql.types import (
@@ -22,7 +19,6 @@ from common.graphql.types import (
     make_in_filter,
 )
 from common.models import Attachment
-from common.org_types import REGISTRY
 from notes import selectors as note_selectors
 from notes.enums import ServiceRequestTypeEnum
 from tasks.types import TaskType
@@ -323,17 +319,28 @@ class InteractionAuthorType:
 
     @classmethod
     def get_queryset(cls, queryset: QuerySet[User], info: Info) -> QuerySet[User]:
-        # TODO: Make unit test for this function
-        authorized_permission_groups = REGISTRY.template_names()
+        """Active members of the caller's organizations, for read-side author filters.
 
-        # Subquery to check if the user has any related permission group in an authorized group
-        permission_group_exists = PermissionGroup.objects.filter(
-            organization__users=OuterRef("pk"),  # Matches `User` to `Organization`
-            template__name__in=authorized_permission_groups,
-        )
+        This backs author/assignee filter pickers, not a write field: note
+        creation stamps ``created_by`` from the caller and accepts no author
+        input. Any active member is a valid filter value even without current
+        ``note.add`` authority; the field's ``Note.ADD`` gate still controls
+        who can query the roster. The union across all caller organizations
+        matches lists that filter by several organizations. Non-members remain
+        excluded.
+        """
+        current_user = cast(User, get_current_user(info))
+        caller_org_ids = current_user.organizations_organization.values("pk")
 
-        # Use Exists to avoid duplicate users without `distinct()`
-        return queryset.filter(Exists(permission_group_exists))
+        return queryset.filter(
+            Exists(
+                OrganizationUser.objects.filter(
+                    user=OuterRef("pk"),
+                    organization_id__in=caller_org_ids,
+                )
+            ),
+            is_active=True,
+        ).order_by("first_name", "last_name", "id")
 
 
 # Data Import
@@ -365,6 +372,9 @@ class ImportNoteInput:
     source_name: auto
     raw_data: auto
     note: ImportNoteDataInput
+    # The acting org (ADR 0001 §5): the import is creating a note, so it must
+    # name the org whose note-add authority and row scope it uses.
+    organization_id: ID
 
 
 # Output types for note import

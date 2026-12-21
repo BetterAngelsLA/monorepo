@@ -8,11 +8,12 @@ from unittest_parametrize import ParametrizedTestCase, parametrize
 
 from accounts.enums import OrgRoleEnum
 from accounts.groups import ORG_ADMIN, ORG_SUPERUSER
-from accounts.models import User
+from accounts.models import Role, User
 from accounts.permissions import UserOrganizationPermissions
 from accounts.role_manager import OrgRoleManager
-from common.tests.utils import GraphQLBaseTestCase
-from notes.groups import CASEWORKER
+from accounts.services import grant_create
+from common.tests.utils import GraphQLBaseTestCase, make_legacy_only_holder
+from notes.groups import CASEWORKER, CASEWORKER_ROLE
 from shelters.groups import SHELTER_OPERATOR
 
 from .baker_recipes import organization_recipe, permission_group_recipe
@@ -520,3 +521,57 @@ class OrganizationMemberQueryTestCase(GraphQLBaseTestCase, ParametrizedTestCase)
             },
         )
         self.assertEqual(response_empty["data"]["organizationMembers"]["totalCount"], 0)
+
+    def test_member_permission_templates_read_grants_not_legacy_perm_groups(self) -> None:
+        """The filter and field read the grant arm, not left-over PermissionGroup rows."""
+        self.graphql_client.force_login(self.org_admin)
+
+        grant_only = baker.make(User, first_name="GrantOnly")
+        self.org.add_user(grant_only)
+        grant_create(
+            user=grant_only,
+            role=Role.objects.get(name=CASEWORKER_ROLE.name),
+            scope_org=self.org,
+        )
+        legacy_only = make_legacy_only_holder(
+            organization=self.org,
+            template_name=CASEWORKER.name,
+            user=baker.make(User, first_name="LegacyOnly"),
+        )
+
+        query = """
+            query ($organizationId: String!, $legacyId: String!, $grantId: String!) {
+                organizationMembers(
+                    organizationId: $organizationId,
+                    permissionTemplate: CASEWORKER
+                ) {
+                    results {
+                        id
+                        permissionTemplates
+                    }
+                }
+                legacy: organizationMember(organizationId: $organizationId, userId: $legacyId) {
+                    permissionTemplates
+                }
+                granted: organizationMember(organizationId: $organizationId, userId: $grantId) {
+                    permissionTemplates
+                }
+            }
+        """
+
+        response = self.execute_graphql(
+            query,
+            variables={
+                "organizationId": str(self.org.pk),
+                "legacyId": str(legacy_only.pk),
+                "grantId": str(grant_only.pk),
+            },
+        )
+
+        results = response["data"]["organizationMembers"]["results"]
+        result_ids = {r["id"]: r["permissionTemplates"] for r in results}
+        self.assertIn(str(grant_only.pk), result_ids)
+        self.assertEqual(result_ids[str(grant_only.pk)], ["CASEWORKER"])
+        self.assertNotIn(str(legacy_only.pk), result_ids)
+        self.assertEqual(response["data"]["legacy"]["permissionTemplates"], [])
+        self.assertEqual(response["data"]["granted"]["permissionTemplates"], ["CASEWORKER"])

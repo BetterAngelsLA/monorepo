@@ -5,11 +5,12 @@ import {
   TextRegular,
 } from '@monorepo/expo/shared/ui-components';
 import { View } from 'react-native';
-import { NoteSummaryQuery } from './__generated__/NoteSummary.generated';
-
 interface INoteBylineProps {
-  createdBy?: NoteSummaryQuery['note']['createdBy'];
-  organization: NoteSummaryQuery['note']['organization'];
+  createdBy?: {
+    firstName?: string | null;
+    lastName?: string | null;
+  } | null;
+  organization?: { name?: string | null } | null;
   team?: { name?: string | null } | null;
 }
 
@@ -45,15 +46,17 @@ export default function NoteByline(props: INoteBylineProps) {
         <TextMedium selectable size="xsm" color={Colors.PRIMARY_EXTRA_DARK}>
           {authorName}
         </TextMedium>
-        <TextRegular selectable size="xs" color={Colors.PRIMARY_EXTRA_DARK}>
-          {organization.name}
-          {!!team?.name && (
-            <TextRegular selectable size="xs">
-              {' - '}
-              {team.name}
-            </TextRegular>
-          )}
-        </TextRegular>
+        {!!organization?.name && (
+          <TextRegular selectable size="xs" color={Colors.PRIMARY_EXTRA_DARK}>
+            {organization.name}
+            {!!team?.name && (
+              <TextRegular selectable size="xs">
+                {' - '}
+                {team.name}
+              </TextRegular>
+            )}
+          </TextRegular>
+        )}
       </View>
     </View>
   );

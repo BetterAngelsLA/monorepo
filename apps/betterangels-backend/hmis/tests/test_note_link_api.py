@@ -143,6 +143,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         baker.make(
             HmisNoteServiceRequest,
             note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
             service_request=service_request,
             service_request_type=ServiceRequestTypeEnum.REQUESTED,
             organization=self.org_1,
@@ -154,13 +155,48 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
                 removeHmisNoteServiceRequest(data: $data) { ... on DeletedObjectType { id } }
             }
             """,
-            {"data": {"noteHmisId": NOTE_HMIS_ID, "serviceRequestId": str(service_request.pk)}},
+            {
+                "data": {
+                    "clientHmisId": CLIENT_HMIS_ID,
+                    "noteHmisId": NOTE_HMIS_ID,
+                    "serviceRequestId": str(service_request.pk),
+                }
+            },
         )
 
         self.assertNotIn("errors", response)
         self.assertFalse(HmisNoteServiceRequest.objects.exists())
         # The record is about the client, not about the note's lifecycle.
         self.assertTrue(ServiceRequest.objects.filter(pk=service_request.pk).exists())
+
+    def test_removing_a_service_without_a_client_id_still_works(self) -> None:
+        """Older app builds omit clientHmisId; the note + org still scope it."""
+        service_request = baker.make(ServiceRequest)
+        baker.make(
+            HmisNoteServiceRequest,
+            note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
+            service_request=service_request,
+            service_request_type=ServiceRequestTypeEnum.REQUESTED,
+            organization=self.org_1,
+        )
+
+        response = self.execute_graphql(
+            """
+            mutation ($data: RemoveHmisNoteServiceRequestInput!) {
+                removeHmisNoteServiceRequest(data: $data) { ... on DeletedObjectType { id } }
+            }
+            """,
+            {
+                "data": {
+                    "noteHmisId": NOTE_HMIS_ID,
+                    "serviceRequestId": str(service_request.pk),
+                }
+            },
+        )
+
+        self.assertNotIn("errors", response)
+        self.assertFalse(HmisNoteServiceRequest.objects.exists())
 
     # -- unlinking a note that is going away -------------------------------
     def test_unlinking_a_note_drops_our_linkages_and_its_tasks(self) -> None:
@@ -169,6 +205,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         baker.make(
             HmisNoteServiceRequest,
             note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
             service_request=service_request,
             service_request_type=ServiceRequestTypeEnum.PROVIDED,
             organization=self.org_1,
@@ -205,6 +242,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         baker.make(
             HmisNoteServiceRequest,
             note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
             service_request=baker.make(ServiceRequest),
             service_request_type=ServiceRequestTypeEnum.PROVIDED,
             organization=self.org_1,
@@ -306,7 +344,77 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         self.assertEqual(linkages["requestedServices"], [])
         self.assertEqual(linkages["tasks"], [])
 
-    # -- tenancy -----------------------------------------------------------
+    def test_bulk_linkages_scope_services_and_tasks_to_the_client(self) -> None:
+        """A note id from another client must not return that client's rows."""
+        other_note = "419"
+        baker.make(
+            HmisNoteServiceRequest,
+            note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id="another-client",
+            service_request=baker.make(ServiceRequest),
+            service_request_type=ServiceRequestTypeEnum.PROVIDED,
+            organization=self.org_1,
+        )
+        baker.make(
+            Task,
+            hmis_note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id="another-client",
+            organization=self.org_1,
+            created_by=self.org_1_case_manager_1,
+        )
+        # Positive control: the same client's rows must still come back.
+        baker.make(
+            HmisNoteLocation,
+            note_hmis_id=other_note,
+            client_hmis_id=CLIENT_HMIS_ID,
+            location=baker.make("common.Location", address=baker.make("common.Address")),
+            organization=self.org_1,
+        )
+        baker.make(
+            HmisNoteServiceRequest,
+            note_hmis_id=other_note,
+            client_hmis_id=CLIENT_HMIS_ID,
+            service_request=baker.make(ServiceRequest),
+            service_request_type=ServiceRequestTypeEnum.PROVIDED,
+            organization=self.org_1,
+        )
+        baker.make(
+            Task,
+            hmis_note_hmis_id=other_note,
+            client_hmis_id=CLIENT_HMIS_ID,
+            organization=self.org_1,
+            created_by=self.org_1_case_manager_1,
+        )
+
+        response = self.execute_graphql(
+            """
+            query ($clientHmisId: String!, $noteHmisIds: [String!]!) {
+                hmisNoteLinkagesBulk(
+                    clientHmisId: $clientHmisId
+                    noteHmisIds: $noteHmisIds
+                ) {
+                    noteHmisId
+                    providedServices { id }
+                    requestedServices { id }
+                    tasks { id }
+                }
+            }
+            """,
+            {
+                "clientHmisId": CLIENT_HMIS_ID,
+                "noteHmisIds": [NOTE_HMIS_ID, other_note],
+            },
+        )
+
+        self.assertNotIn("errors", response)
+        foreign, ours = response["data"]["hmisNoteLinkagesBulk"]
+        self.assertEqual(foreign["providedServices"], [])
+        self.assertEqual(foreign["requestedServices"], [])
+        self.assertEqual(foreign["tasks"], [])
+        self.assertEqual(len(ours["providedServices"]), 1)
+        self.assertEqual(len(ours["tasks"]), 1)
+
+    # -- tenancy    # -- tenancy -----------------------------------------------------------
     def test_another_organizations_linkages_are_invisible_and_immutable(self) -> None:
         """Clarity note ids are Clarity-wide, so the tenant is the only boundary."""
         baker.make(
@@ -319,6 +427,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         baker.make(
             HmisNoteServiceRequest,
             note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
             service_request=baker.make(ServiceRequest),
             service_request_type=ServiceRequestTypeEnum.PROVIDED,
             organization=self.org_2,
@@ -416,6 +525,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         baker.make(
             HmisNoteServiceRequest,
             note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
             service_request=baker.make(ServiceRequest),
             service_request_type=ServiceRequestTypeEnum.PROVIDED,
             organization=self.org_2,
@@ -447,6 +557,34 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
             HmisNoteServiceRequest.objects.filter(note_hmis_id=NOTE_HMIS_ID, organization=self.org_1).exists()
         )
 
+    def test_a_service_cannot_name_a_different_client_than_the_note(self) -> None:
+        """The note's own client row wins over the id the caller submits."""
+        self._upsert_location([-118.25, 34.05])
+
+        response = self.execute_graphql(
+            """
+            mutation ($data: CreateHmisNoteServiceRequestInput!) {
+                createHmisNoteServiceRequest(data: $data) {
+                    __typename
+                    ... on OperationInfo { messages { message } }
+                }
+            }
+            """,
+            {
+                "data": {
+                    "clientHmisId": "another-client",
+                    "noteHmisId": NOTE_HMIS_ID,
+                    "serviceOther": "Water bottles",
+                    "serviceRequestType": "PROVIDED",
+                }
+            },
+        )
+
+        payload = response["data"]["createHmisNoteServiceRequest"]
+        self.assertEqual(payload["__typename"], "OperationInfo")
+        self.assertIn("different client", payload["messages"][0]["message"])
+        self.assertFalse(HmisNoteServiceRequest.objects.filter(note_hmis_id=NOTE_HMIS_ID).exists())
+
     def test_unlinking_leaves_another_organizations_linkages_alone(self) -> None:
         baker.make(
             HmisNoteLocation,
@@ -457,6 +595,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
         baker.make(
             HmisNoteServiceRequest,
             note_hmis_id=NOTE_HMIS_ID,
+            client_hmis_id=CLIENT_HMIS_ID,
             service_request=baker.make(ServiceRequest),
             service_request_type=ServiceRequestTypeEnum.PROVIDED,
             organization=self.org_2,
@@ -523,6 +662,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
             baker.make(
                 HmisNoteServiceRequest,
                 note_hmis_id=NOTE_HMIS_ID,
+                client_hmis_id=CLIENT_HMIS_ID,
                 service_request=baker.make(ServiceRequest),
                 service_request_type=ServiceRequestTypeEnum.PROVIDED,
                 organization=self.org_1,
@@ -530,6 +670,7 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
             baker.make(
                 Task,
                 hmis_note_hmis_id=NOTE_HMIS_ID,
+                client_hmis_id=CLIENT_HMIS_ID,
                 organization=self.org_1,
                 created_by=self.org_1_case_manager_1,
             )
@@ -548,9 +689,9 @@ class HmisNoteLinkApiTestCase(GraphQLBaseTestCase):
 
         self.execute_graphql(query, variables)
 
-        # Six: the caller, the session row, the caller's organizations, the
-        # location with its address, the service links with their services, and
+        # Five: the caller, the caller's organizations, the location with its
+        # address joined in one read, the service links with their services, and
         # the tasks with their organization and author eagerly loaded. A per-row
-        # query for a service or a task would show up here.
-        with self.assertNumQueries(6):
+        # query for a service, an address or a task would show up here.
+        with self.assertNumQueries(5):
             self.execute_graphql(query, variables)

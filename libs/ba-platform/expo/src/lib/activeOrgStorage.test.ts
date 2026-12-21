@@ -1,4 +1,4 @@
-/* eslint-disable import/first */
+/* eslint-disable import-x/first */
 
 /**
  * The MMKV handle is created on first use, not at module scope, so that

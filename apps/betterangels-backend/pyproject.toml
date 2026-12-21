@@ -14,10 +14,10 @@ requires-python = ">=3.15,<3.16"
 dependencies = [
     "celery[redis]>=5.7.0,<6",
     "celery-redbeat>=2.4.2,<3",
-    "cryptography>=50.0.2,<51",
+    "cryptography>=51.0.1,<52",
     "deepdiff>=8.6.1,<9",
     "dj-places>=5.2.1,<6",
-    "django>=6.1.3,<7",
+    "django>=6.1.4,<7",
     "django-admin-async-upload",
     "django-admin-interface>=0.32.0,<1",
     "django-admin-rangefilter>=0.15.0,<0.16",
@@ -30,18 +30,17 @@ dependencies = [
     "django-cors-headers>=4.7.0,<5",
     "django-environ>=0.14.0,<0.15",
     "django-extensions>=4.1,<5",
-    "django-guardian>=3.5.2,<4",
     "django-import-export>=4.4.4,<5",
     "django-organizations>=2.5.0,<3",
     "django-pghistory>=3.9.1,<4",
     "django-pglock>=1.8,<2",
     "django-phonenumber-field[phonenumbers]>=9.0.0,<10",
     "django-post-office>=3.13.0,<4",
-    "django-select2>=8.4.8,<9",
+    "django-select2>=8.6.1,<9",
     "django-ses>=4.9.1,<5",
     "django-storages[s3]>=1.14.6,<2",
     "django-structlog>=11.0.0,<12",
-    "django-stubs-ext>=6.1.2,<7",
+    "django-stubs-ext>=6.1.3,<7",
     "django-waffle>=5.0.0,<6",
     "djangorestframework>=3.18.3,<4",
     "gunicorn[gevent]>=25.1.0,<26",
@@ -66,7 +65,7 @@ django-admin-async-upload = { git = "https://github.com/BetterAngelsLA/django-ad
 dev = [
     "pytest>=9,<10",
     "pytest-django>=4.14.0,<5",
-    "pytest-xdist>=3.8,<4",
+    "pytest-xdist>=3.9.0,<4",
 ]
 
 [tool.pytest.ini_options]

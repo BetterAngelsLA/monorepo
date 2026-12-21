@@ -7,7 +7,7 @@ from django.test import ignore_warnings
 from model_bakery import baker
 from unittest_parametrize import parametrize
 
-from accounts.models import User
+from accounts.models import PermissionGroup, User
 from accounts.tests.baker_recipes import organization_recipe
 from common.tests.utils import GraphQLBaseTestCase
 from notes.enums import ServiceRequestStatusEnum
@@ -553,10 +553,18 @@ class InteractionAuthorQueryTestCase(GraphQLBaseTestCase):
         self.author_3 = self.authors_map["author_3"]
         self.non_author = baker.make(User, first_name="Alex", last_name="Johnson")
 
-        org = organization_recipe.make(name="author org")
-        org.add_user(self.author_1)
-        org.add_user(self.author_2)
-        org.add_user(self.author_3)
+        self.author_org = organization_recipe.make(name="author org")
+        self.author_org.add_user(self.author_1)
+        self.author_org.add_user(self.author_2)
+        self.author_org.add_user(self.author_3)
+        # The caller has to be a member of the org whose roster they read.
+        self.author_org.add_user(self.org_1_case_manager_1)
+
+        self.outside_org = organization_recipe.make(name="outside org")
+        self.outsider_author = baker.make(User, first_name="Alex", last_name="Outsider")
+        self.outside_org.add_user(self.outsider_author)
+        self.inactive_author = baker.make(User, first_name="Alex", last_name="Inactive", is_active=False)
+        self.author_org.add_user(self.inactive_author)
 
     def test_interaction_authors(self) -> None:
         query = """
@@ -579,11 +587,49 @@ class InteractionAuthorQueryTestCase(GraphQLBaseTestCase):
 
         self.assertIn(str(self.author_1.pk), author_ids)
         self.assertNotIn(str(self.non_author.pk), author_ids)
+        self.assertNotIn(str(self.outsider_author.pk), author_ids)
+        self.assertNotIn(str(self.inactive_author.pk), author_ids)
 
         returned_author: dict = next((u for u in results if u["id"] == str(self.author_1.pk)))
         self.assertEqual(returned_author["firstName"], "Alexa")
         self.assertEqual(returned_author["lastName"], "Danvers")
         self.assertEqual(returned_author["middleName"], "J.")
+
+    def test_interaction_authors_are_org_members_not_permission_group_holders(self) -> None:
+        """The picker reads organization membership, not legacy PermissionGroup rows."""
+        PermissionGroup.objects.filter(organization=self.author_org).delete()
+
+        query = """
+            query {
+                interactionAuthors {
+                    results { id }
+                }
+            }
+        """
+
+        response = self.execute_graphql(query)
+        author_ids = {u["id"] for u in response["data"]["interactionAuthors"]["results"]}
+        self.assertIn(str(self.author_1.pk), author_ids)
+        self.assertNotIn(str(self.non_author.pk), author_ids)
+
+    def test_interaction_authors_include_members_without_note_add_authority(self) -> None:
+        """The picker is a read filter; candidates need membership, not note.add."""
+        member = baker.make(User, first_name="Plain", last_name="Member")
+        self.author_org.add_user(member)
+
+        response = self.execute_graphql("{ interactionAuthors { results { id } } }")
+
+        author_ids = {u["id"] for u in response["data"]["interactionAuthors"]["results"]}
+        self.assertIn(str(member.pk), author_ids)
+
+    def test_interaction_authors_include_members_of_other_caller_orgs(self) -> None:
+        """The multi-org list can filter by authors from any organization the caller belongs to."""
+        self.outside_org.add_user(self.org_1_case_manager_1)
+
+        response = self.execute_graphql("{ interactionAuthors { results { id } } }")
+
+        author_ids = {u["id"] for u in response["data"]["interactionAuthors"]["results"]}
+        self.assertIn(str(self.outsider_author.pk), author_ids)
 
     @parametrize(
         ("name_search, expected_results_count, expected_authors"),

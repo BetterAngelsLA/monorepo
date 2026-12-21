@@ -11,7 +11,6 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import F, Q
 from django_choices_field import TextChoicesField
-from guardian.models import GroupObjectPermissionAbstract, UserObjectPermissionAbstract
 from organizations.models import Organization, OrganizationInvitation, OrganizationUser
 from strawberry_django.descriptors import model_property
 
@@ -97,32 +96,6 @@ class ExtendedOrganizationInvitation(OrganizationInvitation):
     )
 
 
-class BigGroupObjectPermission(GroupObjectPermissionAbstract):
-    # https://github.com/django-guardian/django-guardian/blob/77de2033951c2e6b8fba2ac6258defdd23902bbf/docs/configuration.rst#guardian_user_obj_perms_model
-    id: models.BigAutoField = models.BigAutoField(editable=False, unique=True, primary_key=True)
-
-    class Meta(GroupObjectPermissionAbstract.Meta):
-        abstract = False
-        indexes = [
-            *GroupObjectPermissionAbstract.Meta.indexes,
-            # TODO: Check if this field order is optimal
-            models.Index(fields=["content_type", "object_pk", "group"]),
-        ]
-
-
-class BigUserObjectPermission(UserObjectPermissionAbstract):
-    # https://github.com/django-guardian/django-guardian/blob/77de2033951c2e6b8fba2ac6258defdd23902bbf/docs/configuration.rst#guardian_group_obj_perms_model
-    id: models.BigAutoField = models.BigAutoField(editable=False, unique=True, primary_key=True)
-
-    class Meta(UserObjectPermissionAbstract.Meta):
-        abstract = False
-        indexes = [
-            *UserObjectPermissionAbstract.Meta.indexes,
-            # TODO: Check if this field order is optimal
-            models.Index(fields=["content_type", "object_pk", "user"]),
-        ]
-
-
 class PermissionGroupTemplate(models.Model):
     """A role that :class:`PermissionGroup` scopes to an organization.
 
@@ -152,12 +125,11 @@ class PermissionGroup(Group):
     """An ``auth.Group`` scoped to one organization and one role.
 
     It *is* the group rather than pointing at one, so the group cannot outlive
-    it.  That matters because object-level permissions are assigned to the group
-    (:func:`common.permissions.utils.assign_object_permissions`) and
-    ``BigGroupObjectPermission`` cascades from it — an orphaned group would keep
-    granting them with no row left to revoke through.  Inheritance makes the
-    teardown a cascade Django's own collector performs, on a direct delete, a
-    queryset delete and an organization cascade alike.
+    it.  That matters because the legacy object-permission rows (now inert, but
+    still retained) cascade from it — an orphaned group would leave those rows
+    with no row to revoke through.  Inheritance makes the teardown a cascade
+    Django's own collector performs, on a direct delete, a queryset delete and an
+    organization cascade alike.
 
     ``name`` is the group's, and is the unique key built by :meth:`group_name`.
     The human role label is :attr:`label`.

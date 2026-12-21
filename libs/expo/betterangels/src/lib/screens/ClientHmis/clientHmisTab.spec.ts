@@ -16,8 +16,8 @@ describe('clientHmisTab', () => {
       ClientViewTabEnum.Interactions,
       ClientViewTabEnum.Locations,
       ClientViewTabEnum.Tasks,
-      ClientHmisTabEnum.History,
       ClientHmisTabEnum.Programs,
+      ClientHmisTabEnum.History,
     ]);
   });
 

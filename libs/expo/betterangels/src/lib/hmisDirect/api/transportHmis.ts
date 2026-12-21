@@ -174,10 +174,15 @@ export class HmisTransport {
         ...authHeaders,
         [HEADER_NAMES.USER_AGENT]: MODERN_BROWSER_USER_AGENT,
       }).forEach(([key, value]) => xhr.setRequestHeader(key, value));
-      xhr.setRequestHeader(
-        HEADER_NAMES.CONTENT_TYPE,
-        HEADER_VALUES.CONTENT_TYPE_JSON,
-      );
+      const isMultipart =
+        typeof FormData !== 'undefined' && body instanceof FormData;
+
+      if (!isMultipart) {
+        xhr.setRequestHeader(
+          HEADER_NAMES.CONTENT_TYPE,
+          HEADER_VALUES.CONTENT_TYPE_JSON,
+        );
+      }
       if (csrfToken) xhr.setRequestHeader(CSRF_HEADER_NAME, csrfToken);
 
       let bodySent = false;
@@ -262,7 +267,11 @@ export class HmisTransport {
         options.signal.addEventListener('abort', onAbort);
       }
 
-      xhr.send(JSON.stringify(body));
+      xhr.send(
+        typeof FormData !== 'undefined' && body instanceof FormData
+          ? body
+          : JSON.stringify(body),
+      );
     });
   }
 

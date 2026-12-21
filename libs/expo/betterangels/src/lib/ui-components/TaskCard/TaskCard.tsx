@@ -11,16 +11,51 @@ import TaskCardClient from './TaskCardClient';
 
 type TaskCardVariant = 'default' | 'withoutClient';
 
+/**
+ * A client resolved outside the task row. Clarity owns an HMIS client, so the
+ * card takes the name and photo from the client read rather than storing a
+ * copy on the task.
+ */
+export type TTaskClientOverride = {
+  id: string;
+  name: string;
+  photoUrl?: string | null;
+  photoHeaders?: Record<string, string> | null;
+};
+
 type TaskCardProps = {
   task: TaskType;
   onPress?: (task: TaskType) => void;
   onClientPress?: (clientProfileId: string) => void;
   variant?: TaskCardVariant;
+  clientOverride?: TTaskClientOverride;
 };
 
 export function TaskCard(props: TaskCardProps) {
-  const { task, onPress, onClientPress, variant = 'default' } = props;
+  const {
+    task,
+    onPress,
+    onClientPress,
+    variant = 'default',
+    clientOverride,
+  } = props;
   const { clientProfile } = task;
+  const profileName = clientProfile
+    ? [clientProfile.firstName, clientProfile.lastName]
+        .filter(Boolean)
+        .join(' ')
+    : undefined;
+  const clientName = profileName || clientOverride?.name;
+  const clientId =
+    (profileName ? clientProfile?.id : undefined) ??
+    clientOverride?.id ??
+    task.clientHmisId;
+  const clientPhotoUrl =
+    (profileName ? clientProfile?.profilePhoto?.url : undefined) ??
+    clientOverride?.photoUrl;
+  const clientPhotoHeaders = profileName
+    ? undefined
+    : clientOverride?.photoHeaders;
 
   return (
     <View style={styles.container}>
@@ -40,15 +75,15 @@ export function TaskCard(props: TaskCardProps) {
           simply drops that column rather than leaving a hole.
         */}
         <View style={styles.people}>
-          {variant !== 'withoutClient' && clientProfile && (
+          {variant !== 'withoutClient' && !!clientName && (
             <TaskCardClient
               style={styles.person}
-              firstName={clientProfile.firstName}
-              lastName={clientProfile.lastName}
-              profilePhotoUrl={clientProfile.profilePhoto?.url}
+              firstName={clientName}
+              profilePhotoUrl={clientPhotoUrl}
+              profilePhotoHeaders={clientPhotoHeaders}
               onPress={
-                onClientPress
-                  ? () => onClientPress(clientProfile.id)
+                onClientPress && clientId
+                  ? () => onClientPress(clientId)
                   : undefined
               }
             />

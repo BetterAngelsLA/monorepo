@@ -7,7 +7,10 @@ import {
   configureActiveOrgStorage,
   useActiveOrg,
 } from '@monorepo/ba-platform';
-import { ReferralPermissions } from '@monorepo/ba-platform/permissions';
+import {
+  ReferralPermissions,
+  UserOrganizationPermissions,
+} from '@monorepo/ba-platform/permissions';
 import { ReferralStatusEnum } from '@monorepo/ba-platform/types';
 import {
   act,
@@ -148,9 +151,10 @@ const user = {
       ReferralPermissions.View,
       ReferralPermissions.Add,
       ReferralPermissions.Change,
+      UserOrganizationPermissions.AccessBetterangelsApp,
     ],
   })),
-  isOutreachAuthorized: true,
+  hasAppAccess: true,
   hasAcceptedTos: true,
   hasAcceptedPrivacyPolicy: true,
   isHmisUser: false,

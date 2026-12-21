@@ -24,7 +24,6 @@ from model_bakery import baker
 from organizations.models import Organization
 
 from accounts.models import User
-from accounts.selectors import resolve_permission_group
 from accounts.services import sync_roles
 from clients.models import ClientProfile
 from common.permissions.utils import PERMISSION_DENIED_MESSAGE
@@ -360,14 +359,12 @@ class NestedNoteTaskAuthorityTestCase(GraphQLBaseTestCase):
         note.tasks.add(existing)
         # A leftover legacy group member: can reach the note, holds no Grant.
         stranger = make_legacy_only_holder(organization=self.org_1, template_name="Caseworker", user=baker.make(User))
-        permission_group = resolve_permission_group(stranger, template=CASEWORKER)
-
         with self.assertRaises(PermissionDenied):
             note_update(
                 note=note,
                 data={"tasks": [{"summary": "smuggled through the note"}]},
                 user=stranger,
-                permission_group=permission_group,
+                organization=note.organization,
             )
 
         # The refused replace-all rolled back: the seeded task survives.
@@ -383,14 +380,12 @@ class NestedNoteTaskAuthorityTestCase(GraphQLBaseTestCase):
         add_only = baker.make(User)
         self.org_1.add_user(add_only)
         self._grant_permission(add_only, Task.perms.ADD, self.org_1, role_name="Note Task Adder")
-        permission_group = resolve_permission_group(self.org_1_case_manager_1, template=CASEWORKER)
-
         with self.assertRaises(PermissionDenied):
             note_update(
                 note=note,
                 data={"tasks": [{"summary": "replacement"}]},
                 user=add_only,
-                permission_group=permission_group,
+                organization=note.organization,
             )
 
         self.assertTrue(note.tasks.filter(pk=existing.pk).exists())
@@ -398,13 +393,12 @@ class NestedNoteTaskAuthorityTestCase(GraphQLBaseTestCase):
     def test_note_update_still_creates_nested_tasks_for_a_grant_holder(self) -> None:
         note = baker.make(Note, organization=self.org_1)
         holder = self.org_1_case_manager_1
-        permission_group = resolve_permission_group(holder, template=CASEWORKER)
 
         note_update(
             note=note,
             data={"tasks": [{"summary": "legitimate task"}]},
             user=holder,
-            permission_group=permission_group,
+            organization=note.organization,
         )
 
         self.assertEqual(note.tasks.get().summary, "legitimate task")

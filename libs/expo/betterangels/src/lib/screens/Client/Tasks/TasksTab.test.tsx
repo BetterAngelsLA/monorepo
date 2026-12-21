@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   showSnackbar: vi.fn(),
   showModalScreen: vi.fn(),
   task: { id: 'task-1', summary: 'Call the client' },
+  validatedTeamId: null as string | null,
+  taskFormInitialValues: undefined as { teamId?: string | null } | undefined,
 }));
 
 const FLOW_ID = '018f4c0e-0000-7000-8000-000000000001';
@@ -62,7 +64,10 @@ vi.mock('../../../providers', () => ({
 }));
 
 vi.mock('../../../state', () => ({
-  useUserTeamPreference: () => [undefined],
+  useValidatedTeamPreference: () => ({
+    teamId: mocks.validatedTeamId,
+    isResolved: true,
+  }),
 }));
 
 vi.mock('../../../ui-components', () => ({
@@ -70,11 +75,21 @@ vi.mock('../../../ui-components', () => ({
   TaskCard: ({ onPress }: { onPress: (task: unknown) => void }) => (
     <Text onPress={() => onPress(mocks.task)}>task</Text>
   ),
-  TaskForm: ({ onSubmit }: { onSubmit: (task: unknown) => void }) => (
-    <Text onPress={() => onSubmit({ summary: 'Call', status: 'ToDo' })}>
-      submit task
-    </Text>
-  ),
+  TaskForm: ({
+    initialValues,
+    onSubmit,
+  }: {
+    initialValues?: { teamId?: string | null };
+    onSubmit: (task: unknown) => void;
+  }) => {
+    mocks.taskFormInitialValues = initialValues;
+
+    return (
+      <Text onPress={() => onSubmit({ summary: 'Call', status: 'ToDo' })}>
+        submit task
+      </Text>
+    );
+  },
   TaskList: ({
     renderHeader,
     renderItem,
@@ -100,6 +115,8 @@ beforeEach(() => {
   mocks.createTask.mockReset();
   mocks.showSnackbar.mockReset();
   mocks.showModalScreen.mockReset();
+  mocks.validatedTeamId = null;
+  mocks.taskFormInitialValues = undefined;
   mocks.createTask.mockResolvedValue({
     data: { createTask: { __typename: 'TaskType', id: 'task-1' } },
   });
@@ -150,6 +167,20 @@ it('reports the form opening and the task it created', async () => {
     },
   );
   expect(close).toHaveBeenCalled();
+});
+
+it('seeds a new task with the active organization validated team', async () => {
+  mocks.validatedTeamId = 'team-1';
+
+  const view = await render(<TasksTab client={client} />);
+
+  await fireEvent.press(view.getByText('add'));
+
+  await render(
+    mocks.showModalScreen.mock.calls[0][0].renderContent({ close: vi.fn() }),
+  );
+
+  expect(mocks.taskFormInitialValues).toEqual({ teamId: 'team-1' });
 });
 
 it('keeps the form open when the server refuses the task', async () => {

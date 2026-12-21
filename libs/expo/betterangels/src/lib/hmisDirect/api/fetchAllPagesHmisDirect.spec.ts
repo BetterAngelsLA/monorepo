@@ -15,7 +15,9 @@ describe('fetchAllPagesHmisDirect', () => {
       .mockResolvedValueOnce(page([1, 2], true))
       .mockResolvedValueOnce(page([3], false));
 
-    await expect(fetchAllPagesHmisDirect(fetchPage)).resolves.toEqual([1, 2, 3]);
+    await expect(fetchAllPagesHmisDirect(fetchPage)).resolves.toEqual([
+      1, 2, 3,
+    ]);
     expect(fetchPage).toHaveBeenNthCalledWith(1, 1);
     expect(fetchPage).toHaveBeenNthCalledWith(2, 2);
   });

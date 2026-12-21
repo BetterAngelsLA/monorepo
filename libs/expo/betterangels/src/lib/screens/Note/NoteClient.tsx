@@ -1,10 +1,12 @@
 import { Colors, Spacings } from '@monorepo/expo/shared/static';
 import { Avatar, TextMedium } from '@monorepo/expo/shared/ui-components';
 import { View } from 'react-native';
-import { NoteSummaryQuery } from './__generated__/NoteSummary.generated';
-
 interface INoteClientProps {
-  clientProfile?: NoteSummaryQuery['note']['clientProfile'];
+  clientProfile?: {
+    firstName?: string | null;
+    lastName?: string | null;
+    profilePhoto?: { url?: string | null } | null;
+  } | null;
 }
 
 export default function NoteClient(props: INoteClientProps) {

@@ -15,6 +15,13 @@
           "coverage": true
         }
       }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "libs/react/components",
+        "command": "tsc --noEmit --composite false --declaration false -p tsconfig.lib.json"
+      }
     }
   }
 }

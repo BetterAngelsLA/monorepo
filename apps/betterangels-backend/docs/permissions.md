@@ -7,7 +7,7 @@ BetterAngels uses a **two-layer permission model** — org-scoped authority gate
 | Layer            | Mechanism                                                        | Scope                                               | Used for                                            |
 | ---------------- | ---------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------- |
 | **Org-scoped**   | Grants: `can()` / `require_can()` / `scopes()` / `visible()`     | "Can this user perform action X in organization Y?" | Teams, reports, member management, shelters, referrals, operator queries, tasks |
-| **Object-level** | django-guardian + `HasRetvalPerm` (grant object arm in progress) | "Can this user access this specific object?"        | Notes, client documents                             |
+| **Object-level** | Grant object arm (reserved; not wired)                           | "Can this user access this specific object?"        | Explicit per-record sharing (not shipped)           |
 
 Tasks are **grant-only** as well, with an org-scoped write and a SHARED read: `createTask` carries `organizationId` and authorizes `require_can(tasks.add_task, org)`, `updateTask`/`deleteTask` authorize `can_obj` on the row's org, and both reads ride `can_anywhere_checker` — any `tasks.view_task` holder sees every task, from any org (RFC 0003).  The nested task list on a note asks for the same authority (`tasks.add` to create, `tasks.delete` to remove); the note's own gate is not a substitute.
 
@@ -177,7 +177,7 @@ python manage.py explain_permission --user 42 --perm shelters.view_shelter --obj
 
 ## Overview
 
-Permission group templates define a **set of Django permissions** that can be assigned to users within an organization. A user's effective authority is the **union of the roles/Grants** they hold at that org — the template defines the bundle (mirrored by `RoleDef.from_template()`), and cut-over domains read the `Grant` arm; after the notes cutover the only legacy consumers left are client documents and imports (`LEGACY_LIVE_PERMISSIONS`).
+Permission group templates define a **set of Django permissions** that can be assigned to users within an organization. A user's effective authority is the **union of the roles/Grants** they hold at that org — the template defines the bundle (mirrored by `RoleDef.from_template()`), and every product domain now reads the `Grant` arm.  Import-record permissions are global-tier authority carried by the `Data Importer` role and evaluated with `can_anywhere_checker`.
 
 This composable model means you never need a single monolithic role — you combine templates to build the desired access level.
 
@@ -193,6 +193,8 @@ Each `OrgTypeConfig` exposes a `member_template` field that identifies the defau
 | **Organization Admin**     | `accounts/groups.py` | `ACCESS_ORG_PORTAL`, `ADD_ORG_MEMBER`, `REMOVE_ORG_MEMBER`, `VIEW_ORG_MEMBERS`, `reports.view_reports`, `teams.add/change/delete/view` |
 
 Both use the `UserOrganizationPermissions` enum directly for the org-level codenames — org-level permissions are not tied to a specific model's `model.perms`.  Both are also `legacy_inert=True`: role-backed (`ORG_ADMIN_ROLE` / `ORG_SUPERUSER_ROLE`, built via `RoleDef.from_template`) and **grant-only** — no `PermissionGroup` row is created, assigned, or consulted (ADR 0001 §5.3).
+
+**App-entry gates:** `ACCESS_ORG_PORTAL` gates the admin portal; `ACCESS_BETTERANGELS_APP` gates the Expo app and is carried by both `CASEWORKER` and `HMIS_MEMBER`.  These permissions only decide whether the shell opens — every query and mutation still requires its own resource permission.
 
 ### Outreach
 
@@ -306,5 +308,5 @@ The frontend `hasPermission()` helper checks across all domains with O(1) lookup
 
 - `accounts/group_names.py` contains `GroupTemplateNames` — a registry of template name strings. This enum is intentionally thin and may eventually be replaced by each app registering its own names independently, removing the need for `accounts` to know about downstream apps.
 - `shelters/permissions.py` is a 3-line bridge that delegates to `Shelter.perms.as_text_choices()` for GraphQL schema generation — `model.perms` is the single source of truth.
-- The old `AdminShelterManager`/`AdminShelterQuerySet` and `Shelter.admin_objects` manager were removed — org-scoping now lives in the per-domain selectors (`visible()` / `can()` on the grant arm, with guardian fallback while domains migrate) and `require_can()` at the write boundary.
+- The old `AdminShelterManager`/`AdminShelterQuerySet` and `Shelter.admin_objects` manager were removed — org-scoping now lives in the per-domain selectors (`visible()` / `can()` on the grant arm) and `require_can()` at the write boundary.
 - The `adminShelters`/`adminShelter` GraphQL queries have been renamed to `operatorShelters`/`operatorShelter` and `AdminShelterType` → `OperatorShelterType` to reflect their role as operator-facing endpoints.
