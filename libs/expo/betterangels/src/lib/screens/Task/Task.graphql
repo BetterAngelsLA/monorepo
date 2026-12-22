@@ -5,6 +5,7 @@ query Task($id: ID!) {
       summary
       description
       status
+      clientHmisId
       team {
         id
         name
