@@ -30,7 +30,7 @@
     "@deck.gl/core": "9.4.0",
     "@deck.gl/extensions": "9.4.0",
     "@deck.gl/geo-layers": "9.4.0",
-    "@deck.gl/google-maps": "9.4.0",
+    "@deck.gl/google-maps": "9.4.2",
     "@deck.gl/layers": "9.4.0",
     "@deck.gl/mesh-layers": "9.4.0",
     "@dnd-kit/react": "^0.5.4",
