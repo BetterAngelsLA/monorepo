@@ -2419,18 +2419,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@deck.gl/google-maps@npm:9.4.0":
-  version: 9.4.0
-  resolution: "@deck.gl/google-maps@npm:9.4.0"
+"@deck.gl/google-maps@npm:9.4.2":
+  version: 9.4.2
+  resolution: "@deck.gl/google-maps@npm:9.4.2"
   dependencies:
-    "@luma.gl/webgl": "npm:^9.4.0"
+    "@luma.gl/webgl": "npm:^9.4.2"
     "@math.gl/core": "npm:^4.1.0"
     "@types/google.maps": "npm:^3.48.6"
   peerDependencies:
     "@deck.gl/core": ~9.4.0
     "@luma.gl/core": ~9.4.0
     "@luma.gl/webgl": ~9.4.0
-  checksum: 10/bf53b79e3941f09e2b555dc9fc9f74a926080bfcf889a6bba60cec0e184d3c9138816e4f457486cfe4ec71e76e0a1c8fd2bf8ab1fed7315ef03844b49e5f0789
+  checksum: 10/aa7037678c1ffe9633144bdd562fc3d0c8ab5e5b514a3035102411aefbab29a59677dd0b2b775785f81a46bce472325fcd6fedc72d56b6a4be7955108c8a0fbe
   languageName: node
   linkType: hard
 
@@ -6172,6 +6172,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@luma.gl/webgl@npm:^9.4.2":
+  version: 9.4.3
+  resolution: "@luma.gl/webgl@npm:9.4.3"
+  dependencies:
+    "@math.gl/types": "npm:^4.1.0"
+    "@probe.gl/env": "npm:^4.1.1"
+  peerDependencies:
+    "@luma.gl/core": ~9.4.0 || ~9.4.3-beta.1
+  checksum: 10/c73473d6074a783fc6ea69ecdf532e8404e7f7defbbe89bb1bfeee4e916f88a35cf7d798315570c33f65166a457ed144a178cf5ab65facba12d8afabccc98c3a
+  languageName: node
+  linkType: hard
+
 "@mapbox/martini@npm:^0.2.0":
   version: 0.2.0
   resolution: "@mapbox/martini@npm:0.2.0"
@@ -6293,7 +6305,7 @@ __metadata:
     "@deck.gl/core": "npm:9.4.0"
     "@deck.gl/extensions": "npm:9.4.0"
     "@deck.gl/geo-layers": "npm:9.4.0"
-    "@deck.gl/google-maps": "npm:9.4.0"
+    "@deck.gl/google-maps": "npm:9.4.2"
     "@deck.gl/layers": "npm:9.4.0"
     "@deck.gl/mesh-layers": "npm:9.4.0"
     "@dnd-kit/react": "npm:^0.5.4"
