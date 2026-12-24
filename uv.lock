@@ -1374,9 +1374,9 @@ dev = [
     { name = "pytest-xdist", specifier = ">=3.9.0,<4" },
     { name = "ruff", specifier = ">=0.17.7,<1.0.0" },
     { name = "time-machine", specifier = ">=3.6.0,<4" },
-    { name = "types-gevent", specifier = ">=26.9.0.20261204,<27" },
-    { name = "types-openpyxl", specifier = ">=3.1.5.20261204,<4" },
-    { name = "types-python-dateutil", specifier = ">=2.9.0.20261122,<3" },
+    { name = "types-gevent", specifier = ">=26.9.0.20261220,<27" },
+    { name = "types-openpyxl", specifier = ">=3.1.5.20261220,<4" },
+    { name = "types-python-dateutil", specifier = ">=2.9.0.20261218,<3" },
     { name = "types-requests", specifier = ">=2.33.0.20261030,<3" },
     { name = "unittest-parametrize", specifier = ">=1.9.0,<2" },
     { name = "vcrpy", specifier = ">=8.3.0,<9" },
@@ -2027,15 +2027,15 @@ wheels = [
 
 [[package]]
 name = "types-gevent"
-version = "26.9.0.20261204"
+version = "26.9.0.20261220"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "types-greenlet" },
     { name = "types-psutil" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0f/55/f01135b93c5cd1ab288f1b96cc368f1e1b12e3b9e34712df5999fbaf6374/types_gevent-26.9.0.20261204.tar.gz", hash = "sha256:0cab78f2c41492c540353176ee66343eead28b9a6223804b32367838b82f8a24", size = 39514, upload-time = "2026-12-04T02:38:52.655Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/36/62/dcfa191bb44c033995abdfafe755a7cd5278e13af7e8f4dbd33043f4400e/types_gevent-26.9.0.20261220.tar.gz", hash = "sha256:0b2774be8d2349c4b1fc575538a74325fad8974a969e7bd5a96973a71a46dc49", size = 40060, upload-time = "2026-12-20T07:18:41.12Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/78/70/a2bdae79c5f5c07e2132fdb02c16e25c4974989a06476d1a6ea3c06b5962/types_gevent-26.9.0.20261204-py3-none-any.whl", hash = "sha256:28de2fd0b27eb3029b395c8937e22473cf81c2bdbeb15abe5f5f385fb0268d59", size = 55896, upload-time = "2026-12-04T02:38:51.707Z" },
+    { url = "https://files.pythonhosted.org/packages/7e/2c/46b6cb3478682fab9ce78762f41112b14ffc65007bb470122497eee85d95/types_gevent-26.9.0.20261220-py3-none-any.whl", hash = "sha256:221e15471aee9e1d088f67b50f2d38d9462b927c9a5b5bbe4daf019d3add614f", size = 56413, upload-time = "2026-12-20T07:18:40.086Z" },
 ]
 
 [[package]]
@@ -2049,11 +2049,11 @@ wheels = [
 
 [[package]]
 name = "types-openpyxl"
-version = "3.1.5.20261204"
+version = "3.1.5.20261220"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/1d/aa/8c343b5712a76f89ac4384d8407ddeb3d737a7f35de0dd580c517e218bd3/types_openpyxl-3.1.5.20261204.tar.gz", hash = "sha256:bbfeee95a1bf41b3a6264f6a3ad8a1746f5094452e9cf0be7edb120a902d104d", size = 102352, upload-time = "2026-12-04T02:38:21.621Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f1/f6/3dcf108a1b9fff1dddc53e3d72781e0547496d98464c567a965d0e00307e/types_openpyxl-3.1.5.20261220.tar.gz", hash = "sha256:94e8991e8d8b90384cf799b5ae603d7c50423e996be345a04805c1a6c5c21e8a", size = 103191, upload-time = "2026-12-20T07:17:24.536Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/93/12/25f5ae886d9c372783bbe1234ac0f8326d17038d2093f6ebc2f84462f7da/types_openpyxl-3.1.5.20261204-py3-none-any.whl", hash = "sha256:abad76f2b02bcef41d978cf148d3d09c9c20311a7a9dc8aaf49c0b2da1b58a8d", size = 166037, upload-time = "2026-12-04T02:38:20.507Z" },
+    { url = "https://files.pythonhosted.org/packages/1a/5d/c3623297b247adaa82b2b0c8639624064fd41032478c0d990ea57a200749/types_openpyxl-3.1.5.20261220-py3-none-any.whl", hash = "sha256:ea53defcc3d88fd57d4724c7e9289eba84ffd9743bd1209432ee896a6949b6ea", size = 166949, upload-time = "2026-12-20T07:17:23.507Z" },
 ]
 
 [[package]]
@@ -2067,11 +2067,11 @@ wheels = [
 
 [[package]]
 name = "types-python-dateutil"
-version = "2.9.0.20261122"
+version = "2.9.0.20261218"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/9c/e1/061ae807e1d0dc1cd54ae2b43e04bbda4faa80d5ce2b81ed1bedd34d2c27/types_python_dateutil-2.9.0.20261122.tar.gz", hash = "sha256:1db0012e9e63028891e36fd8a9f685dc4e8cf89353fbefcf6b1eb55538e9f7ed", size = 17919, upload-time = "2026-11-22T08:59:23.569Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d6/a8/198cc98b1de96bad5e157ae8fb7a0f39961683a84a742c51cabba37495c3/types_python_dateutil-2.9.0.20261218.tar.gz", hash = "sha256:3fb5733ef1a632cbd01c478d7e73c545acc5e4734a877525c7c7f6178e28c6e9", size = 18164, upload-time = "2026-12-18T07:27:16.965Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a1/46/38042f56835e926128d129e1d327bef8bf3803ec791af393f9f5e827bc96/types_python_dateutil-2.9.0.20261122-py3-none-any.whl", hash = "sha256:c2c257d7ce04f8ede622bb2452223461ee3016872f59d2351522723073e226ff", size = 18519, upload-time = "2026-11-22T08:59:22.835Z" },
+    { url = "https://files.pythonhosted.org/packages/e6/8f/7b1807b78255ec433788bb13eb48fe6b8faa5174162f9d9091eb3ff02f71/types_python_dateutil-2.9.0.20261218-py3-none-any.whl", hash = "sha256:0f2e3c95d47b7dec3071c0426ab80db2a4f9ddda1e4ce84169a01782bff497ec", size = 18566, upload-time = "2026-12-18T07:27:16.221Z" },
 ]
 
 [[package]]
