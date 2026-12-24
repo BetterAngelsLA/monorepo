@@ -6337,7 +6337,7 @@ __metadata:
     "@preeternal/react-native-cookie-manager": "npm:^6.3.0"
     "@react-native-async-storage/async-storage": "npm:2.2.0"
     "@react-native-community/datetimepicker": "npm:9.1.0"
-    "@react-native-picker/picker": "npm:2.11.4"
+    "@react-native-picker/picker": "npm:2.13.4"
     "@react-native-vector-icons/ant-design": "npm:^13.1.2"
     "@react-native-vector-icons/material-design-icons": "npm:^13.1.2"
     "@react-native/babel-preset": "npm:0.86.3"
@@ -9222,13 +9222,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@react-native-picker/picker@npm:2.11.4":
-  version: 2.11.4
-  resolution: "@react-native-picker/picker@npm:2.11.4"
+"@react-native-picker/picker@npm:2.13.4":
+  version: 2.13.4
+  resolution: "@react-native-picker/picker@npm:2.13.4"
   peerDependencies:
     react: "*"
     react-native: "*"
-  checksum: 10/cb8f0b7bf52044a5bbb89db5a3f1be7bd3cdf3a04845f0475c492ec3f24e63cd915b993b23012b674d3503499efd8ff4eebe18561f4e38ba67b4c45742de4c74
+  checksum: 10/5396a53cfa890fe551ac397c3608dcc6aee0aef45d8dc048f3d907124d28425f331bf93463e202db30c652eeb882d72961ed51c612a537a62d4c2102c2cfe7da
   languageName: node
   linkType: hard
 

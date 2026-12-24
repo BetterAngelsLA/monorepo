@@ -46,7 +46,7 @@
     "@preeternal/react-native-cookie-manager": "^6.3.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.1.0",
-    "@react-native-picker/picker": "2.11.4",
+    "@react-native-picker/picker": "2.13.4",
     "@react-native-vector-icons/ant-design": "^13.1.2",
     "@react-native-vector-icons/material-design-icons": "^13.1.2",
     "@sanity/client": "^6.27.1",
